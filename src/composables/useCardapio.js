@@ -1433,9 +1433,9 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // Selos de confiança na capa + "como pedir" em 3 passos (só cliente final, nunca no balcão).
   const diasAntecedencia = Number(config?.antecedencia_dias || 0)
   const selosCapa = ['Feito à mão', 'Chocolate nobre',
-    diasAntecedencia > 0 ? `Antecedência de ${diasAntecedencia} dia${diasAntecedencia === 1 ? '' : 's'}` : 'Peça pelo WhatsApp']
+    diasAntecedencia > 0 ? `Antecedência de ${diasAntecedencia} dia${diasAntecedencia === 1 ? '' : 's'}` : (modoRapido ? 'Peça online' : 'Peça pelo WhatsApp')]
   const selosCapaHtml = selosCapa.map(t => `<li>${escHtml(t)}</li>`).join('')
-  const passosHtml = `<div class="ip-passos" aria-label="Como pedir"><span><b>1</b>Escolha</span><i></i><span><b>2</b>Revise</span><i></i><span><b>3</b>Envie no WhatsApp</span></div>`
+  const passosHtml = `<div class="ip-passos" aria-label="Como pedir"><span><b>1</b>Escolha</span><i></i><span><b>2</b>Revise</span><i></i><span><b>3</b>${modoRapido ? 'Envie o pedido' : 'Envie no WhatsApp'}</span></div>`
 
   const chipsNavHtml = grupos.length > 1 ? `
   <div class="ip-cat-nav" id="ip-cat-nav">
@@ -1549,7 +1549,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       ${normalizarInstagram(empresa?.instagram) ? `<a class="ip-capa-insta" href="${urlInstagram(empresa.instagram)}" target="_blank" rel="noopener">@${normalizarInstagram(empresa.instagram)}</a>` : ''}
     </div>
   </div>
-  ${numero ? passosHtml : ''}` : ''}
+  ${(numero || modoRapido) ? passosHtml : ''}` : ''}
 
   ${chipsNavHtml}
   ${avisoSemNumero}
