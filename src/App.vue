@@ -243,6 +243,19 @@ watch(aparelho, (novo) => {
   if (novo && perfil.value === null && !editandoAparelho.value) entrarConformeAparelho()
 })
 
+// Troca do TIPO do aparelho (Admin ⇄ Vendedor) feita fora do fluxo acima — por exemplo, pela
+// tela Ajustes do Admin, que grava o novo tipo mas não avisa o App. Sem isto o `perfil` ficava
+// no antigo ('ym') enquanto o aparelho já era Vendedor: `perfilInfo` virava null (tela vazia)
+// até recarregar a página. Aqui o App entra sozinho no perfil do novo tipo.
+// Na edição feita pelo próprio App (`editandoAparelho`), quem entra é `aoConfigurarAparelho`.
+watch(() => aparelho.value?.papel, (novo, antigo) => {
+  if (!novo || !antigo || novo === antigo) return   // só quando um aparelho JÁ configurado muda de tipo
+  if (editandoAparelho.value) return
+  mostrarAparelho.value = false
+  modoAdminTemporario.value = false
+  entrarConformeAparelho()
+})
+
 // Atalho do cabeçalho do Admin (AppHeader). Aparelho Admin: abre as vendas em
 // somente consulta. Vendedor no modo Admin temporário: sai e volta para as vendas.
 const atalhoHeader = computed(() => {

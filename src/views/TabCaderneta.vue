@@ -722,6 +722,7 @@
                     :tabindex="filtrosAbertos ? 0 : -1" @click="escolherFiltroResumo(f.id)"
                   >
                     <span class="vc-seg-nome">{{ f.nome }}</span>
+                    <span class="vc-seg-n">{{ f.n }}</span>
                   </button>
                 </div>
               </div>
@@ -741,7 +742,7 @@
                 <span class="vc-av vc-av--pago"><i class="fas fa-circle-check"></i></span>
                 <span class="vc-linha-txt">
                   <span class="vc-linha-nome">{{ m.fiado.clienteNome }}</span>
-                  <span class="vc-linha-sub">Pagou · {{ fmtBR(m.data) }}<template v-if="fmtHora(m.hora)"></template> · {{ m.fiado.lojaNome }}</span>
+                  <span class="vc-linha-sub">Pagamento · {{ fmtBR(m.data) }}<template v-if="fmtHora(m.hora)"> {{ fmtHora(m.hora) }}</template> · {{ m.fiado.lojaNome }}</span>
                   <span class="vc-linha-sub vc-linha-sub--pag">{{ m.quitou ? `Quitou a compra de R$ ${fmt(m.fiado.total)}` : `Pagou em parte · faltou R$ ${fmt(m.saldoDepois)}` }}</span>
                 </span>
                 <span class="vc-linha-val vc-linha-val--pago">+ R$ {{ fmt(m.valor) }}</span>
@@ -1021,13 +1022,6 @@
           <button class="cad-btn-primary" style="margin-top:14px" @click="enviarCodigoPixWhatsapp">
             <i class="fab fa-whatsapp"></i> Enviar Pix copia e cola
           </button>
-          <button class="cad-ct-btn-sec" style="margin-top:8px;width:100%" @click="copiarCodigoPixSegundaMsg">
-            <i class="fas fa-copy"></i> Só copiar o código
-          </button>
-          <button v-if="pixSegundaMsg.cliente" class="cad-btn-quitar cad-pix-pagou" @click="clientePagouPix">
-            <i class="fas fa-check"></i> Cliente pagou → Quitar
-          </button>
-          <p v-if="pixSegundaMsg.cliente" class="cad-pix-aviso">O Pix não avisa o app sozinho. Confira no app do banco que o dinheiro entrou antes de quitar.</p>
         </div>
       </div>
 
@@ -3764,24 +3758,11 @@ function abrirPixCopiaECola(c) {
 const pixSegundaQrSvg = computed(() =>
   pixSegundaMsg.value?.pix ? gerarQrSvg(pixSegundaMsg.value.pix, { cellSize: 8, margin: 2 }) : null
 )
-// Fecha o QR e abre o Quitar já com o cliente (a confirmação final continua sendo sua).
-function clientePagouPix() {
-  const c = pixSegundaMsg.value?.cliente
-  if (!c) return
-  pixSegundaMsg.value = null
-  abrirQuitarTudo(c)
-}
 function enviarCodigoPixWhatsapp() {
   const d = pixSegundaMsg.value
   if (!d) return
   window.open(urlWhatsapp(d.tel, d.pix), '_blank')
   pixSegundaMsg.value = null
-}
-async function copiarCodigoPixSegundaMsg() {
-  const d = pixSegundaMsg.value
-  if (!d) return
-  const ok = await copiarTexto(d.pix)
-  s.notify(ok ? 'Código Pix copiado!' : 'Não deu pra copiar o código Pix.', ok ? 'success' : 'warning')
 }
 
 function parseValorReceber() {
