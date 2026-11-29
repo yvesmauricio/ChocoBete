@@ -28,6 +28,8 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 import TEMA_ATELIER_CSS from '../../public/tema-atelier.css?raw'
 // Logo padrão da ChocoBete como data URI (?inline) — vai dentro do HTML do cardápio.
 import LOGO_SELO_PADRAO from '../assets/logo-chocobete-selo.png?inline'
+// Versão maior do logo (600 px, sobre fundo branco) pro PDF impresso ficar nítido.
+import LOGO_PDF_PADRAO from '../assets/logo-chocobete-pdf.jpg?inline'
 
 // R$() do utils.js não prefixa o símbolo (é usado com rótulos como "Venda:" já
 // no contexto). Aqui o preço aparece sozinho pro cliente, então formatamos
@@ -274,12 +276,13 @@ export function redimensionarImagem(arquivo, { maxLado = 640, qualidade = 0.82 }
 // de WhatsApp) usava antes.
 const GOOGLE_FONTS_URL_CARDAPIO = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Gelasio:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
 
-// ── Resumo em PDF — meia folha A4 (A5, 148×210 mm), pronto pra imprimir ──
+// ── Cardápio em PDF — 1 folha A4 paisagem (297×210 mm) pra dobrar ao meio: 2 painéis A5, pronto pra imprimir ──
 // Mesma identidade dos cardápios publicados (tema leve): fundo creme, vinho e
 // rosé, títulos em Gelasio (serifa), corpo em Plus Jakarta Sans, cabeçalho
 // centralizado com o filete ornamental e categorias em faixa rosé. Tudo que é
 // tamanho de letra usa "em" em cima de --u, pra a geração poder reduzir a
-// escala sozinha e garantir 1 folha só quando o cardápio tem muitos itens.
+// escala sozinha e garantir 1 folha só quando o cardápio tem muitos itens. Cada metade da folha
+// (painel A5) é montada separadamente e as duas são unidas lado a lado na folha A4.
 const CSS_CARDAPIO_COMPACTO = `
   @import url('${GOOGLE_FONTS_URL_CARDAPIO}');
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -289,7 +292,7 @@ const CSS_CARDAPIO_COMPACTO = `
     --u: 1; --cols: 2;
     font-size: calc(10pt * var(--u));
     position: relative; overflow: hidden;
-    width: 148mm; height: 210mm; padding: 12mm 13mm 13mm; background: #fff; color: var(--cinza);
+    width: 148.5mm; height: 210mm; padding: 12mm 13mm 13mm; background: #fff; color: var(--cinza);
     font-family: 'Plus Jakarta Sans', sans-serif; display: flex; flex-direction: column;
     -webkit-font-smoothing: antialiased;
   }
@@ -301,6 +304,7 @@ const CSS_CARDAPIO_COMPACTO = `
   /* Cabeçalho centralizado: marca em serifa, filete, subtítulo espaçado */
   .cc-topo { text-align: center; margin-bottom: 5mm; }
   .cc-marca { font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: 2.5em; line-height: 1.1; color: var(--vinho); }
+  .cc-logo { display: block; width: 31mm; height: 31mm; margin: 0 auto 1.6mm; border-radius: 50%; object-fit: contain; }
   .cc-fio { display: block; width: 30mm; height: 2.6mm; margin: 2.2mm auto 1.6mm; }
   .cc-subtitulo { font-size: .85em; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--cinza); }
 
@@ -315,8 +319,8 @@ const CSS_CARDAPIO_COMPACTO = `
   .cc-canto--bl { bottom: 3mm; left: 3mm; transform: scaleY(-1); }
   .cc-canto--br { bottom: 3mm; right: 3mm; transform: scale(-1, -1); }
   .cc-categoria {
-    break-after: avoid-column; break-inside: avoid; margin: 3.6mm 0 2mm;
-    padding: 1.6mm 3mm; border-radius: 2.2mm; background: var(--rose-claro);
+    break-after: avoid-column; break-inside: avoid; margin: calc(3.6mm * var(--u)) 0 calc(2mm * var(--u));
+    padding: calc(1.6mm * var(--u)) 3mm; border-radius: 2.2mm; background: var(--rose-claro);
     font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: 1.15em; color: var(--vinho);
   }
   .cc-categoria-desc { margin-top: .5mm; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: .66em; line-height: 1.35; color: var(--desc); }
@@ -325,16 +329,17 @@ const CSS_CARDAPIO_COMPACTO = `
   .cardapio-compacto[data-modo="b"] .cc-itens, .cardapio-compacto[data-modo="c"] .cc-itens { column-fill: auto; height: 100%; }
   .cardapio-compacto[data-modo="c"] .cc-grupo { break-inside: auto; }
   .cc-grupo:first-child .cc-categoria { margin-top: 0; }
-  .cc-item { break-inside: avoid; padding: 1.7mm 0; border-bottom: .25mm solid #F1E6E8; }
+  .cc-item { break-inside: avoid; padding: calc(1.7mm * var(--u)) 0; border-bottom: .25mm solid #F1E6E8; }
   .cc-item-linha1 { display: flex; align-items: baseline; justify-content: space-between; gap: 3mm; }
   .cc-item-nome { font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: .98em; line-height: 1.25; color: var(--vinho); }
   .cc-item-peso { margin-left: 1.8mm; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: .72em; color: var(--desc); white-space: nowrap; }
   .cc-item-preco { font-weight: 600; font-size: .92em; color: var(--vinho); white-space: nowrap; }
   .cc-item-desc { font-size: .78em; color: var(--desc); line-height: 1.35; margin-top: .6mm; }
   .cc-item-selo {
-    display: inline-block; margin-left: 1.5mm; padding: .2mm 1.6mm; border-radius: 999px; vertical-align: middle;
+    display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+    margin-left: 1.5mm; height: 2em; padding: .3em 1.8mm 0; border-radius: 999px; vertical-align: middle;
     background: var(--rose-claro); border: .25mm solid var(--rose); color: var(--vinho);
-    font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: .62em; letter-spacing: .02em; white-space: nowrap;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: .62em; line-height: 1; letter-spacing: .02em; white-space: nowrap;
   }
 
   /* Rodapé: QR do cardápio online (ou mensagem + contato) */
@@ -414,12 +419,14 @@ function renderCategoriaCompacta(grupo, mostrarPeso = false) {
     </div>`
 }
 
-/** Monta o documento HTML do "Resumo em PDF" (meia folha A4 = A5). */
-function cardapioCompactoDocHtml({ config, grupos, empresa, linkOnline }) {
+/** Monta o documento HTML de UM painel (A5) do cardápio em PDF. */
+function cardapioCompactoDocHtml({ config, grupos, empresa, linkOnline, comRodape = true, comTopo = true }) {
   const nome = config.nome_cardapio || empresa?.nome || 'Cardápio'
   const instaImpresso = normalizarInstagram(empresa?.instagram)
   const contato = [empresa?.contato_etiqueta || '', instaImpresso ? '@' + instaImpresso : ''].filter(Boolean).join(' · ')
   const svgQr = linkOnline ? gerarQrSvg(linkOnline, { cellSize: 4, margin: 1 }) : null
+  // Mesma opção de Ajustes → Logotipo usada na capa dos cardápios: nome em texto junto do logo (ligado por padrão).
+  const mostrarNomeLogo = empresa?.mostrar_nome_logo ?? true
 
   const rodape = svgQr
     ? `
@@ -440,88 +447,176 @@ function cardapioCompactoDocHtml({ config, grupos, empresa, linkOnline }) {
   return `
   <div class="cardapio-compacto">
     ${CANTOS_HTML}
-    <div class="cc-topo">
-      <div class="cc-marca">${escHtml(nome)}</div>
-      ${FIO_ORNAMENTO_SVG}
+    ${comTopo ? `    <div class="cc-topo">
+      <img class="cc-logo" src="${empresa?.logo || LOGO_PDF_PADRAO}" alt="${escHtml(nome)}">
+      ${mostrarNomeLogo ? `<div class="cc-marca">${escHtml(nome)}</div>${FIO_ORNAMENTO_SVG}` : ''}
       ${config.subtitulo ? `<div class="cc-subtitulo">${escHtml(config.subtitulo)}</div>` : ''}
-    </div>
+    </div>` : ''}
     <div class="cc-area">
       <div class="cc-itens">
         ${grupos.map(gr => renderCategoriaCompacta(gr, !!config?.mostrar_peso)).join('')}
       </div>
     </div>
-    ${rodape}
+    ${comRodape ? rodape : ''}
   </div>`
 }
 
-/**
- * Gera o PDF "Resumo": meia folha A4 (A5 retrato, 148×210 mm), 1 página só.
- * Fundo branco (economiza tinta) com arabescos nos cantos. Captura em alta
- * resolução pra imprimir nítido. Se tiver itens demais, reduz as letras e, se
- * preciso, usa 3 colunas — o rodapé com o QR code nunca é cortado.
- */
-export async function gerarPdfCardapioCompacto({ config, grupos, empresa, linkOnline }) {
-  const [html2canvas, jsPDF] = await Promise.all([getHtml2Canvas(), getJsPDF()])
+/** Corta a lista de categorias em duas metades: antes do item `ii` da categoria `gi`.
+ * ii = 0 corta entre categorias; ii > 0 divide a categoria (a 2ª parte ganha "(cont.)"). */
+function cortarGrupos(grupos, gi, ii) {
+  const esq = grupos.slice(0, gi).map(g => ({ ...g }))
+  const dir = []
+  const g = grupos[gi]
+  if (g) {
+    if (ii > 0) {
+      esq.push({ ...g, itens: g.itens.slice(0, ii) })
+      dir.push({ ...g, itens: g.itens.slice(ii), categoria: `${g.categoria} (cont.)` })
+    } else {
+      dir.push({ ...g })
+    }
+  }
+  for (let i = gi + 1; i < grupos.length; i++) dir.push({ ...grupos[i] })
+  return [esq, dir]
+}
 
+/** Monta UMA metade da folha (painel A5, 148,5×210 mm) fora da tela, acha o melhor encaixe
+ * (colunas/tamanho da letra) e, se pedido, captura a imagem. Devolve se coube inteira e com
+ * que tamanho de letra (`u`, 1 = normal) — nada fica cortado sem a gente saber. */
+async function montarPainelCompacto({ html2canvas, config, grupos, empresa, linkOnline, comRodape, comTopo, capturar }) {
   const wrapper = document.createElement('div')
   wrapper.style.position = 'fixed'
   wrapper.style.left = '-9999px'
   wrapper.style.top = '0'
-  wrapper.innerHTML = `<style>${CSS_CARDAPIO_COMPACTO}</style>${cardapioCompactoDocHtml({ config, grupos, empresa, linkOnline })}`
+  wrapper.innerHTML = `<style>${CSS_CARDAPIO_COMPACTO}</style>${cardapioCompactoDocHtml({ config, grupos, empresa, linkOnline, comRodape, comTopo })}`
   document.body.appendChild(wrapper)
-  await garantirFontesCarregadas()
-
-  const el = wrapper.querySelector('.cardapio-compacto')
-  const itensEl = el.querySelector('.cc-itens')
-  const areaEl = el.querySelector('.cc-area')
-  // A folha tem altura fixa (210 mm). Estourou = passou da área útil (altura) ou o
-  // navegador criou colunas extras à direita. O rodapé/QR nunca é cortado.
-  const estourou = () => itensEl.scrollWidth > itensEl.clientWidth + 2
-    || itensEl.offsetHeight > areaEl.clientHeight + 2
-    || itensEl.scrollHeight > itensEl.clientHeight + 2
-  const aplicar = (cols, u) => {
-    el.style.setProperty('--cols', String(cols))
-    el.style.setProperty('--u', String(u))
-    el.dataset.estreito = cols === 1 ? '1' : ''
-  }
-  // Poucos itens: a categoria fica centralizada na folha (1 só categoria = 1 coluna estreita
-  // no meio). Cardápio maior: do mais bonito pro mais apertado — letras grandes e colunas
-  // equilibradas; depois letras menores; depois enche coluna por coluna; por fim 3 colunas.
-  const configs = grupos.length === 1
-    ? [[1, 1, 0.7], [2, 1, 0.72], [3, 0.88, 0.5]]
-    : [[2, 1, 0.72], [3, 0.88, 0.5]]
-  let coube = false
-  for (const [cols, uIni, uMin] of configs) {
-    for (let u = uIni; u >= uMin - 1e-9 && !coube; u = Math.round((u - 0.03) * 100) / 100) {
-      for (const modo of ['a', 'b', 'c']) {
-        el.dataset.modo = modo
-        aplicar(cols, u)
-        if (!estourou()) { coube = true; break }
-      }
-    }
-    if (coube) break
-  }
-
-  let canvas
   try {
-    canvas = await html2canvas(el, {
-      backgroundColor: '#ffffff',
-      scale: 4, // 148 mm ≈ 559 px × 4 ≈ 2236 px de largura (~380 dpi)
-      useCORS: true,
-    })
+    await garantirFontesCarregadas()
+    await Promise.all([...wrapper.querySelectorAll('img')].map(img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve())))
+
+    const el = wrapper.querySelector('.cardapio-compacto')
+    const itensEl = el.querySelector('.cc-itens')
+    const areaEl = el.querySelector('.cc-area')
+    // O painel tem altura fixa (210 mm). Estourou = passou da área útil (altura) ou o
+    // navegador criou colunas extras à direita. O rodapé/QR nunca é cortado.
+    const estourou = () => itensEl.scrollWidth > itensEl.clientWidth + 2
+      || itensEl.offsetHeight > areaEl.clientHeight + 2
+      || itensEl.scrollHeight > itensEl.clientHeight + 2
+    const aplicar = (cols, u) => {
+      el.style.setProperty('--cols', String(cols))
+      el.style.setProperty('--u', String(u))
+      el.dataset.estreito = cols === 1 ? '1' : ''
+    }
+    // Poucas categorias: ficam centralizadas no painel (1 só categoria = 1 coluna estreita no
+    // meio). Mais itens: do mais bonito pro mais apertado — letras grandes e colunas equilibradas;
+    // depois letras menores; depois enche coluna por coluna; por fim 3 colunas.
+    const configs = grupos.length === 1
+      ? [[1, 1, 0.7], [2, 1, 0.72], [3, 0.88, 0.5]]
+      : [[2, 1, 0.72], [3, 0.88, 0.5]]
+    let coube = false
+    let uFinal = 0
+    for (const [cols, uIni, uMin] of configs) {
+      for (let u = uIni; u >= uMin - 1e-9 && !coube; u = Math.round((u - 0.03) * 100) / 100) {
+        for (const modo of ['a', 'b', 'c']) {
+          el.dataset.modo = modo
+          aplicar(cols, u)
+          if (!estourou()) { coube = true; uFinal = u; break }
+        }
+      }
+      if (coube) break
+    }
+
+    let canvas = null
+    if (capturar) {
+      canvas = await html2canvas(el, {
+        backgroundColor: '#ffffff',
+        scale: 4, // 148,5 mm ≈ 561 px × 4 ≈ 2244 px de largura (~380 dpi)
+        useCORS: true,
+      })
+    }
+    return { coube, u: uFinal, canvas }
   } finally {
     document.body.removeChild(wrapper)
   }
+}
 
-  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' })
-  const larguraPagina = pdf.internal.pageSize.getWidth()   // 148
+/**
+ * Gera o PDF do cardápio: 1 folha A4 em paisagem (297×210 mm) pra dobrar ao meio. Cada metade é um
+ * painel A5 — a esquerda leva o cabeçalho e as primeiras categorias; a direita, o resto e o QR code
+ * do cardápio online. O ponto de corte é escolhido medindo as duas metades (a letra fica a maior
+ * possível), preferindo cortar entre categorias; só divide uma categoria se for preciso.
+ * Devolve { cabeu }: false só se nem na letra mínima coube tudo na folha.
+ */
+export async function gerarPdfCardapioCompacto({ config, grupos, empresa, linkOnline }) {
+  const [html2canvas, jsPDF] = await Promise.all([getHtml2Canvas(), getJsPDF()])
+
+  const medir = async (esq, dir) => {
+    const [l, r] = [
+      await montarPainelCompacto({ html2canvas, config, grupos: esq, empresa, linkOnline, comRodape: false, comTopo: true, capturar: false }),
+      await montarPainelCompacto({ html2canvas, config, grupos: dir, empresa, linkOnline, comRodape: true, comTopo: false, capturar: false }),
+    ]
+    const sl = l.coube ? l.u : -1
+    const sr = r.coube ? r.u : -1
+    // "peso" aproximado de cada metade (categorias + itens; cabeçalho ≈ 4 itens, rodapé/QR ≈ 5)
+    const peso = (gs) => gs.reduce((n, g) => n + 1.5 + g.itens.reduce((m, i) => m + 1 + (i.descricao ? 0.5 : 0), 0), 0)
+    return { nota: Math.min(sl, sr), dif: Math.abs((peso(esq) + 4) - (peso(dir) + 5)) }
+  }
+  // Maior letra primeiro (em passos de 0,05, pra diferenças mínimas não decidirem); empate = metades equilibradas
+  const melhor = (a, b) => {
+    if (!a) return true
+    const na = Math.round(a.nota * 20), nb = Math.round(b.nota * 20)
+    return nb > na || (nb === na && b.dif < a.dif)
+  }
+
+  const total = grupos.reduce((n, g) => n + g.itens.length, 0)
+  let escolhido = null
+  if (total < 2) {
+    escolhido = { esq: grupos, dir: [], nota: 1 }
+  } else {
+    // 1) cortes entre categorias (ou, com 1 só categoria, em cada item)
+    const candidatos = []
+    if (grupos.length === 1) {
+      for (let ii = 1; ii < grupos[0].itens.length; ii++) candidatos.push([0, ii])
+    } else {
+      for (let gi = 1; gi < grupos.length; gi++) candidatos.push([gi, 0])
+    }
+    for (const [gi, ii] of candidatos) {
+      const [esq, dir] = cortarGrupos(grupos, gi, ii)
+      const m = await medir(esq, dir)
+      if (melhor(escolhido, m)) escolhido = { ...m, esq, dir, gi, ii }
+    }
+    // 2) se a letra ficou pequena, tenta dividir uma das duas categorias vizinhas do melhor corte
+    if (grupos.length > 1 && escolhido && escolhido.nota < 0.8) {
+      for (const gj of [escolhido.gi - 1, escolhido.gi]) {
+        const g = grupos[gj]
+        if (!g) continue
+        for (let ii = 1; ii < g.itens.length; ii++) {
+          const [esq, dir] = cortarGrupos(grupos, gj, ii)
+          const m = await medir(esq, dir)
+          if (melhor(escolhido, m)) escolhido = { ...m, esq, dir, gi: gj, ii }
+        }
+      }
+    }
+  }
+
+  const esq = await montarPainelCompacto({ html2canvas, config, grupos: escolhido.esq, empresa, linkOnline, comRodape: false, comTopo: true, capturar: true })
+  const dir = await montarPainelCompacto({ html2canvas, config, grupos: escolhido.dir, empresa, linkOnline, comRodape: true, comTopo: false, capturar: true })
+
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+  const larguraPagina = pdf.internal.pageSize.getWidth()   // 297
   const alturaPagina = pdf.internal.pageSize.getHeight()   // 210
-  // A captura já tem exatamente a proporção da folha (148×210 mm): ocupa a página inteira.
-  pdf.addImage(canvas.toDataURL('image/jpeg', 0.97), 'JPEG', 0, 0, larguraPagina, alturaPagina)
+  const metade = larguraPagina / 2                         // 148,5 — a dobra
+  pdf.addImage(esq.canvas.toDataURL('image/jpeg', 0.97), 'JPEG', 0, 0, metade, alturaPagina)
+  pdf.addImage(dir.canvas.toDataURL('image/jpeg', 0.97), 'JPEG', metade, 0, metade, alturaPagina)
+  // Marquinhas discretas da dobra (topo e base), pra dobrar certinho sem desenhar linha no cardápio
+  pdf.setDrawColor(190, 170, 176)
+  pdf.setLineWidth(0.2)
+  pdf.line(metade, 0, metade, 3.5)
+  pdf.line(metade, alturaPagina - 3.5, metade, alturaPagina)
 
   const nome = config.nome_cardapio || empresa?.nome || 'cardapio'
   const slug = nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-  pdf.save(`${slug || 'cardapio'}-resumo-a5.pdf`)
+  pdf.save(`${slug || 'cardapio'}-a4-dobrar.pdf`)
+  return { cabeu: !!(esq.coube && dir.coube) }
 }
 
 function iconeOuFoto(item) {
@@ -1443,7 +1538,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // A antecedência NÃO fica na capa: o cliente é avisado na revisão do pedido
   // (politicaAtual, mais abaixo), que é onde ele realmente decide.
   const selosCapa = ['Feito à mão', 'Chocolate nobre', modoRapido ? 'Peça online' : 'Peça pelo WhatsApp']
-  // Nome em texto na capa: opção da empresa (Ajustes → Logotipo). O logo padrão é só o ícone (bombom com B),
+  // Nome em texto na capa: opção da empresa (Ajustes → Logotipo). O logo padrão é só o emblema (B com bombom e coração, sem texto),
   // então o nome aparece por padrão; quem usa um logotipo que já traz o nome escrito desliga a opção.
   const mostrarNomeCapa = empresa?.mostrar_nome_logo ?? true
   const selosCapaHtml = selosCapa.map(t => `<li>${escHtml(t)}</li>`).join('')

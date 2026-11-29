@@ -92,7 +92,7 @@
             <i class="fas fa-clipboard-list"></i><span>Pedidos</span>
             <span v-if="pedidosPendentesCount" class="cx-badge">{{ pedidosPendentesCount }}</span>
           </button>
-          <button class="cx-atalho" :disabled="gerandoPdf" @click="baixarPdf" title="Folha única (A5) com QR code do cardápio online">
+          <button class="cx-atalho" :disabled="gerandoPdf" @click="baixarPdf" title="Folha A4 em paisagem para dobrar ao meio (2 painéis A5), com QR code do cardápio online">
             <i class="fas" :class="gerandoPdf ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i><span>{{ gerandoPdf ? 'Gerando…' : 'PDF' }}</span>
           </button>
           <button class="cx-atalho" @click="configModalAberto = true">
@@ -1986,7 +1986,8 @@ async function baixarPdf() {
   if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
   gerandoPdf.value = true
   try {
-    await gerarPdfCardapioCompacto({ config, grupos: gruposAtivos.value, empresa: s.company, linkOnline: urlCardapioPublicado.value || null })
+    const r = await gerarPdfCardapioCompacto({ config, grupos: gruposAtivos.value, empresa: s.company, linkOnline: 'https://chocobete.pages.dev/pedido' })
+    if (r && r.cabeu === false) s.notify?.('O cardápio é grande para uma folha: parte do texto pode ter ficado cortada. Desative alguns itens e gere de novo.')
   } catch (err) {
     s.notify?.(err.message || 'Não foi possível gerar o PDF.')
   } finally {

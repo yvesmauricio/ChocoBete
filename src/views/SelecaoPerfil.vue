@@ -5,7 +5,7 @@
       <div class="perfil-logo-icon">
         <img :src="s.logoMarca" alt="ChocoBete">
       </div>
-      <div v-if="s.company.logo" class="perfil-logo-nome">{{ s.company.nome || 'Minha confeitaria' }}</div>
+      <div class="perfil-logo-nome">{{ s.company.nome || 'Minha confeitaria' }}</div>
       <div class="perfil-logo-sub">Quem está usando?</div>
     </div>
 
