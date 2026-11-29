@@ -1540,11 +1540,11 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
 </head>
 <body>
   ${!modoBalcao ? `
-  <div class="ip-capa">
+  <div class="ip-capa${empresa?.logo ? '' : ' ip-capa--logo-marca'}">
     <div class="selo">${seloMarca(empresa)}</div>
     <div class="ip-capa-texto">
       <div class="marca">${escHtml(nome)}</div>
-      <div class="subtitulo">${escHtml(config.subtitulo || '')}</div>
+      ${config.subtitulo ? `<div class="subtitulo">${escHtml(config.subtitulo)}</div>` : ''}
       <ul class="ip-capa-selos">${selosCapaHtml}</ul>
       ${normalizarInstagram(empresa?.instagram) ? `<a class="ip-capa-insta" href="${urlInstagram(empresa.instagram)}" target="_blank" rel="noopener">@${normalizarInstagram(empresa.instagram)}</a>` : ''}
     </div>

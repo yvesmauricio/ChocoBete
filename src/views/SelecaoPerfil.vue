@@ -5,7 +5,7 @@
       <div class="perfil-logo-icon">
         <img :src="s.logoMarca" alt="ChocoBete">
       </div>
-      <div class="perfil-logo-nome">{{ s.company.nome || 'Minha confeitaria' }}</div>
+      <div v-if="s.company.logo" class="perfil-logo-nome">{{ s.company.nome || 'Minha confeitaria' }}</div>
       <div class="perfil-logo-sub">Quem está usando?</div>
     </div>
 
@@ -141,7 +141,7 @@ const cards = computed(() => {
   gap: 6px;
 }
 .perfil-logo-icon { font-size: 52px; line-height: 1; display: flex; align-items: center; justify-content: center; }
-.perfil-logo-icon img { width: 84px; height: 84px; object-fit: contain; }
+.perfil-logo-icon img { width: 120px; height: 120px; object-fit: contain; }
 .perfil-logo-nome {
   font-size: 26px;
   font-weight: 900;

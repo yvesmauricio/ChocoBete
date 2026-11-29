@@ -20,7 +20,7 @@
     background: radial-gradient(90% 120% at 50% -10%, rgba(240,194,94,.24) 0%, rgba(240,194,94,0) 55%), linear-gradient(180deg, var(--choc2) 0%, var(--choc) 100%);
     border-radius: 0 0 40px 40px; padding: max(44px, env(safe-area-inset-top)) 24px 40px; }
   .capa::after { content: ""; position: absolute; left: 24px; right: 24px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(240,194,94,.75), transparent); }
-  .selo { display: block; width: 104px; height: 104px; margin: 0 auto 18px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(240,194,94,.55), 0 14px 34px rgba(0,0,0,.38); }
+  .selo { display: block; width: 168px; height: 168px; max-width: 60vw; max-height: 60vw; margin: 0 auto;  border-radius: 50%; box-shadow: 0 0 0 1px rgba(240,194,94,.55), 0 14px 34px rgba(0,0,0,.38); }
   h1 { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 52px; line-height: 1; color: #fbefd0; letter-spacing: .01em; }
   .fio { display: block; width: 120px; height: 10px; margin: 14px auto 12px; }
   .slogan { font-size: 11px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: var(--ouro); }
@@ -35,14 +35,13 @@
   .opcao span { display: block; margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: var(--txt); }
   .opcao::after { content: "→"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--choc); color: var(--ouro); font-size: 18px; }
   .insta { display: inline-block; margin-top: 30px; font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 20px; color: var(--ouro-txt); text-decoration: none; border-bottom: 1px solid var(--ouro-esc); padding-bottom: 2px; }
+  .so-leitor { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>
 <header class="capa">
-  <img class="selo" src="/logo-chocobete.png" alt="ChocoBete" width="104" height="104">
-  <h1>ChocoBete</h1>
-  <svg class="fio" viewBox="0 0 120 10" aria-hidden="true"><path d="M0 5H46M74 5H120" stroke="#f0c25e" stroke-width="1" fill="none"/><path d="M60 .5L64.5 5 60 9.5 55.5 5z" fill="#f0c25e"/></svg>
-  <p class="slogan">Chocolate nobre, feito à mão</p>
+  <img class="selo" src="/logo-chocobete.png" alt="ChocoBete — Feito à mão" width="168" height="168">
+  <h1 class="so-leitor">ChocoBete</h1>
 </header>
 
 <main>
