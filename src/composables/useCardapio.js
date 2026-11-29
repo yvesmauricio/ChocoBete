@@ -552,10 +552,10 @@ function labelMinimoCategoria(cfgMinimo) {
 // curta no rodapé de cada foto do WhatsApp, e um "cartão" próprio no fim do
 // álbum enviado — assim a regra chega ao cliente não importa qual formato
 // ele acabe vendo ou reencaminhando.
-function politicaLinhas(config) {
+function politicaLinhas(config, { incluirPrazo = true } = {}) {
   const linhas = []
   const dias = Number(config?.antecedencia_dias || 0)
-  if (dias > 0) {
+  if (incluirPrazo && dias > 0) {
     linhas.push(`📅 Encomendas com <b>${dias} dia${dias === 1 ? '' : 's'} de antecedência</b>.`)
   }
   if (config?.sinal_ativo && config?.sinal_texto) {
@@ -699,6 +699,10 @@ const CSS_PEDIDO = `
    }
   .ip-capa .selo { width: 60px; height: 60px; flex-shrink: 0; border-radius: 50%; border: 2px solid rgba(240,194,94,.85); display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(255,255,255,.08); overflow: hidden; }
   .ip-capa-texto { min-width: 0; flex: 1; text-align: left; }
+  /* Logo padrão já traz "ChocoBete" escrito: o nome some do texto (fica só pra leitor de tela) e o selo cresce pra leitura. */
+  .ip-capa--logo-marca .selo { width: 88px; height: 88px; border-width: 0; background: transparent; }
+  .ip-capa .marca--so-leitor { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ip-capa--logo-marca .subtitulo { margin-top: 0; }
   .ip-capa .marca { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 21px; line-height: 1.15; color: #fff; text-transform: uppercase; letter-spacing: .05em; overflow-wrap: anywhere; }
   .ip-capa-insta { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; font-size: 12.5px; font-weight: 700; text-decoration: none; letter-spacing: normal; }
   .ip-capa .subtitulo { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 11px; color: #f0c25e; text-transform: uppercase; letter-spacing: .16em; margin-top: 5px; line-height: 1.4; }
@@ -1118,7 +1122,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
           <button type="button" class="ip-modal-btn ip-modal-btn--voltar" style="width:100%;" onclick="rapidoWhatsAppAlternativo()">Enviar pelo WhatsApp</button>
         </div>
         <div id="ip-r-nota" class="ip-r-nota"></div>
-        <details id="ip-r-politica" class="ip-r-politica" style="display:none;"><summary>Política de pedidos</summary><div id="ip-r-politica-texto"></div></details>
+        <details id="ip-r-politica" class="ip-r-politica" style="display:none;" open><summary>Prazo e política de pedidos</summary><div id="ip-r-politica-texto"></div></details>
         <button type="button" class="ip-r-voltar" onclick="fecharPedidoRapido()">Voltar e ajustar os itens</button>
         <div class="ip-r-priv">Usamos seu nome, WhatsApp e endereço só para entregar este pedido.</div>
       </div>
@@ -1249,7 +1253,8 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         }
       } catch (e) {}
       var pol = rEl('ip-r-politica');
-      if (POLITICA_TEXTO) { rEl('ip-r-politica-texto').textContent = POLITICA_TEXTO; pol.style.display = 'block'; } else { pol.style.display = 'none'; }
+      var polTxt = politicaAtual();
+      if (polTxt) { rEl('ip-r-politica-texto').textContent = polTxt; pol.style.display = 'block'; } else { pol.style.display = 'none'; }
       rEl('ip-r-erro').style.display = 'none';
       rEl('ip-r-alt').style.display = 'none';
       rEl('ip-r-form').style.display = 'block';
@@ -1401,7 +1406,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       rEl('ip-r-overlay').style.display = 'none';
     }` : ''
 
-  const dadosJs = itensGlobais.map(i => ({ uuid: i.uuid, nome: i.nome, preco: apiPedido ? Math.round(Number(i.preco || 0) * 100) / 100 : Number(i.preco || 0), categoria: i.categoria }))
+  const dadosJs = itensGlobais.map(i => ({ uuid: i.uuid, nome: i.nome, preco: apiPedido ? Math.round(Number(i.preco || 0) * 100) / 100 : Number(i.preco || 0), categoria: i.categoria, sob: !!i.sobEncomenda }))
   const dadosJsonSeguro = JSON.stringify(dadosJs).replace(/</g, '\\u003c')
 
   // Pedido mínimo por categoria (ex: "Festa" precisa de um mínimo em R$ pra
@@ -1415,7 +1420,12 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   }
   const minimosJsonSeguro = JSON.stringify(minimosPorCategoria).replace(/</g, '\\u003c')
 
-  const linhasPolitica = politicaLinhas(config)
+  // Prazo de antecedência: no cardápio de festas tudo é encomenda, então vale para o pedido inteiro.
+  // No dia a dia só vale para os itens marcados "sob encomenda" — o aviso aparece na revisão, e só
+  // quando o cliente escolheu um deles (assim não parece que tudo demora).
+  const prazoPorItem = cardapioId === 'diaadia'
+  const diasPrazo = Number(config?.antecedencia_dias || 0)
+  const linhasPolitica = politicaLinhas(config, { incluirPrazo: !prazoPorItem })
   const politicaHtml = linhasPolitica.length ? `
     <div class="ip-politica">
       <div class="ip-politica-titulo">Como funciona a encomenda</div>
@@ -1431,9 +1441,12 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     </div>` : ''
 
   // Selos de confiança na capa + "como pedir" em 3 passos (só cliente final, nunca no balcão).
-  const diasAntecedencia = Number(config?.antecedencia_dias || 0)
-  const selosCapa = ['Feito à mão', 'Chocolate nobre',
-    diasAntecedencia > 0 ? `Antecedência de ${diasAntecedencia} dia${diasAntecedencia === 1 ? '' : 's'}` : (modoRapido ? 'Peça online' : 'Peça pelo WhatsApp')]
+  // A antecedência NÃO fica na capa: o cliente é avisado na revisão do pedido
+  // (politicaAtual, mais abaixo), que é onde ele realmente decide.
+  const selosCapa = ['Feito à mão', 'Chocolate nobre', modoRapido ? 'Peça online' : 'Peça pelo WhatsApp']
+  // Nome em texto na capa: opção da empresa (Ajustes → Logotipo); sem escolha, só aparece quando o logo
+  // é personalizado (o logo padrão já traz "ChocoBete" escrito — repetir o nome ficaria redundante).
+  const mostrarNomeCapa = empresa?.mostrar_nome_logo ?? !!empresa?.logo
   const selosCapaHtml = selosCapa.map(t => `<li>${escHtml(t)}</li>`).join('')
   const passosHtml = `<div class="ip-passos" aria-label="Como pedir"><span><b>1</b>Escolha</span><i></i><span><b>2</b>Revise</span><i></i><span><b>3</b>${modoRapido ? 'Envie o pedido' : 'Envie no WhatsApp'}</span></div>`
 
@@ -1540,10 +1553,12 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
 </head>
 <body>
   ${!modoBalcao ? `
-  <div class="ip-capa${empresa?.logo ? '' : ' ip-capa--logo-marca'}">
+  <div class="ip-capa${mostrarNomeCapa ? '' : ' ip-capa--logo-marca'}">
     <div class="selo">${seloMarca(empresa)}</div>
     <div class="ip-capa-texto">
-      <div class="marca">${escHtml(nome)}</div>
+      ${mostrarNomeCapa
+        ? `<div class="marca">${escHtml(nome)}</div>`
+        : `<h1 class="marca marca--so-leitor">${escHtml(nome)}</h1>`}
       ${config.subtitulo ? `<div class="subtitulo">${escHtml(config.subtitulo)}</div>` : ''}
       <ul class="ip-capa-selos">${selosCapaHtml}</ul>
       ${normalizarInstagram(empresa?.instagram) ? `<a class="ip-capa-insta" href="${urlInstagram(empresa.instagram)}" target="_blank" rel="noopener">@${normalizarInstagram(empresa.instagram)}</a>` : ''}
@@ -1798,6 +1813,22 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     var qtds = ITENS.map(function () { return 0 });
     var MINIMOS = ${minimosJsonSeguro};
     var POLITICA_TEXTO = ${JSON.stringify(politicaTextoPlano)};
+    var PRAZO_DIAS = ${diasPrazo};
+    var PRAZO_POR_ITEM = ${JSON.stringify(prazoPorItem)};
+    // Texto da política mostrado na revisão: se houver prazo por item (dia a dia), avisa quais itens
+    // escolhidos pedem tempo de preparo; senão, só a política fixa (sinal etc.).
+    function politicaAtual() {
+      var partes = [];
+      if (PRAZO_POR_ITEM && PRAZO_DIAS > 0) {
+        var nomes = [];
+        for (var pi = 0; pi < ITENS.length; pi++) { if (qtds[pi] > 0 && ITENS[pi].sob) nomes.push(ITENS[pi].nome); }
+        if (nomes.length) {
+          partes.push('🕒 ' + (nomes.length > 1 ? 'Itens sob encomenda no seu pedido' : 'Item sob encomenda no seu pedido') + ' (' + nomes.join(', ') + '): ' + (nomes.length > 1 ? 'pedem' : 'pede') + ' ' + PRAZO_DIAS + ' dia' + (PRAZO_DIAS === 1 ? '' : 's') + ' de antecedência para o preparo.');
+        }
+      }
+      if (POLITICA_TEXTO) partes.push(POLITICA_TEXTO);
+      return partes.join('\\n');
+    }
     var NUMERO = ${JSON.stringify(numero)};
     var MODO_BALCAO = ${JSON.stringify(!!modoBalcao)};
     var CARDAPIO_ID = ${JSON.stringify(cardapioId)};
@@ -2287,8 +2318,9 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       }
 
       var politicaEl = document.getElementById('ip-modal-politica');
-      if (POLITICA_TEXTO) {
-        politicaEl.textContent = POLITICA_TEXTO;
+      var polAtual = politicaAtual();
+      if (polAtual) {
+        politicaEl.textContent = polAtual;
         politicaEl.style.display = 'block';
       } else {
         politicaEl.style.display = 'none';
@@ -2327,7 +2359,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
           msg += '\\n\\n📋 Código Pix Copia e Cola (caso eu não tenha copiado ainda):\\n' + ultimoResumo.codigoPix;
         }
       }
-      if (POLITICA_TEXTO) msg += '\\n\\n' + POLITICA_TEXTO;
+      var polMsg = politicaAtual(); if (polMsg) msg += '\\n\\n' + polMsg;
 
       var linkWhats = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(msg);
       document.getElementById('ip-modal-instrucao').style.display = 'none';
@@ -2402,8 +2434,9 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       recalcularTotalEPixBalcao();
 
       var politicaEl = document.getElementById('ip-modal-politica');
-      if (POLITICA_TEXTO) {
-        politicaEl.textContent = POLITICA_TEXTO;
+      var polAtual = politicaAtual();
+      if (polAtual) {
+        politicaEl.textContent = polAtual;
         politicaEl.style.display = 'block';
       } else {
         politicaEl.style.display = 'none';
@@ -2489,7 +2522,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
           ? '\\n\\n💳 Sinal via Pix: ' + fmtBRL(ultimoResumo.valorPix) + ' (já vou pagar e mando o comprovante aqui)\\nRestante na entrega: ' + fmtBRL(ultimoResumo.valorRestante)
           : '\\n\\n💳 Vou pagar via Pix: ' + fmtBRL(ultimoResumo.valorPix) + ' (mando o comprovante aqui)';
       }
-      if (POLITICA_TEXTO) msg += '\\n\\n' + POLITICA_TEXTO;
+      var polMsg = politicaAtual(); if (polMsg) msg += '\\n\\n' + polMsg;
       // Marca que um pedido ficou "pendente de confirmação" — se a pessoa
       // voltar pro navegador (por não ter conseguido enviar, ou por engano),
       // a gente pergunta e oferece reabrir o WhatsApp. Ver checarRetornoPedido().

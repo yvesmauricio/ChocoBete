@@ -88,6 +88,7 @@ export const useStore = defineStore('choco', () => {
     nome: '', // vazio = telas usam um nome genérico até a loja preencher em Ajustes
     slogan: 'Registro de Produção',
     logo: null, // dataURL (base64, PNG) do logotipo enviado — null usa o ícone padrão
+    mostrar_nome_logo: null, // nome em texto ao lado do logo na capa do cardápio: null = automático (oculto no logo padrão, que já traz o nome; visível em logo personalizado); true/false = escolha da loja
     posicao_etiqueta: 0,
     contato_etiqueta: '', // texto livre exibido na etiqueta (whatsapp/instagram)
     etiqueta_estilo: null, // estilo visual da etiqueta (fonte, tamanho, cor, alinhamento, posição) — null = padrão; ver composables/etiquetasEstilo.js

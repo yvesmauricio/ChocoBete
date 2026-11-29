@@ -84,6 +84,13 @@
                 <i class="fas fa-rotate-left"></i> Voltar ao padrão
               </button>
             </div>
+            <label class="aj-switch-linha">
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Mostrar o nome da empresa ao lado do logotipo</div>
+                <div class="aj-row-sub">Na capa dos cardápios. Desligue se o logotipo já traz o nome escrito (como o logo padrão ChocoBete); ligue de novo se trocar por um logotipo sem nome.</div>
+              </div>
+              <input :checked="mostrarNomeLogo" type="checkbox" role="switch" class="aj-switch" @change="alternarNomeLogo($event.target.checked)">
+            </label>
           </article>
         </div>
 
@@ -1414,6 +1421,13 @@ async function onLogoSelecionado(evento) {
   } catch (err) {
     s.notify(err.message || 'Não foi possível processar a imagem.')
   }
+}
+
+// Sem escolha manual, acompanha o logo: o padrão já traz o nome (oculto); um personalizado, não (visível).
+const mostrarNomeLogo = computed(() => s.company.mostrar_nome_logo ?? !!s.company.logo)
+function alternarNomeLogo(ligado) {
+  company.mostrar_nome_logo = ligado
+  s.saveCompany({ mostrar_nome_logo: ligado })
 }
 
 function removerLogo() {
