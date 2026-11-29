@@ -1199,9 +1199,10 @@ async function buscarPedidosDoSiteAgora(avisar = false) {
   buscandoPedidosSite.value = true
   try {
     const r = await importarPedidosDoSite()
-    if (r.novos > 0) {
+    if (r.novos > 0 || r.atualizados > 0 || r.removidos > 0) {
       await carregarPedidosSalvos()
-      if (avisar) s.notify?.(r.novos === 1 ? '1 pedido novo do site.' : `${r.novos} pedidos novos do site.`, 'success')
+      if (avisar && r.novos > 0) s.notify?.(r.novos === 1 ? '1 pedido novo do site.' : `${r.novos} pedidos novos do site.`, 'success')
+      else if (avisar) s.notify?.('Lista de pedidos atualizada.', 'success')
       sincronizarDepois(true)
     } else if (avisar) {
       s.notify?.(r.erro ? `Não consegui buscar agora: ${r.erro}` : r.ativo ? 'Nenhum pedido novo do site.' : 'Ligue o servidor em Ajustes para receber pedidos do site.')

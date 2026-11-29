@@ -6,7 +6,7 @@
 //   • viajam junto com o resto pelo Drive para os outros aparelhos (a tabela já está no merge).
 // Desligado enquanto não houver chave do servidor salva em Ajustes.
 
-import { configGet, configSet, importarPedidosSite } from '../db.js'
+import { configGet, configSet, importarPedidosSite, removerPedidosApagadosNoServidor } from '../db.js'
 import { carregarConfigD1, d1Configurado, buscarPedidosD1, apagarPedidoD1, atualizarPedidoD1 } from './d1Publish.js'
 
 export const CHAVE_CURSOR = 'd1_pedidos_cursor'
@@ -104,6 +104,7 @@ export function importarPedidosDoSite() {
     let cursor = Number(await configGet(CHAVE_CURSOR, 0)) || 0
     let novos = 0
     let atualizados = 0
+    let removidos = 0
     for (let volta = 0; volta < 10; volta++) {
       const { pedidos, itens } = await buscarPedidosD1(cursor, cfg)
       if (!pedidos.length) break
@@ -112,7 +113,11 @@ export function importarPedidosDoSite() {
         if (!itensPorPedido.has(i.pedido_uuid)) itensPorPedido.set(i.pedido_uuid, [])
         itensPorPedido.get(i.pedido_uuid).push(i)
       }
-      const resultado = await importarPedidosSite(pedidos.map(p => pedidoSiteParaApp(p, itensPorPedido.get(p.uuid) || [])))
+      // Apagado em outro aparelho: o servidor avisa aqui (apagado_em) para tirarmos a cópia local.
+      const apagados = pedidos.filter(p => p.apagado_em != null)
+      const vivos = pedidos.filter(p => p.apagado_em == null)
+      if (apagados.length) removidos += await removerPedidosApagadosNoServidor(apagados.map(p => p.uuid))
+      const resultado = await importarPedidosSite(vivos.map(p => pedidoSiteParaApp(p, itensPorPedido.get(p.uuid) || [])))
       novos += resultado.novos
       atualizados += resultado.atualizados
       // O cursor só avança DEPOIS de gravar: se algo falhar no meio, busca de novo na próxima.
@@ -120,7 +125,7 @@ export function importarPedidosDoSite() {
       await configSet(CHAVE_CURSOR, cursor)
       if (pedidos.length < 200) break
     }
-    return { ativo: true, novos, atualizados }
+    return { ativo: true, novos, atualizados, removidos }
   })()
     .catch(err => ({ ativo: true, novos: 0, erro: err?.message || 'Falha ao buscar pedidos do site.' }))
     .finally(() => { emAndamento = null })
@@ -136,7 +141,7 @@ export function iniciarMonitorPedidosSite({ aoChegar, intervaloMs = 60_000 } = {
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
     const r = await importarPedidosDoSite()
-    if (r.novos > 0 || r.atualizados > 0) aoChegar?.(r.novos, r.atualizados)
+    if (r.novos > 0 || r.atualizados > 0 || r.removidos > 0) aoChegar?.(r.novos, r.atualizados, r.removidos)
   }
   const aoVoltar = () => { if (document.visibilityState === 'visible') rodar() }
   const timer = setInterval(rodar, intervaloMs)

@@ -4259,6 +4259,7 @@ watch(() => s.dadosVersao, async () => {
 })
 
 onMounted(async () => {
+  window.addEventListener('pedidos-site:novos', carregarDashboard) // pedido novo/apagado/alterado → atualiza o aviso e o badge
   // Acerta (sem apagar nada) vendas antigas cujo nome de loja ficou desatualizado.
   try {
     const n = await reconciliarNomesLojas()
@@ -4267,6 +4268,7 @@ onMounted(async () => {
   await carregarDashboard()
   carregarLojas() // Pré-carrega as lojas em background para navegação instantânea
 })
+onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarDashboard))
 </script>
 
 <style scoped>

@@ -372,6 +372,18 @@ export async function excluirPedidoCardapio(uuid) {
   try { await db.cardapio_pedidos.delete(uuid) } catch {}
 }
 
+/** Remove daqui os pedidos do SITE que foram apagados no servidor (por outro aparelho). Devolve quantos saíram. */
+export async function removerPedidosApagadosNoServidor(uuids) {
+  let removidos = 0
+  await db.transaction('rw', db.cardapio_pedidos, async () => {
+    for (const uuid of uuids) {
+      const atual = await db.cardapio_pedidos.get(uuid)
+      if (atual && atual.origem === 'site') { await db.cardapio_pedidos.delete(uuid); removidos++ }
+    }
+  })
+  return removidos
+}
+
 /** Importa pedidos do servidor e aplica alterações de status recebidas de outros aparelhos. */
 export async function importarPedidosSite(pedidos) {
   let novos = 0
