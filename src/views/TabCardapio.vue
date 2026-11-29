@@ -318,7 +318,7 @@
             </label>
             <label class="cp-field">
               <span>Subtítulo</span>
-              <input v-model="config.subtitulo" placeholder="Chocolates Artesanais" @change="salvar">
+              <input v-model="config.subtitulo" :placeholder="cardapioAtivo === 'diaadia' ? 'Doces para o dia a dia' : 'Festas e encomendas'" @change="salvar">
             </label>
             <label class="cp-field">
               <span>Mensagem no rodapé</span>

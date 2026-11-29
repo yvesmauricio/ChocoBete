@@ -79,7 +79,7 @@ function chaveConfigCardapio(id) {
 
 const CONFIG_DEFAULT = (id = 'festa') => ({
   nome_cardapio: '',      // vazio = usa s.company.nome
-  subtitulo: id === 'diaadia' ? 'Chocolate nobre, feito à mão' : 'Chocolates Artesanais',
+  subtitulo: id === 'diaadia' ? 'Doces para o dia a dia' : 'Festas e encomendas',
   mensagem_rodape: 'Peça já e encomende o seu! 🍫',
   abrir_tela_cheia_padrao: false, // true = abre direto na tela cheia (modo "mostrar pro cliente")
   pagamento_ativo: true, // true = checkout com recebimento, Pix e pagamento no cardápio publicado
@@ -699,10 +699,9 @@ const CSS_PEDIDO = `
    }
   .ip-capa .selo { width: 60px; height: 60px; flex-shrink: 0; border-radius: 50%; border: 2px solid rgba(240,194,94,.85); display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(255,255,255,.08); overflow: hidden; }
   .ip-capa-texto { min-width: 0; flex: 1; text-align: left; }
-  /* Logo padrão já traz "ChocoBete" escrito: o nome some do texto (fica só pra leitor de tela) e o selo cresce pra leitura. */
-  .ip-capa--logo-marca .selo { width: 88px; height: 88px; border-width: 0; background: transparent; }
-  .ip-capa .marca--so-leitor { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .ip-capa--logo-marca .subtitulo { margin-top: 0; }
+  /* Ornamento (linha com losango no meio). Com o nome visível ele vem do .marca::after (tema);
+     com o nome oculto (logo que já traz o nome) o .marca some, então o ornamento é um elemento próprio. */
+  .ip-capa-orn { width: 120px; height: 10px; margin: 6px auto 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 5H46M74 5H120' stroke='%23f0c25e' stroke-width='1'/%3E%3Cpath d='M60 .5L64.5 5 60 9.5 55.5 5z' fill='%23f0c25e'/%3E%3C/svg%3E") center / 120px 10px no-repeat; }
   .ip-capa .marca { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 21px; line-height: 1.15; color: #fff; text-transform: uppercase; letter-spacing: .05em; overflow-wrap: anywhere; }
   .ip-capa-insta { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; font-size: 12.5px; font-weight: 700; text-decoration: none; letter-spacing: normal; }
   .ip-capa .subtitulo { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 11px; color: #f0c25e; text-transform: uppercase; letter-spacing: .16em; margin-top: 5px; line-height: 1.4; }
@@ -1444,9 +1443,9 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // A antecedência NÃO fica na capa: o cliente é avisado na revisão do pedido
   // (politicaAtual, mais abaixo), que é onde ele realmente decide.
   const selosCapa = ['Feito à mão', 'Chocolate nobre', modoRapido ? 'Peça online' : 'Peça pelo WhatsApp']
-  // Nome em texto na capa: opção da empresa (Ajustes → Logotipo); sem escolha, só aparece quando o logo
-  // é personalizado (o logo padrão já traz "ChocoBete" escrito — repetir o nome ficaria redundante).
-  const mostrarNomeCapa = empresa?.mostrar_nome_logo ?? !!empresa?.logo
+  // Nome em texto na capa: opção da empresa (Ajustes → Logotipo). O logo padrão é só o ícone (bombom com B),
+  // então o nome aparece por padrão; quem usa um logotipo que já traz o nome escrito desliga a opção.
+  const mostrarNomeCapa = empresa?.mostrar_nome_logo ?? true
   const selosCapaHtml = selosCapa.map(t => `<li>${escHtml(t)}</li>`).join('')
   const passosHtml = `<div class="ip-passos" aria-label="Como pedir"><span><b>1</b>Escolha</span><i></i><span><b>2</b>Revise</span><i></i><span><b>3</b>${modoRapido ? 'Envie o pedido' : 'Envie no WhatsApp'}</span></div>`
 
@@ -1558,7 +1557,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     <div class="ip-capa-texto">
       ${mostrarNomeCapa
         ? `<div class="marca">${escHtml(nome)}</div>`
-        : `<h1 class="marca marca--so-leitor">${escHtml(nome)}</h1>`}
+        : `<h1 class="marca">${escHtml(nome)}</h1><div class="ip-capa-orn" aria-hidden="true"></div>`}
       ${config.subtitulo ? `<div class="subtitulo">${escHtml(config.subtitulo)}</div>` : ''}
       <ul class="ip-capa-selos">${selosCapaHtml}</ul>
       ${normalizarInstagram(empresa?.instagram) ? `<a class="ip-capa-insta" href="${urlInstagram(empresa.instagram)}" target="_blank" rel="noopener">@${normalizarInstagram(empresa.instagram)}</a>` : ''}

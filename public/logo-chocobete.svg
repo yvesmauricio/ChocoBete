@@ -1,28 +1,80 @@
-<svg width="640" height="640" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ChocoBete — Feito à mão">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="ChocoBete — trufas artesanais com a inicial B em fio de chocolate dourado">
   <defs>
-    <radialGradient id="trufa" cx="38%" cy="34%" r="75%">
-      <stop offset="0" stop-color="#783f1a"/>
-      <stop offset="1" stop-color="#3a1d08"/>
+    <radialGradient id="fundo" cx="50%" cy="36%" r="78%">
+      <stop offset="0" stop-color="#52290f"/>
+      <stop offset="0.6" stop-color="#341907"/>
+      <stop offset="1" stop-color="#1f0e03"/>
     </radialGradient>
-    <clipPath id="recorte"><circle cx="512" cy="318" r="150"/></clipPath>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0.70" stop-color="#f0c25e" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#f0c25e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trufa" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a4a22"/>
+      <stop offset="0.45" stop-color="#5d2f10"/>
+      <stop offset="1" stop-color="#2e1504"/>
+    </linearGradient>
+    <linearGradient id="trufaFundo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5c2e11"/>
+      <stop offset="1" stop-color="#251103"/>
+    </linearGradient>
+    <linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe9a6"/>
+      <stop offset="0.5" stop-color="#f2c45a"/>
+      <stop offset="1" stop-color="#d6962a"/>
+    </linearGradient>
+    <linearGradient id="borda" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe9a6"/>
+      <stop offset="1" stop-color="#cf8f25"/>
+    </linearGradient>
+    <radialGradient id="sombra" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#000" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <circle cx="512" cy="512" r="500" fill="#2a1504"/>
-  <circle cx="512" cy="512" r="496" fill="none" stroke="#c8890a" stroke-width="6"/>
-  <circle cx="512" cy="512" r="468" fill="none" stroke="#a36800" stroke-width="2"/>
 
-  <circle cx="512" cy="318" r="150" fill="url(#trufa)"/>
-  <g clip-path="url(#recorte)" fill="none" stroke="#f5c842" stroke-width="8" stroke-linecap="round">
-    <path d="M352 268 C 400 232, 440 304, 512 288 S 620 260, 672 308"/>
-    <path d="M352 324 C 400 288, 440 360, 512 344 S 620 316, 672 364"/>
+  <!-- medalhão -->
+  <circle cx="512" cy="512" r="496" fill="url(#borda)"/>
+  <circle cx="512" cy="512" r="482" fill="url(#fundo)"/>
+  <circle cx="512" cy="512" r="456" fill="none" stroke="#f0c25e" stroke-opacity=".35" stroke-width="3"/>
+  <circle cx="512" cy="560" r="380" fill="url(#halo)"/>
+
+  <!-- apoio -->
+  <ellipse cx="512" cy="748" rx="390" ry="36" fill="url(#sombra)"/>
+
+  <!-- trufas menores ao fundo -->
+  <path d="M126.0,708.0 C126.0,535.1 162.9,446.0 268.0,446.0 C373.1,446.0 410.0,535.1 410.0,708.0 Q268.0,730.3 126.0,708.0 Z" fill="url(#trufaFundo)"/>
+  <path d="M614.0,708.0 C614.0,535.1 650.9,446.0 756.0,446.0 C861.1,446.0 898.0,535.1 898.0,708.0 Q756.0,730.3 614.0,708.0 Z" fill="url(#trufaFundo)"/>
+  <ellipse cx="214" cy="520" rx="10" ry="26" transform="rotate(18 214 520)" fill="#fff1cf" opacity=".18"/>
+  <ellipse cx="796" cy="520" rx="10" ry="26" transform="rotate(18 796 520)" fill="#fff1cf" opacity=".18"/>
+
+  <!-- trufa principal -->
+  <path d="M307.0,724.0 C307.0,433.6 360.3,284.0 512.0,284.0 C663.7,284.0 717.0,433.6 717.0,724.0 Q512.0,761.4 307.0,724.0 Z" fill="url(#trufa)"/>
+  <path d="M307.0,724.0 C307.0,433.6 360.3,284.0 512.0,284.0 C663.7,284.0 717.0,433.6 717.0,724.0 Q512.0,761.4 307.0,724.0 Z" fill="none" stroke="#f0c25e" stroke-opacity=".30" stroke-width="3"/>
+  <!-- brilho: faixa na lateral e ponto no ombro, como nas trufas da foto -->
+  <path d="M356,600 C352,500 388,410 452,366" fill="none" stroke="#fff1cf" stroke-opacity=".30" stroke-width="16" stroke-linecap="round"/>
+  <ellipse cx="470" cy="346" rx="28" ry="16" transform="rotate(-32 470 346)" fill="#fff6dd" opacity=".55"/>
+
+  <!-- B em fio de chocolate dourado -->
+  <g transform="translate(522 556) skewX(-7) scale(.82) translate(-548 -530)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#1c0b02" stroke-opacity=".45" stroke-width="34" transform="translate(5 8)">
+      <path d="M452,388 C446,470 448,572 452,672"/>
+      <path d="M452,392 C560,360 626,418 612,462 C602,500 540,512 452,512"/>
+      <path d="M452,512 C580,498 664,556 650,606 C636,664 548,684 452,668"/>
+    </g>
+    <g stroke="url(#ouro)" stroke-width="32">
+      <path d="M452,388 C446,470 448,572 452,672"/>
+      <path d="M452,392 C560,360 626,418 612,462 C602,500 540,512 452,512"/>
+      <path d="M452,512 C580,498 664,556 650,606 C636,664 548,684 452,668"/>
+    </g>
+    <circle cx="452" cy="674" r="20" fill="url(#ouro)" stroke="none"/>
+    <path d="M448,404 C444,480 446,560 450,640" stroke="#fff6d9" stroke-opacity=".55" stroke-width="5" transform="translate(-6 0)"/>
   </g>
-  <circle cx="512" cy="318" r="150" fill="none" stroke="#f5c842" stroke-width="4"/>
-  <ellipse cx="438" cy="232" rx="24" ry="16" fill="#fff0c8" opacity=".35"/>
 
-  <text x="512" y="660" text-anchor="middle" font-family="'Cormorant Garamond','Liberation Serif',Georgia,serif" font-style="italic" font-weight="700" font-size="175" fill="#f5c842">ChocoBete</text>
-
-  <line x1="322" y1="730" x2="478" y2="730" stroke="#a36800" stroke-width="3"/>
-  <line x1="546" y1="730" x2="702" y2="730" stroke="#a36800" stroke-width="3"/>
-  <rect x="500" y="718" width="24" height="24" transform="rotate(45 512 730)" fill="#c8890a"/>
-
-  <text x="512" y="818" text-anchor="middle" font-family="'Plus Jakarta Sans','Liberation Serif',Georgia,serif" font-weight="700" font-size="46" letter-spacing="10" fill="#f0c25e">FEITO À MÃO</text>
+  <!-- lascas de ouro -->
+  <g>
+    <polygon points="609.1,375.8 625.5,377.0 631.0,390.7 620.6,401.8 606.1,392.8" fill="url(#ouro)"/>
+    <polygon points="655.8,445.7 663.0,454.4 658.9,463.7 648.4,464.0 645.8,452.4" fill="url(#ouro)"/>
+    <polygon points="586.2,345.5 584.1,355.4 575.3,357.7 569.4,350.5 576.0,342.3" fill="url(#ouro)"/>
+  </g>
 </svg>

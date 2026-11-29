@@ -1423,8 +1423,8 @@ async function onLogoSelecionado(evento) {
   }
 }
 
-// Sem escolha manual, acompanha o logo: o padrão já traz o nome (oculto); um personalizado, não (visível).
-const mostrarNomeLogo = computed(() => s.company.mostrar_nome_logo ?? !!s.company.logo)
+// Sem escolha manual o nome aparece (o logo padrão é só o ícone); desligue se o seu logotipo já traz o nome escrito.
+const mostrarNomeLogo = computed(() => s.company.mostrar_nome_logo ?? true)
 function alternarNomeLogo(ligado) {
   company.mostrar_nome_logo = ligado
   s.saveCompany({ mostrar_nome_logo: ligado })

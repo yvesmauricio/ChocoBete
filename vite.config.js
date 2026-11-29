@@ -69,8 +69,8 @@ export default defineConfig({
       ],
 
       manifest: {
-        name: 'chocobete',
-        short_name: 'chocobete',
+        name: 'ChocoBete',
+        short_name: 'ChocoBete',
         description: 'Gestão de Confeitaria Local-Only',
         theme_color: '#3d2008',
         background_color: '#3d2008',
@@ -83,9 +83,9 @@ export default defineConfig({
         scope: BASE,
 
         icons: [
-          { src: 'icon-192-v3.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'icon-512-v3.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'icon-maskable-512-v3.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          { src: 'icon-192-v4.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512-v4.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-512-v4.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
 
