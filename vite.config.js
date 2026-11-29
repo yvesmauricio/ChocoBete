@@ -73,7 +73,9 @@ export default defineConfig({
         short_name: 'ChocoBete',
         description: 'Gestão de Confeitaria Local-Only',
         theme_color: '#3d2008',
-        background_color: '#3d2008',
+        // Splash do celular = esta cor + o ícone. Igual ao fundo do ícone (#1f0e03), para o logotipo
+        // aparecer sem uma "caixa" mais escura em volta. theme_color continua o marrom do app.
+        background_color: '#1f0e03',
         display: 'standalone',
         // Ao instalar no computador (Chrome/Edge), abre como janela própria de app
         display_override: ['standalone', 'minimal-ui'],
