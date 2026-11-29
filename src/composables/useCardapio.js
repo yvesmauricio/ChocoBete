@@ -26,6 +26,8 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // (HTML autossuficiente p/ prévia/compartilhar); no ar, a Function também injeta um <link> pro
 // arquivo vivo, então ajuste de visual só precisa de deploy — sem republicar no D1.
 import TEMA_ATELIER_CSS from '../../public/tema-atelier.css?raw'
+// Logo padrão da ChocoBete como data URI (?inline) — vai dentro do HTML do cardápio.
+import LOGO_SELO_PADRAO from '../assets/logo-chocobete-selo.png?inline'
 
 // R$() do utils.js não prefixa o símbolo (é usado com rótulos como "Venda:" já
 // no contexto). Aqui o preço aparece sozinho pro cliente, então formatamos
@@ -529,11 +531,11 @@ function iconeOuFoto(item) {
 }
 
 /** Selo/logotipo de marca no topo do cardápio: usa o logotipo personalizado
- * (enviado em Ajustes) quando existe, ou cai pro emoji padrão. */
+ * (enviado em Ajustes) quando existe, ou o logo padrão da ChocoBete (embutido no HTML,
+ * assim o cardápio funciona sozinho, inclusive como arquivo anexado). */
 function seloMarca(empresa) {
-  return empresa?.logo
-    ? `<img src="${empresa.logo}" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:50%;">`
-    : '🍫'
+  const src = empresa?.logo || LOGO_SELO_PADRAO
+  return `<img src="${src}" alt="${escHtml(empresa?.nome || 'ChocoBete')}" style="width:100%;height:100%;object-fit:contain;border-radius:50%;">`
 }
 
 /** Monta o texto do selo "Pedido mínimo" a partir de { valor, unidades } */

@@ -67,22 +67,21 @@
           </div>
           <article class="aj-card">
             <div class="aj-row">
-              <div class="aj-logo" :class="{ 'aj-logo--vazio': !company.logo }">
-                <img v-if="company.logo" :src="company.logo" alt="Logotipo">
-                <i v-else class="fas fa-cookie-bite"></i>
+              <div class="aj-logo">
+                <img :src="s.logoMarca" alt="Logotipo">
               </div>
               <div class="aj-row-txt">
-                <div class="aj-row-titulo">{{ company.logo ? 'Logotipo atual' : 'Nenhum logotipo ainda' }}</div>
+                <div class="aj-row-titulo">{{ company.logo ? 'Logotipo personalizado' : 'Logotipo padrão ChocoBete' }}</div>
                 <div class="aj-row-sub">PNG ou JPG, de qualquer tamanho: o app ajusta sozinho. PNG com fundo transparente fica melhor no cabeçalho.</div>
               </div>
             </div>
             <div class="aj-acoes">
               <label class="btn btn-secondary">
                 <input type="file" accept="image/png,image/jpeg,image/webp" hidden @change="onLogoSelecionado">
-                <i class="fas fa-image"></i> {{ company.logo ? 'Trocar' : 'Enviar logotipo' }}
+                <i class="fas fa-image"></i> {{ company.logo ? 'Trocar' : 'Usar outro logotipo' }}
               </label>
               <button v-if="company.logo" class="btn aj-btn-risco" @click="removerLogo">
-                <i class="fas fa-trash"></i> Remover
+                <i class="fas fa-rotate-left"></i> Voltar ao padrão
               </button>
             </div>
           </article>
@@ -1420,7 +1419,7 @@ async function onLogoSelecionado(evento) {
 function removerLogo() {
   company.logo = null
   s.saveCompany({ logo: null })
-  s.notify('Logotipo removido — voltou ao ícone padrão.')
+  s.notify('Logotipo personalizado removido — voltou ao logo padrão da ChocoBete.')
 }
 
 // ── Categorias Financeiras ──

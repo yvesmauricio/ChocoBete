@@ -3,8 +3,7 @@
     <div class="ca-conteudo">
       <div class="ca-topo">
         <div class="ca-logo">
-          <img v-if="s.company.logo" :src="s.company.logo" alt="">
-          <i v-else class="fas fa-cookie-bite"></i>
+          <img :src="s.logoMarca" alt="ChocoBete">
         </div>
         <h1 class="ca-titulo">{{ edicao ? 'Este aparelho' : 'Vamos configurar este aparelho' }}</h1>
         <p class="ca-sub">

@@ -1,14 +1,28 @@
-<svg width="640" height="640" viewBox="0 0 640 640" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="320" cy="320" r="304" fill="none" stroke="#c8890a" stroke-width="3"/>
-  <circle cx="320" cy="320" r="288" fill="#2a1504"/>
-  <circle cx="320" cy="320" r="268" fill="none" stroke="#a36800" stroke-width="1" opacity="0.6"/>
+<svg width="640" height="640" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ChocoBete — Feito à mão">
+  <defs>
+    <radialGradient id="trufa" cx="38%" cy="34%" r="75%">
+      <stop offset="0" stop-color="#783f1a"/>
+      <stop offset="1" stop-color="#3a1d08"/>
+    </radialGradient>
+    <clipPath id="recorte"><circle cx="512" cy="318" r="150"/></clipPath>
+  </defs>
+  <circle cx="512" cy="512" r="500" fill="#2a1504"/>
+  <circle cx="512" cy="512" r="496" fill="none" stroke="#c8890a" stroke-width="6"/>
+  <circle cx="512" cy="512" r="468" fill="none" stroke="#a36800" stroke-width="2"/>
 
-  <path d="M320 132 C303 158 303 190 320 212 C337 190 337 158 320 132 Z" fill="#f5c842"/>
-  <line x1="320" y1="212" x2="320" y2="234" stroke="#f5c842" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="512" cy="318" r="150" fill="url(#trufa)"/>
+  <g clip-path="url(#recorte)" fill="none" stroke="#f5c842" stroke-width="8" stroke-linecap="round">
+    <path d="M352 268 C 400 232, 440 304, 512 288 S 620 260, 672 308"/>
+    <path d="M352 324 C 400 288, 440 360, 512 344 S 620 316, 672 364"/>
+  </g>
+  <circle cx="512" cy="318" r="150" fill="none" stroke="#f5c842" stroke-width="4"/>
+  <ellipse cx="438" cy="232" rx="24" ry="16" fill="#fff0c8" opacity=".35"/>
 
-  <text x="320" y="410" text-anchor="middle" font-family="Liberation Serif, Georgia, serif" font-style="italic" font-weight="700" font-size="228" letter-spacing="-10" fill="#f5c842">CB</text>
+  <text x="512" y="660" text-anchor="middle" font-family="'Cormorant Garamond','Liberation Serif',Georgia,serif" font-style="italic" font-weight="700" font-size="175" fill="#f5c842">ChocoBete</text>
 
-  <line x1="222" y1="452" x2="284" y2="452" stroke="#a36800" stroke-width="1.5"/>
-  <rect x="313" y="445" width="14" height="14" transform="rotate(45 320 452)" fill="#a36800"/>
-  <line x1="356" y1="452" x2="418" y2="452" stroke="#a36800" stroke-width="1.5"/>
+  <line x1="322" y1="730" x2="478" y2="730" stroke="#a36800" stroke-width="3"/>
+  <line x1="546" y1="730" x2="702" y2="730" stroke="#a36800" stroke-width="3"/>
+  <rect x="500" y="718" width="24" height="24" transform="rotate(45 512 730)" fill="#c8890a"/>
+
+  <text x="512" y="818" text-anchor="middle" font-family="'Plus Jakarta Sans','Liberation Serif',Georgia,serif" font-weight="700" font-size="46" letter-spacing="10" fill="#f0c25e">FEITO À MÃO</text>
 </svg>

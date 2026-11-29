@@ -1,5 +1,6 @@
 import { defineStore } from "pinia"
 import { ref, computed } from 'vue'
+import logoPadraoApp from './assets/logo-chocobete-app.png'
 import { db, configGet, configSet, exportarDados, importarDados, garantirPersistencia, migrateLegacyDbIfNeeded } from './db.js' // Removed getMesRef, normalizar
 import {
   isGoogleDriveBackupConfigured,
@@ -132,6 +133,8 @@ export const useStore = defineStore('choco', () => {
 
 
   const googleDriveConnected = ref(isGoogleDriveBackupConnected())
+  // Logo mostrado no app: o enviado em Ajustes ou, se não houver, o logo padrão da ChocoBete.
+  const logoMarca = computed(() => company.value.logo || logoPadraoApp)
   const googleDriveAvailable = computed(() => isGoogleDriveBackupConfigured())
   const googleDriveConfigured = computed(() => googleDriveAvailable.value && googleDriveConnected.value)
 
@@ -1974,7 +1977,7 @@ async function registrarProducaoFantasma(dados) {
     getAnaliseIgnorados, ignorarAnalise, desfazerIgnorarAnalise,
 
     // Config
-    company, perfis, modoListaCompras, saveModoListaCompras, listaComprasSalva, salvarListaComprasLocal, googleDriveAvailable, googleDriveConfigured, saveCompany, savePerfis,
+    company, logoMarca, perfis, modoListaCompras, saveModoListaCompras, listaComprasSalva, salvarListaComprasLocal, googleDriveAvailable, googleDriveConfigured, saveCompany, savePerfis,
     saveContasFinanceiras,
 
     // Ações

@@ -2,8 +2,7 @@
   <header class="hdr">
     <div class="hdr-logo">
       <div class="hdr-logo-icon">
-        <img v-if="s.company.logo" :src="s.company.logo" alt="">
-        <i v-else class="fas fa-cookie-bite"></i>
+        <img :src="s.logoMarca" alt="ChocoBete">
       </div>
       <div class="hdr-text">
         <div class="hdr-name">{{ s.company.nome || 'Minha confeitaria' }}</div>
