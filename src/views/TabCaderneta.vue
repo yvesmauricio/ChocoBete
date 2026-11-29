@@ -715,7 +715,7 @@
             <div class="vc-painel-inner">
               <div class="vc-painel-card">
                 <div class="vc-painel-rot">{{ modoResumo === 'historico' ? 'Mostrar vendas' : 'Mostrar cobranças' }}</div>
-                <div class="vc-seg" role="radiogroup">
+                <div class="vc-seg" :class="{ 'vc-seg--muitos': filtrosListaResumo.length > 3 }" role="radiogroup">
                   <button
                     v-for="f in filtrosListaResumo" :key="f.id" type="button" role="radio" class="vc-seg-btn"
                     :aria-checked="filtroSelecionadoResumo === f.id" :class="{ sel: filtroSelecionadoResumo === f.id }"
@@ -6021,14 +6021,19 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .vc-painel-inner { overflow: hidden; min-height: 0; }
 .vc-painel-card { padding: 10px 12px 12px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
 .vc-painel-rot { margin: 0 2px 8px; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.vc-seg { display: flex; gap: 4px; padding: 4px; background: var(--cream-deep); border-radius: var(--r-md); }
+.vc-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--cream-deep); border-radius: var(--r-md); }
+/* Celulares estreitos (ex.: Galaxy A15/A22): com 4 opções, 2 por linha — o texto não é cortado. */
+@media (max-width: 480px) {
+  .vc-seg--muitos { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-columns: auto; }
+}
 .vc-seg-btn {
   flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 7px;
   padding: 0 8px; border: 0; border-radius: var(--r-sm); cursor: pointer; background: transparent;
   font-family: var(--font); font-size: 12.5px; font-weight: 800; color: var(--brown-mid); transition: all var(--t);
 }
 .vc-seg-btn.sel { background: var(--surface); color: var(--brown-dark); box-shadow: var(--shadow); }
-.vc-seg-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* O rótulo quebra em 2 linhas se precisar, em vez de ser cortado com "…". */
+.vc-seg-nome { min-width: 0; text-align: center; line-height: 1.15; overflow-wrap: break-word; }
 .vc-seg-n {
   min-width: 20px; padding: 1px 6px; border-radius: var(--r-full); background: rgba(0, 0, 0, .06);
   font-family: var(--mono); font-size: 11px; font-weight: 800; text-align: center;
