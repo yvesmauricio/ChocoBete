@@ -722,7 +722,6 @@
                     :tabindex="filtrosAbertos ? 0 : -1" @click="escolherFiltroResumo(f.id)"
                   >
                     <span class="vc-seg-nome">{{ f.nome }}</span>
-                    <span class="vc-seg-n">{{ f.n }}</span>
                   </button>
                 </div>
               </div>
