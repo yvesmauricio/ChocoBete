@@ -908,11 +908,6 @@
             <button class="cad-qr-chip" :class="{ ativo: qrModo === 'cardapio' }" @click="qrModo = 'cardapio'"><i class="fas fa-utensils"></i> Cardápio</button>
           </div>
 
-          <div v-if="qrModo === 'cardapio'" class="cad-qr-chips cad-qr-chips--sub">
-            <button class="cad-qr-chip" :class="{ ativo: cardapioQrId === 'diaadia' }" @click="cardapioQrId = 'diaadia'">Dia a dia</button>
-            <button class="cad-qr-chip" :class="{ ativo: cardapioQrId === 'festa' }" @click="cardapioQrId = 'festa'">Festa</button>
-          </div>
-
           <div class="cad-pix-qr-wrap">
             <div v-if="qrContatoAtualSvg" class="cad-pix-qr" v-html="qrContatoAtualSvg"></div>
             <div v-else class="cad-pix-qr-erro">
@@ -1049,12 +1044,7 @@
             <label class="cad-form-label">O que enviar</label>
             <label class="cad-envio-check"><input type="checkbox" v-model="formEnvio.contato" :disabled="!numeroWhatsappEfetivo"> Meu telefone</label>
             <label class="cad-envio-check"><input type="checkbox" v-model="formEnvio.instagram" :disabled="!instagramUser"> Meu Instagram</label>
-            <label class="cad-envio-check"><input type="checkbox" v-model="formEnvio.cardapio" :disabled="!urlCardapioEnvio"> Cardápio
-              <span class="cad-envio-seg">
-                <button type="button" :class="{ ativo: cardapioQrId === 'diaadia' }" @click.prevent="cardapioQrId = 'diaadia'">Dia a dia</button>
-                <button type="button" :class="{ ativo: cardapioQrId === 'festa' }" @click.prevent="cardapioQrId = 'festa'">Festa</button>
-              </span>
-            </label>
+            <label class="cad-envio-check"><input type="checkbox" v-model="formEnvio.cardapio" :disabled="!urlCardapioEnvio"> Cardápio</label>
           </div>
           <div class="cad-envio-previa">{{ mensagemEnvio }}</div>
           <button class="cad-btn-primary" :disabled="!mensagemEnvioValida" @click="enviarPorWhatsapp">
@@ -1978,7 +1968,6 @@ const qrPixSvg = computed(() => gerarQrSvg(payloadPixCobranca.value, { cellSize:
 // ── Meu contato: dados, edição inline, QR (contato/Instagram/cardápio) e envio ──
 const instagramUser = computed(() => normalizarInstagram(s.company.instagram))
 const qrModo        = ref('contato')   // 'contato' | 'instagram' | 'cardapio'
-const cardapioQrId  = ref('diaadia')   // 'diaadia' | 'festa'
 
 // Domínio do cardápio publicado vem do .env (não precisa do token do GitHub —
 // o token só serve pra publicar, não pra montar o link).
@@ -1986,7 +1975,7 @@ const configPub = ref(null)
 carregarConfigPublicacao().then(c => { configPub.value = c }).catch(() => {})
 const urlCardapioQr = computed(() => {
   if (!configPub.value?.dominio) return ''
-  return urlPublicaFinal({ ...configPub.value, caminho: `public/pedido-${cardapioQrId.value}.html` })
+  return urlPublicaFinal({ ...configPub.value, caminho: 'public/pedido' })
 })
 const urlCardapioEnvio = urlCardapioQr
 

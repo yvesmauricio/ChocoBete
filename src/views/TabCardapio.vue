@@ -65,15 +65,11 @@
               <span v-else-if="linkStatus === 'aguardando'" class="cx-status cx-status--espera"><i class="fas fa-clock"></i> Propagando</span>
               <span v-else-if="linkStatus === 'pronto'" class="cx-status cx-status--ok"><i class="fas fa-circle-check"></i> Atualizado</span>
             </div>
-            <div class="cx-link-seg" role="tablist" aria-label="Tipo de link">
-              <button v-for="o in opcoesLink" :key="o.id" type="button" role="tab" class="cx-link-seg-btn"
-                :class="{ 'cx-link-seg-btn--on': tipoLink === o.id }" :aria-selected="tipoLink === o.id" @click="escolherTipoLink(o.id)">{{ o.label }}</button>
-            </div>
             <a v-if="urlLinkAtual" :href="urlLinkAtual" class="cx-link-url" @click.prevent="abrirCardapioPublicado">
               <span>{{ urlLinkAtual.replace('https://', '').replace('http://', '') }}</span>
               <i class="fas fa-arrow-up-right-from-square"></i>
             </a>
-            <p class="cx-link-dica">{{ opcoesLink.find(o => o.id === tipoLink)?.dica }}</p>
+            <p class="cx-link-dica">{{ opcoesLink[0].dica }}</p>
             <p v-if="linkStatus === 'aguardando'" class="cx-link-aviso">Publicado! Espere um pouquinho antes de mandar o link ao cliente.</p>
             <p v-else-if="linkStatus === 'pronto'" class="cx-link-aviso cx-link-aviso--ok">Pronto! O link já deve estar atualizado, pode enviar.</p>
             <div class="cx-link-btns">
@@ -1086,22 +1082,13 @@ const urlCardapioPublicado = computed(() => {
   if (!configPublicacao.value?.dominio) return ''
   return semHtmlSeServidor(urlPublicaFinal({ ...configPublicacao.value, caminho: `public/pedido-${cardapioAtivo.value}.html` }))
 })
-// Qual link mostrar/copiar: geral (/pedido, cliente escolhe) ou direto.
-const tipoLink = ref('escolha')
+// Link único para enviar ao cliente: /pedido (página onde ele escolhe entre Dia a dia e Festas).
 const opcoesLink = [
-  { id: 'escolha',  label: 'Geral',     caminho: 'public/pedido',             dica: 'Para bio, status e primeira conversa: o cliente escolhe entre Dia a dia e Festas.' },
-  { id: 'diaadia',  label: 'Dia a dia', caminho: 'public/pedido-diaadia.html', dica: 'Vai direto ao cardápio do dia a dia. Use quando o cliente já disse o que quer.' },
-  { id: 'festa',    label: 'Festas',    caminho: 'public/pedido-festa.html',   dica: 'Vai direto ao cardápio de festas e encomendas.' },
+  { id: 'escolha', label: 'Geral', caminho: 'public/pedido', dica: 'Para bio, status e primeira conversa: o cliente escolhe entre Dia a dia e Festas.' },
 ]
-function escolherTipoLink(id) {
-  tipoLink.value = id
-  // Link direto de um cardápio = aquele cardápio fica ativo (é ele que "Enviar"/"Atualizar" publicam)
-  if (id !== 'escolha') trocarCardapio(id)
-}
-watch(cardapioAtivo, (id) => { if (tipoLink.value !== 'escolha') tipoLink.value = id })
 const urlLinkAtual = computed(() => {
   if (!configPublicacao.value?.dominio) return ''
-  const o = opcoesLink.find(x => x.id === tipoLink.value) || opcoesLink[0]
+  const o = opcoesLink[0]
   return semHtmlSeServidor(urlPublicaFinal({ ...configPublicacao.value, caminho: o.caminho }))
 })
 const publicacaoDisponivel = computed(() => publicacaoConfigurada(configPublicacao.value) || publicandoNoServidor.value)
