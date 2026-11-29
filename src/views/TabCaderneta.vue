@@ -3643,15 +3643,6 @@ function linhasItensCobranca(f) {
   return f.descricaoLivre ? [`• ${f.descricaoLivre}`] : []
 }
 
-// Chave Pix (celular) só com os números, sem +55 nem símbolos, pra copiar fácil:
-// "+5521999430023" → "21999430023"
-function chavePixLegivel(chave) {
-  if (chave && !String(chave).startsWith('+')) return String(chave)   // e-mail, CPF, CNPJ ou aleatória: vai como está
-  let d = String(chave || '').replace(/\D/g, '')
-  if (d.length > 11 && d.startsWith('55')) d = d.slice(2)
-  return d
-}
-
 function payloadPixParaValor(valor) {
   if (!chavePixVendedor.value || !(valor > 0)) return ''
   return montarPayloadPix({
@@ -3669,48 +3660,84 @@ function linhaItemDetalhe(i) {
   return `${i.nome} ${qtd} x ${fmt(Number(i.preco || 0))}`
 }
 
-// Mensagem do botão "Detalhar": data de cada compra, itens (qtd x valor),
-// total, chave Pix (de Ajustes) e agradecimento. (A data combinada de pagamento
-// NÃO vai na mensagem — continua só no cadastro da venda.)
-// Atenção: a mensagem usa SÓ o nome (c.clienteNome). A função da cliente (Gerente etc.) é
-// apenas para identificação nas listas e nunca deve entrar no texto enviado.
-function montarMensagemCobranca(c, abertos, pix = '') {
+// Mensagem do botão "Cobrar": saudação, as compras em aberto e o total — nada mais.
+// O WhatsApp usa fonte proporcional (espaços e tabs não alinham), então a lista vai dentro de
+// um bloco monoespaçado (```): assim datas, "=" e valores ficam em colunas. Sem Pix aqui — o
+// botão "Pix" da lista envia o copia e cola. Só o NOME da cliente (c.clienteNome) pode aparecer
+// em mensagens; a função dela (Gerente etc.) nunca entra no texto.
+const LARGURA_MSG_COBRANCA = 30   // caracteres por linha que cabem sem quebrar na tela do celular
+
+function montarMensagemCobranca(c, abertos) {
   const total = abertos.reduce((soma, f) => soma + Number(f.saldo || 0), 0)
-  const plural = abertos.length > 1
-  const linhas = []
-
-  // Tom de conversa de WhatsApp: curto, sem formalidade. Só o essencial:
-  // saudação, datas, produtos e valores, total e Pix.
-  linhas.push(`${saudacaoMsg()}! 😊`)
-  linhas.push(`Segue${plural ? 'm' : ''} sua${plural ? 's' : ''} compra${plural ? 's' : ''}:`)
-
+  const anoAtual = String(new Date().getFullYear())
   const ordenados = [...abertos].sort((x, y) => String(x.dataVenda || '').localeCompare(String(y.dataVenda || '')))
 
+  // "06/10" — o ano (2 dígitos) só aparece quando a compra não é do ano atual.
+  const rotuloData = (f) => {
+    const d = fmtBR(f.dataVenda)
+    if (d === '--/--' || d.endsWith('/' + anoAtual)) return d.slice(0, 5)
+    return d.slice(0, 6) + d.slice(8)
+  }
+  const qtdTxt = (q) => Number.isInteger(q) ? String(q) : q.toLocaleString('pt-BR', { maximumFractionDigits: 3 })
+
+  // Cada linha: { data, nome, sufixo, dir } → "06/10  Cone 2 x 10,00 = 20,00"
+  const linhas = []
+  let dataAnterior = null
   ordenados.forEach(f => {
-    linhas.push('')
-    linhas.push(dataCurtaMsg(f))
-    linhas.push(...linhasItensMsg(f))
-    if (descontoDe(f) > 0) linhas.push(`Desconto −${fmt(descontoDe(f))}`)
+    const rot = rotuloData(f)
+    let primeira = true
+    const add = (nome, sufixo, dir) => {
+      linhas.push({ data: primeira && rot !== dataAnterior ? rot : '', nome, sufixo, dir })
+      primeira = false
+    }
+    const desc = descontoDe(f)
     const totalCompra = Number(f.total ?? f.saldo)
     const saldo = Number(f.saldo || 0)
-    if (saldo < totalCompra - 0.01) linhas.push(`Já pago ${fmt(totalCompra - saldo)} | Em aberto ${fmt(saldo)}`)
+    if (f.itens?.length) {
+      f.itens.forEach(i => {
+        const qtd = Number(i.qty ?? i.qtd ?? 0)
+        const unit = Number(i.preco || 0)
+        add(String(i.nome || ''), ` ${qtdTxt(qtd)} x ${fmt(unit)}`, fmt(Number(i.subtotal ?? qtd * unit)))
+      })
+    } else {
+      add(String(f.descricaoLivre || 'Compra'), '', fmt(totalCompra + desc))
+    }
+    // Para o Total fechar com as linhas de cima:
+    if (desc > 0) add('Desconto', '', `-${fmt(desc)}`)
+    if (saldo < totalCompra - 0.01) add('Já pago', '', `-${fmt(totalCompra - saldo)}`)
+    dataAnterior = rot
   })
 
-  linhas.push('')
-  linhas.push(`Total: R$ ${fmt(total)}`)
+  const totalTxt = fmt(total)
+  const dataW = Math.max(0, ...linhas.map(l => l.data.length)) + 1
+  const valW = Math.max(totalTxt.length, ...linhas.map(l => l.dir.length))
+  const disponivel = Math.max(12, LARGURA_MSG_COBRANCA - dataW - 3 - valW)
 
-  if (pix) linhas.push(`Meu Pix: ${chavePixLegivel(chavePixVendedor.value)}`)
-  // Nome que aparece no Pix (Razão Social de Ajustes > Identidade), pra cliente não estranhar.
-  const nomePix = String(s.company.razao_social || '').trim()
-  if (pix && nomePix) linhas.push(`Nome no Pix: ${nomePix}`)
+  // Linha que cabe: "06/10 Cone 2 x 10,00 = 20,00". Nome comprido não é cortado: vai numa linha
+  // e "2 x 10,00 = 20,00" na seguinte, na mesma coluna dos demais valores.
+  const quebra = linhas.map(l => l.nome.length + l.sufixo.length > disponivel)
+  const esqW = Math.max(1, ...linhas.map((l, k) => quebra[k] ? l.sufixo.trim().length : l.nome.length + l.sufixo.length))
+  const larguraNome = Math.max(8, LARGURA_MSG_COBRANCA - dataW)
+  const abrevia = (n) => n.length > larguraNome ? n.slice(0, larguraNome - 1).trimEnd() + '…' : n
 
-  linhas.push('')
-  linhas.push('Qualquer coisa é só chamar! Obrigada 🍫')
+  const corpo = []
+  linhas.forEach((l, k) => {
+    const valor = ` = ${l.dir.padStart(valW)}`
+    if (quebra[k]) {
+      corpo.push(l.data.padEnd(dataW) + abrevia(l.nome))
+      corpo.push(''.padEnd(dataW) + l.sufixo.trim().padEnd(esqW) + valor)
+    } else {
+      corpo.push(l.data.padEnd(dataW) + (l.nome + l.sufixo).padEnd(esqW) + valor)
+    }
+  })
+  const largura = dataW + esqW + 3 + valW
+  corpo.push('')
+  corpo.push('Total:'.padEnd(largura - valW) + totalTxt.padStart(valW))
 
-  return linhas.join('\n')
+  return `${saudacaoMsg()}!\n\n\`\`\`\n${corpo.join('\n')}\n\`\`\``
 }
 
-// detalhado = false → "Cobrar" (mensagem curta); true → "Detalhar" (compras, itens, vencimento).
+// "Cobrar": abre o WhatsApp da cliente com a lista das compras em aberto e o total.
 function abrirWhatsapp(c) {
   const tel = (c.telefone || '').replace(/\D/g, '')
 
@@ -3724,20 +3751,7 @@ function abrirWhatsapp(c) {
     window.open(urlWhatsapp(tel, `${saudacaoMsg()}! Tudo bem? 😊`), '_blank')
     return
   }
-  const total = abertos.reduce((soma, f) => soma + Number(f.saldo || 0), 0)
-  const pix = payloadPixParaValor(total)
-  const montar = () => montarMensagemCobranca(c, abertos, pix)
-
-  if (!pix) {
-    s.notify('Mensagem sem Pix: cadastre seu WhatsApp em Ajustes → Dados da loja', 'warning')
-    window.open(urlWhatsapp(tel, montar()), '_blank')
-    return
-  }
-
-  // A chave Pix (celular) vai na própria mensagem (Cobrar e Detalhar).
-  // "Detalhar" também termina aqui: a chave Pix já vai no texto. O modal com
-  // QR Code fica no botão "Pix" da lista (abrirPixCopiaECola).
-  window.open(urlWhatsapp(tel, montar()), '_blank')
+  window.open(urlWhatsapp(tel, montarMensagemCobranca(c, abertos)), '_blank')
 }
 
 const pixSegundaMsg = ref(null)
