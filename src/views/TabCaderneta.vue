@@ -82,10 +82,22 @@
             </div>
 
             <div class="cd-pix-corpo">
-              <div class="cd-pix-qr-wrap">
-                <div v-if="qrPixSvg" class="cd-pix-qr" v-html="qrPixSvg"></div>
-                <div v-else class="cd-pix-qr-erro"><i class="fas fa-triangle-exclamation"></i> Não deu pra gerar o QR</div>
-              </div>
+              <!-- O próprio QR é o botão: tocar nele copia o código Pix (some o botão "Copiar" e sobra tela pros botões de baixo) -->
+              <button
+                type="button"
+                class="cd-pix-qr-wrap"
+                :class="{ copiado: pixCopiado }"
+                :disabled="!qrPixSvg"
+                :aria-label="pixCopiado ? 'Código Pix copiado' : 'Copiar código Pix — toque no QR Code'"
+                @click="copiarCodigoPixCobranca"
+              >
+                <span v-if="qrPixSvg" class="cd-pix-qr" v-html="qrPixSvg"></span>
+                <span v-else class="cd-pix-qr-erro"><i class="fas fa-triangle-exclamation"></i> Não deu pra gerar o QR</span>
+                <span v-if="qrPixSvg" class="cd-pix-qr-selo" :class="{ ok: pixCopiado }" aria-live="polite">
+                  <i class="fas" :class="pixCopiado ? 'fa-check' : 'fa-hand-pointer'"></i>
+                  {{ pixCopiado ? 'Código copiado!' : 'Toque para copiar' }}
+                </span>
+              </button>
 
               <p class="cd-pix-recebe"><i class="fas fa-building-columns"></i> Recebe em {{ chavePixMascarada }}</p>
               <p class="cd-pix-hint">
@@ -93,11 +105,6 @@
                   ? `Cliente paga exatamente R$ ${fmt(valorCobrancaNum)} ao escanear`
                   : 'Sem valor definido — o cliente digita o valor no banco dele' }}
               </p>
-
-              <button class="cd-pix-copiar" :class="{ copiado: pixCopiado }" @click="copiarCodigoPixCobranca">
-                <i class="fas" :class="pixCopiado ? 'fa-check' : 'fa-copy'"></i>
-                {{ pixCopiado ? 'Código copiado!' : 'Copiar código Pix' }}
-              </button>
             </div>
           </template>
         </section>
@@ -5828,7 +5835,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-hdr-btns { display: flex; gap: 8px; flex-shrink: 0; }
 .cd-icbtn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 14px; background: var(--cream); color: var(--brown-mid); font-size: 1.05rem; cursor: pointer; padding: 0; transition: background var(--t); }
 .cd-icbtn:active { background: var(--cream-deep); }
-.cd-icbtn:focus-visible, .cd-atalho:focus-visible, .cd-acao:focus-visible, .cd-cob:focus-visible, .cd-pix-copiar:focus-visible, .cd-aviso:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: 2px; }
+.cd-icbtn:focus-visible, .cd-atalho:focus-visible, .cd-acao:focus-visible, .cd-cob:focus-visible, .cd-aviso:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: 2px; }
 .cd-sync--ok { color: var(--green); background: var(--green-bg); }
 .cd-sync--syncing { background: var(--gold-bg); color: var(--gold-dark); }
 .cd-sync--error { background: var(--red); color: #fff; }
@@ -5863,15 +5870,21 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-pix-limpar:active { background: rgba(255, 255, 255, .26); }
 .cd-pix-dica { margin: 10px 0 0; font-size: .84rem; font-weight: 600; color: rgba(255, 255, 255, .65); }
 .cd-pix-corpo { display: flex; flex-direction: column; align-items: center; padding: 16px 16px 14px; }
-.cd-pix-qr-wrap { width: 100%; max-width: 200px; aspect-ratio: 1; padding: 12px; background: #fff; border: 1.5px solid var(--border); border-radius: 20px; }
-.cd-pix-qr { width: 100%; height: 100%; }
+.cd-pix-qr-wrap { position: relative; display: block; width: 100%; max-width: 200px; aspect-ratio: 1; margin-bottom: 24px; padding: 16px; background: #fff; border: 1.5px solid var(--border); border-radius: 20px; box-shadow: 0 6px 18px rgba(61, 31, 7, .12); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--t), box-shadow var(--t), transform var(--t); }
+.cd-pix-qr-wrap:active { transform: scale(.97); }
+.cd-pix-qr-wrap:disabled { cursor: default; }
+.cd-pix-qr-wrap:focus-visible { outline: 3px solid var(--gold-light, #f5c842); outline-offset: 3px; }
+.cd-pix-qr-wrap.copiado { border-color: var(--green); box-shadow: 0 0 0 3px rgba(26, 122, 69, .18), 0 6px 18px rgba(26, 122, 69, .18); }
+/* Etiqueta presa na borda de baixo do QR: avisa que o toque copia o código */
+.cd-pix-qr-selo { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 68%); display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 15px; border-radius: var(--r-full); background: var(--brown-dark); color: #fff; font-size: .84rem; font-weight: 800; line-height: 1; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .28); transition: background var(--t); }
+.cd-pix-qr-selo i { color: var(--gold-light, #f5c842); font-size: .95em; }
+.cd-pix-qr-selo.ok { background: var(--green); }
+.cd-pix-qr-selo.ok i { color: #fff; }
+.cd-pix-qr { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
 .cd-pix-qr :deep(svg) { width: 100%; height: 100%; display: block; }
 .cd-pix-qr-erro { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; font-size: .86rem; color: var(--muted); }
 .cd-pix-qr-erro i { font-size: 1.3rem; color: var(--red); }
 .cd-pix-hint { margin: 10px 0 0; font-size: .84rem; line-height: 1.45; font-weight: 600; text-align: center; color: var(--muted); }
-.cd-pix-copiar { width: 100%; min-height: 50px; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: var(--r-md); background: var(--brown-dark); color: #fff; font-family: var(--font); font-size: 1rem; font-weight: 800; cursor: pointer; transition: background var(--t), transform var(--t); }
-.cd-pix-copiar:active { transform: scale(.98); }
-.cd-pix-copiar.copiado { background: var(--green); }
 .cd-pix-vazio { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 20px; text-align: center; }
 .cd-pix-vazio i { font-size: 1.6rem; color: var(--gold-dark); }
 .cd-pix-vazio p { margin: 0; font-size: .92rem; line-height: 1.55; color: var(--muted); }
@@ -5920,7 +5933,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
   .cd-acao { padding: 8px 10px; } .cd-acao small { display: none; } .cd-acao-topo i { display: none; }
   .cd-icbtn { width: 40px; height: 40px; } .cd-hdr-btns { gap: 6px; } .cd-saud { font-size: 1.2rem; }
 }
-@media (prefers-reduced-motion: reduce) { .cd-atalho, .cd-acao, .cd-pix-copiar, .cd-icbtn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cd-atalho, .cd-acao, .cd-pix-qr-wrap, .cd-pix-qr-selo, .cd-icbtn { transition: none; } }
 
 /* ══ Cobranças / Histórico: mesmo visual da consulta de vendas (Admin) ══ */
 .vc-topo { flex-shrink: 0; }
