@@ -39,7 +39,7 @@
            compartilhamento. "Atualizar link" só republica, sem enviar a ninguém: serve pra quem
            já divulgou o link (bio do Instagram, status) e quer que ele mostre as mudanças de agora. -->
       <section class="cx-compartilhar">
-        <button class="cx-balcao" @click="abrirTelaCheia">
+        <button class="cx-balcao" @click="telaCheiaAberta = true">
           <span class="cx-balcao-ico"><i class="fas fa-expand"></i></span>
           <span class="cx-balcao-txt"><strong>Abrir cardápio em tela cheia</strong><small>Para mostrar ao cliente no balcão</small></span>
           <i class="fas fa-chevron-right cx-balcao-seta"></i>
@@ -610,7 +610,7 @@
           </div>
           <div class="cp-fs-acoes">
             <button class="cp-fs-btn" title="Enviar pro cliente" :disabled="gerandoPedidoInterativo" @click="gerarCardapioInterativo"><i class="fas fa-share-nodes"></i></button>
-            <button class="cp-fs-btn cp-fs-btn--editar" @click="fecharTelaCheia(true)"><i class="fas fa-pen"></i> Editar</button>
+            <button class="cp-fs-btn cp-fs-btn--editar" @click="telaCheiaAberta = false"><i class="fas fa-pen"></i> Editar</button>
           </div>
         </div>
           </div></div>
@@ -959,7 +959,7 @@ import { carregarConfigD1, d1Configurado, publicarCardapioD1 } from '../services
 import { importarPedidosDoSite, apagarPedidoNoServidor, atualizarPedidoNoServidor } from '../services/pedidosSite.js'
 import { salvarPedidoCardapio, listarPedidosCardapio, atualizarStatusPedidoCardapio, excluirPedidoCardapio } from '../db.js'
 import BaseModal from '../components/BaseModal.vue'
-import { useModalStack } from '../composables/useModalStack.js'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import '../assets/lista-padrao.css'
 
 const s = useStore()
@@ -1092,28 +1092,7 @@ const publicacaoDisponivel = computed(() => publicacaoConfigurada(configPublicac
 
 const busca = ref('')
 const expandido = ref(null)
-const { modal: telaCheiaModal, abrirModal: registrarTelaCheia, fecharModal: removerTelaCheia } = useModalStack()
-const telaCheiaAberta = computed(() => telaCheiaModal.value === 'aberta')
-let manterEditorAoFecharTelaCheia = false
-
-function abrirTelaCheia() {
-  if (!telaCheiaAberta.value) registrarTelaCheia('aberta')
-}
-
-function fecharTelaCheia(editar = false) {
-  manterEditorAoFecharTelaCheia = editar
-  removerTelaCheia()
-}
-
-watch(telaCheiaModal, (modal, anterior) => {
-  if (anterior !== 'aberta' || modal === 'aberta') return
-  if (manterEditorAoFecharTelaCheia) {
-    manterEditorAoFecharTelaCheia = false
-    return
-  }
-  if (props.standalone) emit('fechar')
-  else if (s.tab === 'cardapio') s.setTab('painel')
-})
+const telaCheiaAberta = ref(false)
 
 
 // ── Recuperação da tela cheia após um tempo em segundo plano ──
@@ -1133,34 +1112,58 @@ function aoVoltarVisivel() {
 document.addEventListener('visibilitychange', aoVoltarVisivel)
 onUnmounted(() => document.removeEventListener('visibilitychange', aoVoltarVisivel))
 
-// Voltar sai da tela cheia para o painel; "Editar" deixa a pessoa no editor.
+// "Fechar" (X) sai de vez da tela cheia — direto pro painel/dashboard, sem
+// passar pela edição do cardápio. "Editar" (o outro botão) só fecha a tela
+// cheia e deixa a pessoa na edição, como já era antes.
 // Barra do cardápio em tela cheia: recolhe pra mostrar só o cardápio
 // (lembra a escolha — bom pra deixar o celular parado no balcão).
+// Sempre começa recolhida: toda vez que a tela cheia abre, a barra vem oculta
+// (só o cardápio na tela). A alça mostra a barra — vale só enquanto ela está aberta.
 const barraOculta = ref(true)
-try {
-  const preferenciaBarra = localStorage.getItem('cp_barra_oculta')
-  if (preferenciaBarra !== null) barraOculta.value = preferenciaBarra === '1'
-} catch {}
 function alternarBarra() {
   barraOculta.value = !barraOculta.value
-  try { localStorage.setItem('cp_barra_oculta', barraOculta.value ? '1' : '0') } catch {}
 }
+watch(telaCheiaAberta, (aberta) => { if (aberta) barraOculta.value = true })
+
+function sairDaTelaCheia() {
+  if (props.standalone) emit('fechar')
+  else s.setTab('painel')
+}
+
+// Botão voltar da barra (seta).
+function fecharTelaCheia() {
+  telaCheiaAberta.value = false
+  sairDaTelaCheia()
+}
+
+// "Voltar" do Android = mesmo que a seta da barra, sem precisar abrir a barra.
+// (O botão "Editar" só fecha a tela cheia e continua na edição — não passa por aqui.)
+useVoltarAndroid(telaCheiaAberta, fecharTelaCheia)
 
 onMounted(async () => {
   garantirFontesCarregadas() // dispara em paralelo, sem bloquear — só "esquenta" o cache
   abaPadrao.value = await carregarAbaPadraoCardapio()
   cardapioAtivo.value = abaPadrao.value
   const [, publicacao] = await Promise.all([carregarCardapioAtivo(), carregarConfigPublicacao(), carregarPedidosSalvos()])
+  let abrirPedidosAdmin = false
+  try { abrirPedidosAdmin = sessionStorage.getItem('cb_admin_abrir_pedidos') === '1' } catch {}
+  if (abrirPedidosAdmin && !props.standalone && s.tab === 'cardapio') {
+    try { sessionStorage.removeItem('cb_admin_abrir_pedidos') } catch {}
+    pedidosPainelAberto.value = true
+    buscarPedidosDoSiteAgora()
+  }
   configPublicacao.value = publicacao
   configD1.value = await carregarConfigD1().catch(() => null)
   await nextTick()
-  if (props.abrirPedidos) abrirPainelPedidos()
   // Modo "mostrar pro cliente": abre direto na tela cheia. Pra editar o
   // cardápio, é só tocar em "Editar cardápio" — volta pra esta tela normalmente.
   // forcarEdicao pula esse modo — a pessoa veio de outra tela justamente
   // pra editar (ex: "Editar no Cardápio" ao lançar um fiado). abrirPedidos
   // também pula — a intenção ali é ver os pedidos salvos, não o cardápio.
-  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos) abrirTelaCheia()
+  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos) {
+    telaCheiaAberta.value = true
+  }
+  if (props.abrirPedidos) { pedidosPainelAberto.value = true; buscarPedidosDoSiteAgora() }
 })
 
 // ── Pedidos do balcão ───────────────────────────────────────────────────
@@ -1168,15 +1171,8 @@ onMounted(async () => {
 // pedido é finalizado por lá (modo balcão), o próprio HTML manda um
 // postMessage pro app pai — é assim que o pedido chega até aqui pra ser
 // salvo no banco local (o iframe não tem acesso direto ao IndexedDB do app).
-const { modal: pedidosModal, abrirModal: registrarPedidos, fecharModal: removerPedidos } = useModalStack()
-const pedidosPainelAberto = computed(() => pedidosModal.value === 'aberto')
+const pedidosPainelAberto = ref(false)
 const pedidosSalvos = ref([])
-
-watch(pedidosModal, (modal, anterior) => {
-  if (anterior !== 'aberto' || modal === 'aberto') return
-  if (s.tab === 'pedidos') s.setTab('painel')
-  if (props.standalone && props.abrirPedidos) emit('fechar')
-})
 
 async function carregarPedidosSalvos() {
   pedidosSalvos.value = await listarPedidosCardapio()
@@ -1223,20 +1219,38 @@ window.addEventListener('pedidos-site:novos', aoChegarPedidosSite)
 onUnmounted(() => window.removeEventListener('pedidos-site:novos', aoChegarPedidosSite))
 
 async function abrirPainelPedidos() {
-  if (!pedidosPainelAberto.value) registrarPedidos('aberto')
+  pedidosPainelAberto.value = true
   await carregarPedidosSalvos()
   buscarPedidosDoSiteAgora() // em segundo plano: mostra o que já tem e traz o que chegou
 }
 
-watch(() => props.abrirPedidos, (abrir) => {
-  if (abrir) abrirPainelPedidos()
-})
-
-// Fechar Pedidos a partir do atalho do dashboard da Bete retorna ao dashboard;
-// quando aberto no editor, mantém o editor visível.
-function fecharPainelPedidos() {
-  removerPedidos()
+function aoAbrirPedidosAdmin() {
+  if (s.tab !== 'cardapio' || props.standalone) return
+  try { sessionStorage.removeItem('cb_admin_abrir_pedidos') } catch {}
+  abrirPainelPedidos()
 }
+window.addEventListener('admin:abrir-pedidos', aoAbrirPedidosAdmin)
+onUnmounted(() => window.removeEventListener('admin:abrir-pedidos', aoAbrirPedidosAdmin))
+
+// Se chegou aqui direto pelo atalho "Pedidos" (dashboard da Bete), "Voltar"
+// deve levar de volta pro dashboard — a pessoa nunca esteve no editor do
+// cardápio nesta visita, então cair lá seria confuso. Se abriu a partir do
+// editor (link "Ver" em Configurações → Avançado), volta só pro editor.
+function fecharPainelPedidos() {
+  pedidosPainelAberto.value = false
+  if (props.abrirPedidos) {
+    emit('fechar')
+    // Admin: a aba "Pedidos" é este mesmo painel — ao fechar, volta pro Painel.
+    if (!props.standalone && s.tab === 'pedidos') s.setTab('painel')
+  }
+}
+useVoltarAndroid(pedidosPainelAberto, fecharPainelPedidos)
+
+// Admin: tocar em "Pedidos" no menu quando o Cardápio já estava montado
+// (o onMounted só cobre a primeira vez) abre o painel também.
+watch(() => s.tab, (aba) => {
+  if (!props.standalone && aba === 'pedidos' && !pedidosPainelAberto.value) abrirPainelPedidos()
+})
 
 // ── Agendamento e entrega do pedido do balcão ──
 // Essa tela não tem ligação nenhuma com a produção (isso é a aba
@@ -1342,7 +1356,7 @@ const buscaPedidos = ref('')
 const filtrosPedidosAbertos = ref(false)
 const filtroPedidosAbertosSel = ref('todos')   // A entregar: 'todos' | 'semdata' | 'agendados'
 const filtroPedidosHistSel = ref('todos')      // Histórico: 'todos' | 'entregues' | 'cancelados'
-const { modal: pedidoDetalheUuid, abrirModal: registrarPedidoDetalhe, fecharModal: removerPedidoDetalhe } = useModalStack()
+const pedidoDetalheUuid = ref(null)
 
 const pedidoEmAberto = (p) => p.status !== 'entregue' && p.status !== 'cancelado'
 const pedidoAtrasado = (p) => p.status === 'agendado' && !!p.agendadoPara && p.agendadoPara < hojeISO()
@@ -1438,17 +1452,10 @@ function subPedido(p) {
 
 // A folha lê o pedido da lista (não uma cópia): marcar entregue/agendar atualiza na hora; se for removido, fecha sozinha.
 const pedidoDetalhe = computed(() => pedidosSalvos.value.find(p => p.uuid === pedidoDetalheUuid.value) || null)
-function abrirPedidoDetalhe(p) { registrarPedidoDetalhe(p.uuid) }
-function fecharPedidoDetalhe() { removerPedidoDetalhe() }
-watch(pedidoDetalhe, (pedido) => {
-  if (!pedido && pedidoDetalheUuid.value) removerPedidoDetalhe()
-})
-watch(pedidoDetalheUuid, (uuid, anterior) => {
-  if (anterior && !uuid) {
-    cancelarEdicaoAgendamento()
-    cancelarEdicaoEntrega()
-  }
-})
+function abrirPedidoDetalhe(p) { pedidoDetalheUuid.value = p.uuid }
+function fecharPedidoDetalhe() { pedidoDetalheUuid.value = null; cancelarEdicaoAgendamento(); cancelarEdicaoEntrega() }
+// "Voltar" do Android fecha só a folha de detalhes e deixa a lista de Pedidos aberta.
+useVoltarAndroid(computed(() => !!pedidoDetalhe.value), fecharPedidoDetalhe)
 
 // ── Registro da entrega: data e hora em que foi entregue/retirado ──
 const entregaEditando = ref(null)       // uuid do pedido com o editor da data de entrega aberto
@@ -1532,7 +1539,7 @@ function linkWhatsAppCliente(pedido) {
 // (No modo standalone da Bete isso não é necessário — lá o componente é
 // remontado a cada visita, então o onMounted acima já cobre tudo.)
 watch(() => s.tab, (aba) => {
-  if (!props.standalone && aba === 'cardapio' && config.abrir_tela_cheia_padrao) abrirTelaCheia()
+  if (!props.standalone && aba === 'cardapio' && config.abrir_tela_cheia_padrao) telaCheiaAberta.value = true
 })
 
 // Estado real da categoria, considerando os 3 cenários possíveis:
