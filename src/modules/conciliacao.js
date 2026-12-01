@@ -52,6 +52,25 @@ export function similaridadeNome(tokensPagador, nomeCliente) {
   return comuns ? 1 : 0
 }
 
+/** Procura quais compras em aberto, somadas, dão EXATAMENTE `valor` (ex.: 40 + 48 = 88).
+ * Testa as mais antigas primeiro. Até 16 compras abertas por cliente (limite de segurança). */
+function combinacaoExata(itens, valor) {
+  const alvo = Math.round(valor * 100)
+  const v = itens.map(x => Math.round(x.saldo * 100))
+  if (!alvo || itens.length > 16) return null
+  const escolhidos = []
+  let passos = 0
+  const busca = (i, soma) => {
+    if (soma === alvo) return true
+    if (soma > alvo || i >= v.length || ++passos > 20000) return false
+    escolhidos.push(i)
+    if (busca(i + 1, soma + v[i])) return true
+    escolhidos.pop()
+    return busca(i + 1, soma)
+  }
+  return busca(0, 0) ? escolhidos.map(i => itens[i]) : null
+}
+
 const chaveEntrada = (e) => e.hash_duplicidade || `id-${e.id}`
 
 /** Concilia as entradas do extrato com a Caderneta. */
@@ -104,45 +123,60 @@ export function conciliar({ entradas = [], fiados = [], clientes = [], ignorados
     for (const [clienteId, fs] of porCliente) {
       const cli = nomeCliente.get(clienteId)
       if (!cli) continue
-      const disponiveis = fs.filter(f => dia(f.dataVenda) <= e.dataIso && diasEntre(f.dataVenda, e.dataIso) <= 120)
+      const nome = similaridadeNome(e.pagador.tokens, cli.nome)
+      // Pix costuma cair antes de a compra ser anotada na Caderneta: se o NOME bate, aceita compras
+      // registradas até 10 dias depois do Pix (a sugestão fica "média" e avisa).
+      const tolerancia = nome >= 2 ? 10 : 0
+      const disponiveis = fs.filter(f => { const d = diasEntre(f.dataVenda, e.dataIso); return d >= -tolerancia && d <= 120 })
         .map(f => ({ f, saldo: c2(Number(f.saldo) - (saldoReservado.get(f.id) || 0)) })).filter(x => x.saldo > 0.01)
       if (!disponiveis.length) continue
       const totalSaldo = c2(disponiveis.reduce((s, x) => s + x.saldo, 0))
       if (e.valor > totalSaldo + 0.01) continue // pagou mais do que deve: não é este cliente
-      const nome = similaridadeNome(e.pagador.tokens, cli.nome)
-      // Quais compras o valor quita? (a mais antiga primeiro; ou uma única compra de mesmo valor)
+      // Quais compras o valor quita? 1) uma única compra de mesmo valor; 2) uma COMBINAÇÃO exata
+      // (ex.: 40 + 48 = 88); 3) senão, da mais antiga pra mais nova até cobrir o valor.
       const unica = disponiveis.find(x => Math.abs(x.saldo - e.valor) < 0.01)
+      const combo = unica ? [unica] : combinacaoExata(disponiveis, e.valor)
       let selecionadas = [], soma = 0
-      if (unica) { selecionadas = [unica]; soma = unica.saldo }
+      if (combo) { selecionadas = combo; soma = c2(combo.reduce((s, x) => s + x.saldo, 0)) }
       else for (const x of disponiveis) { if (soma >= e.valor - 0.01) break; selecionadas.push(x); soma = c2(soma + x.saldo) }
       const quitaExato = Math.abs(soma - e.valor) < 0.01
-      const valorBate = !!unica || Math.abs(totalSaldo - e.valor) < 0.01 || quitaExato
+      const valorBate = !!combo || Math.abs(totalSaldo - e.valor) < 0.01 || quitaExato
       let pontos = 0
       if (nome === 3) pontos += 6; else if (nome === 2) pontos += 4; else if (nome === 1) pontos += 2
       if (valorBate) pontos += 3
       if (pontos < 3) continue // só o nome fraco, sem valor que ajude: ruído demais
       // Só pelo valor (nome não bate): aceita apenas se for coincidência única entre os clientes
       if (nome === 0 && !valorBate) continue
-      if (!melhor || pontos > melhor.pontos) melhor = { clienteId, pontos, nome, valorBate, quitaExato, selecionadas, totalSaldo }
+      if (!melhor || pontos > melhor.pontos) melhor = { clienteId, pontos, nome, valorBate, quitaExato, selecionadas, totalSaldo, antesDaCompra: selecionadas.some(x => dia(x.f.dataVenda) > e.dataIso) }
     }
     if (melhor) {
-      // Só pelo valor: confere que mais ninguém tem exatamente esse valor em aberto (senão é ambíguo)
+      // Só pelo valor (o nome do pagador NÃO bate com a cliente): só vale se não houver dúvida.
+      // É ambíguo se OUTRO cliente (a) tem uma compra com esse valor, (b) tem compras que SOMADAS dão
+      // esse valor (ex.: 40 + 48 = 88) ou (c) tem o nome parecido com o de quem pagou — nesses casos
+      // o app prefere não sugerir ninguém a sugerir a pessoa errada.
       if (melhor.nome === 0) {
-        const outros = [...porCliente.entries()].filter(([id, fs]) => id !== melhor.clienteId && fs.some(f => Math.abs(Number(f.saldo) - e.valor) < 0.01))
+        const outros = [...porCliente.entries()].filter(([id, fs]) => {
+          if (id === melhor.clienteId) return false
+          const lista = fs.map(f => ({ f, saldo: c2(Number(f.saldo)) }))
+          if (lista.some(x => Math.abs(x.saldo - e.valor) < 0.01) || combinacaoExata(lista, e.valor)) return true
+          const cli2 = nomeCliente.get(id)
+          return !!cli2 && similaridadeNome(e.pagador.tokens, cli2.nome) >= 2
+        })
         if (outros.length) melhor = null
       }
     }
     if (melhor) {
       for (const x of melhor.selecionadas) saldoReservado.set(x.f.id, (saldoReservado.get(x.f.id) || 0) + x.saldo)
       const cli = nomeCliente.get(melhor.clienteId)
-      const confianca = melhor.nome >= 2 && melhor.valorBate ? 'alta' : melhor.nome >= 2 ? 'media' : 'baixa'
+      const confianca = melhor.antesDaCompra ? (melhor.nome >= 2 ? 'media' : 'baixa') : melhor.nome >= 2 && melhor.valorBate ? 'alta' : melhor.nome >= 2 ? 'media' : 'baixa'
       resultado.set(e.chave, {
         status: 'sugestao', clienteId: melhor.clienteId, clienteNome: cli?.nome || '',
         fiadoIds: melhor.selecionadas.map(x => x.f.id), quitaExato: melhor.quitaExato,
         saldoCliente: melhor.totalSaldo, confianca,
-        motivo: melhor.nome >= 2 && melhor.valorBate ? 'O nome e o valor batem'
+        motivo: melhor.antesDaCompra ? 'O nome bate, mas a compra foi anotada depois do Pix — confira a data'
+          : melhor.nome >= 2 && melhor.valorBate ? (melhor.selecionadas.length > 1 ? `O nome bate e ${melhor.selecionadas.length} compras somam o valor` : 'O nome e o valor batem')
           : melhor.nome >= 2 ? 'O nome bate com a cliente'
-          : 'Só o valor bate com uma cobrança em aberto',
+          : `Só o valor bate; o nome de quem pagou${e.pagador.nome ? ` (${e.pagador.nome})` : ''} é diferente`,
       })
     } else resultado.set(e.chave, { status: 'avista' })
   }
