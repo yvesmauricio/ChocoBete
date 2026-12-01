@@ -39,7 +39,7 @@
            compartilhamento. "Atualizar link" só republica, sem enviar a ninguém: serve pra quem
            já divulgou o link (bio do Instagram, status) e quer que ele mostre as mudanças de agora. -->
       <section class="cx-compartilhar">
-        <button class="cx-balcao" @click="telaCheiaAberta = true">
+        <button class="cx-balcao" @click="abrirTelaCheia">
           <span class="cx-balcao-ico"><i class="fas fa-expand"></i></span>
           <span class="cx-balcao-txt"><strong>Abrir cardápio em tela cheia</strong><small>Para mostrar ao cliente no balcão</small></span>
           <i class="fas fa-chevron-right cx-balcao-seta"></i>
@@ -591,12 +591,14 @@
     <!-- ══ TELA CHEIA ══════════════════════════ -->
     <Teleport to="body">
       <div v-if="telaCheiaAberta" class="cp-fullscreen" :class="{ 'cp-fs-bete': props.standalone }">
+        <div class="cp-fs-topo" :class="{ oculta: barraOculta }">
+          <div class="cp-fs-colapso"><div class="cp-fs-miolo">
         <div v-if="props.standalone" class="cad-spiral cp-fs-spiral">
           <span v-for="n in 12" :key="n"></span>
         </div>
         <div class="cp-fullscreen-barra">
           <div class="cp-fs-esquerda">
-            <button class="cp-fs-btn" title="Fechar" @click="fecharTelaCheia"><i class="fas fa-xmark"></i></button>
+            <button class="cp-fs-voltar" title="Voltar" aria-label="Voltar" @click="fecharTelaCheia"><i class="fas fa-arrow-left"></i></button>
             <h2 v-if="props.standalone" class="cp-fs-titulo">Cardápio</h2>
           </div>
           <div class="cp-fs-switch" :style="{ '--cp-seg-count': CARDAPIOS.length, '--cp-seg-index': cardapioAtivoIndex }">
@@ -608,28 +610,21 @@
           </div>
           <div class="cp-fs-acoes">
             <button class="cp-fs-btn" title="Enviar pro cliente" :disabled="gerandoPedidoInterativo" @click="gerarCardapioInterativo"><i class="fas fa-share-nodes"></i></button>
-            <button class="cp-fs-btn cp-fs-btn--editar" @click="telaCheiaAberta = false"><i class="fas fa-pen"></i> Editar</button>
+            <button class="cp-fs-btn cp-fs-btn--editar" @click="fecharTelaCheia(true)"><i class="fas fa-pen"></i> Editar</button>
           </div>
+        </div>
+          </div></div>
+          <button class="cp-fs-alca" :title="barraOculta ? 'Mostrar barra' : 'Ocultar barra'" :aria-label="barraOculta ? 'Mostrar barra' : 'Ocultar barra'" :aria-expanded="!barraOculta" @click="alternarBarra"><i class="fas fa-chevron-up"></i></button>
         </div>
         <iframe class="cp-fullscreen-iframe" :key="`${telaCheiaRecarga}-${htmlBalcao}`" :srcdoc="htmlBalcao"></iframe>
       </div>
 
-      <div v-if="pedidosPainelAberto" class="cp-fullscreen cp-fullscreen--claro" :class="{ 'cp-fs-bete': props.standalone }">
-        <div class="cp-fullscreen-barra cp-fullscreen-barra--clara">
-          <button
-            :class="props.standalone ? 'cad-hdr-icon-btn' : 'cp-fs-btn cp-fs-btn--editar'"
-            title="Voltar"
-            @click="fecharPainelPedidos"
-          >
-            <i class="fas fa-arrow-left"></i><span v-if="!props.standalone">Voltar</span>
-          </button>
-          <div class="cp-pedidos-titulo">Pedidos</div>
-          <button v-if="publicandoNoServidor" class="cp-fs-btn" :class="{ 'cp-girando': buscandoPedidosSite }" title="Buscar pedidos do site" :disabled="buscandoPedidosSite" @click="buscarPedidosDoSiteAgora(true)">
+      <BaseModal v-if="pedidosPainelAberto" title="Pedidos" @close="fecharPainelPedidos">
+        <template #acao>
+          <button v-if="publicandoNoServidor" class="cp-pedidos-sync" :class="{ 'cp-girando': buscandoPedidosSite }" title="Buscar pedidos do site" aria-label="Buscar pedidos do site" :disabled="buscandoPedidosSite" @click="buscarPedidosDoSiteAgora(true)">
             <i class="fas fa-rotate"></i>
           </button>
-          <div v-else :style="{ width: props.standalone ? '36px' : '70px' }"></div>
-        </div>
-
+        </template>
         <div class="cp-pedidos-corpo cp-pedidos-corpo--lista">
           <div class="vc-topo">
             <!-- Números do momento (mesmo bloco da consulta de vendas e das Cobranças) -->
@@ -734,8 +729,10 @@
           </template>
         </div>
 
+      </BaseModal>
+
         <!-- Folha de detalhes do pedido (as ações ficam aqui, não na lista) -->
-        <div v-if="pedidoDetalhe" class="vc-ov" @click.self="fecharPedidoDetalhe">
+        <div v-if="pedidoDetalhe" class="vc-ov cp-ov-acima" @click.self="fecharPedidoDetalhe">
           <div class="vc-folha" role="dialog" aria-modal="true">
             <div class="vc-folha-topo">
               <div class="vc-folha-titulo">Pedido<template v-if="pedidoDetalhe.codigo"> nº {{ pedidoDetalhe.codigo }}</template></div>
@@ -887,7 +884,6 @@
             </div>
           </div>
         </div>
-      </div>
     </Teleport>
 
     <!-- ─── Modal Histórico de Preço de Venda ──────────────────── -->
@@ -963,6 +959,7 @@ import { carregarConfigD1, d1Configurado, publicarCardapioD1 } from '../services
 import { importarPedidosDoSite, apagarPedidoNoServidor, atualizarPedidoNoServidor } from '../services/pedidosSite.js'
 import { salvarPedidoCardapio, listarPedidosCardapio, atualizarStatusPedidoCardapio, excluirPedidoCardapio } from '../db.js'
 import BaseModal from '../components/BaseModal.vue'
+import { useModalStack } from '../composables/useModalStack.js'
 import '../assets/lista-padrao.css'
 
 const s = useStore()
@@ -1095,7 +1092,28 @@ const publicacaoDisponivel = computed(() => publicacaoConfigurada(configPublicac
 
 const busca = ref('')
 const expandido = ref(null)
-const telaCheiaAberta = ref(false)
+const { modal: telaCheiaModal, abrirModal: registrarTelaCheia, fecharModal: removerTelaCheia } = useModalStack()
+const telaCheiaAberta = computed(() => telaCheiaModal.value === 'aberta')
+let manterEditorAoFecharTelaCheia = false
+
+function abrirTelaCheia() {
+  if (!telaCheiaAberta.value) registrarTelaCheia('aberta')
+}
+
+function fecharTelaCheia(editar = false) {
+  manterEditorAoFecharTelaCheia = editar
+  removerTelaCheia()
+}
+
+watch(telaCheiaModal, (modal, anterior) => {
+  if (anterior !== 'aberta' || modal === 'aberta') return
+  if (manterEditorAoFecharTelaCheia) {
+    manterEditorAoFecharTelaCheia = false
+    return
+  }
+  if (props.standalone) emit('fechar')
+  else if (s.tab === 'cardapio') s.setTab('painel')
+})
 
 
 // ── Recuperação da tela cheia após um tempo em segundo plano ──
@@ -1115,13 +1133,17 @@ function aoVoltarVisivel() {
 document.addEventListener('visibilitychange', aoVoltarVisivel)
 onUnmounted(() => document.removeEventListener('visibilitychange', aoVoltarVisivel))
 
-// "Fechar" (X) sai de vez da tela cheia — direto pro painel/dashboard, sem
-// passar pela edição do cardápio. "Editar" (o outro botão) só fecha a tela
-// cheia e deixa a pessoa na edição, como já era antes.
-function fecharTelaCheia() {
-  telaCheiaAberta.value = false
-  if (props.standalone) emit('fechar')
-  else s.setTab('painel')
+// Voltar sai da tela cheia para o painel; "Editar" deixa a pessoa no editor.
+// Barra do cardápio em tela cheia: recolhe pra mostrar só o cardápio
+// (lembra a escolha — bom pra deixar o celular parado no balcão).
+const barraOculta = ref(true)
+try {
+  const preferenciaBarra = localStorage.getItem('cp_barra_oculta')
+  if (preferenciaBarra !== null) barraOculta.value = preferenciaBarra === '1'
+} catch {}
+function alternarBarra() {
+  barraOculta.value = !barraOculta.value
+  try { localStorage.setItem('cp_barra_oculta', barraOculta.value ? '1' : '0') } catch {}
 }
 
 onMounted(async () => {
@@ -1129,25 +1151,16 @@ onMounted(async () => {
   abaPadrao.value = await carregarAbaPadraoCardapio()
   cardapioAtivo.value = abaPadrao.value
   const [, publicacao] = await Promise.all([carregarCardapioAtivo(), carregarConfigPublicacao(), carregarPedidosSalvos()])
-  let abrirPedidosAdmin = false
-  try { abrirPedidosAdmin = sessionStorage.getItem('cb_admin_abrir_pedidos') === '1' } catch {}
-  if (abrirPedidosAdmin && !props.standalone && s.tab === 'cardapio') {
-    try { sessionStorage.removeItem('cb_admin_abrir_pedidos') } catch {}
-    pedidosPainelAberto.value = true
-    buscarPedidosDoSiteAgora()
-  }
   configPublicacao.value = publicacao
   configD1.value = await carregarConfigD1().catch(() => null)
   await nextTick()
+  if (props.abrirPedidos) abrirPainelPedidos()
   // Modo "mostrar pro cliente": abre direto na tela cheia. Pra editar o
   // cardápio, é só tocar em "Editar cardápio" — volta pra esta tela normalmente.
   // forcarEdicao pula esse modo — a pessoa veio de outra tela justamente
   // pra editar (ex: "Editar no Cardápio" ao lançar um fiado). abrirPedidos
   // também pula — a intenção ali é ver os pedidos salvos, não o cardápio.
-  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos) {
-    telaCheiaAberta.value = true
-  }
-  if (props.abrirPedidos) { pedidosPainelAberto.value = true; buscarPedidosDoSiteAgora() }
+  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos) abrirTelaCheia()
 })
 
 // ── Pedidos do balcão ───────────────────────────────────────────────────
@@ -1155,8 +1168,15 @@ onMounted(async () => {
 // pedido é finalizado por lá (modo balcão), o próprio HTML manda um
 // postMessage pro app pai — é assim que o pedido chega até aqui pra ser
 // salvo no banco local (o iframe não tem acesso direto ao IndexedDB do app).
-const pedidosPainelAberto = ref(false)
+const { modal: pedidosModal, abrirModal: registrarPedidos, fecharModal: removerPedidos } = useModalStack()
+const pedidosPainelAberto = computed(() => pedidosModal.value === 'aberto')
 const pedidosSalvos = ref([])
+
+watch(pedidosModal, (modal, anterior) => {
+  if (anterior !== 'aberto' || modal === 'aberto') return
+  if (s.tab === 'pedidos') s.setTab('painel')
+  if (props.standalone && props.abrirPedidos) emit('fechar')
+})
 
 async function carregarPedidosSalvos() {
   pedidosSalvos.value = await listarPedidosCardapio()
@@ -1203,26 +1223,19 @@ window.addEventListener('pedidos-site:novos', aoChegarPedidosSite)
 onUnmounted(() => window.removeEventListener('pedidos-site:novos', aoChegarPedidosSite))
 
 async function abrirPainelPedidos() {
-  pedidosPainelAberto.value = true
+  if (!pedidosPainelAberto.value) registrarPedidos('aberto')
   await carregarPedidosSalvos()
   buscarPedidosDoSiteAgora() // em segundo plano: mostra o que já tem e traz o que chegou
 }
 
-function aoAbrirPedidosAdmin() {
-  if (s.tab !== 'cardapio' || props.standalone) return
-  try { sessionStorage.removeItem('cb_admin_abrir_pedidos') } catch {}
-  abrirPainelPedidos()
-}
-window.addEventListener('admin:abrir-pedidos', aoAbrirPedidosAdmin)
-onUnmounted(() => window.removeEventListener('admin:abrir-pedidos', aoAbrirPedidosAdmin))
+watch(() => props.abrirPedidos, (abrir) => {
+  if (abrir) abrirPainelPedidos()
+})
 
-// Se chegou aqui direto pelo atalho "Pedidos" (dashboard da Bete), "Voltar"
-// deve levar de volta pro dashboard — a pessoa nunca esteve no editor do
-// cardápio nesta visita, então cair lá seria confuso. Se abriu a partir do
-// editor (link "Ver" em Configurações → Avançado), volta só pro editor.
+// Fechar Pedidos a partir do atalho do dashboard da Bete retorna ao dashboard;
+// quando aberto no editor, mantém o editor visível.
 function fecharPainelPedidos() {
-  pedidosPainelAberto.value = false
-  if (props.abrirPedidos) emit('fechar')
+  removerPedidos()
 }
 
 // ── Agendamento e entrega do pedido do balcão ──
@@ -1329,7 +1342,7 @@ const buscaPedidos = ref('')
 const filtrosPedidosAbertos = ref(false)
 const filtroPedidosAbertosSel = ref('todos')   // A entregar: 'todos' | 'semdata' | 'agendados'
 const filtroPedidosHistSel = ref('todos')      // Histórico: 'todos' | 'entregues' | 'cancelados'
-const pedidoDetalheUuid = ref(null)
+const { modal: pedidoDetalheUuid, abrirModal: registrarPedidoDetalhe, fecharModal: removerPedidoDetalhe } = useModalStack()
 
 const pedidoEmAberto = (p) => p.status !== 'entregue' && p.status !== 'cancelado'
 const pedidoAtrasado = (p) => p.status === 'agendado' && !!p.agendadoPara && p.agendadoPara < hojeISO()
@@ -1425,8 +1438,17 @@ function subPedido(p) {
 
 // A folha lê o pedido da lista (não uma cópia): marcar entregue/agendar atualiza na hora; se for removido, fecha sozinha.
 const pedidoDetalhe = computed(() => pedidosSalvos.value.find(p => p.uuid === pedidoDetalheUuid.value) || null)
-function abrirPedidoDetalhe(p) { pedidoDetalheUuid.value = p.uuid }
-function fecharPedidoDetalhe() { pedidoDetalheUuid.value = null; cancelarEdicaoAgendamento(); cancelarEdicaoEntrega() }
+function abrirPedidoDetalhe(p) { registrarPedidoDetalhe(p.uuid) }
+function fecharPedidoDetalhe() { removerPedidoDetalhe() }
+watch(pedidoDetalhe, (pedido) => {
+  if (!pedido && pedidoDetalheUuid.value) removerPedidoDetalhe()
+})
+watch(pedidoDetalheUuid, (uuid, anterior) => {
+  if (anterior && !uuid) {
+    cancelarEdicaoAgendamento()
+    cancelarEdicaoEntrega()
+  }
+})
 
 // ── Registro da entrega: data e hora em que foi entregue/retirado ──
 const entregaEditando = ref(null)       // uuid do pedido com o editor da data de entrega aberto
@@ -1510,7 +1532,7 @@ function linkWhatsAppCliente(pedido) {
 // (No modo standalone da Bete isso não é necessário — lá o componente é
 // remontado a cada visita, então o onMounted acima já cobre tudo.)
 watch(() => s.tab, (aba) => {
-  if (!props.standalone && aba === 'cardapio' && config.abrir_tela_cheia_padrao) telaCheiaAberta.value = true
+  if (!props.standalone && aba === 'cardapio' && config.abrir_tela_cheia_padrao) abrirTelaCheia()
 })
 
 // Estado real da categoria, considerando os 3 cenários possíveis:
@@ -2493,6 +2515,43 @@ async function publicarLinkCardapioInterativo() {
   font-size: 12px; font-weight: 700; white-space: nowrap;
 }
 .cp-fs-btn:disabled { opacity: .5; }
+/* Botão Voltar único das telas cheias (cardápio e pedidos) — mesmo gesto e
+   tamanho do `modal-back` dos modais do sistema: seta à esquerda, 44px. */
+.cp-fs-voltar {
+  width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
+  color: var(--brown-dark); font-size: 1.05rem; padding: 0; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.cp-fs-voltar:active { background: var(--cream); transform: scale(.94); }
+.cp-fs-bete .cp-fs-voltar { color: var(--gold-dark); }
+/* Barra recolhível: a alça fica pendurada sob a barra (ou no topo, quando oculta) */
+.cp-fs-topo { position: relative; z-index: 3; flex-shrink: 0; background: #fff; }
+.cp-fs-bete .cp-fs-topo { background: var(--surface); }
+.cp-fs-colapso { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .25s ease; }
+.cp-fs-miolo { min-height: 0; overflow: hidden; }
+.cp-fs-topo.oculta { background: transparent; padding-top: env(safe-area-inset-top, 0px); }
+.cp-fs-topo.oculta .cp-fs-colapso { grid-template-rows: 0fr; }
+.cp-fs-alca {
+  position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%);
+  width: 48px; height: 18px; padding: 0; border: 1px solid var(--border); border-top: none;
+  border-radius: 0 0 14px 14px; background: var(--surface, #fff); color: var(--gold-dark);
+  font-size: 10px; display: flex; align-items: center; justify-content: center;
+  opacity: .85; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.08);
+}
+.cp-fs-alca i { transition: transform .25s; }
+.cp-fs-topo.oculta .cp-fs-alca { opacity: .6; }
+.cp-fs-topo.oculta .cp-fs-alca i { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .cp-fs-colapso, .cp-fs-alca i { transition: none; } }
+
+/* Pedidos agora é um modal padrão (BaseModal); a folha de detalhes sobe acima dele */
+.cp-ov-acima { z-index: 1100; }
+.cp-pedidos-sync {
+  width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
+  color: rgba(255,255,255,.85); font-size: 1rem; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.cp-pedidos-sync:active { background: rgba(255,255,255,.12); }
+.cp-pedidos-sync:disabled { opacity: .5; }
 .cp-fs-switch {
   position: relative; display: grid; grid-template-columns: repeat(var(--cp-seg-count, 2), 1fr);
   gap: 0; background: var(--gold-bg); border: 1px solid var(--gold-light); border-radius: 999px; padding: 3px;
@@ -2779,7 +2838,6 @@ async function publicarLinkCardapioInterativo() {
 
 /* Pedidos: lista no padrão do sistema (o restante vem de assets/lista-padrao.css) */
 .cp-pedidos-corpo--lista { display: block; padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); }
-.cp-fullscreen .vc-ov { z-index: 10; }
 .pd-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
 .pd-chip { padding: 2px 9px; border-radius: var(--r-full); font-size: 11px; font-weight: 800; background: var(--gold-bg); color: var(--gold-dark); white-space: nowrap; }
 .pd-chip.is-agendado { background: var(--blue-bg, #e8f0fe); color: var(--blue, #2563eb); }

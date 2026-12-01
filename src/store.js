@@ -1,4 +1,5 @@
 import { defineStore } from "pinia"
+import LOGO_MARCA_PADRAO from './assets/logo-chocobete-app.png'
 import { ref, computed } from 'vue'
 import { db, configGet, configSet, exportarDados, importarDados, garantirPersistencia, migrateLegacyDbIfNeeded } from './db.js' // Removed getMesRef, normalizar
 import {
@@ -109,6 +110,10 @@ export const useStore = defineStore('choco', () => {
     reserva_operacional_fixa: 0, // Valor manual para o Giro de Segurança (ex: 600), vale a partir do mês em que foi definido
     reserva_operacional_historico: [] // [{ mes: 'MM/YYYY', valor }] — idem, pro Giro de Segurança
   })
+
+  // Logotipo exibido no app: o enviado em Ajustes ou o padrão ChocoBete.
+  // (As telas usavam `s.logoMarca`, que nunca existiu no store.)
+  const logoMarca = computed(() => company.value?.logo || LOGO_MARCA_PADRAO)
 
   const perfis = ref(normalizarPerfis())
 
@@ -1974,7 +1979,7 @@ async function registrarProducaoFantasma(dados) {
     getAnaliseIgnorados, ignorarAnalise, desfazerIgnorarAnalise,
 
     // Config
-    company, perfis, modoListaCompras, saveModoListaCompras, listaComprasSalva, salvarListaComprasLocal, googleDriveAvailable, googleDriveConfigured, saveCompany, savePerfis,
+    company, logoMarca, perfis, modoListaCompras, saveModoListaCompras, listaComprasSalva, salvarListaComprasLocal, googleDriveAvailable, googleDriveConfigured, saveCompany, savePerfis,
     saveContasFinanceiras,
 
     // Ações

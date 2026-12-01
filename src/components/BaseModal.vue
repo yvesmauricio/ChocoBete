@@ -7,7 +7,7 @@
             <i class="fas fa-arrow-left"></i>
           </button>
           <span class="modal-title"><slot name="title">{{ title }}</slot></span>
-          <div class="modal-hdr-end"></div>
+          <div class="modal-hdr-end"><slot name="acao" /></div>
         </div>
         <div class="modal-body"><slot /></div>
         <div v-if="$slots.foot" class="modal-foot"><slot name="foot" /></div>

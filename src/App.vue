@@ -25,7 +25,11 @@
         <TabBriefing     v-if="abasVisitadas.briefing" v-show="s.tab === 'briefing'" />
         <TabAjustes      v-if="abasVisitadas.ajustes" v-show="s.tab === 'ajustes'" />
         <TabEtiquetas    v-if="abasVisitadas.etiquetas" v-show="s.tab === 'etiquetas'" />
-        <TabCardapio     v-if="abasVisitadas.cardapio" v-show="s.tab === 'cardapio'" />
+        <TabCardapio
+          v-if="abasVisitadas.cardapio || abasVisitadas.pedidos"
+          v-show="s.tab === 'cardapio' || s.tab === 'pedidos'"
+          :abrir-pedidos="s.tab === 'pedidos'"
+        />
       </main>
 
       <AppNav :modulos="perfilInfo.modulos" />
