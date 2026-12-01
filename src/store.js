@@ -1,6 +1,5 @@
 import { defineStore } from "pinia"
 import { ref, computed } from 'vue'
-import logoPadraoApp from './assets/logo-chocobete-app.png'
 import { db, configGet, configSet, exportarDados, importarDados, garantirPersistencia, migrateLegacyDbIfNeeded } from './db.js' // Removed getMesRef, normalizar
 import {
   isGoogleDriveBackupConfigured,
@@ -88,7 +87,6 @@ export const useStore = defineStore('choco', () => {
     nome: '', // vazio = telas usam um nome genérico até a loja preencher em Ajustes
     slogan: 'Registro de Produção',
     logo: null, // dataURL (base64, PNG) do logotipo enviado — null usa o ícone padrão
-    mostrar_nome_logo: null, // nome em texto ao lado do logo na capa do cardápio: null = automático (visível); true/false = escolha da loja — desligue se o logotipo já traz o nome escrito
     posicao_etiqueta: 0,
     contato_etiqueta: '', // texto livre exibido na etiqueta (whatsapp/instagram)
     etiqueta_estilo: null, // estilo visual da etiqueta (fonte, tamanho, cor, alinhamento, posição) — null = padrão; ver composables/etiquetasEstilo.js
@@ -134,8 +132,6 @@ export const useStore = defineStore('choco', () => {
 
 
   const googleDriveConnected = ref(isGoogleDriveBackupConnected())
-  // Logo mostrado no app: o enviado em Ajustes ou, se não houver, o logo padrão da ChocoBete.
-  const logoMarca = computed(() => company.value.logo || logoPadraoApp)
   const googleDriveAvailable = computed(() => isGoogleDriveBackupConfigured())
   const googleDriveConfigured = computed(() => googleDriveAvailable.value && googleDriveConnected.value)
 
@@ -1978,7 +1974,7 @@ async function registrarProducaoFantasma(dados) {
     getAnaliseIgnorados, ignorarAnalise, desfazerIgnorarAnalise,
 
     // Config
-    company, logoMarca, perfis, modoListaCompras, saveModoListaCompras, listaComprasSalva, salvarListaComprasLocal, googleDriveAvailable, googleDriveConfigured, saveCompany, savePerfis,
+    company, perfis, modoListaCompras, saveModoListaCompras, listaComprasSalva, salvarListaComprasLocal, googleDriveAvailable, googleDriveConfigured, saveCompany, savePerfis,
     saveContasFinanceiras,
 
     // Ações
