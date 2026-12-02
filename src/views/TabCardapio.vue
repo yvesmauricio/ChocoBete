@@ -1945,9 +1945,13 @@ function ordenarGruposCardapio(grupos) {
 // Todas as receitas (inclui inativas) — pra edição
 // Peso por unidade de cada receita (g) — só aparece no cardápio se "Mostrar peso" estiver ligado
 const pesoDe = (r) => pesoUnitarioDaReceita(r, s.getPesoTotal)
-const todosGrupos = computed(() => ordenarGruposCardapio(agruparPorCategoria(montarItensCardapio(s.receitas, config, { apenasAtivos: false, pesoDe }))))
+// A categoria "Festa" (trufas de festa) é exclusiva do cardápio Festa: no Dia a dia ela não aparece
+// na lista de edição, nem no link, PDF ou tela cheia — mesmo que algum item dela esteja ativo.
+const CATEGORIA_SO_FESTA = 'Festa'
+const itensDoCardapio = (itens, id) => (id === 'diaadia' ? itens.filter(i => i.categoria !== CATEGORIA_SO_FESTA) : itens)
+const todosGrupos = computed(() => ordenarGruposCardapio(agruparPorCategoria(itensDoCardapio(montarItensCardapio(s.receitas, config, { apenasAtivos: false, pesoDe }), cardapioAtivo.value))))
 // Só as ativas — pra gerar o cardápio de verdade (PDF/tela/imagem)
-const todosItensAtivos = computed(() => montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe }))
+const todosItensAtivos = computed(() => itensDoCardapio(montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe }), cardapioAtivo.value))
 const itensSemPeso = computed(() => todosItensAtivos.value.filter(i => !(i.peso > 0)))
 const gruposAtivos = computed(() => ordenarGruposCardapio(agruparPorCategoria(todosItensAtivos.value)))
 
@@ -2070,7 +2074,7 @@ async function copiarLinkPublicado() {
  */
 async function dadosParaPublicar(id) {
   const cfg = id === cardapioAtivo.value ? config : await carregarConfigCardapio(id)
-  const itens = montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe })
+  const itens = itensDoCardapio(montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe }), id)
   return { id, config: cfg, itens, grupos: ordenarGruposCardapio(agruparPorCategoria(itens)) }
 }
 
