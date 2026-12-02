@@ -525,6 +525,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useStore } from '../store.js'
+import { configGet, configSet } from '../db.js'
 import CategoryFilter from '../components/CategoryFilter.vue'
 import { R$, avatarColor, fmtQtd as fmtQ, getMesRef, normalizar, precoBaseHistorico, fmtPrecoBase } from '../utils.js'
 import { useTabScroll } from '../composables/useTabScroll.js'
@@ -662,6 +663,7 @@ onMounted(atualizarDados)
 // plano, sem trocar de aba — é o que faz o número aparecer no seletor sem
 // precisar clicar em "Compras" antes.
 onMounted(carregarListaSalva)
+onMounted(carregarIgnorados)
 
 const producoesFiltradas = computed(() => {
   // Filtro por intervalo de datas tem prioridade
@@ -829,13 +831,44 @@ function margemColor(item) {
 }
 
 // Lista de Compras
-const IGNORED_KEY = 'lc_ignored_ids'
+const IGNORED_KEY = 'lc_ignored_ids'          // cópia local (legado / acesso rápido)
+const IGNORED_CFG = 'lista_compras_ignorados'  // vai pro banco e sincroniza entre aparelhos
+const IGNORED_MIGRADO = 'lc_ignored_migrado'
 const ignoredIds = ref(new Set(JSON.parse(localStorage.getItem(IGNORED_KEY) || '[]')))
+
+/** Grava os itens "já comprados / não sugerir" no navegador E no banco do
+ *  sistema (objeto {id: true}, que o merge entre aparelhos combina por item). */
+function salvarIgnorados() {
+  const ids = [...ignoredIds.value]
+  try { localStorage.setItem(IGNORED_KEY, JSON.stringify(ids)) } catch { /* sem localStorage */ }
+  const mapa = {}
+  ids.forEach(id => { mapa[id] = true })
+  configSet(IGNORED_CFG, mapa)
+  s.agendarSync?.()
+}
+
+/** Traz do banco os itens já comprados em QUALQUER aparelho. Na primeira vez
+ *  neste aparelho, junta o que já estava guardado só no navegador. */
+async function carregarIgnorados() {
+  const mapa = await configGet(IGNORED_CFG, null)
+  const doBanco = mapa && typeof mapa === 'object' ? Object.keys(mapa) : []
+  const jaMigrou = localStorage.getItem(IGNORED_MIGRADO) === '1'
+  if (!jaMigrou) {
+    const juntos = new Set([...doBanco, ...ignoredIds.value])
+    ignoredIds.value = juntos
+    localStorage.setItem(IGNORED_MIGRADO, '1')
+    if (juntos.size) salvarIgnorados()
+    return
+  }
+  // Depois da migração o banco é a fonte da verdade (inclui o que outro aparelho liberou)
+  ignoredIds.value = new Set(doBanco)
+  try { localStorage.setItem(IGNORED_KEY, JSON.stringify(doBanco)) } catch { /* ok */ }
+}
 
 function ignorarSugestao(item) {
   openSwipeId.value = null
   ignoredIds.value.add(item.id)
-  localStorage.setItem(IGNORED_KEY, JSON.stringify([...ignoredIds.value]))
+  salvarIgnorados()
   listaCompras.value = listaCompras.value.filter(i => i.id !== item.id)
   totalEstimado.value = listaCompras.value.reduce((acc, i) => acc + i.custoEstimado, 0)
   snapshotAntesSugestao.value = null
@@ -927,7 +960,7 @@ const {
     listaCompras.value = listaCompras.value.filter(i => i.id !== item.id)
     totalEstimado.value = listaCompras.value.reduce((acc, i) => acc + i.custoEstimado, 0)
     ignoredIds.value.add(item.id)
-    localStorage.setItem(IGNORED_KEY, JSON.stringify([...ignoredIds.value]))
+    salvarIgnorados()
     snapshotAntesSugestao.value = null
     persistirLista()
   }
@@ -1026,6 +1059,7 @@ async function atualizarSugestoes() {
   loadingLista.value = true
   const listaAntesDeAtualizar = JSON.parse(JSON.stringify(listaCompras.value))
   const modoEstoque = s.modoListaCompras === 'estoque'
+  await carregarIgnorados() // pega o que foi comprado em outros aparelhos
 
   // Limpa ignoredIds: remove produtos deletados OU (só no modo estoque) cujo
   // estoque caiu novamente, para que reapareçam na lista. No modo lista quem
@@ -1045,7 +1079,7 @@ async function atualizarSugestoes() {
         alterou = true
       }
     }
-    if (alterou) localStorage.setItem(IGNORED_KEY, JSON.stringify([...ignoredIds.value]))
+    if (alterou) salvarIgnorados()
   }
   await s.carregarProducoes(0)
   const agora = new Date()

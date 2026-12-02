@@ -32,6 +32,48 @@
       </div>
     </div>
 
+    <!-- Insumos usados no período: soma de tudo que as produções consumiram (já abrindo as sub-receitas) -->
+    <section v-if="!s.loading" class="pd-insumos">
+      <button type="button" class="pd-insumos-head" :aria-expanded="insumosAberto" @click="insumosAberto = !insumosAberto">
+        <span class="pd-insumos-tit"><i class="fas fa-weight-scale"></i> Insumos usados</span>
+        <span class="pd-insumos-sub">{{ rotuloPeriodoInsumos }} · {{ insumosUsados.length }} {{ insumosUsados.length === 1 ? 'item' : 'itens' }}</span>
+        <i class="fas pd-insumos-seta" :class="insumosAberto ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+      </button>
+
+      <div v-if="insumosAberto" class="pd-insumos-corpo">
+        <label class="pd-insumos-check">
+          <input type="checkbox" v-model="periodoPersonalizado" />
+          <span>Escolher outro período</span>
+        </label>
+        <div v-if="periodoPersonalizado" class="pd-insumos-datas">
+          <label><span>De</span><input v-model="periodoDe" type="date" class="input" /></label>
+          <label><span>Até</span><input v-model="periodoAte" type="date" class="input" /></label>
+        </div>
+
+        <div class="search-wrap pd-insumos-busca">
+          <i class="fas fa-search search-icon"></i>
+          <input v-model="insumosBusca" class="search-input" type="search" placeholder="Buscar insumo (ex.: chocolate ao leite)" />
+        </div>
+
+        <ul v-if="insumosFiltrados.length" class="pd-insumos-lista">
+          <li v-for="i in insumosFiltrados" :key="i.id" class="pd-insumos-item">
+            <span class="pd-insumos-nome">{{ i.nome }}</span>
+            <span class="pd-insumos-qtd">
+              <strong>{{ i.principal }}</strong>
+              <small v-if="i.alt">{{ i.alt }}</small>
+            </span>
+          </li>
+        </ul>
+        <p v-else class="pd-insumos-vazio">
+          {{ insumosUsados.length ? 'Nenhum insumo encontrado com esse nome.' : 'Nenhuma produção (já feita) neste período.' }}
+        </p>
+
+        <p class="pd-insumos-nota">
+          Soma de {{ producoesInsumos.length }} {{ producoesInsumos.length === 1 ? 'produção' : 'produções' }}, com as sub-receitas abertas até o insumo. Lotes apenas agendados não entram.
+        </p>
+      </div>
+    </section>
+
     <div v-if="s.loading" class="loading-box">
       <div class="spinner spinner-sm"></div>
     </div>
@@ -712,6 +754,97 @@ const resumoMesProducao = computed(() => {
   return { lotes: g.length, custo, venda, lucro: venda - custo, minutos }
 })
 
+// ── Insumos usados no período ─────────────────────────────────
+// Mesma conta que a Cozinha usa para dar baixa no estoque (e que o estorno usa
+// para devolver): ingredientes da receita × (quantidade produzida ÷ rendimento),
+// abrindo as sub-receitas até o insumo bruto. Usa o snapshot gravado na produção
+// (a receita como era no dia); sem snapshot, cai na receita atual.
+const insumosAberto = ref(false)
+const insumosBusca = ref('')
+const periodoPersonalizado = ref(false)
+const periodoDe = ref('')
+const periodoAte = ref('')
+
+function chaveDiaLocal(iso) {
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return ''
+  const pad = n => String(n).padStart(2, '0')
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+}
+
+// Ao ligar "outro período", começa preenchido com o mês que está na tela
+watch(periodoPersonalizado, (on) => {
+  if (!on || (periodoDe.value && periodoAte.value)) return
+  const ano = mesAtivo.value.getFullYear()
+  const mes = mesAtivo.value.getMonth()
+  const pad = n => String(n).padStart(2, '0')
+  const ultimo = new Date(ano, mes + 1, 0).getDate()
+  periodoDe.value = `${ano}-${pad(mes + 1)}-01`
+  periodoAte.value = `${ano}-${pad(mes + 1)}-${pad(ultimo)}`
+})
+
+const intervaloInsumos = computed(() => {
+  if (!periodoPersonalizado.value) return null
+  let de = periodoDe.value
+  let ate = periodoAte.value
+  if (!de || !ate) return { de: '', ate: '' }
+  if (de > ate) [de, ate] = [ate, de]
+  return { de, ate }
+})
+
+const rotuloPeriodoInsumos = computed(() => {
+  const iv = intervaloInsumos.value
+  if (!iv) return labelMesAtivo.value
+  if (!iv.de) return 'Período'
+  const br = k => k.split('-').reverse().join('/')
+  return `${br(iv.de)} a ${br(iv.ate)}`
+})
+
+// Produções que realmente consumiram insumo (agendadas ainda não consumiram)
+const producoesInsumos = computed(() => {
+  const iv = intervaloInsumos.value
+  const ano = mesAtivo.value.getFullYear()
+  const mes = mesAtivo.value.getMonth()
+  return s.producoes.filter(p => {
+    if (!p.data_producao || p.agendado) return false
+    if (iv) {
+      if (!iv.de) return false
+      const k = chaveDiaLocal(p.data_producao)
+      return k >= iv.de && k <= iv.ate
+    }
+    const d = new Date(p.data_producao)
+    return d.getFullYear() === ano && d.getMonth() === mes
+  })
+})
+
+function fmtUsoInsumo(total, unidade) {
+  const n = Number(total || 0)
+  if (unidade === 'g' && n >= 1000) return { principal: fmtQ(n / 1000, 'kg'), alt: fmtQ(n, 'g') }
+  if (unidade === 'ml' && n >= 1000) return { principal: fmtQ(n / 1000, 'L'), alt: fmtQ(n, 'ml') }
+  return { principal: fmtQ(n, unidade || ''), alt: '' }
+}
+
+const insumosUsados = computed(() => {
+  const mapa = {}
+  for (const p of producoesInsumos.value) {
+    const qtd = Number(p.quantidade_produzida || p.quantidade || 0)
+    if (qtd <= 0) continue
+    const r = s.receitas.find(rec => rec.uuid === p.receita_id)
+    const ingredientes = p.ingredientes_snapshot?.length ? p.ingredientes_snapshot : (r?.ingredientes || [])
+    const rendimentoBase = Number(p.rendimento_base) || Number(r?.rendimento) || 1
+    s.expandirIngredientes(ingredientes, qtd / rendimentoBase, mapa)
+  }
+  return Object.values(mapa)
+    .map(i => ({ ...i, ...fmtUsoInsumo(i.total, i.unidade) }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }))
+})
+
+const insumosFiltrados = computed(() => {
+  const q = normalizar(insumosBusca.value || '').trim()
+  if (!q) return insumosUsados.value
+  return insumosUsados.value.filter(i => normalizar(i.nome).includes(q))
+})
+
 function toggleGrupo(id) {
   gruposAbertos.value[id] = !gruposAbertos.value[id]
 }
@@ -1163,6 +1296,30 @@ onMounted(() => {
 .pd-resumo-lucro-lbl { font-size: .9rem; font-weight: 800; }
 .pd-resumo-lucro small { font-size: .76rem; font-weight: 600; opacity: .85; }
 .pd-resumo-lucro strong { flex-shrink: 0; white-space: nowrap; font-family: var(--mono); font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Insumos usados no período */
+.pd-insumos { margin: 12px 12px 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.pd-insumos-head { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "tit seta" "sub seta"; align-items: center; column-gap: 12px; row-gap: 2px; padding: 14px 16px; background: none; border: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.pd-insumos-tit { grid-area: tit; font-size: 1rem; font-weight: 800; color: var(--brown-dark); display: inline-flex; align-items: center; gap: 8px; }
+.pd-insumos-tit i { font-size: .85rem; color: var(--gold-dark); }
+.pd-insumos-sub { grid-area: sub; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.pd-insumos-seta { grid-area: seta; color: var(--muted); font-size: .8rem; }
+.pd-insumos-corpo { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.pd-insumos-check { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 700; color: var(--brown-mid); cursor: pointer; }
+.pd-insumos-check input { width: 18px; height: 18px; accent-color: var(--brown-mid); }
+.pd-insumos-datas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pd-insumos-datas label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pd-insumos-datas label span { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.pd-insumos-busca { margin: 0; }
+.pd-insumos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: 14px; }
+.pd-insumos-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+.pd-insumos-item + .pd-insumos-item { border-top: 1px solid var(--border); }
+.pd-insumos-nome { font-size: .9rem; font-weight: 700; color: var(--brown-dark); min-width: 0; overflow-wrap: anywhere; }
+.pd-insumos-qtd { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.pd-insumos-qtd strong { font-family: var(--mono); font-size: .95rem; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pd-insumos-qtd small { font-size: .72rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pd-insumos-vazio { margin: 0; padding: 14px 4px; text-align: center; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.pd-insumos-nota { margin: 0; font-size: .74rem; line-height: 1.4; color: var(--muted); }
 
 /* Números do lote no celular (no computador já existem as colunas) */
 .pd-lote-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 14px 12px; cursor: pointer; }
