@@ -124,7 +124,7 @@ export default defineConfig({
         skipWaiting: false,
         clientsClaim: false,
 
-        globPatterns: ['**/*.{js,css,ico,png,svg,woff,woff2,docx}'],
+        globPatterns: ['**/*.{js,css,ico,png,svg,woff,woff2}'],
 
         runtimeCaching: [
           {

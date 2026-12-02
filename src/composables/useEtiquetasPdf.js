@@ -4,8 +4,10 @@ import {
   planejarFolhas,
   montarPdfEtiquetas,
   montarPdfTeste,
+  montarPdfGabarito,
   montarSvgsEtiquetas,
   montarSvgTeste,
+  montarSvgGabarito,
   CALIBRACAO_PADRAO
 } from './etiquetasPdfCore.js'
 import { ESTILO_PADRAO } from './etiquetasEstilo.js'
@@ -14,12 +16,12 @@ import { ESTILO_PADRAO } from './etiquetasEstilo.js'
 // Formas de gerar as etiquetas (a escolhida fica salva POR APARELHO):
 //   'direta' → abre na hora o diálogo de impressão do Android (padrão)
 //   'pdf'    → gera um PDF e abre o "Compartilhar" (ou baixa, no computador)
-//   'docx'   → o arquivo Word de sempre (plano B)
+//   (o Word foi retirado: quem tinha 'docx' salvo passa para 'direta' sozinho.)
 //
 // A calibração também é por aparelho E por forma de imprimir: cada caminho
 // (diálogo direto, PDF → app de impressão) pode escalar de um jeito.
 // ─────────────────────────────────────────────────────────────────────────────
-export const METODOS = ['direta', 'pdf', 'docx']
+export const METODOS = ['direta', 'pdf']
 
 // ── Onde ficam salvos ───────────────────────────────────────────────────────
 // Antes: só no localStorage, que o Android limpa com facilidade (e que o app não
@@ -156,7 +158,7 @@ const ID_RAIZ = 'etq-print-root'
  * monta a pré-visualização depois do print() retornar, e remover antes deixaria a folha em branco.
  * É trocado na próxima impressão.
  */
-export function abrirImpressao(svgs, papel = { w: 210, h: 297 }) {
+function abrirImpressao(svgs) {
   document.getElementById(ID_RAIZ)?.remove()
   document.getElementById(ID_ESTILO)?.remove()
 
@@ -164,14 +166,14 @@ export function abrirImpressao(svgs, papel = { w: 210, h: 297 }) {
   estilo.id = ID_ESTILO
   estilo.textContent = `
     #${ID_RAIZ} { display: none; }
-    @page { size: ${papel.w}mm ${papel.h}mm; margin: 0; }
+    @page { size: 210mm 297mm; margin: 0; }
     @media print {
       html, body { margin: 0 !important; padding: 0 !important; height: auto !important; overflow: visible !important; background: #fff !important; }
       body > *:not(#${ID_RAIZ}) { display: none !important; }
       #${ID_RAIZ} { display: block !important; position: static !important; }
-      #${ID_RAIZ} .etq-pg { width: ${papel.w}mm; height: ${papel.h}mm; overflow: hidden; break-after: page; page-break-after: always; }
+      #${ID_RAIZ} .etq-pg { width: 210mm; height: 297mm; overflow: hidden; break-after: page; page-break-after: always; }
       #${ID_RAIZ} .etq-pg:last-child { break-after: auto; page-break-after: auto; }
-      #${ID_RAIZ} svg { display: block; width: ${papel.w}mm; height: ${papel.h}mm; }
+      #${ID_RAIZ} svg { display: block; width: 210mm; height: 297mm; }
     }`
 
   const raiz = document.createElement('div')
@@ -192,7 +194,7 @@ function validar(etiquetas, mapaPosicoes) {
 }
 
 /**
- * Mesma assinatura de gerarArquivoEtiquetas (.docx). Abre o diálogo de impressão do Android
+ * Abre o diálogo de impressão do Android
  * já com a folha, aplicando a calibração salva para a impressão direta.
  * `estilo` = estilo visual da etiqueta (etiquetasEstilo.js); omitido = estilo padrão.
  * `modelo` = modelo de folha (etiquetasModelos.js); omitido = Pimaco A5Q-1226.
@@ -217,7 +219,7 @@ export async function imprimirEtiquetas(etiquetas, contato, startPos, _nomeArqui
  * que imprima); no computador, baixa o arquivo.
  * @returns {Promise<{ ok: boolean, cancelado?: boolean }>}
  */
-export async function entregarPdf(bytes, nomeArquivo, titulo) {
+async function entregarPdf(bytes, nomeArquivo, titulo) {
   const blob = new Blob([bytes], { type: 'application/pdf' })
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
   if (mobile && typeof File === 'function' && navigator.canShare && navigator.share) {
@@ -250,6 +252,25 @@ export async function gerarPdfEtiquetas(etiquetas, contato, startPos, nomeArquiv
   } catch (err) {
     console.error(err)
     return { ok: false, erro: err.message || 'Erro ao gerar o PDF das etiquetas.' }
+  }
+}
+
+/**
+ * Gabarito do modelo de folha: só os contornos e os números das etiquetas, para conferir as
+ * medidas contra a folha física. Usa a calibração do caminho escolhido (se imprime direto ou PDF).
+ */
+export async function imprimirGabarito(modelo, metodo = 'direta') {
+  try {
+    await carregarPrefsEtiquetas()
+    if (metodo === 'pdf') {
+      const r = await entregarPdf(montarPdfGabarito(modelo, lerCalibracao('pdf')), 'gabarito-etiquetas', 'Gabarito')
+      return r.cancelado ? { ok: false, erro: 'Envio cancelado.' } : { ok: true }
+    }
+    await abrirImpressao(montarSvgGabarito(modelo, lerCalibracao('direta')))
+    return { ok: true }
+  } catch (err) {
+    console.error(err)
+    return { ok: false, erro: err.message || 'Erro ao gerar o gabarito.' }
   }
 }
 

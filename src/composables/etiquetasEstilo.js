@@ -1,9 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Estilo visual das etiquetas (fonte, tamanho, cor, alinhamento, posição).
 //
-// Módulo puro, sem dependências: o editor da tela, o gerador de PDF/SVG
-// (etiquetasPdfCore.js) e o gerador de .docx (useEtiquetas.js) leem DAQUI as
-// mesmas definições — assim o que aparece no editor é o que sai na folha.
+// Módulo puro, sem dependências: o editor da tela e o gerador de PDF/SVG
+// (etiquetasPdfCore.js) leem DAQUI as mesmas definições — assim o que aparece
+// no editor é o que sai na folha.
 //
 // O estilo é guardado em company.etiqueta_estilo (viaja no backup e no sync,
 // porque é a "cara" da sua etiqueta e deve ser igual em todos os aparelhos).
@@ -55,11 +55,11 @@ const COURIER = 600 // monoespaçada: todo caractere mede 600
 
 /**
  * Fontes oferecidas. No PDF só existem as 14 fontes-padrão (Helvetica, Times, Courier),
- * então "manuscrita" vira Times itálico no PDF; já na impressão direta e no Word ela usa
+ * então "manuscrita" vira Times itálico no PDF; já na impressão direta ela usa
  * uma fonte cursiva de verdade, se o aparelho tiver uma.
  *
- *  altLinha / ascent: medidas verticais (fração do corpo) das fontes que o Word/LibreOffice
- *  usam no lugar (Liberation Sans/Serif/Mono) — servem para centralizar o bloco na etiqueta.
+ *  altLinha / ascent: medidas verticais (fração do corpo) das fontes do sistema
+ *  (Liberation Sans/Serif/Mono) — servem para centralizar o bloco na etiqueta.
  *  fator: folga de segurança na largura (fonte cursiva do aparelho é imprevisível, então
  *  o ajuste automático "enxerga" o texto um pouco mais largo e encolhe um pouco antes).
  */
@@ -67,25 +67,25 @@ export const FONTES = Object.freeze({
   sans: {
     id: 'sans', rotulo: 'Sem serifa (Arial)',
     css: "Arial, Helvetica, 'Liberation Sans', Roboto, sans-serif",
-    docx: 'Liberation Sans', pdf: { reg: 'F1', bold: 'F2' },
+    pdf: { reg: 'F1', bold: 'F2' },
     larg: { reg: HELV, bold: HELV_B }, altLinha: 1.117, ascent: 0.905, fator: 1
   },
   serif: {
     id: 'serif', rotulo: 'Serifada (Times)',
     css: "'Times New Roman', Times, 'Liberation Serif', serif",
-    docx: 'Times New Roman', pdf: { reg: 'F3', bold: 'F4' },
+    pdf: { reg: 'F3', bold: 'F4' },
     larg: { reg: TIMES, bold: TIMES_B }, altLinha: 1.107, ascent: 0.891, fator: 1
   },
   mono: {
     id: 'mono', rotulo: 'Máquina de escrever (Courier)',
     css: "'Courier New', Courier, 'Liberation Mono', monospace",
-    docx: 'Courier New', pdf: { reg: 'F5', bold: 'F6' },
+    pdf: { reg: 'F5', bold: 'F6' },
     larg: { reg: COURIER, bold: COURIER }, altLinha: 1.133, ascent: 0.833, fator: 1
   },
   manuscrita: {
     id: 'manuscrita', rotulo: 'Manuscrita (cursiva)',
     css: "'Brush Script MT', 'Segoe Script', cursive",
-    docx: 'Brush Script MT', pdf: { reg: 'F7', bold: 'F8' },
+    pdf: { reg: 'F7', bold: 'F8' },
     larg: { reg: TIMES, bold: TIMES_B }, altLinha: 1.107, ascent: 0.891, fator: 1.12
   }
 })
@@ -175,5 +175,3 @@ export function hexParaRgb01(hex) {
   const h = ajustarCor(hex, '#000000').slice(1)
   return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
 }
-/** '#523023' → '523023' (Word). */
-export const hexParaDocx = (hex) => ajustarCor(hex, '#000000').slice(1).toUpperCase()

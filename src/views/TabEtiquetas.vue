@@ -5,7 +5,7 @@
       <div class="tab-hdr-top">
         <h2 class="tab-title"><i class="fas fa-tags"></i> Etiquetas</h2>
       </div>
-      <p class="tab-subtitle">Gere etiquetas Pimaco A5Q-1226 por sabor e quantidade</p>
+      <p class="tab-subtitle">Gere etiquetas por sabor e quantidade · {{ modelo.nome }}</p>
     </div>
 
     <!-- ── Indicador de etapas ── -->
@@ -32,6 +32,18 @@
 
           <!-- ════════════════ PASSO 1 — SABORES ════════════════ -->
           <div v-if="passoAtual === 1" class="etq-passo">
+            <!-- Folha adesiva em uso: cada folha tem as suas medidas e a sua "próxima etiqueta livre" -->
+            <div class="etq-folha-atual">
+              <span class="etq-folha-mini" v-html="miniaturaFolha" aria-hidden="true"></span>
+              <span class="etq-folha-txt">
+                <span class="etq-folha-nome">{{ modelo.nome }}</span>
+                <span class="etq-folha-desc">{{ descricaoFolha }}</span>
+              </span>
+              <button type="button" class="btn btn-secondary btn-sm" @click="abrirModal('folha')">
+                <i class="fas fa-repeat"></i> Trocar
+              </button>
+            </div>
+
             <p class="hint mb-12">Toque nos sabores para adicionar às etiquetas.</p>
 
             <div v-if="receitasParaEtiqueta.length" class="etq-sabores-list">
@@ -55,12 +67,12 @@
                     type="number"
                     class="qty-input-cozinha"
                     min="0"
-                    max="77"
+                    :max="porFolha"
                     :value="etqQtds[r._textoSabor] || 0"
                     inputmode="numeric"
                     @change="e => atualizarQtdEtiquetaManual(r._textoSabor, e.target.value)"
                   />
-                  <button class="btn-qty-sm" :disabled="Number(etqQtds[r._textoSabor] || 0) >= 77" @click="ajustarQtdEtiqueta(r._textoSabor, 1)">+</button>
+                  <button class="btn-qty-sm" :disabled="Number(etqQtds[r._textoSabor] || 0) >= porFolha" @click="ajustarQtdEtiqueta(r._textoSabor, 1)">+</button>
                 </div>
               </div>
             </div>
@@ -92,7 +104,7 @@
               <label class="label">Próxima etiqueta livre na folha</label>
               <div class="input-with-icon">
                 <i class="fas fa-tag"></i>
-                <input v-model.number="company.posicao_etiqueta" type="number" class="input" min="1" max="77" />
+                <input v-model.number="posicaoProxima" type="number" class="input" min="1" :max="porFolha" />
               </div>
             </div>
 
@@ -111,7 +123,7 @@
             <!-- Preview da folha -->
             <div class="etq-preview-wrap">
               <div class="etq-preview-hdr">
-                <span class="etq-preview-titulo"><i class="fas fa-eye"></i> Pimaco A5Q-1226</span>
+                <span class="etq-preview-titulo"><i class="fas fa-eye"></i> {{ modelo.nome }}</span>
                 <button class="etq-help-btn" @click="mostrarLegenda = !mostrarLegenda" title="Legenda">
                   <i class="fas fa-circle-question"></i>
                 </button>
@@ -129,11 +141,11 @@
                 <span v-if="!modoManual" class="etq-leg-item"><span class="etq-leg-dot etq-dot-inicio"></span>início</span>
               </div>
 
-              <div class="etq-folha">
+              <div class="etq-folha" :style="estiloFolha">
                 <div
                   v-for="cel in celulasPreview" :key="cel.pos"
                   class="etq-celula"
-                  :class="[`etq-cel-${cel.estado}`, { 'etq-cel-clicavel': modoManual }]"
+                  :class="[`etq-cel-${cel.estado}`, { 'etq-cel-clicavel': modoManual, 'etq-celula--redonda': modelo.forma === 'circulo' }]"
                   :title="`Posição ${cel.pos}${cel.texto ? ': ' + cel.texto : ''}`"
                   @click="modoManual && toggleCelulaManual(cel)"
                 >
@@ -198,12 +210,9 @@
                   <button v-if="metodo !== 'pdf'" type="button" class="btn btn-secondary btn-sm" :disabled="!podeGerar" @click="gerarEtiquetasAvulsas('pdf')">
                     <i class="fas fa-file-pdf"></i> PDF
                   </button>
-                  <button v-if="metodo !== 'docx'" type="button" class="btn btn-secondary btn-sm" :disabled="!podeGerar" @click="gerarEtiquetasAvulsas('docx')">
-                    <i class="fas fa-file-word"></i> Word
-                  </button>
                 </div>
               </div>
-              <p v-if="metodo !== 'docx'" class="etq-outras-dica">
+              <p class="etq-outras-dica">
                 <i class="fas fa-ruler-combined"></i>
                 {{ calStatus ? 'Ajuste de impressão aplicado.' : 'Sem ajuste de impressão.' }}
                 Para mudar a forma padrão ou calibrar:
@@ -216,6 +225,9 @@
         </div>
       </div>
     </div>
+
+    <!-- ── Escolha / cadastro da folha de etiquetas ── -->
+    <EtiquetaModelosModal v-if="modal === 'folha'" :atual-id="modelo.id" @close="fecharModal" />
 
     <!-- ── Editor do estilo da etiqueta ── -->
     <EtiquetaEstiloEditor
@@ -247,11 +259,14 @@ import { ref, reactive, watch, computed, onMounted } from 'vue'
 import { useStore } from '../store.js'
 import { textoEtiquetaReceita } from '../utils.js'
 import { useConfirm as useAppConfirm } from '../composables/useConfirm.js'
-import { gerarArquivoEtiquetas } from '../composables/useEtiquetas.js'
 import { useModalStack } from '../composables/useModalStack.js'
 import { normalizarEstilo, estiloEhPadrao, descreverEstilo } from '../composables/etiquetasEstilo.js'
 import EtiquetaEstiloEditor from '../components/EtiquetaEstiloEditor.vue'
 import EtiquetaPreview from '../components/EtiquetaPreview.vue'
+import EtiquetaModelosModal from '../components/EtiquetaModelosModal.vue'
+import {
+  modeloAtual, lerPosicao, patchPosicao, descreverModelo, montarSvgModelo, areaUtil, criarGrade
+} from '../composables/etiquetasModelos.js'
 import {
   imprimirEtiquetas, gerarPdfEtiquetas, lerMetodo, lerCalibracao, calibracaoAtiva, carregarPrefsEtiquetas
 } from '../composables/useEtiquetasPdf.js'
@@ -264,6 +279,47 @@ const company = reactive({ ...s.company })
 watch(() => s.company, (val) => {
   if (val) Object.assign(company, JSON.parse(JSON.stringify(val)))
 }, { deep: true, immediate: true })
+
+// ── Folha de etiquetas em uso (medidas + "próxima etiqueta livre" de cada folha) ──
+// Mora em company (etiqueta_modelo_id, etiqueta_modelos, posicoes_folha) → vai no backup e na sincronização.
+const modelo = computed(() => modeloAtual(company))
+const porFolha = computed(() => modelo.value.colunas * modelo.value.linhas)
+const descricaoFolha = computed(() => descreverModelo(modelo.value))
+const miniaturaFolha = computed(() => montarSvgModelo(modelo.value))
+
+// Próxima posição livre DESTA folha (1…porFolha). Edita só a cópia local; grava ao gerar.
+const posicaoProxima = computed({
+  get: () => lerPosicao(company, modelo.value),
+  set: (v) => {
+    if (v === '' || v == null) return // campo apagado enquanto digita: espera o próximo número
+    Object.assign(company, patchPosicao(company, modelo.value, v))
+  }
+})
+
+// Preview da folha: mesma proporção, margens e vãos do modelo (só a área que as etiquetas ocupam)
+const estiloFolha = computed(() => {
+  const m = modelo.value
+  const a = areaUtil(m)
+  const g = criarGrade(m)
+  const pct = (mm, base) => `${Math.round((mm / base) * 10000) / 100}%`
+  const vao = (mm, total) => `max(1.5px, ${pct(mm, total)})`
+  return {
+    aspectRatio: `${a.w} / ${a.h}`,
+    gridTemplateColumns: `repeat(${m.colunas}, 1fr)`,
+    gridTemplateRows: `repeat(${m.linhas}, 1fr)`,
+    padding: `${pct(a.topo, a.w)} ${pct(a.dir, a.w)} ${pct(a.topo, a.w)} ${pct(a.esq, a.w)}`,
+    columnGap: vao(m.espaco.h, a.usadoW),
+    rowGap: vao(m.espaco.v, a.usadoH)
+  }
+})
+
+// Trocou de folha (ou editou as medidas): quantidades e marcações manuais antigas podem não caber mais
+watch(() => `${modelo.value.id}|${porFolha.value}`, () => {
+  for (const k of Object.keys(etqQtds)) etqQtds[k] = Math.min(porFolha.value, Number(etqQtds[k]) || 0)
+  posicoesManualMarcadas.clear()
+  folhaPreviewAtual.value = 1
+  if (passoAtual.value > 1 && folhaCheiaSelecionada.value) passoAtual.value = Math.min(passoAtual.value, 3)
+})
 
 // ── Estilo da etiqueta (fonte, tamanho, cor, alinhamento, posição) ──
 // Fica em company.etiqueta_estilo → vai junto no backup e na sincronização.
@@ -301,7 +357,7 @@ function avancarPasso() {
   if (passoAtual.value === 1 && folhaCheiaSelecionada.value) {
     modoManual.value = false
     posicoesManualMarcadas.clear()
-    company.posicao_etiqueta = 1
+    posicaoProxima.value = 1
     passoAtual.value = 3
     passoMaximoAlcancado.value = 3
     return
@@ -320,14 +376,13 @@ const podeAvancar = computed(() => {
 const etqQtds = reactive({})
 const mostrarLegenda = ref(false)
 const folhaPreviewAtual = ref(1)
-const ETIQUETAS_POR_FOLHA = 77
 
 function limitarQtdEtiqueta(valor) {
-  return Math.min(ETIQUETAS_POR_FOLHA, Math.max(0, Number.parseInt(valor, 10) || 0))
+  return Math.min(porFolha.value, Math.max(0, Number.parseInt(valor, 10) || 0))
 }
 
 function selecionarFolhaSabor(texto) {
-  etqQtds[texto] = Number(etqQtds[texto] || 0) > 0 ? 0 : ETIQUETAS_POR_FOLHA
+  etqQtds[texto] = Number(etqQtds[texto] || 0) > 0 ? 0 : porFolha.value
 }
 
 function ajustarQtdEtiqueta(texto, delta) {
@@ -409,7 +464,7 @@ const totalEtiquetasSelecionadas = computed(() =>
 )
 
 const folhaCheiaSelecionada = computed(() =>
-  totalEtiquetasSelecionadas.value === ETIQUETAS_POR_FOLHA
+  totalEtiquetasSelecionadas.value === porFolha.value
 )
 
 const receitasComQtd = computed(() =>
@@ -439,22 +494,22 @@ const saboresPrevia = computed(() => {
 
 const totalFolhasEtiqueta = computed(() => {
   if (folhaCheiaSelecionada.value) return 1
-  const startPos = Math.max(0, (Number(company.posicao_etiqueta || 1) || 1) - 1)
-  return Math.max(1, Math.ceil((startPos + totalEtiquetasSelecionadas.value) / 77))
+  const startPos = posicaoProxima.value - 1
+  return Math.max(1, Math.ceil((startPos + totalEtiquetasSelecionadas.value) / porFolha.value))
 })
 
 // Quantas folhas o preview manual precisa mostrar: cobre folhas já marcadas + 1 extra para continuar marcando
 const folhasManual = computed(() => {
   if (!posicoesManualMarcadas.size) return 1
   const maiorPos = Math.max(...posicoesManualMarcadas.keys())
-  const folhaDaMaior = Math.floor(maiorPos / 77) + 1
+  const folhaDaMaior = Math.floor(maiorPos / porFolha.value) + 1
   return folhaDaMaior
 })
 
 const totalFolhasNav = computed(() => modoManual.value ? folhasManual.value : totalFolhasEtiqueta.value)
 
 function toggleCelulaManual(cel) {
-  const posGlobal = (folhaPreviewAtual.value - 1) * 77 + (cel.pos - 1)
+  const posGlobal = (folhaPreviewAtual.value - 1) * porFolha.value + (cel.pos - 1)
   if (posicoesManualMarcadas.has(posGlobal)) {
     posicoesManualMarcadas.delete(posGlobal)
   } else {
@@ -479,8 +534,8 @@ const celulasPreview = computed(() => {
     const posicoesOrdenadas = [...posicoesManualMarcadas.keys()]
     const etiquetas = listaEtiquetasPlana.value
     const celulas = []
-    for (let i = 0; i < 77; i++) {
-      const posGlobal = folha * 77 + i
+    for (let i = 0; i < porFolha.value; i++) {
+      const posGlobal = folha * porFolha.value + i
       let estado = 'vazio'
       let texto = ''
       if (posicoesManualMarcadas.has(posGlobal)) {
@@ -493,11 +548,11 @@ const celulasPreview = computed(() => {
     return celulas
   }
 
-  const startPos = Math.max(0, (Number(company.posicao_etiqueta || 1) || 1) - 1)
+  const startPos = posicaoProxima.value - 1
   const etiquetas = listaEtiquetasPlana.value
   const celulas = []
-  for (let i = 0; i < 77; i++) {
-    const posGlobal = folha * 77 + i
+  for (let i = 0; i < porFolha.value; i++) {
+    const posGlobal = folha * porFolha.value + i
     const idxEtiqueta = posGlobal - startPos
     let estado = 'vazio'
     let texto = ''
@@ -517,7 +572,7 @@ const celulasPreview = computed(() => {
   return celulas
 })
 
-watch([() => company.posicao_etiqueta, totalEtiquetasSelecionadas], () => {
+watch([posicaoProxima, totalEtiquetasSelecionadas], () => {
   if (!modoManual.value) folhaPreviewAtual.value = 1
 })
 
@@ -527,13 +582,13 @@ function resetarWizard() {
 }
 
 // ── Forma de gerar (configurada em Ajustes › Sistema, por aparelho) ──
-const ICONE_METODO = { direta: 'fas fa-print', pdf: 'fas fa-file-pdf', docx: 'fas fa-file-word' }
-const ROTULO_METODO = { direta: 'Imprimir', pdf: 'Gerar PDF', docx: 'Gerar .docx' }
+const ICONE_METODO = { direta: 'fas fa-print', pdf: 'fas fa-file-pdf' }
+const ROTULO_METODO = { direta: 'Imprimir', pdf: 'Gerar PDF' }
 const metodo = ref(lerMetodo())
 const calStatus = ref(false)
 function atualizarPreferencias() {
   metodo.value = lerMetodo()
-  calStatus.value = metodo.value !== 'docx' && calibracaoAtiva(lerCalibracao(metodo.value))
+  calStatus.value = calibracaoAtiva(lerCalibracao(metodo.value))
 }
 atualizarPreferencias()
 carregarPrefsEtiquetas().then(atualizarPreferencias) // relê quando o banco do aparelho responder
@@ -541,16 +596,13 @@ carregarPrefsEtiquetas().then(atualizarPreferencias) // relê quando o banco do 
 watch(() => s.tab, (t) => { if (t === 'etiquetas') atualizarPreferencias() })
 
 async function gerarEtiquetasAvulsas(formato) {
-  const forma = ['direta', 'pdf', 'docx'].includes(formato) ? formato : metodo.value
-  const gerar = forma === 'direta' ? imprimirEtiquetas : forma === 'pdf' ? gerarPdfEtiquetas : gerarArquivoEtiquetas
-  // O loader global ("Carregando dados…") só no .docx, que termina na hora. Impressão direta e
-  // Compartilhar abrem telas do Android e podem ficar pendentes até você voltar: segurar o loader
-  // aqui deixava a tela escura e travada enquanto o menu do Android estava aberto.
-  const comLoader = forma === 'docx'
-  const executar = async (...args) => {
-    if (comLoader) s.loading = true
-    try { return await gerar(...args) } finally { if (comLoader) s.loading = false }
-  }
+  const forma = ['direta', 'pdf'].includes(formato) ? formato : metodo.value
+  const gerar = forma === 'pdf' ? gerarPdfEtiquetas : imprimirEtiquetas
+  // Sem o loader global ("Carregando dados…"): impressão direta e Compartilhar abrem telas do
+  // Android e podem ficar pendentes até você voltar; segurar o loader aqui deixava a tela escura
+  // e travada enquanto o menu do Android estava aberto.
+  const executar = (...args) => gerar(...args)
+  const folha = modelo.value
   const verbo = forma === 'direta' ? 'Impressão aberta' : 'Etiqueta gerada'
   const contato = contatoEtiqueta.value
   const estilo = estiloPadrao.value ? null : estiloAtual.value // null = padrão do template
@@ -566,7 +618,7 @@ async function gerarEtiquetasAvulsas(formato) {
       if (idx < etiquetas.length) mapaPosicoes.set(posGlobal, etiquetas[idx])
     })
 
-    const resultado = await executar([], contato, 0, 'etiquetas-avulsas', mapaPosicoes, estilo)
+    const resultado = await executar([], contato, 0, 'etiquetas-avulsas', mapaPosicoes, estilo, folha)
 
     if (resultado.ok) {
       s.notify(`${verbo}! ${mapaPosicoes.size} posição${mapaPosicoes.size > 1 ? 'ões' : ''} marcada${mapaPosicoes.size > 1 ? 's' : ''} impressa${mapaPosicoes.size > 1 ? 's' : ''}.`)
@@ -583,7 +635,7 @@ async function gerarEtiquetasAvulsas(formato) {
   const etiquetas = listaEtiquetasPlana.value
   if (!etiquetas.length) return
 
-  let startPos = folhaCheiaSelecionada.value ? 0 : Math.max(0, (Number(company.posicao_etiqueta || 1) || 1) - 1)
+  let startPos = folhaCheiaSelecionada.value ? 0 : posicaoProxima.value - 1
   if (!folhaCheiaSelecionada.value && startPos > 0) {
     const continuar = await confirmar.ask(
       `A próxima etiqueta livre é a ${startPos + 1}. Toque em "Continuar" para reaproveitar a folha atual ou em "Nova folha" para recomeçar da primeira etiqueta.`,
@@ -598,10 +650,10 @@ async function gerarEtiquetasAvulsas(formato) {
     startPos = continuar ? startPos : 0
   }
 
-  const resultado = await executar(etiquetas, contato, startPos, 'etiquetas-avulsas', null, estilo)
+  const resultado = await executar(etiquetas, contato, startPos, 'etiquetas-avulsas', null, estilo, folha)
 
   if (resultado.ok) {
-    company.posicao_etiqueta = resultado.novaPosicao
+    Object.assign(company, patchPosicao(company, folha, resultado.novaPosicao))
     s.saveCompany({ ...company })
     s.notify(`${verbo}! ${resultado.totalFolhas} folha${resultado.totalFolhas > 1 ? 's' : ''}. Próxima posição: ${resultado.novaPosicao}.`)
     Object.keys(etqQtds).forEach(k => delete etqQtds[k])
@@ -741,8 +793,20 @@ async function gerarEtiquetasAvulsas(formato) {
 .etq-dot-selecionada { background: var(--brown-dark); }
 .etq-dot-inicio { background: var(--gold); border: 1px solid var(--gold-dark); }
 
-.etq-folha { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1.5px; padding: 4px; background: var(--cream); aspect-ratio: 148.5 / 210; }
-.etq-celula { border-radius: 2px; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: background .15s; min-height: 0; }
+.etq-folha { display: grid; gap: 1.5px; padding: 4px; background: var(--cream); } /* colunas, linhas, proporção, margens e vãos vêm do modelo (estiloFolha) */
+.etq-celula { border-radius: 2px; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: background .15s; min-height: 0; min-width: 0; }
+.etq-celula--redonda { border-radius: 50%; aspect-ratio: 1; height: 100%; justify-self: center; }
+
+/* Folha em uso (passo 1) */
+.etq-folha-atual {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface);
+}
+.etq-folha-mini { width: 44px; flex-shrink: 0; line-height: 0; }
+.etq-folha-mini :deep(svg) { display: block; width: 100%; height: auto; box-shadow: var(--shadow-sm); }
+.etq-folha-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.etq-folha-nome { font-size: .86rem; font-weight: 800; color: var(--brown-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etq-folha-desc { font-size: .72rem; color: var(--muted); }
 .etq-cel-vazio { background: var(--surface); border: .5px solid var(--border); }
 .etq-cel-usada { background: #ddd5ca; border: .5px solid #c0b0a0; }
 .etq-cel-selecionada { background: var(--brown-dark); border: .5px solid var(--brown-dark); }

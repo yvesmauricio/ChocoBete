@@ -8,7 +8,7 @@
 //
 // A geometria da folha (colunas, linhas, tamanho da etiqueta, margens) NÃO fica aqui:
 // vem de um "modelo de folha" (etiquetasModelos.js). Sem dizer qual, vale a
-// Pimaco A5Q-1226 (7 x 11 = 77 etiquetas, A4), a mesma do template etiqueta.docx.
+// Pimaco A5Q-1226 (7 x 11 = 77 etiquetas, A4).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import {
@@ -86,6 +86,18 @@ function criarPagina(cal, papel = PAGE) {
     linha(x1, y1, x2, y2, { largura = 0.2, cor = [0, 0, 0] } = {}) {
       ops.push(`${cor.map(num).join(' ')} RG ${num((largura / cal.sx) * PT)} w ${num(X(x1))} ${num(Y(y1))} m ${num(X(x2))} ${num(Y(y2))} l S`)
     },
+    // círculo (mm) por 4 curvas de Bézier; com a calibração vira elipse, como o resto da folha
+    circulo(cx, cy, r, { largura = 0.2, cor = [0, 0, 0] } = {}) {
+      const k = 0.5522847498 * r
+      const P = (x, y) => `${num(X(x))} ${num(Y(y))}`
+      ops.push(
+        `${cor.map(num).join(' ')} RG ${num((largura / cal.sx) * PT)} w ${P(cx + r, cy)} m ` +
+        `${P(cx + r, cy + k)} ${P(cx + k, cy + r)} ${P(cx, cy + r)} c ` +
+        `${P(cx - k, cy + r)} ${P(cx - r, cy + k)} ${P(cx - r, cy)} c ` +
+        `${P(cx - r, cy - k)} ${P(cx - k, cy - r)} ${P(cx, cy - r)} c ` +
+        `${P(cx + k, cy - r)} ${P(cx + r, cy - k)} ${P(cx + r, cy)} c h S`
+      )
+    },
     conteudo() { return ops.join('\n') }
   }
 }
@@ -112,6 +124,9 @@ function criarPaginaSvg(cal, papel = PAGE) {
     },
     linha(x1, y1, x2, y2, { largura = 0.2, cor = [0, 0, 0] } = {}) {
       els.push(`<line x1="${num(x1)}" y1="${num(y1)}" x2="${num(x2)}" y2="${num(y2)}" stroke="${rgbCss(cor)}" stroke-width="${num(largura)}"/>`)
+    },
+    circulo(cx, cy, r, { largura = 0.2, cor = [0, 0, 0] } = {}) {
+      els.push(`<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(r)}" fill="none" stroke="${rgbCss(cor)}" stroke-width="${num(largura)}"/>`)
     },
     corpo() { return els.join('') },
     svg() {
@@ -143,7 +158,7 @@ const caber = (linhas, bold, tam, larg, fonteId, fator) => linhas.every(l => lar
 const altLinha = (tam, fonte) => (fonte.altLinha * tam) / PT // altura de linha (mm)
 
 /**
- * Calcula as linhas e tamanhos de uma etiqueta (como o Word faz: quebra em até 2 linhas).
+ * Calcula as linhas e tamanhos de uma etiqueta (quebra em até 2 linhas por bloco).
  * Parte dos tamanhos do estilo e encolhe de 0,5 em 0,5 pt até caber na largura e na altura.
  * O texto do sabor já deve vir em maiúsculas, se o estilo pedir.
  *
@@ -180,7 +195,7 @@ export function layoutEtiqueta(sabor, contato, larguraMax, estiloBruto = ESTILO_
   return { linhasS, linhasC, tamS, tamC }
 }
 
-// ── Plano de folhas (mesma lógica do .docx) ─────────────────────────────────
+// ── Plano de folhas ─────────────────────────────────
 /**
  * Uma etiqueta pode vir como texto (só o sabor; o contato padrão entra na 2ª linha) ou como objeto
  * { sabor, contato?, destaque? }. Com `contato` definido (mesmo vazio) ele vale no lugar do padrão:
@@ -236,6 +251,33 @@ export function planejarFolhas(etiquetas, contato, startPos = 0, mapaPosicoes = 
 }
 
 // ── Desenho da folha de etiquetas ───────────────────────────────────────────
+/**
+ * Layout do texto de UMA etiqueta dentro da célula.
+ * Retangular: a largura é a da célula menos o recuo dos dois lados.
+ * Redonda: o texto não pode passar da borda do círculo, e a corda do círculo encurta quanto mais
+ * longe do centro. Começa pelo diâmetro e vai estreitando até a largura caber na altura do bloco
+ * (o bloco é centrado, então a corda no topo/rodapé dele é 2·√(r² − (altura/2)²)).
+ */
+function layoutNaCelula(sabor, contato, cel, grade, estilo, opcoes = {}) {
+  if (grade.forma !== 'circulo') {
+    const larguraMax = cel.w - 2 * grade.padding
+    const r = layoutEtiqueta(sabor, contato, larguraMax, estilo, { altura: cel.h, ...opcoes })
+    return { ...r, larguraMax }
+  }
+  const raio = cel.w / 2
+  const fonte = fonteDe(normalizarEstilo(estilo).fonte)
+  let larguraMax = cel.w - 2 * grade.padding
+  let r = null
+  for (let i = 0; i < 8; i++) {
+    r = layoutEtiqueta(sabor, contato, larguraMax, estilo, { altura: cel.h * 0.8, ...opcoes })
+    const altura = r.linhasS.length * altLinha(r.tamS, fonte) + r.linhasC.length * altLinha(r.tamC, fonte) + (r.linhasC.length ? ENTRELINHA : 0)
+    const corda = 2 * Math.sqrt(Math.max(0, raio * raio - (altura / 2) * (altura / 2))) - 2 * grade.padding
+    if (corda >= larguraMax - 0.01) break
+    larguraMax = Math.max(2, corda)
+  }
+  return { ...r, larguraMax }
+}
+
 function desenharFolha(pg, celulas, estiloBruto = ESTILO_PADRAO, grade = GRADE_PADRAO) {
   const estilo = normalizarEstilo(estiloBruto)
   const fonte = fonteDe(estilo.fonte)
@@ -246,20 +288,18 @@ function desenharFolha(pg, celulas, estiloBruto = ESTILO_PADRAO, grade = GRADE_P
   celulas.forEach((c, i) => {
     if (!c || !String(c.sabor || '').trim()) return
     const cel = grade.celula(i)
-    const larguraMax = cel.w - 2 * grade.padding
     const sabor = estilo.maiusculas ? String(c.sabor).toLocaleUpperCase('pt-BR') : String(c.sabor)
     const destaque = !!c.destaque
-    const { linhasS, linhasC, tamS, tamC } = layoutEtiqueta(
-      sabor, c.contato, larguraMax, estilo,
-      destaque ? { altura: cel.h, tamC: 8, boldC: true } : { altura: cel.h }
+    const { linhasS, linhasC, tamS, tamC, larguraMax } = layoutNaCelula(
+      sabor, c.contato, cel, grade, estilo, destaque ? { tamC: 8, boldC: true } : {}
     )
 
-    // Ponto de ancoragem horizontal: meio da coluna, ou a borda do miolo (descontado o recuo)
-    const ax = (ancora === 'start'
-      ? cel.esq + grade.padding
-      : ancora === 'end'
-        ? cel.esq + cel.w - grade.padding
-        : cel.cx) + estilo.dx
+    // Ponto de ancoragem horizontal: meio da coluna, ou a borda do miolo (descontado o recuo).
+    // Na redonda a "borda" do miolo é a da corda; na retangular, a da célula menos o recuo.
+    const redonda = grade.forma === 'circulo'
+    const esqMiolo = redonda ? cel.cx - larguraMax / 2 : cel.esq + grade.padding
+    const dirMiolo = redonda ? cel.cx + larguraMax / 2 : cel.esq + cel.w - grade.padding
+    const ax = (ancora === 'start' ? esqMiolo : ancora === 'end' ? dirMiolo : cel.cx) + estilo.dx
 
     const hS = altLinha(tamS, fonte)
     const hC = altLinha(tamC, fonte)
@@ -312,9 +352,8 @@ export function medirEncaixe(sabor, contato, estiloBruto = ESTILO_PADRAO, coluna
   const estilo = normalizarEstilo(estiloBruto)
   const grade = modelo ? criarGrade(modelo) : GRADE_PADRAO
   const texto = estilo.maiusculas ? String(sabor).toLocaleUpperCase('pt-BR') : String(sabor)
-  const col = grade.cols[Math.min(coluna, grade.colunas - 1)]
-  const larguraMax = col.w - 2 * grade.padding
-  const { tamS, tamC, linhasS, linhasC } = layoutEtiqueta(texto, contato, larguraMax, estilo, { altura: grade.alturaLinha })
+  const cel = grade.celula(Math.min(coluna, grade.colunas - 1))
+  const { tamS, tamC, linhasS, linhasC } = layoutNaCelula(texto, contato, cel, grade, estilo)
   const cabe = tamS === estilo.tamSabor && (!estilo.mostrarContato || !contato || tamC === estilo.tamContato)
   // estoura: mesmo no tamanho mínimo ainda passa de 2 linhas (o texto fica cortado na etiqueta)
   const estoura = linhasS.length > 2 || linhasC.length > 2
@@ -415,6 +454,36 @@ export function montarSvgsEtiquetas(plano, cal = CALIBRACAO_PADRAO, estilo = EST
     desenharFolha(pg, celulas, estilo, grade)
     return pg.svg()
   })
+}
+
+// ── Gabarito: contorno de todas as etiquetas de um modelo ───────────────────
+// Imprima em papel comum e ponha contra a luz sobre a folha de etiquetas: se os contornos não
+// batem, as medidas do modelo estão erradas (ou a impressora precisa de calibração).
+function desenharGabarito(pg, grade) {
+  const cinza = [0.35, 0.35, 0.35]
+  for (let i = 0; i < grade.porFolha; i++) {
+    const c = grade.celula(i)
+    if (grade.forma === 'circulo') pg.circulo(c.cx, c.cy, c.w / 2, { largura: 0.25, cor: cinza })
+    else pg.retangulo(c.esq, c.topo, c.w, c.h, { largura: 0.25, cor: cinza })
+    pg.texto(c.cx, c.cy + 1, String(i + 1), { tamanho: Math.min(9, Math.max(4.5, Math.min(c.w, c.h) * 0.3)), cor: cinza, ancora: 'middle' })
+  }
+  pg.texto(grade.papel.w / 2, Math.max(5, grade.topo / 2), `Gabarito: ${grade.modelo.nome}`, { tamanho: 8, cor: cinza, ancora: 'middle' })
+}
+
+/** PDF do gabarito do modelo (com a calibração do caminho PDF). */
+export function montarPdfGabarito(modelo, cal = CALIBRACAO_PADRAO) {
+  const grade = criarGrade(modelo)
+  const pg = criarPagina(cal, grade.papel)
+  desenharGabarito(pg, grade)
+  return montarPdf([pg.conteudo()], grade.papel)
+}
+
+/** Gabarito em SVG (impressão direta). */
+export function montarSvgGabarito(modelo, cal = CALIBRACAO_PADRAO) {
+  const grade = criarGrade(modelo)
+  const pg = criarPaginaSvg(cal, grade.papel)
+  desenharGabarito(pg, grade)
+  return [pg.svg()]
 }
 
 /** Folha de teste em SVG (nunca usa calibração). */

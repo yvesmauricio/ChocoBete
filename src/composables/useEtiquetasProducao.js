@@ -1,11 +1,11 @@
 import { montarEtiquetasProducao } from '../modules/etiquetasProducao.js'
-import { gerarArquivoEtiquetas } from './useEtiquetas.js'
 import { imprimirEtiquetas, gerarPdfEtiquetas, lerMetodo, carregarPrefsEtiquetas } from './useEtiquetasPdf.js'
+import { modeloAtual, lerPosicao, patchPosicao } from './etiquetasModelos.js'
 
 /**
  * Imprime as etiquetas de controle da produção (trufa = 1 por forma, só o sabor;
- * demais = sabor + quantidade). Usa a mesma folha Pimaco, a mesma "próxima posição livre"
- * e a mesma forma de imprimir (direto / PDF / Word) escolhida em Ajustes › Sistema.
+ * demais = sabor + quantidade). Usa a mesma folha (o modelo escolhido na tela de Etiquetas), a mesma
+ * "próxima posição livre" dessa folha e a mesma forma de imprimir (direto / PDF) escolhida em Ajustes › Sistema.
  *
  * @param {object} s        store do app (precisa de s.receitas, s.company, s.saveCompany, s.notify, s.loading)
  * @param {object} confirm  useConfirm()
@@ -26,8 +26,9 @@ export async function imprimirEtiquetasProducao(s, confirm, itens) {
   )
   if (!okResumo) return { ok: false, cancelado: true }
 
-  // Posição na folha (mesma "próxima etiqueta livre" da tela de Etiquetas)
-  let startPos = Math.max(0, (Number(s.company?.posicao_etiqueta || 1) || 1) - 1)
+  // Folha em uso e posição nela (mesma "próxima etiqueta livre" da tela de Etiquetas)
+  const modelo = modeloAtual(s.company)
+  let startPos = lerPosicao(s.company, modelo) - 1
   if (startPos > 0) {
     const continuar = await confirm.ask(
       `A próxima etiqueta livre é a ${startPos + 1}. Toque em "Continuar" para reaproveitar a folha atual ou em "Nova folha" para recomeçar da primeira etiqueta.`,
@@ -38,18 +39,12 @@ export async function imprimirEtiquetasProducao(s, confirm, itens) {
 
   await carregarPrefsEtiquetas()
   const forma = lerMetodo()
-  const gerar = forma === 'direta' ? imprimirEtiquetas : forma === 'pdf' ? gerarPdfEtiquetas : gerarArquivoEtiquetas
-  const comLoader = forma === 'docx' // impressão direta/Compartilhar abrem telas do Android: sem loader global
-  if (comLoader) s.loading = true
-  let r
-  try {
-    r = await gerar(etiquetas, '', startPos, 'etiquetas-producao')
-  } finally {
-    if (comLoader) s.loading = false
-  }
+  const gerar = forma === 'pdf' ? gerarPdfEtiquetas : imprimirEtiquetas
+  // sem loader global: impressão direta e Compartilhar abrem telas do Android e podem ficar pendentes
+  const r = await gerar(etiquetas, '', startPos, 'etiquetas-producao', null, null, modelo)
 
   if (r.ok) {
-    s.saveCompany({ posicao_etiqueta: r.novaPosicao })
+    s.saveCompany(patchPosicao(s.company, modelo, r.novaPosicao))
     const verbo = forma === 'direta' ? 'Impressão aberta' : 'Etiqueta gerada'
     s.notify(`${verbo}! ${r.totalFolhas} folha${r.totalFolhas > 1 ? 's' : ''}. Próxima posição: ${r.novaPosicao}.`)
   } else {

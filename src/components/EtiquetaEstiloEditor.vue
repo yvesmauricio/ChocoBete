@@ -36,7 +36,7 @@
         <p v-if="draft.fonte === 'manuscrita'" class="hint ee-nota">
           <i class="fas fa-triangle-exclamation"></i>
           O PDF só aceita as fontes básicas: nele a manuscrita sai em <strong>Times itálico</strong>.
-          Na impressão direta e no Word ela usa uma fonte cursiva de verdade, se o aparelho tiver uma.
+          Na impressão direta ela usa uma fonte cursiva de verdade, se o aparelho tiver uma.
           Confira com uma folha de teste antes de imprimir muitas.
         </p>
       </div>

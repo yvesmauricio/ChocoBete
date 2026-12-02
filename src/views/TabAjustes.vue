@@ -563,7 +563,7 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Impressão de etiquetas</h4>
-            <p class="aj-grupo-desc">Como o botão principal de Etiquetas gera a folha. Vale só para este aparelho; as outras duas formas continuam disponíveis na tela de Etiquetas.</p>
+            <p class="aj-grupo-desc">Como o botão principal de Etiquetas gera a folha. Vale só para este aparelho; a outra forma continua disponível na tela de Etiquetas.</p>
           </div>
           <div class="aj-card" role="radiogroup" aria-label="Forma padrão de gerar etiquetas">
             <button
@@ -585,7 +585,7 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Ajuste de impressão</h4>
-            <p class="aj-grupo-desc">Se a etiqueta sai menor ou deslocada, calibre uma vez. Cada forma de imprimir tem o seu ajuste, porque cada caminho escala de um jeito.</p>
+            <p class="aj-grupo-desc">Se a etiqueta sai menor ou deslocada, calibre uma vez. Cada forma de imprimir tem o seu ajuste, porque cada caminho escala de um jeito — calibre só a(s) que você usa. O ajuste do PDF vale para este celular com a sua impressora: o arquivo enviado a outro aparelho pode sair deslocado.</p>
           </div>
           <article class="aj-card">
             <div class="aj-cal-abas" role="tablist" aria-label="Ajustar qual forma">
@@ -1191,8 +1191,7 @@ const abaAtiva = ref('perfil')
 // ── Impressão de etiquetas (por aparelho) ─────────────────────────
 const METODOS_ETIQUETA = [
   { id: 'direta', icon: 'fas fa-print',     label: 'Imprimir direto',      desc: 'Abre na hora o diálogo de impressão do Android, já com a folha. Recomendado no celular.' },
-  { id: 'pdf',    icon: 'fas fa-file-pdf',  label: 'Gerar PDF',            desc: 'Gera o PDF e abre o Compartilhar, para enviar a outro app de impressão.' },
-  { id: 'docx',   icon: 'fas fa-file-word', label: 'Arquivo Word (.docx)', desc: 'O arquivo de sempre, para abrir e imprimir pelo computador.' }
+  { id: 'pdf',    icon: 'fas fa-file-pdf',  label: 'Gerar PDF',            desc: 'Gera o PDF e abre o Compartilhar, para enviar a outro app de impressão. O ajuste de impressão já vai dentro do arquivo.' }
 ]
 const CAMINHOS_CALIBRACAO = [
   { id: 'direta', label: 'Imprimir direto' },
@@ -1224,7 +1223,7 @@ function preencherCamposCal(caminho) {
 function definirMetodoEtiqueta(id) {
   metodoEtiqueta.value = id
   salvarMetodo(id)
-  if (id !== 'docx') calCaminho.value = id // já mostra o ajuste da forma escolhida
+  calCaminho.value = id // já mostra o ajuste da forma escolhida
 }
 watch(calCaminho, (c) => { calAtual.value = lerCalibracao(c); preencherCamposCal(c) })
 
