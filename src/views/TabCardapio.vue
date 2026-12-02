@@ -87,8 +87,11 @@
         </div>
 
         <div class="cx-atalhos">
-          <button class="cx-atalho" :disabled="gerandoPdf" @click="baixarPdf" title="Folha A4 em paisagem para dobrar ao meio (2 painéis A5), com QR code do cardápio online">
-            <i class="fas" :class="gerandoPdf ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i><span>{{ gerandoPdf ? 'Gerando…' : 'PDF' }}</span>
+          <button class="cx-atalho" :disabled="gerandoPdf" @click="gerarFolhaCardapio('direta')" title="Abre a impressão do celular com a folha A4 em paisagem para dobrar ao meio, usando o ajuste de impressão de Ajustes">
+            <i class="fas" :class="saidaGerando === 'direta' ? 'fa-spinner fa-spin' : 'fa-print'"></i><span>{{ saidaGerando === 'direta' ? 'Preparando…' : 'Imprimir' }}</span>
+          </button>
+          <button class="cx-atalho" :disabled="gerandoPdf" @click="gerarFolhaCardapio('pdf')" title="Gera o PDF (A4 em paisagem, 2 painéis A5, com QR code) e abre o Compartilhar para enviar a outro app de impressão">
+            <i class="fas" :class="saidaGerando === 'pdf' ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i><span>{{ saidaGerando === 'pdf' ? 'Gerando…' : 'PDF' }}</span>
           </button>
           <button class="cx-atalho" @click="configModalAberto = true">
             <i class="fas fa-gear"></i><span>Ajustes</span>
@@ -951,6 +954,7 @@ import {
 } from '../composables/useCardapio.js'
 import { publicarArquivoGitHub, carregarConfigPublicacao, publicacaoConfigurada, urlPublicaFinal } from '../services/githubPublish.js'
 import { carregarConfigD1, d1Configurado, publicarCardapioD1 } from '../services/d1Publish.js'
+import { carregarPrefsEtiquetas, lerCalibracao } from '../composables/useEtiquetasPdf.js'
 import { importarPedidosDoSite, apagarPedidoNoServidor, atualizarPedidoNoServidor } from '../services/pedidosSite.js'
 import { salvarPedidoCardapio, listarPedidosCardapio, atualizarStatusPedidoCardapio, excluirPedidoCardapio } from '../db.js'
 import BaseModal from '../components/BaseModal.vue'
@@ -2009,16 +2013,25 @@ function slugNome() {
 }
 
 const gerandoPdf = ref(false)
-async function baixarPdf() {
+const saidaGerando = ref(null) // 'direta' | 'pdf' — qual botão está trabalhando agora
+// "Imprimir" (diálogo de impressão do celular) e "PDF" (Compartilhar) usam a mesma calibração de
+// Ajustes → Ajuste de impressão que as etiquetas, cada um com o ajuste do seu caminho.
+async function gerarFolhaCardapio(saida) {
   if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
   gerandoPdf.value = true
+  saidaGerando.value = saida
   try {
-    const r = await gerarPdfCardapioCompacto({ config, grupos: gruposAtivos.value, empresa: s.company, linkOnline: 'https://chocobete.pages.dev/pedido' })
+    await carregarPrefsEtiquetas()
+    const r = await gerarPdfCardapioCompacto({
+      config, grupos: gruposAtivos.value, empresa: s.company, linkOnline: 'https://chocobete.pages.dev/pedido',
+      saida, cal: lerCalibracao(saida),
+    })
     if (r && r.cabeu === false) s.notify?.('O cardápio é grande para uma folha: parte do texto pode ter ficado cortada. Desative alguns itens e gere de novo.')
   } catch (err) {
-    s.notify?.(err.message || 'Não foi possível gerar o PDF.')
+    s.notify?.(err.message || 'Não foi possível gerar a folha do cardápio.')
   } finally {
     gerandoPdf.value = false
+    saidaGerando.value = null
   }
 }
 
@@ -2800,7 +2813,7 @@ async function publicarLinkCardapioInterativo() {
 .cx-nota--solta { padding-top: 2px; }
 
 /* Atalhos */
-.cx-atalhos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.cx-atalhos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .cx-atalho { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 56px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); color: var(--brown-dark); font-family: var(--font); font-size: .88rem; font-weight: 800; cursor: pointer; }
 .cx-atalho:active { background: var(--cream); }
 .cx-atalho:disabled { opacity: .55; }

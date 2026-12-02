@@ -539,14 +539,39 @@ async function montarPainelCompacto({ html2canvas, config, grupos, empresa, link
   }
 }
 
+// ── Geometria da folha na impressão ──────────────────────────────────────────
+// A4 em paisagem. Impressoras não imprimem nos últimos ~3–5 mm da folha, e os ornamentos dos cantos
+// ficam a 3 mm da borda — então o desenho é levemente reduzido (margem de segurança de 4 mm),
+// centralizado: a dobra continua exatamente no meio da folha.
+// A calibração de Ajustes (escala medida na folha de teste, que é em RETRATO) entra pela escala: no
+// paisagem os eixos se trocam (o X do cardápio corresponde ao Y da folha de teste). O deslocamento
+// (ox/oy) NÃO é aplicado: o sentido em que a impressora gira a folha em paisagem varia e não dá
+// pra garantir. Mesma regra das etiquetas: posição desenhada = (posição desejada) / escala.
+const A4_PAISAGEM = { w: 297, h: 210 }
+const MARGEM_SEGURA_MM = 4
+const n3 = (v) => Math.round(v * 1000) / 1000
+function geometriaImpressaoCardapio(cal) {
+  const escala = (v) => (Number.isFinite(v) && v > 0.5 && v < 2 ? v : 1)
+  const sx = escala(cal?.sy) // eixo longo da folha de teste = X do cardápio em paisagem
+  const sy = escala(cal?.sx)
+  const fator = Math.min((A4_PAISAGEM.w - 2 * MARGEM_SEGURA_MM) / A4_PAISAGEM.w, (A4_PAISAGEM.h - 2 * MARGEM_SEGURA_MM) / A4_PAISAGEM.h)
+  const w = (A4_PAISAGEM.w * fator) / sx
+  const h = (A4_PAISAGEM.h * fator) / sy
+  const x0 = ((A4_PAISAGEM.w - A4_PAISAGEM.w * fator) / 2) / sx
+  const y0 = ((A4_PAISAGEM.h - A4_PAISAGEM.h * fator) / 2) / sy
+  return { x0, y0, w, h, meio: x0 + w / 2 }
+}
+
 /**
  * Gera o PDF do cardápio: 1 folha A4 em paisagem (297×210 mm) pra dobrar ao meio. Cada metade é um
  * painel A5 — a esquerda leva o cabeçalho e as primeiras categorias; a direita, o resto e o QR code
  * do cardápio online. O ponto de corte é escolhido medindo as duas metades (a letra fica a maior
  * possível), preferindo cortar entre categorias; só divide uma categoria se for preciso.
  * Devolve { cabeu }: false só se nem na letra mínima coube tudo na folha.
+ * `saida`: 'pdf' (Compartilhar/baixar) ou 'direta' (abre a impressão do Android). `cal` = calibração das etiquetas
+ * pro mesmo caminho (só a escala entra; ver geometriaImpressaoCardapio).
  */
-export async function gerarPdfCardapioCompacto({ config, grupos, empresa, linkOnline }) {
+export async function gerarPdfCardapioCompacto({ config, grupos, empresa, linkOnline, saida = 'pdf', cal = null }) {
   const [html2canvas, jsPDF] = await Promise.all([getHtml2Canvas(), getJsPDF()])
 
   const medir = async (esq, dir) => {
@@ -601,22 +626,42 @@ export async function gerarPdfCardapioCompacto({ config, grupos, empresa, linkOn
   const esq = await montarPainelCompacto({ html2canvas, config, grupos: escolhido.esq, empresa, linkOnline, comRodape: false, comTopo: true, capturar: true })
   const dir = await montarPainelCompacto({ html2canvas, config, grupos: escolhido.dir, empresa, linkOnline, comRodape: true, comTopo: false, capturar: true })
 
+  const cabeu = !!(esq.coube && dir.coube)
+  const geo = geometriaImpressaoCardapio(cal)
+  const imgEsq = esq.canvas.toDataURL('image/jpeg', 0.97)
+  const imgDir = dir.canvas.toDataURL('image/jpeg', 0.97)
+
+  // Impressão direta: abre o diálogo de impressão do Android com a folha A4 em paisagem (mesmo
+  // caminho das etiquetas). A folha é um SVG em milímetros: as duas metades + marquinhas da dobra.
+  if (saida === 'direta') {
+    const { abrirImpressao } = await import('./useEtiquetasPdf.js')
+    const { x0, y0, w, h, meio } = geo
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${A4_PAISAGEM.w} ${A4_PAISAGEM.h}" width="${A4_PAISAGEM.w}mm" height="${A4_PAISAGEM.h}mm">`
+      + `<rect width="${A4_PAISAGEM.w}" height="${A4_PAISAGEM.h}" fill="#fff"/>`
+      + `<image href="${imgEsq}" xlink:href="${imgEsq}" x="${n3(x0)}" y="${n3(y0)}" width="${n3(w / 2)}" height="${n3(h)}" preserveAspectRatio="none"/>`
+      + `<image href="${imgDir}" xlink:href="${imgDir}" x="${n3(meio)}" y="${n3(y0)}" width="${n3(w / 2)}" height="${n3(h)}" preserveAspectRatio="none"/>`
+      + `<g stroke="#BEAAB0" stroke-width="0.2"><line x1="${n3(meio)}" y1="${n3(y0)}" x2="${n3(meio)}" y2="${n3(y0 + 3.5)}"/><line x1="${n3(meio)}" y1="${n3(y0 + h - 3.5)}" x2="${n3(meio)}" y2="${n3(y0 + h)}"/></g>`
+      + `</svg>`
+    await abrirImpressao([svg], A4_PAISAGEM)
+    return { cabeu }
+  }
+
+  // PDF: no celular abre o Compartilhar (HP Smart, Drive, qualquer app que imprima); no computador, baixa.
   const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
-  const larguraPagina = pdf.internal.pageSize.getWidth()   // 297
-  const alturaPagina = pdf.internal.pageSize.getHeight()   // 210
-  const metade = larguraPagina / 2                         // 148,5 — a dobra
-  pdf.addImage(esq.canvas.toDataURL('image/jpeg', 0.97), 'JPEG', 0, 0, metade, alturaPagina)
-  pdf.addImage(dir.canvas.toDataURL('image/jpeg', 0.97), 'JPEG', metade, 0, metade, alturaPagina)
+  const { x0, y0, w, h, meio } = geo
+  pdf.addImage(imgEsq, 'JPEG', x0, y0, w / 2, h)
+  pdf.addImage(imgDir, 'JPEG', meio, y0, w / 2, h)
   // Marquinhas discretas da dobra (topo e base), pra dobrar certinho sem desenhar linha no cardápio
   pdf.setDrawColor(190, 170, 176)
   pdf.setLineWidth(0.2)
-  pdf.line(metade, 0, metade, 3.5)
-  pdf.line(metade, alturaPagina - 3.5, metade, alturaPagina)
+  pdf.line(meio, y0, meio, y0 + 3.5)
+  pdf.line(meio, y0 + h - 3.5, meio, y0 + h)
 
   const nome = config.nome_cardapio || empresa?.nome || 'cardapio'
   const slug = nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-  pdf.save(`${slug || 'cardapio'}-a4-dobrar.pdf`)
-  return { cabeu: !!(esq.coube && dir.coube) }
+  const { entregarPdf } = await import('./useEtiquetasPdf.js')
+  const r = await entregarPdf(pdf.output('arraybuffer'), `${slug || 'cardapio'}-a4-dobrar`, 'Cardápio')
+  return { cabeu, cancelado: !!r.cancelado }
 }
 
 function iconeOuFoto(item) {

@@ -156,7 +156,7 @@ const ID_RAIZ = 'etq-print-root'
  * monta a pré-visualização depois do print() retornar, e remover antes deixaria a folha em branco.
  * É trocado na próxima impressão.
  */
-function abrirImpressao(svgs) {
+export function abrirImpressao(svgs, papel = { w: 210, h: 297 }) {
   document.getElementById(ID_RAIZ)?.remove()
   document.getElementById(ID_ESTILO)?.remove()
 
@@ -164,14 +164,14 @@ function abrirImpressao(svgs) {
   estilo.id = ID_ESTILO
   estilo.textContent = `
     #${ID_RAIZ} { display: none; }
-    @page { size: 210mm 297mm; margin: 0; }
+    @page { size: ${papel.w}mm ${papel.h}mm; margin: 0; }
     @media print {
       html, body { margin: 0 !important; padding: 0 !important; height: auto !important; overflow: visible !important; background: #fff !important; }
       body > *:not(#${ID_RAIZ}) { display: none !important; }
       #${ID_RAIZ} { display: block !important; position: static !important; }
-      #${ID_RAIZ} .etq-pg { width: 210mm; height: 297mm; overflow: hidden; break-after: page; page-break-after: always; }
+      #${ID_RAIZ} .etq-pg { width: ${papel.w}mm; height: ${papel.h}mm; overflow: hidden; break-after: page; page-break-after: always; }
       #${ID_RAIZ} .etq-pg:last-child { break-after: auto; page-break-after: auto; }
-      #${ID_RAIZ} svg { display: block; width: 210mm; height: 297mm; }
+      #${ID_RAIZ} svg { display: block; width: ${papel.w}mm; height: ${papel.h}mm; }
     }`
 
   const raiz = document.createElement('div')
@@ -217,7 +217,7 @@ export async function imprimirEtiquetas(etiquetas, contato, startPos, _nomeArqui
  * que imprima); no computador, baixa o arquivo.
  * @returns {Promise<{ ok: boolean, cancelado?: boolean }>}
  */
-async function entregarPdf(bytes, nomeArquivo, titulo) {
+export async function entregarPdf(bytes, nomeArquivo, titulo) {
   const blob = new Blob([bytes], { type: 'application/pdf' })
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
   if (mobile && typeof File === 'function' && navigator.canShare && navigator.share) {
