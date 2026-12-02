@@ -24,9 +24,6 @@
           >
             <i class="fas" :class="syncIcone"></i>
           </button>
-          <button class="cd-icbtn" title="Meu contato" aria-label="Meu contato" @click="modalContato = true">
-            <i class="fas fa-address-card"></i>
-          </button>
           <button class="cd-icbtn" title="Este aparelho" aria-label="Este aparelho" @click="emit('trocar-perfil')">
             <i class="fas fa-gear"></i>
           </button>
@@ -49,6 +46,16 @@
           <i class="fas fa-clipboard-list"></i>
           <span>{{ pedidosBalcaoPendentes }} {{ pedidosBalcaoPendentes === 1 ? 'pedido do cardápio aguardando' : 'pedidos do cardápio aguardando' }}</span>
           <i class="fas fa-chevron-right cd-aviso-seta"></i>
+        </button>
+
+        <!-- ══ Enviar cardápio: cliente pediu, um toque abre a folha de envio ══ -->
+        <button class="cd-enviar" @click="modalEnviarCardapio = true">
+          <span class="cd-enviar-ico"><i class="fab fa-whatsapp"></i></span>
+          <span class="cd-enviar-txt">
+            <strong>Enviar cardápio</strong>
+            <small>Cliente pediu? Mande em 1 toque</small>
+          </span>
+          <span class="cd-enviar-seta"><i class="fas fa-paper-plane"></i></span>
         </button>
 
         <!-- ══ Cobrar com Pix: o valor é o protagonista; QR e copia-e-cola logo abaixo -->
@@ -888,50 +895,8 @@
 
     <!-- ═══ MODAIS ══════════════════════════════════════════ -->
     <Teleport to="body">
-      <!-- Modal Meu contato -->
-      <div v-if="modalContato" class="cad-modal-overlay" @click.self="modalContato=false">
-        <div class="cad-modal-sheet cad-modal-sheet--tall">
-          <div class="cad-modal-header"><div class="cad-modal-titulo"><i class="fas fa-address-card"></i> Meu contato</div><button class="cad-btn-fechar" @click="modalContato=false"><i class="fas fa-xmark"></i></button></div>
-        <div class="cad-cobr-painel">
-          <div class="cad-ct-card">
-            <div class="cad-ct-nome">{{ s.company.nome || 'Minha loja' }}</div>
-
-            <div v-if="numeroWhatsappEfetivo" class="cad-ct-fone">
-              <i class="fab fa-whatsapp"></i> {{ telefoneBonito(numeroWhatsappEfetivo) }}
-            </div>
-            <div v-else class="cad-ct-vazio">Sem telefone cadastrado</div>
-            <div v-if="instagramUser" class="cad-ct-insta">
-              <i class="fab fa-instagram"></i> @{{ instagramUser }}
-            </div>
-            <div v-else class="cad-ct-vazio">Sem Instagram cadastrado</div>
-            <p v-if="!numeroWhatsappEfetivo || !instagramUser" class="cad-ct-aviso" style="text-align:center;margin-top:8px">
-              Pra cadastrar ou alterar, acesse <strong>Ajustes → Dados da loja</strong> no perfil Admin.
-            </p>
-          </div>
-
-          <div class="cad-qr-chips">
-            <button class="cad-qr-chip" :class="{ ativo: qrModo === 'contato' }" @click="qrModo = 'contato'"><i class="fas fa-address-card"></i> Contato</button>
-            <button class="cad-qr-chip" :class="{ ativo: qrModo === 'instagram' }" @click="qrModo = 'instagram'"><i class="fab fa-instagram"></i> Instagram</button>
-            <button class="cad-qr-chip" :class="{ ativo: qrModo === 'cardapio' }" @click="qrModo = 'cardapio'"><i class="fas fa-utensils"></i> Cardápio</button>
-          </div>
-
-          <div class="cad-pix-qr-wrap">
-            <div v-if="qrContatoAtualSvg" class="cad-pix-qr" v-html="qrContatoAtualSvg"></div>
-            <div v-else class="cad-pix-qr-erro">
-              <i class="fas fa-circle-info"></i>
-              {{ qrModo === 'instagram' ? 'Cadastre seu Instagram (botão Editar)'
-                : qrModo === 'cardapio' ? 'Link do cardápio não configurado'
-                : 'Cadastre seu telefone ou Instagram (botão Editar)' }}
-            </div>
-          </div>
-          <p class="cad-pix-hint">{{ dicaQrContato }}</p>
-
-          <button class="cad-pix-copiar" @click="abrirEnvioCliente">
-            <i class="fab fa-whatsapp"></i> Enviar para um cliente
-          </button>
-        </div>
-        </div>
-      </div>
+      <!-- Folha: enviar o cardápio ao cliente -->
+      <EnviarCardapioSheet v-if="modalEnviarCardapio" :link="urlCardapioEnvio" :nome-loja="s.company.nome || 'loja'" @close="modalEnviarCardapio = false" />
 
       <!-- Modal Preços das categorias -->
       <div v-if="modalPrecos" class="cad-modal-overlay cad-modal-overlay--top" @click.self="modalPrecos=false">
@@ -1023,44 +988,6 @@
           <button class="cad-btn-primary" style="margin-top:14px" @click="enviarCodigoPixWhatsapp">
             <i class="fab fa-whatsapp"></i> Enviar Pix copia e cola
           </button>
-        </div>
-      </div>
-
-      <!-- Modal: enviar meu contato / Instagram / cardápio a um cliente -->
-      <div v-if="modalEnvio" class="cad-modal-overlay cad-modal-overlay--top" @click.self="modalEnvio = false">
-        <div class="cad-modal-sheet">
-          <div class="cad-modal-header">
-            <div class="cad-modal-titulo">Enviar para um cliente</div>
-            <button class="cad-btn-fechar" @click="modalEnvio = false"><i class="fas fa-xmark"></i></button>
-          </div>
-          <div class="cad-form-group">
-            <label class="cad-form-label">Nome do cliente</label>
-            <input class="cad-form-input" v-model="formEnvio.nome" placeholder="Nome (opcional)">
-          </div>
-          <div class="cad-form-group">
-            <label class="cad-form-label">Telefone / WhatsApp</label>
-            <div class="cad-input-with-btn">
-              <input class="cad-form-input" style="flex:1" type="tel" inputmode="numeric" placeholder="(21) 9 9999-9999"
-                     :value="formEnvio.telefone" @input="e => formEnvio.telefone = maskTelefone(e.target.value)">
-              <button v-if="canImportContact" class="cad-btn-agenda" @click="escolherDaAgendaEnvio" title="Escolher da agenda">
-                <i class="fas fa-address-book"></i>
-              </button>
-            </div>
-          </div>
-          <div class="cad-form-group">
-            <label class="cad-form-label">O que enviar</label>
-            <label class="cad-envio-check"><input type="checkbox" v-model="formEnvio.contato" :disabled="!numeroWhatsappEfetivo"> Meu telefone</label>
-            <label class="cad-envio-check"><input type="checkbox" v-model="formEnvio.instagram" :disabled="!instagramUser"> Meu Instagram</label>
-            <label class="cad-envio-check"><input type="checkbox" v-model="formEnvio.cardapio" :disabled="!urlCardapioEnvio"> Cardápio</label>
-          </div>
-          <div class="cad-envio-previa">{{ mensagemEnvio }}</div>
-          <button class="cad-btn-primary" :disabled="!mensagemEnvioValida" @click="enviarPorWhatsapp">
-            <i class="fab fa-whatsapp"></i> Abrir WhatsApp
-          </button>
-          <button v-if="formEnvio.nome.trim() && formEnvio.telefone" class="cad-ct-btn-sec cad-envio-salvar" @click="salvarEnvioComoCliente">
-            <i class="fas fa-user-plus"></i> Salvar em Clientes
-          </button>
-          <p class="cad-ct-aviso" style="text-align:center;margin-top:8px">O WhatsApp precisa de internet para enviar.</p>
         </div>
       </div>
 
@@ -1784,6 +1711,7 @@ import { ref, computed, reactive, onMounted, onBeforeUnmount, watch, nextTick } 
 import CadernetaSwipeItem from '../components/CadernetaSwipeItem.vue'
 import DescontoCampo from '../components/DescontoCampo.vue'
 import TabCardapio from './TabCardapio.vue'
+import EnviarCardapioSheet from '../components/EnviarCardapioSheet.vue'
 import {
   getLojas, salvarLojaValidada, excluirLoja as dbExcluirLoja, resumoLoja, arquivarLoja,
   previaRenomearLoja, reconciliarNomesLojas, getNomesLojas,
@@ -1806,14 +1734,14 @@ import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import {
   carregarConfigCardapio, montarItensCardapio, agruparPorCategoria,
-  extrairTelefoneDeTexto, numeroWhatsAppFormatado, compartilharArquivo
+  extrairTelefoneDeTexto, compartilharArquivo
 } from '../composables/useCardapio.js'
 import { gerarCupomVenda, nomeArquivoCupom } from '../services/cupomService.js'
 import { maskTelefone, maskMoney, parseMoney } from '../utils.js'
 import { listarPedidosCardapio } from '../db.js'
 import { resolverChavePix, mascararChavePix, montarPayloadPix } from '../services/pixService.js'
-import { gerarQrSvg, montarVCard } from '../services/qrCodeService.js'
-import { normalizarInstagram, urlInstagram, telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
+import { gerarQrSvg } from '../services/qrCodeService.js'
+import { normalizarInstagram, telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
 import { carregarConfigPublicacao, urlPublicaFinal } from '../services/githubPublish.js'
 
 const emit = defineEmits(['trocar-perfil'])
@@ -1932,7 +1860,6 @@ async function carregarDashboard() {
 // internet, igual ao restante do app. A chave Pix é o mesmo WhatsApp usado
 // no cardápio interativo (cadastrado em Ajustes, perfil Admin): assim a
 // pessoa não precisa cadastrar a mesma informação duas vezes.
-const modalContato = ref(false)
 const valorCobrancaTexto = ref('') // já formatado (ex: "25,90") — mesmo padrão "bancário" usado no resto do app
 const pixCopiado = ref(false)
 
@@ -1972,9 +1899,7 @@ const payloadPixCobranca = computed(() => {
 })
 const qrPixSvg = computed(() => gerarQrSvg(payloadPixCobranca.value, { cellSize: 6, margin: 2 }))
 
-// ── Meu contato: dados, edição inline, QR (contato/Instagram/cardápio) e envio ──
 const instagramUser = computed(() => normalizarInstagram(s.company.instagram))
-const qrModo        = ref('contato')   // 'contato' | 'instagram' | 'cardapio'
 
 // Domínio do cardápio publicado vem do .env (não precisa do token do GitHub —
 // o token só serve pra publicar, não pra montar o link).
@@ -1985,88 +1910,7 @@ const urlCardapioQr = computed(() => {
   return urlPublicaFinal({ ...configPub.value, caminho: 'public/pedido' })
 })
 const urlCardapioEnvio = urlCardapioQr
-
-const vCardContato = computed(() => {
-  if (!numeroWhatsappEfetivo.value && !instagramUser.value) return ''
-  return montarVCard({
-    nome: s.company.nome || 'Loja',
-    telefoneWhatsapp: numeroWhatsAppFormatado(numeroWhatsappEfetivo.value),
-    instagramUrl: urlInstagram(instagramUser.value),
-    nota: 'Fale comigo pelo WhatsApp'
-  })
-})
-const textoQrAtual = computed(() =>
-  qrModo.value === 'instagram' ? urlInstagram(instagramUser.value)
-  : qrModo.value === 'cardapio' ? urlCardapioQr.value
-  : vCardContato.value
-)
-const qrContatoAtualSvg = computed(() => gerarQrSvg(textoQrAtual.value, { cellSize: 6, margin: 2 }))
-const dicaQrContato = computed(() =>
-  qrModo.value === 'instagram' ? 'O cliente aponta a câmera e abre seu perfil (precisa de internet no celular dele).'
-  : qrModo.value === 'cardapio' ? 'Abre o cardápio no celular do cliente. Confirme que ele já foi publicado em Cardápio.'
-  : 'Peça pro cliente apontar a câmera — a maioria oferece "Adicionar aos contatos" na hora, sem internet.'
-)
-
-
-// Enviar meu contato/Instagram/cardápio a um cliente (abre o WhatsApp com texto pronto)
-const modalEnvio = ref(false)
-const formEnvio = ref({ nome: '', telefone: '', contato: true, instagram: true, cardapio: true })
-function abrirEnvioCliente() {
-  formEnvio.value = {
-    nome: '', telefone: '',
-    contato: !!numeroWhatsappEfetivo.value,
-    instagram: !!instagramUser.value,
-    cardapio: !!urlCardapioEnvio.value
-  }
-  modalEnvio.value = true
-}
-async function escolherDaAgendaEnvio() {
-  try {
-    const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false })
-    if (contacts && contacts.length > 0) {
-      const c = contacts[0]
-      if (c.name && c.name.length > 0) formEnvio.value.nome = c.name[0]
-      if (c.tel && c.tel.length > 0) {
-        let tel = c.tel[0].replace(/\D/g, '')
-        if (tel.length > 11 && tel.startsWith('55')) tel = tel.slice(2)
-        formEnvio.value.telefone = maskTelefone(tel)
-      }
-    }
-  } catch { /* cancelado ou indisponível */ }
-}
-const mensagemEnvio = computed(() => {
-  const f = formEnvio.value
-  const primeiro = (f.nome || '').trim().split(/\s+/)[0]
-  const linhas = [`Oi${primeiro ? ', ' + primeiro : ''}! Aqui é da ${s.company.nome || 'loja'}.`]
-  if (f.contato && numeroWhatsappEfetivo.value) linhas.push(`📱 WhatsApp: ${telefoneBonito(numeroWhatsappEfetivo.value)}`)
-  if (f.instagram && instagramUser.value) linhas.push(`📷 Instagram: @${instagramUser.value}\n${urlInstagram(instagramUser.value)}`)
-  if (f.cardapio && urlCardapioEnvio.value) linhas.push(`🍽️ Cardápio: ${urlCardapioEnvio.value}`)
-  return linhas.join('\n')
-})
-const mensagemEnvioValida = computed(() => {
-  const f = formEnvio.value
-  return (f.contato && numeroWhatsappEfetivo.value) || (f.instagram && instagramUser.value) || (f.cardapio && urlCardapioEnvio.value)
-})
-function enviarPorWhatsapp() {
-  window.open(urlWhatsapp(formEnvio.value.telefone, mensagemEnvio.value), '_blank')
-}
-function salvarEnvioComoCliente() {
-  if (!lojaAtual.value && lojas.value.length === 1) lojaAtual.value = { ...lojas.value[0] }
-  if (!lojaAtual.value) {
-    s.notify(lojas.value.length ? 'Abra Clientes e escolha a loja primeiro' : 'Cadastre uma loja antes de salvar clientes')
-    return
-  }
-  const { nome, telefone } = formEnvio.value
-  modalEnvio.value = false
-  editandoCliente.value = null
-  formCliente.value = { nome: nome.trim(), telefone, funcao: '', lojaId: lojaAtual.value?.id }
-  lojaOriginalCliente.value = null
-  novaFuncaoAberta.value = false
-  funcoesOpcoes.value = [...FUNCOES_PADRAO]
-  getFuncoes().then(lista => { lista.forEach(garantirOpcaoFuncao) }).catch(() => {})
-  modalCliente.value = true
-}
-
+const modalEnviarCardapio = ref(false)
 // Copia qualquer texto pro clipboard (com fallback pra contextos sem Clipboard API).
 async function copiarTexto(texto) {
   if (!texto) return false
@@ -4464,52 +4308,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
    na tela (Fiado, Cobranças, Cardápio, Pedidos, Calculadora), deixando o
    topo livre pro QR de cobrança. Mesmo padrão visual do AppNav do Yves. */
 
-/* Cartão "Meu contato" — nome, telefone e Instagram bem legíveis + edição inline */
-.cad-ct-card {
-  width: 100%; max-width: 300px; background: var(--surface); border: 1.5px solid var(--border);
-  border-radius: var(--r-md); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px;
-  text-align: center; box-sizing: border-box;
-}
-.cad-ct-nome { font-size: 13px; font-weight: 800; color: var(--brown-mid); text-transform: uppercase; letter-spacing: .3px; margin-bottom: 8px; }
-.cad-ct-fone, .cad-ct-insta {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  font-family: var(--mono); font-size: 19px; font-weight: 800; color: var(--brown-dark);
-  padding: 6px 0;
-}
-.cad-ct-fone i { color: var(--green); font-size: 17px; }
-.cad-ct-insta i { color: #c1358f; font-size: 17px; }
-.cad-ct-vazio { font-size: 12.5px; color: var(--muted); padding: 6px 0; font-style: italic; }
-.cad-ct-aviso { font-size: 11px; color: var(--muted); margin: 6px 0 0; text-align: left; }
-.cad-ct-btn-sec {
-  padding: 10px; border-radius: var(--r-md); font-family: var(--font); font-size: 13px;
-  font-weight: 800; cursor: pointer; border: 1.5px solid var(--border); background: var(--bg); color: var(--brown-mid);
-}
-.cad-envio-salvar { width: 100%; margin-top: 8px; }
-
-/* Chips de modo do QR (Contato / Instagram / Cardápio [+ sub: Dia a dia / Festa]) */
-.cad-qr-chips { display: flex; gap: 6px; width: 100%; max-width: 300px; margin-bottom: 12px; }
-.cad-qr-chips--sub { max-width: 220px; }
-.cad-qr-chip {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
-  padding: 8px 4px; border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--surface);
-  color: var(--brown-mid); font-family: var(--font); font-size: 11.5px; font-weight: 800; cursor: pointer;
-}
-.cad-qr-chip.ativo { background: var(--brown-dark); color: #fff; border-color: var(--brown-dark); }
-
-/* Modal "Enviar para um cliente" */
-.cad-envio-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--brown-dark); padding: 7px 0; }
-.cad-envio-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--brown-dark); }
-.cad-envio-seg { display: inline-flex; gap: 4px; margin-left: auto; }
-.cad-envio-seg button {
-  padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--bg);
-  color: var(--brown-mid); font-family: var(--font); font-size: 11px; font-weight: 700; cursor: pointer;
-}
-.cad-envio-seg button.ativo { background: var(--brown-dark); color: #fff; border-color: var(--brown-dark); }
-.cad-envio-previa {
-  white-space: pre-line; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--r-md);
-  padding: 12px; font-size: 12.5px; color: var(--brown-mid); line-height: 1.5; margin: 6px 0 14px;
-}
-
 /* Reserva espaço no fim do scroll do dashboard pra barra inferior fixa
    (mesma altura aproximada do AppNav) não tampar o último conteúdo. */
 
@@ -5855,6 +5653,21 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-aviso--pedidos { background: var(--blue-bg); color: var(--blue); cursor: pointer; min-height: 52px; }
 .cd-aviso--urgente { background: var(--red-bg); color: var(--red); }
 .cd-aviso-seta { font-size: .75rem; opacity: .7; }
+
+/* Enviar cardápio: um toque, sempre à vista */
+.cd-enviar {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 14px 12px 12px;
+  border: 1px solid var(--border); border-radius: 22px; cursor: pointer; text-align: left; font-family: var(--font);
+  background: linear-gradient(135deg, #fffaf0 0%, var(--cream) 100%); box-shadow: var(--shadow-md);
+  transition: transform .1s ease;
+}
+.cd-enviar:active { transform: scale(.985); }
+.cd-enviar:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: 2px; }
+.cd-enviar-ico { width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; color: #fff; background: linear-gradient(135deg, #25a95f, var(--green)); box-shadow: 0 4px 10px rgba(26, 122, 69, .3); }
+.cd-enviar-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cd-enviar-txt strong { font-size: 1.12rem; font-weight: 800; color: var(--brown-dark); line-height: 1.15; }
+.cd-enviar-txt small { font-size: .84rem; font-weight: 600; color: var(--muted); }
+.cd-enviar-seta { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .95rem; color: var(--green); background: var(--green-bg); }
 
 /* Cartão do Pix */
 .cd-pix { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow-md); overflow: hidden; }

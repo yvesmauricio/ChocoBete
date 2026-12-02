@@ -1087,6 +1087,8 @@ const urlLinkAtual = computed(() => {
   const o = opcoesLink[0]
   return semHtmlSeServidor(urlPublicaFinal({ ...configPublicacao.value, caminho: o.caminho }))
 })
+// Link que o cliente recebe: sempre a página geral (/pedido), onde ele escolhe entre Dia a dia e Festa.
+const LINK_PEDIDO_PADRAO = 'https://chocobete.pages.dev/pedido'
 const publicacaoDisponivel = computed(() => publicacaoConfigurada(configPublicacao.value) || publicandoNoServidor.value)
 
 const busca = ref('')
@@ -2023,7 +2025,7 @@ async function gerarFolhaCardapio(saida) {
   try {
     await carregarPrefsEtiquetas()
     const r = await gerarPdfCardapioCompacto({
-      config, grupos: gruposAtivos.value, empresa: s.company, linkOnline: 'https://chocobete.pages.dev/pedido',
+      config, grupos: gruposAtivos.value, empresa: s.company, linkOnline: urlLinkAtual.value || LINK_PEDIDO_PADRAO,
       saida, cal: lerCalibracao(saida),
     })
     if (r && r.cabeu === false) s.notify?.('O cardápio é grande para uma folha: parte do texto pode ter ficado cortada. Desative alguns itens e gere de novo.')
@@ -2166,18 +2168,16 @@ async function gerarCardapioInterativo() {
     const cfgPub = await carregarConfigPublicacao()
     const cfgD1 = await carregarConfigD1().catch(() => null)
     const usarServidor = d1Configurado(cfgD1)
-    const linkBase = urlPublicaFinal({ ...cfgPub, caminho: `public/pedido-${cardapioAtivo.value}.html` })
-    const linkPublicacao = usarServidor ? linkBase.replace(/\.html$/, '') : linkBase
     const textoCompartilhamento = `Confira o cardápio de ${config.nome_cardapio || s.company.nome || 'Cardápio'} e monte seu pedido aqui:`
 
-    if ((usarServidor || publicacaoConfigurada(cfgPub)) && linkPublicacao.startsWith('http')) {
+    if (usarServidor || publicacaoConfigurada(cfgPub)) {
       try {
         const publicacao = await publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero })
         if (!publicacao) return // nada ativo em nenhum dos dois (já avisou)
         configPublicacao.value = cfgPub
         configD1.value = cfgD1
         marcarLinkPublicado(usarServidor)
-        const urlParaCompartilhar = urlLinkAtual.value || linkPublicacao
+        const urlParaCompartilhar = urlLinkAtual.value || LINK_PEDIDO_PADRAO
         const resultado = await compartilharLinkCardapio(urlParaCompartilhar, {
           title: `Cardápio ${config.nome_cardapio || s.company.nome || 'Cardápio'}`,
           text: `${textoCompartilhamento}`,
@@ -2190,11 +2190,13 @@ async function gerarCardapioInterativo() {
         }
         return
       } catch (err) {
-        s.notify?.(`${err.message || 'Não foi possível publicar.'} Enviando HTML como alternativa.`)
+        // Não manda nada: um arquivo de um cardápio só (ou um link desatualizado) não é o /pedido que o cliente deve receber.
+        s.notify?.(`${err.message || 'Não foi possível publicar.'} Nada foi enviado — tente de novo.`)
+        return
       }
     }
 
-    // Alternativa sem link: arquivo HTML só do cardápio que está aberto
+    // Sem publicação configurada (nem servidor, nem GitHub): único jeito é o arquivo HTML do cardápio que está aberto
     if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
     const html = gerarHtmlPedidoInterativo({ config, grupos: gruposAtivos.value, empresa: empresaComNumero, cardapioId: cardapioAtivo.value })
     const blob = new Blob([html], { type: 'text/html' })

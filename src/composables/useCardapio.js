@@ -1582,7 +1582,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // Selos de confiança na capa + "como pedir" em 3 passos (só cliente final, nunca no balcão).
   // A antecedência NÃO fica na capa: o cliente é avisado na revisão do pedido
   // (politicaAtual, mais abaixo), que é onde ele realmente decide.
-  const selosCapa = ['Feito à mão', 'Chocolate nobre', modoRapido ? 'Peça online' : 'Peça pelo WhatsApp']
+  const selosCapa = ['Feito à mão', 'Chocolate nobre']
   // Nome em texto na capa: opção da empresa (Ajustes → Logotipo). O logo padrão é só o emblema (B com bombom e coração, sem texto),
   // então o nome aparece por padrão; quem usa um logotipo que já traz o nome escrito desliga a opção.
   const mostrarNomeCapa = empresa?.mostrar_nome_logo ?? true
