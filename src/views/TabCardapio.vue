@@ -50,7 +50,7 @@
             <span class="cx-tile cx-tile--ouro"><i class="fas fa-share-nodes"></i></span>
             <div class="cx-card-tit">
               <h3>Enviar ao cliente</h3>
-              <p>{{ publicacaoDisponivel ? 'Atualiza o link e abre o WhatsApp para enviar.' : 'Gera o cardápio e abre o WhatsApp para enviar.' }}</p>
+              <p>{{ publicacaoDisponivel ? 'Atualiza Festa e Dia a dia e abre o WhatsApp para enviar.' : 'Gera o cardápio e abre o WhatsApp para enviar.' }}</p>
             </div>
           </div>
           <button class="cx-btn-enviar" :disabled="gerandoPedidoInterativo" @click="gerarCardapioInterativo">
@@ -62,7 +62,7 @@
             <div class="cx-link-cab">
               <span class="cx-link-lbl"><i class="fas fa-link"></i> Link do cardápio</span>
               <span v-if="linkStatus === 'publicando'" class="cx-status cx-status--espera"><i class="fas fa-spinner fa-spin"></i> Atualizando…</span>
-              <span v-else-if="linkStatus === 'aguardando'" class="cx-status cx-status--espera"><i class="fas fa-clock"></i> Propagando</span>
+              <span v-else-if="linkStatus === 'aguardando'" class="cx-status cx-status--espera"><i class="fas fa-clock"></i> Propagando ({{ linkSegundosRestantes }}s)</span>
               <span v-else-if="linkStatus === 'pronto'" class="cx-status cx-status--ok"><i class="fas fa-circle-check"></i> Atualizado</span>
             </div>
             <a v-if="urlLinkAtual" :href="urlLinkAtual" class="cx-link-url" @click.prevent="abrirCardapioPublicado">
@@ -76,22 +76,17 @@
               <button class="cx-btn-sec" :disabled="!urlLinkAtual" @click="copiarLinkPublicado">
                 <i class="fas fa-copy"></i> Copiar link
               </button>
-              <button class="cx-btn-sec" :disabled="publicandoLink || linkStatus === 'aguardando'" @click="publicarLinkCardapioInterativo"
-               >
+              <button class="cx-btn-sec" :disabled="publicandoLink" @click="publicarLinkCardapioInterativo">
                 <i class="fas" :class="publicandoLink ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i>
-                {{ publicandoLink ? 'Atualizando…' : linkStatus === 'aguardando' ? `Atualizar (${linkSegundosRestantes}s)` : 'Atualizar link' }}
+                {{ publicandoLink ? 'Atualizando…' : 'Atualizar link' }}
               </button>
             </div>
-            <p class="cx-nota">Mudou preço ou item? Toque em <strong>Atualizar link</strong> para quem já tem o link (bio, status) ver a versão nova.</p>
+            <p class="cx-nota">Mudou preço ou item? Toque em <strong>Atualizar link</strong>: <strong>Festa e Dia a dia são publicados juntos</strong>, então quem já tem o link (bio, status) vê a versão nova dos dois.</p>
           </div>
           <p v-else class="cx-nota cx-nota--solta">Para enviar um <strong>link</strong> em vez de um arquivo, configure a publicação em <button type="button" class="cp-link-inline" @click="s.setTab('ajustes')">Ajustes → Sistema</button>.</p>
         </div>
 
         <div class="cx-atalhos">
-          <button class="cx-atalho" @click="abrirPainelPedidos">
-            <i class="fas fa-clipboard-list"></i><span>Pedidos</span>
-            <span v-if="pedidosPendentesCount" class="cx-badge">{{ pedidosPendentesCount }}</span>
-          </button>
           <button class="cx-atalho" :disabled="gerandoPdf" @click="baixarPdf" title="Folha A4 em paisagem para dobrar ao meio (2 painéis A5), com QR code do cardápio online">
             <i class="fas" :class="gerandoPdf ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i><span>{{ gerandoPdf ? 'Gerando…' : 'PDF' }}</span>
           </button>
@@ -1343,7 +1338,6 @@ async function removerPedido(pedido) {
 // Badge do atalho "Pedidos": conta o que ainda está em aberto (não
 // entregue ainda) — inclui pendente e agendado, já que os dois ainda
 // precisam de alguma ação da Bete.
-const pedidosPendentesCount = computed(() => pedidosSalvos.value.filter(p => !['entregue', 'cancelado'].includes(p.status)).length)
 
 // ── Lista de Pedidos: mesmo padrão da consulta de vendas / Cobranças ──
 const LIMITE_PEDIDOS = 200
@@ -2070,28 +2064,80 @@ async function copiarLinkPublicado() {
 }
 
 /**
- * Publica o cardápio. Com o servidor ligado (token em Ajustes), publica SÓ nele: a versão do
+ * Monta o que precisa ser publicado de um cardápio (Festa ou Dia a dia). O que está aberto na
+ * tela usa a configuração em edição; o outro é lido do banco — assim dá pra publicar os dois
+ * de uma vez, sem precisar trocar de aba.
+ */
+async function dadosParaPublicar(id) {
+  const cfg = id === cardapioAtivo.value ? config : await carregarConfigCardapio(id)
+  const itens = montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe })
+  return { id, config: cfg, itens, grupos: ordenarGruposCardapio(agruparPorCategoria(itens)) }
+}
+
+/**
+ * Publica UM cardápio. Com o servidor ligado (token em Ajustes), publica SÓ nele: a versão do
  * servidor tem prioridade sobre o arquivo do GitHub, então publicar nos dois não adiantaria.
  * Sem token, publica pelo GitHub exatamente como sempre foi.
- * `html` é o HTML clássico (sem registro de pedidos), usado no GitHub.
  */
-async function publicarCardapio({ html, cfgPub, usarServidor, empresaComNumero }) {
-  const caminho = `public/pedido-${cardapioAtivo.value}.html`
+async function publicarUmCardapio({ dados, cfgPub, usarServidor, empresaComNumero }) {
+  const caminho = `public/pedido-${dados.id}.html`
   if (usarServidor) {
     const htmlServidor = gerarHtmlPedidoInterativo({
-      config, grupos: gruposAtivos.value, empresa: empresaComNumero, cardapioId: cardapioAtivo.value, apiPedido: '/api/pedido',
+      config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: '/api/pedido',
     })
     await publicarCardapioD1({
-      id: cardapioAtivo.value, html: htmlServidor, config, grupos: gruposAtivos.value,
-      pix: dadosPixDoCardapio({ config, empresa: empresaComNumero }),
+      id: dados.id, html: htmlServidor, config: dados.config, grupos: dados.grupos,
+      pix: dadosPixDoCardapio({ config: dados.config, empresa: empresaComNumero }),
     })
     return { url: urlPublicaFinal({ ...cfgPub, caminho }).replace(/\.html$/, '') }
   }
+  const html = gerarHtmlPedidoInterativo({ config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id })
   return publicarArquivoGitHub(html, { caminho })
 }
 
+/**
+ * Publica Festa E Dia a dia juntos. O link que o cliente recebe é um só (/pedido, onde ele escolhe
+ * entre os dois), então publicar só o da aba aberta deixava o outro desatualizado — e o contador de
+ * espera ainda travava a segunda publicação. Aqui é uma ação só, em sequência (dois commits no
+ * GitHub ao mesmo tempo brigariam entre si).
+ * Cardápio sem nenhum item ativo é pulado (publicar vazio apagaria o que já está no ar).
+ * Retorna { publicados, vazios } (nomes), ou null se não havia nada pra publicar.
+ */
+async function publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero }) {
+  await flushSalvar() // grava a edição recente do cardápio aberto antes de publicar
+  const todos = []
+  for (const c of CARDAPIOS) todos.push({ c, dados: await dadosParaPublicar(c.id) })
+  const prontos = todos.filter(x => x.dados.itens.length)
+  const vazios = todos.filter(x => !x.dados.itens.length).map(x => x.c.label)
+  if (!prontos.length) {
+    s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.')
+    return null
+  }
+  const publicados = []
+  for (const { c, dados } of prontos) {
+    try {
+      await publicarUmCardapio({ dados, cfgPub, usarServidor, empresaComNumero })
+      publicados.push(c.label)
+    } catch (err) {
+      const jaFoi = publicados.length ? ` ${publicados.join(' e ')} já foi atualizado.` : ''
+      throw new Error(`Não consegui publicar o ${c.label}: ${err.message || 'erro desconhecido'}.${jaFoi}`)
+    }
+  }
+  return { publicados, vazios }
+}
+
+// Depois de publicar: com o servidor ligado o link já está atualizado na hora (sem deploy);
+// pelo GitHub ainda leva um tempinho pra propagar, então mostra a contagem — sem travar o botão.
+function marcarLinkPublicado(usarServidor) {
+  if (usarServidor) { pararContagemLink(); linkStatus.value = 'pronto' } else { iniciarContagemLink() }
+}
+
+function textoResultadoPublicacao({ publicados, vazios }) {
+  const base = publicados.length > 1 ? `${publicados.join(' e ')} atualizados.` : `${publicados[0]} atualizado.`
+  return vazios.length ? `${base} ${vazios.join(' e ')} ficou de fora: sem nenhum item ativo.` : base
+}
+
 async function gerarCardapioInterativo() {
-  if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
   if (!numeroEfetivoPedido.value) {
     s.notify?.('Preencha seu número de WhatsApp antes de gerar o cardápio interativo.')
     return
@@ -2099,7 +2145,6 @@ async function gerarCardapioInterativo() {
   gerandoPedidoInterativo.value = true
   try {
     const empresaComNumero = { ...s.company, whatsapp_pedidos: numeroEfetivoPedido.value }
-    const html = gerarHtmlPedidoInterativo({ config, grupos: gruposAtivos.value, empresa: empresaComNumero, cardapioId: cardapioAtivo.value })
 
     const cfgPub = await carregarConfigPublicacao()
     const cfgD1 = await carregarConfigD1().catch(() => null)
@@ -2110,10 +2155,12 @@ async function gerarCardapioInterativo() {
 
     if ((usarServidor || publicacaoConfigurada(cfgPub)) && linkPublicacao.startsWith('http')) {
       try {
-        const { url } = await publicarCardapio({ html, cfgPub, usarServidor, empresaComNumero })
+        const publicacao = await publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero })
+        if (!publicacao) return // nada ativo em nenhum dos dois (já avisou)
         configPublicacao.value = cfgPub
         configD1.value = cfgD1
-        const urlParaCompartilhar = urlLinkAtual.value || url || linkPublicacao
+        marcarLinkPublicado(usarServidor)
+        const urlParaCompartilhar = urlLinkAtual.value || linkPublicacao
         const resultado = await compartilharLinkCardapio(urlParaCompartilhar, {
           title: `Cardápio ${config.nome_cardapio || s.company.nome || 'Cardápio'}`,
           text: `${textoCompartilhamento}`,
@@ -2126,10 +2173,13 @@ async function gerarCardapioInterativo() {
         }
         return
       } catch (err) {
-        s.notify?.(`Não foi possível publicar o cardápio ${usarServidor ? 'no servidor' : 'no GitHub'}. Enviando HTML como alternativa.`)
+        s.notify?.(`${err.message || 'Não foi possível publicar.'} Enviando HTML como alternativa.`)
       }
     }
 
+    // Alternativa sem link: arquivo HTML só do cardápio que está aberto
+    if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
+    const html = gerarHtmlPedidoInterativo({ config, grupos: gruposAtivos.value, empresa: empresaComNumero, cardapioId: cardapioAtivo.value })
     const blob = new Blob([html], { type: 'text/html' })
     const resultado = await compartilharArquivo(blob, {
       nomeArquivo: `pedido-${slugNome()}.html`,
@@ -2147,19 +2197,10 @@ async function gerarCardapioInterativo() {
 }
 
 /**
- * Publica o cardápio interativo num link fixo (via GitHub → Cloudflare Pages)
- * em vez de gerar um arquivo pra anexar. Depois de publicar, já oferece
- * compartilhar o link (WhatsApp/qualquer app) ou copia pro clipboard.
- */
-/**
- * Publica o cardápio interativo num link fixo (via GitHub → Cloudflare Pages)
- * em vez de gerar um arquivo pra anexar. Só cuida de publicar e mostrar o
- * andamento (com um tempo estimado de propagação) — quem decide se e quando
- * enviar o link pro cliente são os botões "Abrir"/"Copiar" logo abaixo, pra
- * não sair compartilhando um link que ainda pode estar desatualizado.
+ * "Atualizar link": publica Festa e Dia a dia juntos, sem enviar a ninguém. Só cuida de publicar e
+ * mostrar o andamento — quem decide se e quando enviar o link são os botões "Copiar"/"Enviar".
  */
 async function publicarLinkCardapioInterativo() {
-  if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
   if (!numeroEfetivoPedido.value) {
     s.notify?.('Preencha seu número de WhatsApp antes de gerar o cardápio interativo.')
     return
@@ -2176,11 +2217,12 @@ async function publicarLinkCardapioInterativo() {
   pararContagemLink()
   try {
     const empresaComNumero = { ...s.company, whatsapp_pedidos: numeroEfetivoPedido.value }
-    const html = gerarHtmlPedidoInterativo({ config, grupos: gruposAtivos.value, empresa: empresaComNumero, cardapioId: cardapioAtivo.value })
-    await publicarCardapio({ html, cfgPub, usarServidor, empresaComNumero })
+    const publicacao = await publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero })
+    if (!publicacao) { linkStatus.value = 'idle'; return }
     configPublicacao.value = cfgPub
     configD1.value = cfgD1
-    iniciarContagemLink()
+    marcarLinkPublicado(usarServidor)
+    s.notify?.(textoResultadoPublicacao(publicacao), 'success')
   } catch (err) {
     linkStatus.value = 'idle'
     s.notify?.(err.message || 'Não foi possível publicar o cardápio.')
@@ -2754,7 +2796,7 @@ async function publicarLinkCardapioInterativo() {
 .cx-nota--solta { padding-top: 2px; }
 
 /* Atalhos */
-.cx-atalhos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.cx-atalhos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .cx-atalho { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 56px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); color: var(--brown-dark); font-family: var(--font); font-size: .88rem; font-weight: 800; cursor: pointer; }
 .cx-atalho:active { background: var(--cream); }
 .cx-atalho:disabled { opacity: .55; }
