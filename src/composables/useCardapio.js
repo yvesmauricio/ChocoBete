@@ -337,7 +337,7 @@ const CSS_CARDAPIO_COMPACTO = `
   .cc-item-desc { font-size: .78em; color: var(--desc); line-height: 1.35; margin-top: .6mm; }
   .cc-item-selo {
     display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
-    margin-left: 1.5mm; height: 2em; padding: .3em 1.8mm 0; border-radius: 999px; vertical-align: middle;
+    margin-left: 1.5mm; height: 2em; padding: 0 1.8mm .1em; border-radius: 999px; vertical-align: middle;
     background: var(--rose-claro); border: .25mm solid var(--rose); color: var(--vinho);
     font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: .62em; line-height: 1; letter-spacing: .02em; white-space: nowrap;
   }
