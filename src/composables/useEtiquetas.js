@@ -1,10 +1,12 @@
 import PizZip from 'pizzip'
 import { saveAs } from 'file-saver'
-import { GRADE, layoutEtiqueta } from './etiquetasPdfCore.js'
+import { GRADE_PADRAO, layoutEtiqueta } from './etiquetasPdfCore.js'
 import { ESTILO_PADRAO, normalizarEstilo, fonteDe, hexParaDocx } from './etiquetasEstilo.js'
 
 // ── Folha Pimaco A5Q-1226: 12,0 x 26,0mm — 7 colunas x 11 linhas = 77 etiquetas ──
-export const ETIQUETAS_POR_FOLHA = 77
+// O Word só existe para esta folha (o template etiqueta.docx é dela). Os outros modelos
+// de folha saem pelo PDF e pela impressão direta.
+export const ETIQUETAS_POR_FOLHA = GRADE_PADRAO.porFolha // 77
 
 function escapeXml(texto) {
   return String(texto || '')
@@ -12,6 +14,10 @@ function escapeXml(texto) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
 }
+
+// A etiqueta pode ser texto (sabor) ou { sabor, contato?, destaque? } — com `contato` definido ele vale no lugar do padrão.
+const saborDe = (e) => (e && typeof e === 'object' ? e.sabor : e)
+const contatoDe = (e, padrao) => (e && typeof e === 'object' && e.contato !== undefined ? e.contato : padrao)
 
 // ── Estilo → XML do Word ────────────────────────────────────────────────────
 // Todas as 77 células do template etiqueta.docx são idênticas: um parágrafo com {sabor}
@@ -48,32 +54,34 @@ function paragrafoWord(estilo, texto, run, { antes = 0, depois = 0 } = {}) {
  */
 function montarPagina(conteudoBase, textos, contato, estilo) {
   const info = textos.map((t, i) => {
-    if (t == null || !String(t).trim()) return null
-    const sabor = estilo.maiusculas ? String(t).toLocaleUpperCase('pt-BR') : String(t)
-    const larguraMax = GRADE.larguras[i % GRADE.colunas] - 2 * GRADE.paddingLateral
-    return { sabor, ...layoutEtiqueta(sabor, contato, larguraMax, estilo) }
+    const sabor0 = saborDe(t)
+    if (t == null || !String(sabor0 || '').trim()) return null
+    const sabor = estilo.maiusculas ? String(sabor0).toLocaleUpperCase('pt-BR') : String(sabor0)
+    const cel = GRADE_PADRAO.celula(i)
+    const larguraMax = cel.w - 2 * GRADE_PADRAO.padding
+    const ct = contatoDe(t, contato)
+    const destaque = !!(t && typeof t === 'object' && t.destaque)
+    return { sabor, contato: ct, destaque, ...layoutEtiqueta(sabor, ct, larguraMax, estilo, destaque ? { altura: cel.h, tamC: 8, boldC: true } : { altura: cel.h }) }
   })
   const deslocY = Math.round(2 * Math.abs(estilo.dy) * TWIPS_POR_MM) // o bloco fica centrado: deslocar 1 = folga de 2
   const descer = estilo.dy > 0 ? deslocY : 0
   const subir = estilo.dy < 0 ? deslocY : 0
-  const contatoVisivel = estilo.mostrarContato
-
   let iS = 0
   let pagina = conteudoBase.replace(RE_PAR_SABOR, () => {
     const c = info[iS++]
     return paragrafoWord(
       estilo, c ? c.sabor : '',
       { tam: c ? c.tamS : estilo.tamSabor, cor: estilo.corSabor, negrito: estilo.negrito },
-      { antes: descer, depois: contatoVisivel ? 0 : subir }
+      { antes: descer, depois: estilo.mostrarContato || (c && c.destaque) ? 0 : subir }
     )
   })
   let iC = 0
   pagina = pagina.replace(RE_PAR_CONTATO, () => {
     const c = info[iC++]
-    if (!contatoVisivel) return ''
+    if (!estilo.mostrarContato && !(c && c.destaque)) return ''
     return paragrafoWord(
-      estilo, c ? contato : '',
-      { tam: c ? c.tamC : estilo.tamContato, cor: estilo.corContato, negrito: false },
+      estilo, c ? c.contato : '',
+      { tam: c ? c.tamC : estilo.tamContato, cor: estilo.corContato, negrito: !!(c && c.destaque) },
       { depois: subir }
     )
   })

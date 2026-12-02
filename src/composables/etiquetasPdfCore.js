@@ -3,32 +3,25 @@
 //
 // Por que existe: ao imprimir um PDF pelo celular (Android/HP Smart), o sistema de
 // impressão costuma "ajustar à página" e encolhe a folha — e etiqueta adesiva não
-// perdoa 1 mm. Aqui o PDF é desenhado em milímetros, na mesma geometria do
-// template etiqueta.docx (Pimaco A5Q-1226, 7 x 11 = 77 etiquetas, A4) e aceita
-// uma calibração (escala + deslocamento) que compensa o que o celular faz.
+// perdoa 1 mm. Aqui o PDF é desenhado em milímetros e aceita uma calibração
+// (escala + deslocamento) que compensa o que o celular faz.
+//
+// A geometria da folha (colunas, linhas, tamanho da etiqueta, margens) NÃO fica aqui:
+// vem de um "modelo de folha" (etiquetasModelos.js). Sem dizer qual, vale a
+// Pimaco A5Q-1226 (7 x 11 = 77 etiquetas, A4), a mesma do template etiqueta.docx.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import {
   ESTILO_PADRAO, FONTES_PDF, fonteDe, normalizarEstilo, hexParaRgb01,
   larguraPt as larguraPtFonte
 } from './etiquetasEstilo.js'
+import { GRADE_PADRAO, PAPEL_A4, criarGrade } from './etiquetasModelos.js'
+
+export { GRADE_PADRAO, criarGrade }
 
 const PT = 72 / 25.4 // pontos por milímetro
 
-export const PAGE = { w: 210, h: 297 }
-
-// Geometria medida no template etiqueta.docx renderizado pelo LibreOffice (mm).
-export const GRADE = {
-  colunas: 7,
-  linhas: 11,
-  porFolha: 77,
-  x0: 7.18,                                                    // borda esquerda da 1ª coluna
-  larguras: [27.73, 28.10, 28.08, 27.71, 28.12, 27.99, 28.03], // 1572…1589 twips
-  centrosX: [21.04, 48.94, 77.04, 104.95, 132.85, 160.92, 188.93],
-  topo: 8.608,                                                 // margem superior (488 twips)
-  alturaLinha: 11.994,                                         // 680 twips, altura exata
-  paddingLateral: 1.658                                        // POR LADO: (57 margem da célula + 37 recuo) twips = 94 twips
-}
+export const PAGE = PAPEL_A4 // A4 — também o papel da folha de teste de calibração
 
 // Estilo dos textos: vem de etiquetasEstilo.js (padrão = igual ao template:
 // sabor 9pt negrito marrom; contato 7pt preto). O usuário pode mudar no editor.
@@ -72,10 +65,10 @@ const num = (v) => String(Math.round(v * 1000) / 1000)
 // ── Página: desenha em mm (origem no canto superior esquerdo) com calibração ──
 // texto(ax, yBase, str, opts): `ax` é o ponto de ancoragem horizontal e `ancora` diz
 // se é o começo ('start'), o meio ('middle') ou o fim ('end') do texto.
-function criarPagina(cal) {
+function criarPagina(cal, papel = PAGE) {
   const ops = []
   const X = (x) => ((x - cal.ox) / cal.sx) * PT
-  const Y = (y) => (PAGE.h - (y - cal.oy) / cal.sy) * PT
+  const Y = (y) => (papel.h - (y - cal.oy) / cal.sy) * PT
   return {
     ops,
     texto(ax, yBase, str, { bold = false, tamanho = 9, cor = [0, 0, 0], fonte = 'sans', ancora = 'start' } = {}) {
@@ -104,7 +97,7 @@ const n5 = (v) => String(Math.round(v * 100000) / 100000)
 const escXml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const rgbCss = (c) => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`
 
-function criarPaginaSvg(cal) {
+function criarPaginaSvg(cal, papel = PAGE) {
   const els = []
   return {
     texto(ax, yBase, str, { bold = false, tamanho = 9, cor = [0, 0, 0], fonte = 'sans', ancora = 'start' } = {}) {
@@ -124,7 +117,7 @@ function criarPaginaSvg(cal) {
     svg() {
       const t = `scale(${n5(1 / cal.sx)} ${n5(1 / cal.sy)}) translate(${n5(-cal.ox)} ${n5(-cal.oy)})`
       return (
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PAGE.w} ${PAGE.h}" width="${PAGE.w}mm" height="${PAGE.h}mm" ` +
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${papel.w} ${papel.h}" width="${papel.w}mm" height="${papel.h}mm" ` +
         `font-family="${fonteDe('sans').css}"><g transform="${t}">${els.join('')}</g></svg>`
       )
     }
@@ -153,28 +146,35 @@ const altLinha = (tam, fonte) => (fonte.altLinha * tam) / PT // altura de linha 
  * Calcula as linhas e tamanhos de uma etiqueta (como o Word faz: quebra em até 2 linhas).
  * Parte dos tamanhos do estilo e encolhe de 0,5 em 0,5 pt até caber na largura e na altura.
  * O texto do sabor já deve vir em maiúsculas, se o estilo pedir.
+ *
+ * `opts` (opcional):
+ *   altura  — altura da etiqueta em mm (padrão: a da A5Q-1226)
+ *   tamC    — tamanho inicial da 2ª linha
+ *   boldC   — 2ª linha em negrito e sempre visível, mesmo com "mostrar contato" desligado
+ *             (etiqueta de produção: a 2ª linha é a quantidade e precisa de destaque)
  */
-export function layoutEtiqueta(sabor, contato, larguraMax, estiloBruto = ESTILO_PADRAO) {
+export function layoutEtiqueta(sabor, contato, larguraMax, estiloBruto = ESTILO_PADRAO, opts = {}) {
   const estilo = normalizarEstilo(estiloBruto)
   const fonte = fonteDe(estilo.fonte)
   const bS = estilo.negrito
-  const contatoVisivel = estilo.mostrarContato ? contato : ''
+  const bC = !!opts.boldC
+  const contatoVisivel = estilo.mostrarContato || bC ? contato : ''
   const fator = fonte.fator
   let tamS = estilo.tamSabor
-  let tamC = estilo.tamContato
-  const alturaMax = GRADE.alturaLinha - 0.6
+  let tamC = opts.tamC || estilo.tamContato
+  const alturaMax = (opts.altura ?? GRADE_PADRAO.alturaLinha) - 0.6
   let linhasS = quebrar(sabor, bS, tamS, larguraMax, estilo.fonte, fator)
-  let linhasC = contatoVisivel ? quebrar(contatoVisivel, false, tamC, larguraMax, estilo.fonte, fator) : []
+  let linhasC = contatoVisivel ? quebrar(contatoVisivel, bC, tamC, larguraMax, estilo.fonte, fator) : []
 
   for (let i = 0; i < 40; i++) {
     const okS = linhasS.length <= 2 && caber(linhasS, bS, tamS, larguraMax, estilo.fonte, fator)
-    const okC = linhasC.length <= 2 && caber(linhasC, false, tamC, larguraMax, estilo.fonte, fator)
+    const okC = linhasC.length <= 2 && caber(linhasC, bC, tamC, larguraMax, estilo.fonte, fator)
     const alt = linhasS.length * altLinha(tamS, fonte) + linhasC.length * altLinha(tamC, fonte) + (linhasC.length ? ENTRELINHA : 0)
     if (okS && okC && alt <= alturaMax) break
     if (!okS || alt > alturaMax) tamS = Math.max(5.5, tamS - 0.5)
     if (!okC || alt > alturaMax) tamC = Math.max(4.5, tamC - 0.5)
     linhasS = quebrar(sabor, bS, tamS, larguraMax, estilo.fonte, fator)
-    linhasC = contatoVisivel ? quebrar(contatoVisivel, false, tamC, larguraMax, estilo.fonte, fator) : []
+    linhasC = contatoVisivel ? quebrar(contatoVisivel, bC, tamC, larguraMax, estilo.fonte, fator) : []
     if (tamS <= 5.5 && tamC <= 4.5) break
   }
   return { linhasS, linhasC, tamS, tamC }
@@ -182,10 +182,28 @@ export function layoutEtiqueta(sabor, contato, larguraMax, estiloBruto = ESTILO_
 
 // ── Plano de folhas (mesma lógica do .docx) ─────────────────────────────────
 /**
- * @returns {{ folhas: Array<Array<{sabor:string,contato:string}|null>>, novaPosicao:number, totalFolhas:number }}
+ * Uma etiqueta pode vir como texto (só o sabor; o contato padrão entra na 2ª linha) ou como objeto
+ * { sabor, contato?, destaque? }. Com `contato` definido (mesmo vazio) ele vale no lugar do padrão:
+ * é assim que a etiqueta de produção leva só o sabor (trufa) ou sabor + quantidade (barrinha).
  */
-export function planejarFolhas(etiquetas, contato, startPos = 0, mapaPosicoes = null) {
-  const POR = GRADE.porFolha
+function celulaDe(e, contatoPadrao) {
+  if (e && typeof e === 'object') {
+    return {
+      sabor: e.sabor,
+      contato: e.contato !== undefined ? e.contato : contatoPadrao,
+      destaque: !!e.destaque
+    }
+  }
+  return { sabor: e, contato: contatoPadrao, destaque: false }
+}
+
+/**
+ * @param {object} [modelo] modelo de folha (etiquetasModelos.js); omitido = Pimaco A5Q-1226
+ * @returns {{ folhas: Array<Array<{sabor:string,contato:string,destaque:boolean}|null>>, novaPosicao:number, totalFolhas:number, grade:object }}
+ */
+export function planejarFolhas(etiquetas, contato, startPos = 0, mapaPosicoes = null, modelo = null) {
+  const grade = modelo ? criarGrade(modelo) : GRADE_PADRAO
+  const POR = grade.porFolha
   const folhas = []
 
   if (mapaPosicoes && mapaPosicoes.size > 0) {
@@ -195,12 +213,12 @@ export function planejarFolhas(etiquetas, contato, startPos = 0, mapaPosicoes = 
       const cel = []
       for (let i = 0; i < POR; i++) {
         const pos = f * POR + i
-        cel.push(mapaPosicoes.has(pos) ? { sabor: mapaPosicoes.get(pos), contato } : null)
+        cel.push(mapaPosicoes.has(pos) ? celulaDe(mapaPosicoes.get(pos), contato) : null)
       }
       folhas.push(cel)
     }
     const novaPosicao = (maiorPos % POR) + 2 > POR ? 1 : (maiorPos % POR) + 2
-    return { folhas, novaPosicao, totalFolhas }
+    return { folhas, novaPosicao, totalFolhas, grade }
   }
 
   const total = etiquetas.length
@@ -210,17 +228,15 @@ export function planejarFolhas(etiquetas, contato, startPos = 0, mapaPosicoes = 
     const cel = []
     for (let i = 0; i < POR; i++) {
       const idx = inicio + i
-      cel.push(idx >= 0 && idx < total ? { sabor: etiquetas[idx], contato } : null)
+      cel.push(idx >= 0 && idx < total ? celulaDe(etiquetas[idx], contato) : null)
     }
     folhas.push(cel)
   }
-  return { folhas, novaPosicao: ((startPos + total) % POR) + 1, totalFolhas }
+  return { folhas, novaPosicao: ((startPos + total) % POR) + 1, totalFolhas, grade }
 }
 
 // ── Desenho da folha de etiquetas ───────────────────────────────────────────
-const colunaEsquerda = (col) => GRADE.x0 + GRADE.larguras.slice(0, col).reduce((a, b) => a + b, 0)
-
-function desenharFolha(pg, celulas, estiloBruto = ESTILO_PADRAO) {
+function desenharFolha(pg, celulas, estiloBruto = ESTILO_PADRAO, grade = GRADE_PADRAO) {
   const estilo = normalizarEstilo(estiloBruto)
   const fonte = fonteDe(estilo.fonte)
   const corS = hexParaRgb01(estilo.corSabor)
@@ -229,26 +245,26 @@ function desenharFolha(pg, celulas, estiloBruto = ESTILO_PADRAO) {
 
   celulas.forEach((c, i) => {
     if (!c || !String(c.sabor || '').trim()) return
-    const col = i % GRADE.colunas
-    const lin = Math.floor(i / GRADE.colunas)
-    const larguraMax = GRADE.larguras[col] - 2 * GRADE.paddingLateral
+    const cel = grade.celula(i)
+    const larguraMax = cel.w - 2 * grade.padding
     const sabor = estilo.maiusculas ? String(c.sabor).toLocaleUpperCase('pt-BR') : String(c.sabor)
-    const { linhasS, linhasC, tamS, tamC } = layoutEtiqueta(sabor, c.contato, larguraMax, estilo)
+    const destaque = !!c.destaque
+    const { linhasS, linhasC, tamS, tamC } = layoutEtiqueta(
+      sabor, c.contato, larguraMax, estilo,
+      destaque ? { altura: cel.h, tamC: 8, boldC: true } : { altura: cel.h }
+    )
 
     // Ponto de ancoragem horizontal: meio da coluna, ou a borda do miolo (descontado o recuo)
-    const esq = colunaEsquerda(col)
     const ax = (ancora === 'start'
-      ? esq + GRADE.paddingLateral
+      ? cel.esq + grade.padding
       : ancora === 'end'
-        ? esq + GRADE.larguras[col] - GRADE.paddingLateral
-        : GRADE.centrosX[col]) + estilo.dx
+        ? cel.esq + cel.w - grade.padding
+        : cel.cx) + estilo.dx
 
-    const topoLinha = GRADE.topo + lin * GRADE.alturaLinha
-    const centro = topoLinha + GRADE.alturaLinha / 2
     const hS = altLinha(tamS, fonte)
     const hC = altLinha(tamC, fonte)
     const altura = linhasS.length * hS + linhasC.length * hC + (linhasC.length ? ENTRELINHA : 0)
-    let y = centro - altura / 2 + AJUSTE_Y + estilo.dy
+    let y = cel.cy - altura / 2 + AJUSTE_Y + estilo.dy
 
     for (const l of linhasS) {
       pg.texto(ax, y + (fonte.ascent * tamS) / PT, l, { bold: estilo.negrito, tamanho: tamS, cor: corS, fonte: estilo.fonte, ancora })
@@ -256,7 +272,7 @@ function desenharFolha(pg, celulas, estiloBruto = ESTILO_PADRAO) {
     }
     y += linhasC.length ? ENTRELINHA : 0
     for (const l of linhasC) {
-      pg.texto(ax, y + (fonte.ascent * tamC) / PT, l, { bold: false, tamanho: tamC, cor: corC, fonte: estilo.fonte, ancora })
+      pg.texto(ax, y + (fonte.ascent * tamC) / PT, l, { bold: destaque, tamanho: tamC, cor: corC, fonte: estilo.fonte, ancora })
       y += hC
     }
   })
@@ -269,33 +285,36 @@ function desenharFolha(pg, celulas, estiloBruto = ESTILO_PADRAO) {
  * Medidas em mm (o SVG escala sozinho). Devolve também o que foi reduzido, para avisar.
  * @param {string[]} sabores  até 3 textos (o do meio é o "amostra")
  */
-export function montarSvgPreview(sabores, contato, estiloBruto = ESTILO_PADRAO) {
+export function montarSvgPreview(sabores, contato, estiloBruto = ESTILO_PADRAO, modelo = null) {
   const estilo = normalizarEstilo(estiloBruto)
-  const celulas = sabores.slice(0, 3).map(sabor => ({ sabor, contato }))
-  const pg = criarPaginaSvg(CALIBRACAO_PADRAO)
-  desenharFolha(pg, celulas, estilo)
+  const grade = modelo ? criarGrade(modelo) : GRADE_PADRAO
+  const n = Math.min(3, sabores.length, grade.colunas)
+  const celulas = sabores.slice(0, n).map(sabor => ({ sabor, contato }))
+  const pg = criarPaginaSvg(CALIBRACAO_PADRAO, grade.papel)
+  desenharFolha(pg, celulas, estilo, grade)
 
-  const larguras = GRADE.larguras.slice(0, celulas.length)
-  const w = larguras.reduce((a, b) => a + b, 0)
-  let x = GRADE.x0
-  const molduras = larguras.map(l => {
-    const r = `<rect x="${num(x + 0.1)}" y="${num(GRADE.topo + 0.1)}" width="${num(l - 0.2)}" height="${num(GRADE.alturaLinha - 0.2)}" rx="0.8" fill="#fff" stroke="#bbb" stroke-width="0.15" stroke-dasharray="0.7 0.5"/>`
-    x += l
+  const cols = grade.cols.slice(0, n)
+  const x0 = cols.length ? cols[0].esq : 0
+  const w = cols.reduce((a, c) => a + c.w, 0)
+  const molduras = cols.map(c => {
+    const r = `<rect x="${num(c.esq + 0.1)}" y="${num(grade.topo + 0.1)}" width="${num(c.w - 0.2)}" height="${num(grade.alturaLinha - 0.2)}" rx="0.8" fill="#fff" stroke="#bbb" stroke-width="0.15" stroke-dasharray="0.7 0.5"/>`
     return r
   }).join('')
 
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${num(GRADE.x0)} ${num(GRADE.topo)} ${num(w)} ${num(GRADE.alturaLinha)}" ` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${num(x0)} ${num(grade.topo)} ${num(w)} ${num(grade.alturaLinha)}" ` +
     `width="100%" preserveAspectRatio="xMidYMid meet" font-family="${fonteDe('sans').css}">${molduras}${pg.corpo()}</svg>`
   )
 }
 
 /** Quanto o sistema precisa reduzir um sabor para caber: { cabe, estoura, tamS, tamC } (cabe = sem redução). */
-export function medirEncaixe(sabor, contato, estiloBruto = ESTILO_PADRAO, coluna = 1) {
+export function medirEncaixe(sabor, contato, estiloBruto = ESTILO_PADRAO, coluna = 1, modelo = null) {
   const estilo = normalizarEstilo(estiloBruto)
+  const grade = modelo ? criarGrade(modelo) : GRADE_PADRAO
   const texto = estilo.maiusculas ? String(sabor).toLocaleUpperCase('pt-BR') : String(sabor)
-  const larguraMax = GRADE.larguras[coluna] - 2 * GRADE.paddingLateral
-  const { tamS, tamC, linhasS, linhasC } = layoutEtiqueta(texto, contato, larguraMax, estilo)
+  const col = grade.cols[Math.min(coluna, grade.colunas - 1)]
+  const larguraMax = col.w - 2 * grade.padding
+  const { tamS, tamC, linhasS, linhasC } = layoutEtiqueta(texto, contato, larguraMax, estilo, { altura: grade.alturaLinha })
   const cabe = tamS === estilo.tamSabor && (!estilo.mostrarContato || !contato || tamC === estilo.tamContato)
   // estoura: mesmo no tamanho mínimo ainda passa de 2 linhas (o texto fica cortado na etiqueta)
   const estoura = linhasS.length > 2 || linhasC.length > 2
@@ -339,7 +358,7 @@ function desenharTeste(pg) {
 }
 
 // ── Montagem do arquivo PDF ─────────────────────────────────────────────────
-function montarPdf(conteudos) {
+function montarPdf(conteudos, papel = PAGE) {
   const n = conteudos.length
   const nFontes = FONTES_PDF.length            // objetos 3 … 2+nFontes são as fontes
   const primeiraPagina = 3 + nFontes
@@ -350,8 +369,8 @@ function montarPdf(conteudos) {
     objs[3 + i] = `<< /Type /Font /Subtype /Type1 /BaseFont /${base} /Encoding /WinAnsiEncoding >>`
   })
   const recursos = FONTES_PDF.map(([nome], i) => `/${nome} ${3 + i} 0 R`).join(' ')
-  const wPt = num(PAGE.w * PT)
-  const hPt = num(PAGE.h * PT)
+  const wPt = num(papel.w * PT)
+  const hPt = num(papel.h * PT)
   conteudos.forEach((c, i) => {
     const pageId = primeiraPagina + i * 2
     objs[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /Font << ${recursos} >> >> /Contents ${pageId + 1} 0 R >>`
@@ -374,21 +393,26 @@ function montarPdf(conteudos) {
   return bytes
 }
 
-/** PDF das etiquetas. `cal` = { sx, sy, ox, oy } (calibração do celular/impressora); `estilo` = estilo da etiqueta. */
+/**
+ * PDF das etiquetas. `cal` = { sx, sy, ox, oy } (calibração do celular/impressora); `estilo` = estilo da etiqueta.
+ * A geometria vem do `plano` (planejarFolhas leva o modelo de folha junto).
+ */
 export function montarPdfEtiquetas(plano, cal = CALIBRACAO_PADRAO, estilo = ESTILO_PADRAO) {
+  const grade = plano.grade || GRADE_PADRAO
   const conteudos = plano.folhas.map(celulas => {
-    const pg = criarPagina(cal)
-    desenharFolha(pg, celulas, estilo)
+    const pg = criarPagina(cal, grade.papel)
+    desenharFolha(pg, celulas, estilo, grade)
     return pg.conteudo()
   })
-  return montarPdf(conteudos)
+  return montarPdf(conteudos, grade.papel)
 }
 
 /** Páginas SVG das etiquetas (uma string por folha) para a impressão direta. */
 export function montarSvgsEtiquetas(plano, cal = CALIBRACAO_PADRAO, estilo = ESTILO_PADRAO) {
+  const grade = plano.grade || GRADE_PADRAO
   return plano.folhas.map(celulas => {
-    const pg = criarPaginaSvg(cal)
-    desenharFolha(pg, celulas, estilo)
+    const pg = criarPaginaSvg(cal, grade.papel)
+    desenharFolha(pg, celulas, estilo, grade)
     return pg.svg()
   })
 }

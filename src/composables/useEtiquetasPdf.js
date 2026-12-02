@@ -195,13 +195,14 @@ function validar(etiquetas, mapaPosicoes) {
  * Mesma assinatura de gerarArquivoEtiquetas (.docx). Abre o diálogo de impressão do Android
  * já com a folha, aplicando a calibração salva para a impressão direta.
  * `estilo` = estilo visual da etiqueta (etiquetasEstilo.js); omitido = estilo padrão.
+ * `modelo` = modelo de folha (etiquetasModelos.js); omitido = Pimaco A5Q-1226.
  */
-export async function imprimirEtiquetas(etiquetas, contato, startPos, _nomeArquivoBase, mapaPosicoes = null, estilo = null) {
+export async function imprimirEtiquetas(etiquetas, contato, startPos, _nomeArquivoBase, mapaPosicoes = null, estilo = null, modelo = null) {
   const invalida = validar(etiquetas, mapaPosicoes)
   if (invalida) return invalida
   try {
     await carregarPrefsEtiquetas()
-    const plano = planejarFolhas(etiquetas, contato, startPos, mapaPosicoes)
+    const plano = planejarFolhas(etiquetas, contato, startPos, mapaPosicoes, modelo)
     await abrirImpressao(montarSvgsEtiquetas(plano, lerCalibracao('direta'), estilo || ESTILO_PADRAO))
     return { ok: true, novaPosicao: plano.novaPosicao, totalFolhas: plano.totalFolhas }
   } catch (err) {
@@ -236,12 +237,12 @@ async function entregarPdf(bytes, nomeArquivo, titulo) {
 }
 
 /** PDF das etiquetas, já com a calibração salva para o caminho "PDF". */
-export async function gerarPdfEtiquetas(etiquetas, contato, startPos, nomeArquivoBase = 'etiquetas', mapaPosicoes = null, estilo = null) {
+export async function gerarPdfEtiquetas(etiquetas, contato, startPos, nomeArquivoBase = 'etiquetas', mapaPosicoes = null, estilo = null, modelo = null) {
   const invalida = validar(etiquetas, mapaPosicoes)
   if (invalida) return invalida
   try {
     await carregarPrefsEtiquetas()
-    const plano = planejarFolhas(etiquetas, contato, startPos, mapaPosicoes)
+    const plano = planejarFolhas(etiquetas, contato, startPos, mapaPosicoes, modelo)
     const bytes = montarPdfEtiquetas(plano, lerCalibracao('pdf'), estilo || ESTILO_PADRAO)
     const r = await entregarPdf(bytes, nomeArquivoBase, 'Etiquetas')
     if (r.cancelado) return { ok: false, erro: 'Envio cancelado. Nenhuma etiqueta foi marcada como usada.' }
