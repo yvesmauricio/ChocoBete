@@ -929,8 +929,12 @@ watch(semanasProjecao, () => {
     if (!prod) return item
     const qtdPorSemana = item.mediaMensal / 4.3
     const qtdSug = (qtdPorSemana * semanasProjecao.value) * 1.1
+    // No modo estoque a quantidade é só o que falta; no modo lista o estoque é ignorado
+    const emMaos = s.modoListaCompras === 'estoque' ? Math.max(0, Number(prod.estoque_atual || 0)) : 0
+    const aComprar = qtdSug - emMaos
+    if (aComprar <= 0) return item // o estoque já cobre: mantém o item como está
     mudou = true
-    return montarItemLista(prod, qtdSug, 'auto', item.mediaMensal, s)
+    return montarItemLista(prod, aComprar, 'auto', item.mediaMensal, s)
   })
   if (mudou) {
     totalEstimado.value = listaCompras.value.reduce((acc, i) => acc + i.custoEstimado, 0)
@@ -1133,7 +1137,8 @@ async function atualizarSugestoes() {
     const estoqueAtual = Number(prod.estoque_atual || 0)
     if (estoqueAtual <= 0) return montarItemLista(prod, qtdSug, 'auto', mediaMensal, s)
     if (estoqueAtual >= qtdSug) return null
-    return montarItemLista(prod, qtdSug, 'auto', mediaMensal, s)
+    // Tem parte do necessário: sugere só o que FALTA, não a quantidade cheia
+    return montarItemLista(prod, qtdSug - estoqueAtual, 'auto', mediaMensal, s)
   }).filter(Boolean)
 
   // Críticos: só existe no modo estoque (depende de estoque_atual/mínimo,

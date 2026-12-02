@@ -79,6 +79,10 @@
               <i class="fas fa-pencil"></i>
               <span>Editar</span>
             </button>
+            <button class="swipe-btn estornar" @click="abrirAjuste(p)">
+              <i class="fas fa-sliders"></i>
+              <span>Ajustar</span>
+            </button>
             <button class="swipe-btn print" @click="abrirHistorico(p)">
               <i class="fas fa-chart-line"></i>
               <span>Histórico</span>
@@ -191,7 +195,10 @@
             <input v-model.number="form.estoque_minimo" class="input" type="number" inputmode="decimal" step="any" />
           </div>
         </div>
-        <p class="hint mt-8">O estoque é baixado automaticamente ao finalizar produções na tela Produzir.</p>
+        <p class="hint mt-8">O estoque é baixado automaticamente ao finalizar produções na tela Produzir. Aumentar o saldo aqui conta como compra no histórico de preços; para corrigir o saldo sem lançar compra, use Ajustar estoque.</p>
+        <button v-if="form.uuid" type="button" class="btn btn-secondary btn-sm mt-8" @click="ajustarDoFormulario">
+          <i class="fas fa-sliders"></i> Ajustar estoque (sem lançar compra)
+        </button>
       </div>
 
       <template #foot>
@@ -201,6 +208,76 @@
         <button class="btn btn-primary" :disabled="!form.nome" @click="salvar">Salvar</button>
       </template>
     </BaseModal>
+
+    <!-- ─── Modal Ajustar estoque (sem compra, sem efeito financeiro) ─── -->
+    <Teleport to="body">
+      <div v-if="modalAjuste" class="bottom-sheet-overlay" @click.self="fecharAjuste">
+        <div class="lc-modal">
+          <div class="lc-modal-hdr">
+            <span class="lc-modal-titulo"><i class="fas fa-sliders"></i> Ajustar estoque</span>
+            <button class="lc-modal-close" @click="fecharAjuste"><i class="fas fa-xmark"></i></button>
+          </div>
+          <div class="lc-modal-body">
+            <div class="aj-saldo">
+              <strong>{{ modalAjuste.nome }}</strong>
+              <span>Saldo no sistema: <b>{{ fmtQ(modalAjuste.estoque_atual || 0, modalAjuste.unidade_base) }}</b></span>
+            </div>
+
+            <div class="option-grid">
+              <button v-for="t in TIPOS_AJUSTE" :key="t.id" type="button" class="option-card" :class="{ active: ajTipo === t.id }" @click="ajTipo = t.id">
+                <i class="fas option-ico" :class="t.icone"></i>
+                <span class="option-label">{{ t.label }}</span>
+              </button>
+            </div>
+            <p class="hint aj-ajuda">{{ tipoAjusteAtual.ajuda }}</p>
+
+            <div class="fg">
+              <label class="label">{{ tipoAjusteAtual.pergunta }}</label>
+              <div class="input-with-suffix">
+                <input v-model.number="ajValor" class="input" type="number" inputmode="decimal" min="0" step="any" />
+                <span class="input-suffix">{{ modalAjuste.unidade_base }}</span>
+              </div>
+            </div>
+
+            <div v-if="ajTipo === 'retirada'" class="fg">
+              <label class="label">Motivo</label>
+              <select v-model="ajMotivo" class="input">
+                <option v-for="m in MOTIVOS_RETIRADA" :key="m" :value="m">{{ m }}</option>
+              </select>
+            </div>
+
+            <div class="fg">
+              <label class="label">Observação (opcional)</label>
+              <input v-model="ajObs" class="input" maxlength="120" placeholder="Ex.: meu filho pegou um punhado" />
+            </div>
+
+            <div v-if="ajPrev.valido" class="aj-prev">
+              <div><span>Saldo</span><strong>{{ fmtQ(modalAjuste.estoque_atual || 0, modalAjuste.unidade_base) }} → {{ fmtQ(ajPrev.saldoDepois, modalAjuste.unidade_base) }}</strong></div>
+              <div v-if="ajPrev.delta < 0"><span>Valor estimado que saiu</span><strong>{{ R$(ajPrev.custo) }}</strong></div>
+              <small v-if="ajPrev.limitado">Você informou mais do que o saldo; o estoque fica em zero.</small>
+            </div>
+
+            <p class="hint">Corrige só o saldo deste insumo. <b>Não</b> vira compra, não muda o histórico de preços, o custo das produções nem o financeiro. O valor acima é só uma estimativa (quantidade × preço atual) para você saber quanto isso custou.</p>
+
+            <button class="btn btn-primary" :disabled="!ajPrev.valido || ajSalvando" @click="confirmarAjuste">
+              <i class="fas fa-check"></i> Confirmar ajuste
+            </button>
+
+            <div v-if="ajHistorico.length" class="aj-hist">
+              <div class="aj-hist-tit">
+                Ajustes anteriores
+                <small v-if="perdasMesAjuste > 0">Saiu neste mês (estimado): {{ R$(perdasMesAjuste) }}</small>
+              </div>
+              <div v-for="a in ajHistorico.slice(0, 10)" :key="a.id" class="lc-hist-row aj-hist-row">
+                <span class="lc-hist-data">{{ new Date(a.data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: '2-digit' }) }}</span>
+                <span class="aj-delta" :class="a.delta < 0 ? 'aj-neg' : 'aj-pos'">{{ a.delta > 0 ? '+' : '−' }}{{ fmtQ(Math.abs(a.delta), a.unidade) }}</span>
+                <span class="aj-hist-sub">{{ a.motivo }}<template v-if="a.obs"> · {{ a.obs }}</template><template v-if="a.delta < 0 && a.valor_estimado"> · ≈ {{ R$(Math.abs(a.valor_estimado)) }}</template></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
     <!-- ─── Modal Histórico de Preços ──────────────────────────── -->
     <Teleport to="body">
@@ -396,6 +473,7 @@ import { useModalStack } from '../composables/useModalStack.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import ModalCompra from '../components/ModalCompra.vue'
 import { useModalCompra } from '../composables/useModalCompra.js'
+import { TIPOS_AJUSTE, MOTIVOS_RETIRADA, calcularAjuste, lerAjustes, registrarAjuste, totalPerdasMes } from '../composables/useAjusteEstoque.js'
 
 const s = useStore()
 
@@ -468,6 +546,7 @@ function lpStart(e, produto) {
     // termos dois modais sobrepostos (mesmo z-index) ao mesmo tempo.
     modalHistorico.value = null
     modalSimulador.value = null
+    modalAjuste.value = null
     if (modal.value === 'detalhe') fecharModal()
     abrirModalPreco(produto)
   }, 500)
@@ -503,6 +582,7 @@ async function abrirHistorico(item) {
   fecharModalPreco()
   if (modal.value === 'detalhe') fecharModal()
   modalSimulador.value = null
+  modalAjuste.value = null
 
   modalHistorico.value = item
   loadingHistorico.value = true
@@ -517,6 +597,7 @@ function abrir(p = null) {
   if (_lpOpened) return
   modalHistorico.value = null
   modalSimulador.value = null
+  modalAjuste.value = null
   fecharModalPreco()
   if (p) Object.assign(form, JSON.parse(JSON.stringify(p)))
   else Object.assign(form, { uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, compra_por_valor: false })
@@ -638,6 +719,7 @@ function abrirSimulador(p) {
   fecharModalPreco()
   if (modal.value === 'detalhe') fecharModal()
   modalHistorico.value = null
+  modalAjuste.value = null
   modalSimulador.value = p
   simQtd.value = p.estoque_atual || 0
   simBusca.value = ''
@@ -647,6 +729,63 @@ function abrirSimulador(p) {
 function fecharSimulador() {
   modalSimulador.value = null
   simReceitaSelecionada.value = null
+}
+
+// ── Ajustar estoque (sem compra, sem efeito financeiro) ──
+const modalAjuste = ref(null)          // insumo sendo ajustado
+const ajTipo = ref('retirada')
+const ajValor = ref(null)
+const ajMotivo = ref(MOTIVOS_RETIRADA[0])
+const ajObs = ref('')
+const ajSalvando = ref(false)
+const ajHistorico = ref([])
+
+const tipoAjusteAtual = computed(() => TIPOS_AJUSTE.find(t => t.id === ajTipo.value) || TIPOS_AJUSTE[0])
+const ajPrev = computed(() => {
+  const p = modalAjuste.value
+  if (!p) return { valido: false }
+  const r = calcularAjuste({ tipo: ajTipo.value, valor: ajValor.value, saldo: p.estoque_atual })
+  return { ...r, custo: Math.abs(r.delta) * s.getPrecoUnitarioInsumo(p) }
+})
+const perdasMesAjuste = computed(() => {
+  const hoje = new Date()
+  return totalPerdasMes(ajHistorico.value, hoje.getFullYear(), hoje.getMonth())
+})
+
+async function abrirAjuste(p) {
+  lpCancel()
+  fecharModalPreco()
+  if (modal.value === 'detalhe') fecharModal()
+  modalHistorico.value = null
+  modalSimulador.value = null
+  ajTipo.value = 'retirada'
+  ajValor.value = null
+  ajMotivo.value = MOTIVOS_RETIRADA[0]
+  ajObs.value = ''
+  ajHistorico.value = []
+  modalAjuste.value = p
+  ajHistorico.value = await lerAjustes(p.uuid)
+}
+function fecharAjuste() {
+  modalAjuste.value = null
+}
+function ajustarDoFormulario() {
+  const p = s.produtos.find(x => x.uuid === form.uuid)
+  if (p) abrirAjuste(p)
+}
+async function confirmarAjuste() {
+  const p = modalAjuste.value
+  if (!p || !ajPrev.value.valido || ajSalvando.value) return
+  ajSalvando.value = true
+  try {
+    await registrarAjuste(s, p, { tipo: ajTipo.value, valor: ajValor.value, motivo: ajMotivo.value, obs: ajObs.value })
+    s.notify('Estoque ajustado!')
+    fecharAjuste()
+  } catch (e) {
+    s.notify(e?.message || 'Não foi possível ajustar o estoque', 'error')
+  } finally {
+    ajSalvando.value = false
+  }
 }
 </script>
 
@@ -709,4 +848,22 @@ function fecharSimulador() {
 .valor-toggle.active .switch-knob { left: 18px; }
 .valor-hint { margin-top: 8px; align-items: flex-start; }
 .valor-hint strong { color: var(--brown-dark); }
+
+/* Ajustar estoque */
+.aj-saldo { display:flex; flex-direction:column; gap:2px; padding:12px 14px; background:var(--bg); border:1px solid var(--border); border-radius:var(--r-md); font-size:.88rem; color:var(--brown-dark); }
+.aj-saldo span { color:var(--muted); font-size:.82rem; }
+.aj-ajuda { margin:-6px 0 0; }
+.aj-prev { display:flex; flex-direction:column; gap:6px; padding:12px 14px; background:var(--gold-bg); border-radius:var(--r-md); }
+.aj-prev > div { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:.85rem; }
+.aj-prev span { color:var(--muted); font-weight:700; }
+.aj-prev strong { font-family:var(--mono); color:var(--brown-dark); font-variant-numeric:tabular-nums; }
+.aj-prev small { color:var(--muted); font-size:.76rem; }
+.aj-hist { display:flex; flex-direction:column; gap:6px; margin-top:4px; }
+.aj-hist-tit { display:flex; flex-direction:column; gap:2px; font-size:.82rem; font-weight:800; color:var(--brown-dark); }
+.aj-hist-tit small { font-weight:600; color:var(--muted); }
+.aj-hist-row { flex-wrap:wrap; row-gap:3px; }
+.aj-hist-sub { flex-basis:100%; font-size:.72rem; color:var(--muted); }
+.aj-delta { font-size:.8rem; font-weight:800; font-family:var(--mono); }
+.aj-neg { color:var(--red, #dc2626); }
+.aj-pos { color:var(--green, #2e7d32); }
 </style>
