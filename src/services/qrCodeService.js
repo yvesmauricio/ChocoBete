@@ -32,6 +32,23 @@ export function gerarQrSvg(texto, { cellSize = 5, margin = 2 } = {}) {
   return null
 }
 
+/** Matriz do QR Code (array de linhas de booleanos; true = quadradinho escuro), para desenhar em
+ *  vetor no PDF/impressão das etiquetas. null se o texto não couber. */
+export function gerarQrMatriz(texto, nivel = 'M') {
+  if (!texto) return null
+  const qrcode = getQrcodeFn()
+  for (let tipo = 1; tipo <= 24; tipo++) {
+    try {
+      const qr = qrcode(tipo, nivel)
+      qr.addData(String(texto))
+      qr.make()
+      const n = qr.getModuleCount()
+      return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => !!qr.isDark(r, c)))
+    } catch { /* tenta o próximo tamanho (capacidade maior) */ }
+  }
+  return null
+}
+
 function linhaVCard(texto) {
   // vCard usa ; e , como separadores de campo — escapa pra não quebrar o
   // parser do app de contatos de quem escaneia.

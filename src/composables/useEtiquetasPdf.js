@@ -11,6 +11,8 @@ import {
   CALIBRACAO_PADRAO
 } from './etiquetasPdfCore.js'
 import { ESTILO_PADRAO } from './etiquetasEstilo.js'
+import { prepararImagem } from './etiquetasImagens.js'
+import { gerarQrMatriz } from '../services/qrCodeService.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Formas de gerar as etiquetas (a escolhida fica salva POR APARELHO):
@@ -187,6 +189,21 @@ function abrirImpressao(svgs) {
   return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => { window.print(); resolve() })))
 }
 
+/**
+ * Prepara o que o motor de templates precisa do navegador: imagens (logo → JPEG) e QR code.
+ * `opcoes` = { template, globais, logo (data URL) }; sem template devolve {} (etiqueta clássica).
+ */
+export async function prepararOpcoes(opcoes) {
+  if (!opcoes || !opcoes.template) return {}
+  const imagens = {}
+  const usaLogo = opcoes.template.blocos.some(b => b.tipo === 'imagem' && b.visivel !== false && b.fonte === 'logo')
+  if (usaLogo && opcoes.logo) {
+    const img = await prepararImagem(opcoes.logo)
+    if (img) imagens.logo = img
+  }
+  return { template: opcoes.template, globais: opcoes.globais || {}, imagens, qr: gerarQrMatriz }
+}
+
 function validar(etiquetas, mapaPosicoes) {
   if (!mapaPosicoes && !etiquetas.length) return { ok: false, erro: 'Não há etiquetas válidas para gerar.' }
   if (mapaPosicoes && mapaPosicoes.size === 0) return { ok: false, erro: 'Marque pelo menos uma posição na folha para gerar.' }
@@ -198,14 +215,15 @@ function validar(etiquetas, mapaPosicoes) {
  * já com a folha, aplicando a calibração salva para a impressão direta.
  * `estilo` = estilo visual da etiqueta (etiquetasEstilo.js); omitido = estilo padrão.
  * `modelo` = modelo de folha (etiquetasModelos.js); omitido = Pimaco A5Q-1226.
+ * `opcoes` = { template, globais, logo } para etiquetas montadas por template (ver prepararOpcoes).
  */
-export async function imprimirEtiquetas(etiquetas, contato, startPos, _nomeArquivoBase, mapaPosicoes = null, estilo = null, modelo = null) {
+export async function imprimirEtiquetas(etiquetas, contato, startPos, _nomeArquivoBase, mapaPosicoes = null, estilo = null, modelo = null, opcoes = null) {
   const invalida = validar(etiquetas, mapaPosicoes)
   if (invalida) return invalida
   try {
     await carregarPrefsEtiquetas()
     const plano = planejarFolhas(etiquetas, contato, startPos, mapaPosicoes, modelo)
-    await abrirImpressao(montarSvgsEtiquetas(plano, lerCalibracao('direta'), estilo || ESTILO_PADRAO))
+    await abrirImpressao(montarSvgsEtiquetas(plano, lerCalibracao('direta'), estilo || ESTILO_PADRAO, await prepararOpcoes(opcoes)))
     return { ok: true, novaPosicao: plano.novaPosicao, totalFolhas: plano.totalFolhas }
   } catch (err) {
     console.error(err)
@@ -239,13 +257,13 @@ async function entregarPdf(bytes, nomeArquivo, titulo) {
 }
 
 /** PDF das etiquetas, já com a calibração salva para o caminho "PDF". */
-export async function gerarPdfEtiquetas(etiquetas, contato, startPos, nomeArquivoBase = 'etiquetas', mapaPosicoes = null, estilo = null, modelo = null) {
+export async function gerarPdfEtiquetas(etiquetas, contato, startPos, nomeArquivoBase = 'etiquetas', mapaPosicoes = null, estilo = null, modelo = null, opcoes = null) {
   const invalida = validar(etiquetas, mapaPosicoes)
   if (invalida) return invalida
   try {
     await carregarPrefsEtiquetas()
     const plano = planejarFolhas(etiquetas, contato, startPos, mapaPosicoes, modelo)
-    const bytes = montarPdfEtiquetas(plano, lerCalibracao('pdf'), estilo || ESTILO_PADRAO)
+    const bytes = montarPdfEtiquetas(plano, lerCalibracao('pdf'), estilo || ESTILO_PADRAO, await prepararOpcoes(opcoes))
     const r = await entregarPdf(bytes, nomeArquivoBase, 'Etiquetas')
     if (r.cancelado) return { ok: false, erro: 'Envio cancelado. Nenhuma etiqueta foi marcada como usada.' }
     return { ok: true, novaPosicao: plano.novaPosicao, totalFolhas: plano.totalFolhas }

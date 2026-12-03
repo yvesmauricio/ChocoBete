@@ -16,6 +16,7 @@ import {
   larguraPt as larguraPtFonte
 } from './etiquetasEstilo.js'
 import { GRADE_PADRAO, PAPEL_A4, criarGrade } from './etiquetasModelos.js'
+import { resolverTexto, templateDoEstilo, templateProducao } from './etiquetasTemplate.js'
 
 export { GRADE_PADRAO, criarGrade }
 
@@ -62,6 +63,14 @@ function codificar(texto) {
 
 const num = (v) => String(Math.round(v * 1000) / 1000)
 
+// cores e operador de pintura de formas (traço, preenchimento ou os dois)
+function pinta(largura, cor, preenchimento, cal) {
+  const traco = largura > 0 ? `${cor.map(num).join(' ')} RG ${num((largura / cal.sx) * PT)} w` : ''
+  const fundo = preenchimento ? `${preenchimento.map(num).join(' ')} rg` : ''
+  return [fundo, traco].filter(Boolean).join(' ')
+}
+const opPintura = (largura, preenchimento) => (preenchimento ? (largura > 0 ? 'B' : 'f') : 'S')
+
 // ── Página: desenha em mm (origem no canto superior esquerdo) com calibração ──
 // texto(ax, yBase, str, opts): `ax` é o ponto de ancoragem horizontal e `ancora` diz
 // se é o começo ('start'), o meio ('middle') ou o fim ('end') do texto.
@@ -80,23 +89,32 @@ function criarPagina(cal, papel = PAGE) {
         `BT /${f} ${num(tamanho / cal.sx)} Tf ${cor.map(num).join(' ')} rg ${num(X(x))} ${num(Y(yBase))} Td (${codificar(str)}) Tj ET`
       )
     },
-    retangulo(x, y, w, h, { largura = 0.2, cor = [0, 0, 0] } = {}) {
-      ops.push(`${cor.map(num).join(' ')} RG ${num((largura / cal.sx) * PT)} w ${num(X(x))} ${num(Y(y + h))} ${num((w / cal.sx) * PT)} ${num((h / cal.sy) * PT)} re S`)
+    retangulo(x, y, w, h, { largura = 0.2, cor = [0, 0, 0], preenchimento = null } = {}) {
+      ops.push(`${pinta(largura, cor, preenchimento, cal)} ${num(X(x))} ${num(Y(y + h))} ${num((w / cal.sx) * PT)} ${num((h / cal.sy) * PT)} re ${opPintura(largura, preenchimento)}`)
     },
     linha(x1, y1, x2, y2, { largura = 0.2, cor = [0, 0, 0] } = {}) {
       ops.push(`${cor.map(num).join(' ')} RG ${num((largura / cal.sx) * PT)} w ${num(X(x1))} ${num(Y(y1))} m ${num(X(x2))} ${num(Y(y2))} l S`)
     },
     // círculo (mm) por 4 curvas de Bézier; com a calibração vira elipse, como o resto da folha
-    circulo(cx, cy, r, { largura = 0.2, cor = [0, 0, 0] } = {}) {
+    circulo(cx, cy, r, { largura = 0.2, cor = [0, 0, 0], preenchimento = null } = {}) {
       const k = 0.5522847498 * r
       const P = (x, y) => `${num(X(x))} ${num(Y(y))}`
       ops.push(
-        `${cor.map(num).join(' ')} RG ${num((largura / cal.sx) * PT)} w ${P(cx + r, cy)} m ` +
+        `${pinta(largura, cor, preenchimento, cal)} ${P(cx + r, cy)} m ` +
         `${P(cx + r, cy + k)} ${P(cx + k, cy + r)} ${P(cx, cy + r)} c ` +
         `${P(cx - k, cy + r)} ${P(cx - r, cy + k)} ${P(cx - r, cy)} c ` +
         `${P(cx - r, cy - k)} ${P(cx - k, cy - r)} ${P(cx, cy - r)} c ` +
-        `${P(cx + k, cy - r)} ${P(cx + r, cy - k)} ${P(cx + r, cy)} c h S`
+        `${P(cx + k, cy - r)} ${P(cx + r, cy - k)} ${P(cx + r, cy)} c h ${opPintura(largura, preenchimento)}`
       )
+    },
+    // imagem JPEG registrada (ver montarPdf): `img` = { nome } do registro
+    imagem(img, x, y, w, h) {
+      ops.push(`q ${num((w / cal.sx) * PT)} 0 0 ${num((h / cal.sy) * PT)} ${num(X(x))} ${num(Y(y + h))} cm /${img.nome} Do Q`)
+    },
+    // vários quadradinhos de uma cor só (QR code): um único caminho preenchido
+    matriz(rects, cor = [0, 0, 0]) {
+      if (!rects.length) return
+      ops.push(`${cor.map(num).join(' ')} rg ` + rects.map(([x, y, w, h]) => `${num(X(x))} ${num(Y(y + h))} ${num((w / cal.sx) * PT)} ${num((h / cal.sy) * PT)} re`).join(' ') + ' f')
     },
     conteudo() { return ops.join('\n') }
   }
@@ -119,14 +137,21 @@ function criarPaginaSvg(cal, papel = PAGE) {
         `${bold ? ' font-weight="700"' : ''} fill="${rgbCss(cor)}"${ancora !== 'start' ? ` text-anchor="${ancora}"` : ''}>${escXml(str)}</text>`
       )
     },
-    retangulo(x, y, w, h, { largura = 0.2, cor = [0, 0, 0] } = {}) {
-      els.push(`<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="none" stroke="${rgbCss(cor)}" stroke-width="${num(largura)}"/>`)
+    retangulo(x, y, w, h, { largura = 0.2, cor = [0, 0, 0], preenchimento = null } = {}) {
+      els.push(`<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${preenchimento ? rgbCss(preenchimento) : 'none'}"${largura > 0 ? ` stroke="${rgbCss(cor)}" stroke-width="${num(largura)}"` : ''}/>`)
     },
     linha(x1, y1, x2, y2, { largura = 0.2, cor = [0, 0, 0] } = {}) {
       els.push(`<line x1="${num(x1)}" y1="${num(y1)}" x2="${num(x2)}" y2="${num(y2)}" stroke="${rgbCss(cor)}" stroke-width="${num(largura)}"/>`)
     },
-    circulo(cx, cy, r, { largura = 0.2, cor = [0, 0, 0] } = {}) {
-      els.push(`<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(r)}" fill="none" stroke="${rgbCss(cor)}" stroke-width="${num(largura)}"/>`)
+    circulo(cx, cy, r, { largura = 0.2, cor = [0, 0, 0], preenchimento = null } = {}) {
+      els.push(`<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(r)}" fill="${preenchimento ? rgbCss(preenchimento) : 'none'}"${largura > 0 ? ` stroke="${rgbCss(cor)}" stroke-width="${num(largura)}"` : ''}/>`)
+    },
+    imagem(img, x, y, w, h) {
+      els.push(`<image href="${img.dataUrl}" x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" preserveAspectRatio="none"/>`)
+    },
+    matriz(rects, cor = [0, 0, 0]) {
+      if (!rects.length) return
+      els.push(`<path fill="${rgbCss(cor)}" d="${rects.map(([x, y, w, h]) => `M${num(x)} ${num(y)}h${num(w)}v${num(h)}h${num(-w)}z`).join('')}"/>`)
     },
     corpo() { return els.join('') },
     svg() {
@@ -157,42 +182,98 @@ function quebrar(texto, bold, tamanho, larguraMax, fonteId, fator) {
 const caber = (linhas, bold, tam, larg, fonteId, fator) => linhas.every(l => larguraMm(l, bold, tam, fonteId) * fator <= larg)
 const altLinha = (tam, fonte) => (fonte.altLinha * tam) / PT // altura de linha (mm)
 
+// ── Motor de blocos ─────────────────────────────────────────────────────────
+// Um template (etiquetasTemplate.js) diz o que vai na etiqueta; aqui ele vira linhas e posições.
+//
+// Layout 'pilha': os blocos de texto ficam um embaixo do outro, o grupo é centrado na etiqueta e
+// todos encolhem juntos (0,5 em 0,5 pt, cada um até o seu mínimo) até caber na largura e na altura.
+// É a generalização do que o app sempre fez com "sabor + contato".
+
+/** Blocos de texto visíveis, com os {campos} trocados; os vazios saem. Maiúsculas já aplicadas. */
+function blocosDeTexto(template, campos, globais) {
+  const out = []
+  for (const b of template.blocos) {
+    if (b.tipo !== 'texto' || b.visivel === false) continue
+    let texto = resolverTexto(b.texto, campos, globais)
+    if (!texto) continue
+    if (b.maiusculas) texto = texto.toLocaleUpperCase('pt-BR')
+    out.push({ ...b, texto })
+  }
+  return out
+}
+
+const alturaPilha = (itens) =>
+  itens.reduce((a, it) => a + it.linhas.length * altLinha(it.tam, fonteDe(it.b.fonte)), 0) + ENTRELINHA * Math.max(0, itens.length - 1)
+
 /**
- * Calcula as linhas e tamanhos de uma etiqueta (quebra em até 2 linhas por bloco).
- * Parte dos tamanhos do estilo e encolhe de 0,5 em 0,5 pt até caber na largura e na altura.
- * O texto do sabor já deve vir em maiúsculas, se o estilo pedir.
+ * @param {Array} blocos  saída de blocosDeTexto
+ * @returns {{ itens: Array<{b, tam:number, linhas:string[]}>, altura:number }}
+ */
+export function layoutPilha(blocos, larguraMax, alturaMax) {
+  const itens = blocos.map(b => ({ b, tam: b.tam, linhas: [] }))
+  const refaz = () => itens.forEach(it => {
+    it.linhas = quebrar(it.b.texto, it.b.negrito, it.tam, larguraMax, it.b.fonte, fonteDe(it.b.fonte).fator)
+  })
+  refaz()
+  for (let i = 0; i < 40; i++) {
+    const ok = itens.map(it => it.linhas.length <= it.b.maxLinhas && caber(it.linhas, it.b.negrito, it.tam, larguraMax, it.b.fonte, fonteDe(it.b.fonte).fator))
+    const alt = alturaPilha(itens)
+    if (ok.every(Boolean) && alt <= alturaMax) break
+    itens.forEach((it, k) => { if (!ok[k] || alt > alturaMax) it.tam = Math.max(it.b.tamMin, it.tam - 0.5) })
+    refaz()
+    if (itens.every(it => it.tam <= it.b.tamMin)) break
+  }
+  return { itens, altura: alturaPilha(itens) }
+}
+
+/**
+ * Pilha dentro de uma célula. Retangular: largura da célula menos o recuo dos dois lados.
+ * Redonda: o texto não pode passar da borda do círculo, e a corda encurta quanto mais longe do centro.
+ * Começa pelo diâmetro e vai estreitando até a largura caber na altura do bloco (o bloco é centrado,
+ * então a corda no topo/rodapé dele é 2·√(r² − (altura/2)²)).
+ */
+function pilhaNaCelula(blocos, cel, grade) {
+  if (grade.forma !== 'circulo') {
+    const larguraMax = cel.w - 2 * grade.padding
+    return { ...layoutPilha(blocos, larguraMax, cel.h - 0.6), larguraMax }
+  }
+  const raio = cel.w / 2
+  let larguraMax = cel.w - 2 * grade.padding
+  let r = null
+  for (let i = 0; i < 8; i++) {
+    r = layoutPilha(blocos, larguraMax, cel.h * 0.8 - 0.6)
+    const corda = 2 * Math.sqrt(Math.max(0, raio * raio - (r.altura / 2) * (r.altura / 2))) - 2 * grade.padding
+    if (corda >= larguraMax - 0.01) break
+    larguraMax = Math.max(2, corda)
+  }
+  return { ...r, larguraMax }
+}
+
+/**
+ * Calcula as linhas e tamanhos de uma etiqueta sabor + contato (até 2 linhas por bloco).
+ * Mantida para quem usa o layout clássico direto; por baixo é o motor de pilha.
  *
  * `opts` (opcional):
  *   altura  — altura da etiqueta em mm (padrão: a da A5Q-1226)
  *   tamC    — tamanho inicial da 2ª linha
  *   boldC   — 2ª linha em negrito e sempre visível, mesmo com "mostrar contato" desligado
- *             (etiqueta de produção: a 2ª linha é a quantidade e precisa de destaque)
  */
 export function layoutEtiqueta(sabor, contato, larguraMax, estiloBruto = ESTILO_PADRAO, opts = {}) {
   const estilo = normalizarEstilo(estiloBruto)
-  const fonte = fonteDe(estilo.fonte)
-  const bS = estilo.negrito
-  const bC = !!opts.boldC
-  const contatoVisivel = estilo.mostrarContato || bC ? contato : ''
-  const fator = fonte.fator
-  let tamS = estilo.tamSabor
-  let tamC = opts.tamC || estilo.tamContato
-  const alturaMax = (opts.altura ?? GRADE_PADRAO.alturaLinha) - 0.6
-  let linhasS = quebrar(sabor, bS, tamS, larguraMax, estilo.fonte, fator)
-  let linhasC = contatoVisivel ? quebrar(contatoVisivel, bC, tamC, larguraMax, estilo.fonte, fator) : []
+  const t = templateDoEstilo(estilo)
+  const sec = { ...t.blocos[1], negrito: !!opts.boldC, tam: opts.tamC || estilo.tamContato, visivel: estilo.mostrarContato || !!opts.boldC }
+  const blocos = blocosDeTexto({ blocos: [t.blocos[0], sec] }, { sabor, contato }, {})
+  const { itens } = layoutPilha(blocos, larguraMax, (opts.altura ?? GRADE_PADRAO.alturaLinha) - 0.6)
+  return resumoClassico(itens, estilo)
+}
 
-  for (let i = 0; i < 40; i++) {
-    const okS = linhasS.length <= 2 && caber(linhasS, bS, tamS, larguraMax, estilo.fonte, fator)
-    const okC = linhasC.length <= 2 && caber(linhasC, bC, tamC, larguraMax, estilo.fonte, fator)
-    const alt = linhasS.length * altLinha(tamS, fonte) + linhasC.length * altLinha(tamC, fonte) + (linhasC.length ? ENTRELINHA : 0)
-    if (okS && okC && alt <= alturaMax) break
-    if (!okS || alt > alturaMax) tamS = Math.max(5.5, tamS - 0.5)
-    if (!okC || alt > alturaMax) tamC = Math.max(4.5, tamC - 0.5)
-    linhasS = quebrar(sabor, bS, tamS, larguraMax, estilo.fonte, fator)
-    linhasC = contatoVisivel ? quebrar(contatoVisivel, bC, tamC, larguraMax, estilo.fonte, fator) : []
-    if (tamS <= 5.5 && tamC <= 4.5) break
+function resumoClassico(itens, estilo) {
+  const p = itens.find(it => it.b.id === 'principal')
+  const c = itens.find(it => it.b.id === 'secundario')
+  return {
+    linhasS: p ? p.linhas : [], linhasC: c ? c.linhas : [],
+    tamS: p ? p.tam : estilo.tamSabor, tamC: c ? c.tam : estilo.tamContato
   }
-  return { linhasS, linhasC, tamS, tamC }
 }
 
 // ── Plano de folhas ─────────────────────────────────
@@ -206,7 +287,8 @@ function celulaDe(e, contatoPadrao) {
     return {
       sabor: e.sabor,
       contato: e.contato !== undefined ? e.contato : contatoPadrao,
-      destaque: !!e.destaque
+      destaque: !!e.destaque,
+      ...(e.campos ? { campos: e.campos } : {}) // campos extras do template (lote, validade…)
     }
   }
   return { sabor: e, contato: contatoPadrao, destaque: false }
@@ -251,70 +333,128 @@ export function planejarFolhas(etiquetas, contato, startPos = 0, mapaPosicoes = 
 }
 
 // ── Desenho da folha de etiquetas ───────────────────────────────────────────
-/**
- * Layout do texto de UMA etiqueta dentro da célula.
- * Retangular: a largura é a da célula menos o recuo dos dois lados.
- * Redonda: o texto não pode passar da borda do círculo, e a corda do círculo encurta quanto mais
- * longe do centro. Começa pelo diâmetro e vai estreitando até a largura caber na altura do bloco
- * (o bloco é centrado, então a corda no topo/rodapé dele é 2·√(r² − (altura/2)²)).
- */
-function layoutNaCelula(sabor, contato, cel, grade, estilo, opcoes = {}) {
-  if (grade.forma !== 'circulo') {
-    const larguraMax = cel.w - 2 * grade.padding
-    const r = layoutEtiqueta(sabor, contato, larguraMax, estilo, { altura: cel.h, ...opcoes })
-    return { ...r, larguraMax }
-  }
-  const raio = cel.w / 2
-  const fonte = fonteDe(normalizarEstilo(estilo).fonte)
-  let larguraMax = cel.w - 2 * grade.padding
-  let r = null
-  for (let i = 0; i < 8; i++) {
-    r = layoutEtiqueta(sabor, contato, larguraMax, estilo, { altura: cel.h * 0.8, ...opcoes })
-    const altura = r.linhasS.length * altLinha(r.tamS, fonte) + r.linhasC.length * altLinha(r.tamC, fonte) + (r.linhasC.length ? ENTRELINHA : 0)
-    const corda = 2 * Math.sqrt(Math.max(0, raio * raio - (altura / 2) * (altura / 2))) - 2 * grade.padding
-    if (corda >= larguraMax - 0.01) break
-    larguraMax = Math.max(2, corda)
-  }
-  return { ...r, larguraMax }
+const ancoraDe = (alinha) => (alinha === 'left' ? 'start' : alinha === 'right' ? 'end' : 'middle')
+
+function desenharPilha(pg, cel, grade, template, campos, globais) {
+  const blocos = blocosDeTexto(template, campos, globais)
+  if (!blocos.length) return
+  const { itens, altura, larguraMax } = pilhaNaCelula(blocos, cel, grade)
+  // Ponto de ancoragem horizontal: meio da coluna, ou a borda do miolo (descontado o recuo).
+  // Na redonda a "borda" do miolo é a da corda; na retangular, a da célula menos o recuo.
+  const redonda = grade.forma === 'circulo'
+  const esqMiolo = redonda ? cel.cx - larguraMax / 2 : cel.esq + grade.padding
+  const dirMiolo = redonda ? cel.cx + larguraMax / 2 : cel.esq + cel.w - grade.padding
+  let y = cel.cy - altura / 2 + AJUSTE_Y + template.dy
+  itens.forEach((it, k) => {
+    if (k > 0) y += ENTRELINHA
+    const fonte = fonteDe(it.b.fonte)
+    const h = altLinha(it.tam, fonte)
+    const ancora = ancoraDe(it.b.alinha)
+    const ax = (ancora === 'start' ? esqMiolo : ancora === 'end' ? dirMiolo : cel.cx) + template.dx
+    const cor = hexParaRgb01(it.b.cor)
+    for (const l of it.linhas) {
+      pg.texto(ax, y + (fonte.ascent * it.tam) / PT, l, { bold: it.b.negrito, tamanho: it.tam, cor, fonte: it.b.fonte, ancora })
+      y += h
+    }
+  })
 }
 
-function desenharFolha(pg, celulas, estiloBruto = ESTILO_PADRAO, grade = GRADE_PADRAO) {
+/** Linhas de um quadrado de QR (matriz de booleanos) como retângulos, juntando os quadradinhos vizinhos. */
+function retangulosQr(matriz, x0, y0, lado) {
+  const n = matriz.length
+  const q = lado / n
+  const rects = []
+  for (let r = 0; r < n; r++) {
+    let c = 0
+    while (c < n) {
+      if (!matriz[r][c]) { c++; continue }
+      let f = c
+      while (f < n && matriz[r][f]) f++
+      rects.push([x0 + c * q, y0 + r * q, (f - c) * q, q])
+      c = f
+    }
+  }
+  return rects
+}
+
+const alinhar = (inicio, tamanhoCaixa, tamanho, modo) =>
+  modo === 'left' || modo === 'top' ? inicio : modo === 'right' || modo === 'bottom' ? inicio + tamanhoCaixa - tamanho : inicio + (tamanhoCaixa - tamanho) / 2
+
+function desenharLivre(pg, cel, grade, template, campos, ctx) {
+  const redonda = grade.forma === 'circulo'
+  const X0 = redonda ? cel.cx - cel.w / 2 : cel.esq
+  const Y0 = redonda ? cel.cy - cel.h / 2 : cel.topo
+  for (const b of template.blocos) {
+    if (b.visivel === false) continue
+    const x = X0 + b.x, y = Y0 + b.y
+    if (b.tipo === 'linha') {
+      pg.linha(x, y, x + b.w, y + b.h, { largura: b.espessura, cor: hexParaRgb01(b.cor) })
+    } else if (b.tipo === 'retangulo') {
+      pg.retangulo(x, y, b.w, b.h, { largura: b.borda, cor: hexParaRgb01(b.corBorda), preenchimento: b.preenchimento ? hexParaRgb01(b.preenchimento) : null })
+    } else if (b.tipo === 'circulo') {
+      pg.circulo(x + b.w / 2, y + b.h / 2, Math.min(b.w, b.h) / 2, { largura: b.borda, cor: hexParaRgb01(b.corBorda), preenchimento: b.preenchimento ? hexParaRgb01(b.preenchimento) : null })
+    } else if (b.tipo === 'imagem') {
+      const img = ctx.imagens?.[b.fonte]
+      if (!img) continue
+      const k = Math.min(b.w / img.w, b.h / img.h)
+      const w = img.w * k, h = img.h * k
+      pg.imagem(img, alinhar(x, b.w, w, b.alinha), alinhar(y, b.h, h, b.valign), w, h)
+    } else if (b.tipo === 'qr') {
+      const texto = resolverTexto(b.texto, campos, ctx.globais)
+      const matriz = texto && ctx.qr ? ctx.qr(texto) : null
+      if (!matriz || !matriz.length) continue
+      const lado = Math.min(b.w, b.h)
+      pg.matriz(retangulosQr(matriz, x + (b.w - lado) / 2, y + (b.h - lado) / 2, lado), hexParaRgb01(b.cor))
+    } else if (b.tipo === 'texto') {
+      let texto = resolverTexto(b.texto, campos, ctx.globais)
+      if (!texto) continue
+      if (b.maiusculas) texto = texto.toLocaleUpperCase('pt-BR')
+      const fonte = fonteDe(b.fonte)
+      let tam = b.tam
+      let linhas
+      for (let i = 0; i < 80; i++) {
+        linhas = quebrar(texto, b.negrito, tam, b.w, b.fonte, fonte.fator)
+        const ok = linhas.length <= b.maxLinhas && caber(linhas, b.negrito, tam, b.w, b.fonte, fonte.fator)
+        if ((ok && linhas.length * altLinha(tam, fonte) <= b.h) || tam <= b.tamMin) break
+        tam = Math.max(b.tamMin, tam - 0.5)
+      }
+      const h = altLinha(tam, fonte)
+      let yy = alinhar(y, b.h, linhas.length * h, b.valign) + AJUSTE_Y
+      const ancora = ancoraDe(b.alinha)
+      const ax = ancora === 'start' ? x : ancora === 'end' ? x + b.w : x + b.w / 2
+      const cor = hexParaRgb01(b.cor)
+      for (const l of linhas) {
+        pg.texto(ax, yy + (fonte.ascent * tam) / PT, l, { bold: b.negrito, tamanho: tam, cor, fonte: b.fonte, ancora })
+        yy += h
+      }
+    }
+  }
+}
+
+/**
+ * Desenha uma folha. `opcoes` (todas opcionais):
+ *   template — template já normalizado; sem ele vale o clássico do estilo (sabor + contato)
+ *   globais  — campos da loja ({ loja, contato, instagram, whatsapp })
+ *   imagens  — { chave: { nome, w, h, dataUrl } } já registradas na página
+ *   qr       — (texto) => matriz de booleanos (injetada: o núcleo não conhece a lib de QR)
+ */
+function desenharFolha(pg, celulas, estiloBruto = ESTILO_PADRAO, grade = GRADE_PADRAO, opcoes = {}) {
   const estilo = normalizarEstilo(estiloBruto)
-  const fonte = fonteDe(estilo.fonte)
-  const corS = hexParaRgb01(estilo.corSabor)
-  const corC = hexParaRgb01(estilo.corContato)
-  const ancora = estilo.alinhamento === 'left' ? 'start' : estilo.alinhamento === 'right' ? 'end' : 'middle'
+  const padrao = templateDoEstilo(estilo)
+  const producao = templateProducao(estilo)
+  const globais = opcoes.globais || {}
+  const ctx = { globais, imagens: opcoes.imagens, qr: opcoes.qr }
 
   celulas.forEach((c, i) => {
-    if (!c || !String(c.sabor || '').trim()) return
+    if (!c) return
+    if (!c.campos && !String(c.sabor || '').trim()) return
     const cel = grade.celula(i)
-    const sabor = estilo.maiusculas ? String(c.sabor).toLocaleUpperCase('pt-BR') : String(c.sabor)
-    const destaque = !!c.destaque
-    const { linhasS, linhasC, tamS, tamC, larguraMax } = layoutNaCelula(
-      sabor, c.contato, cel, grade, estilo, destaque ? { tamC: 8, boldC: true } : {}
-    )
-
-    // Ponto de ancoragem horizontal: meio da coluna, ou a borda do miolo (descontado o recuo).
-    // Na redonda a "borda" do miolo é a da corda; na retangular, a da célula menos o recuo.
-    const redonda = grade.forma === 'circulo'
-    const esqMiolo = redonda ? cel.cx - larguraMax / 2 : cel.esq + grade.padding
-    const dirMiolo = redonda ? cel.cx + larguraMax / 2 : cel.esq + cel.w - grade.padding
-    const ax = (ancora === 'start' ? esqMiolo : ancora === 'end' ? dirMiolo : cel.cx) + estilo.dx
-
-    const hS = altLinha(tamS, fonte)
-    const hC = altLinha(tamC, fonte)
-    const altura = linhasS.length * hS + linhasC.length * hC + (linhasC.length ? ENTRELINHA : 0)
-    let y = cel.cy - altura / 2 + AJUSTE_Y + estilo.dy
-
-    for (const l of linhasS) {
-      pg.texto(ax, y + (fonte.ascent * tamS) / PT, l, { bold: estilo.negrito, tamanho: tamS, cor: corS, fonte: estilo.fonte, ancora })
-      y += hS
-    }
-    y += linhasC.length ? ENTRELINHA : 0
-    for (const l of linhasC) {
-      pg.texto(ax, y + (fonte.ascent * tamC) / PT, l, { bold: destaque, tamanho: tamC, cor: corC, fonte: estilo.fonte, ancora })
-      y += hC
-    }
+    const campos = { ...(c.campos || {}) }
+    if (c.sabor != null) campos.sabor = c.sabor
+    if (c.contato !== undefined) campos.contato = c.contato
+    const template = opcoes.template || (c.destaque ? producao : padrao)
+    if (template.layout === 'livre') desenharLivre(pg, cel, grade, template, campos, ctx)
+    else desenharPilha(pg, cel, grade, template, campos, globais)
   })
 }
 
@@ -325,13 +465,13 @@ function desenharFolha(pg, celulas, estiloBruto = ESTILO_PADRAO, grade = GRADE_P
  * Medidas em mm (o SVG escala sozinho). Devolve também o que foi reduzido, para avisar.
  * @param {string[]} sabores  até 3 textos (o do meio é o "amostra")
  */
-export function montarSvgPreview(sabores, contato, estiloBruto = ESTILO_PADRAO, modelo = null) {
+export function montarSvgPreview(sabores, contato, estiloBruto = ESTILO_PADRAO, modelo = null, opcoes = {}) {
   const estilo = normalizarEstilo(estiloBruto)
   const grade = modelo ? criarGrade(modelo) : GRADE_PADRAO
   const n = Math.min(3, sabores.length, grade.colunas)
-  const celulas = sabores.slice(0, n).map(sabor => ({ sabor, contato }))
+  const celulas = sabores.slice(0, n).map(sabor => (sabor && typeof sabor === 'object' ? sabor : { sabor, contato }))
   const pg = criarPaginaSvg(CALIBRACAO_PADRAO, grade.papel)
-  desenharFolha(pg, celulas, estilo, grade)
+  desenharFolha(pg, celulas, estilo, grade, opcoes)
 
   const cols = grade.cols.slice(0, n)
   const x0 = cols.length ? cols[0].esq : 0
@@ -351,9 +491,9 @@ export function montarSvgPreview(sabores, contato, estiloBruto = ESTILO_PADRAO, 
 export function medirEncaixe(sabor, contato, estiloBruto = ESTILO_PADRAO, coluna = 1, modelo = null) {
   const estilo = normalizarEstilo(estiloBruto)
   const grade = modelo ? criarGrade(modelo) : GRADE_PADRAO
-  const texto = estilo.maiusculas ? String(sabor).toLocaleUpperCase('pt-BR') : String(sabor)
   const cel = grade.celula(Math.min(coluna, grade.colunas - 1))
-  const { tamS, tamC, linhasS, linhasC } = layoutNaCelula(texto, contato, cel, grade, estilo)
+  const blocos = blocosDeTexto(templateDoEstilo(estilo), { sabor, contato }, {})
+  const { tamS, tamC, linhasS, linhasC } = resumoClassico(pilhaNaCelula(blocos, cel, grade).itens, estilo)
   const cabe = tamS === estilo.tamSabor && (!estilo.mostrarContato || !contato || tamC === estilo.tamContato)
   // estoura: mesmo no tamanho mínimo ainda passa de 2 linhas (o texto fica cortado na etiqueta)
   const estoura = linhasS.length > 2 || linhasC.length > 2
@@ -397,7 +537,8 @@ function desenharTeste(pg) {
 }
 
 // ── Montagem do arquivo PDF ─────────────────────────────────────────────────
-function montarPdf(conteudos, papel = PAGE) {
+// `imagens` = [{ nome, jpeg (string latin1 com os bytes do JPEG), w, h }] — vão como XObjects depois das páginas.
+function montarPdf(conteudos, papel = PAGE, imagens = []) {
   const n = conteudos.length
   const nFontes = FONTES_PDF.length            // objetos 3 … 2+nFontes são as fontes
   const primeiraPagina = 3 + nFontes
@@ -408,12 +549,18 @@ function montarPdf(conteudos, papel = PAGE) {
     objs[3 + i] = `<< /Type /Font /Subtype /Type1 /BaseFont /${base} /Encoding /WinAnsiEncoding >>`
   })
   const recursos = FONTES_PDF.map(([nome], i) => `/${nome} ${3 + i} 0 R`).join(' ')
+  const primeiraImagem = primeiraPagina + n * 2
+  const xobj = imagens.length ? ` /XObject << ${imagens.map((im, k) => `/${im.nome} ${primeiraImagem + k} 0 R`).join(' ')} >>` : ''
   const wPt = num(papel.w * PT)
   const hPt = num(papel.h * PT)
   conteudos.forEach((c, i) => {
     const pageId = primeiraPagina + i * 2
-    objs[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /Font << ${recursos} >> >> /Contents ${pageId + 1} 0 R >>`
+    objs[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /Font << ${recursos} >>${xobj} >> /Contents ${pageId + 1} 0 R >>`
     objs[pageId + 1] = `<< /Length ${c.length} >>\nstream\n${c}\nendstream`
+  })
+  imagens.forEach((im, k) => {
+    objs[primeiraImagem + k] =
+      `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.jpeg.length} >>\nstream\n${im.jpeg}\nendstream`
   })
 
   let pdf = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'
@@ -432,26 +579,43 @@ function montarPdf(conteudos, papel = PAGE) {
   return bytes
 }
 
+// Imagens que o template realmente usa → { mapa por chave, lista para o PDF }
+function imagensDoTemplate(opcoes, comJpeg) {
+  const mapa = {}, lista = []
+  const usadas = new Set((opcoes.template?.blocos || []).filter(b => b.tipo === 'imagem' && b.visivel !== false).map(b => b.fonte))
+  for (const [chave, im] of Object.entries(opcoes.imagens || {})) {
+    if (!usadas.has(chave) || !im) continue
+    const reg = { nome: `Im${lista.length + 1}`, w: im.w, h: im.h, dataUrl: im.dataUrl, jpeg: im.jpeg }
+    if (comJpeg && !reg.jpeg) continue
+    mapa[chave] = reg
+    lista.push(reg)
+  }
+  return { mapa, lista }
+}
+
 /**
  * PDF das etiquetas. `cal` = { sx, sy, ox, oy } (calibração do celular/impressora); `estilo` = estilo da etiqueta.
  * A geometria vem do `plano` (planejarFolhas leva o modelo de folha junto).
+ * `opcoes` = { template, globais, imagens: {chave:{w,h,jpeg,dataUrl}}, qr } — ver desenharFolha.
  */
-export function montarPdfEtiquetas(plano, cal = CALIBRACAO_PADRAO, estilo = ESTILO_PADRAO) {
+export function montarPdfEtiquetas(plano, cal = CALIBRACAO_PADRAO, estilo = ESTILO_PADRAO, opcoes = {}) {
   const grade = plano.grade || GRADE_PADRAO
+  const { mapa, lista } = imagensDoTemplate(opcoes, true)
   const conteudos = plano.folhas.map(celulas => {
     const pg = criarPagina(cal, grade.papel)
-    desenharFolha(pg, celulas, estilo, grade)
+    desenharFolha(pg, celulas, estilo, grade, { ...opcoes, imagens: mapa })
     return pg.conteudo()
   })
-  return montarPdf(conteudos, grade.papel)
+  return montarPdf(conteudos, grade.papel, lista)
 }
 
 /** Páginas SVG das etiquetas (uma string por folha) para a impressão direta. */
-export function montarSvgsEtiquetas(plano, cal = CALIBRACAO_PADRAO, estilo = ESTILO_PADRAO) {
+export function montarSvgsEtiquetas(plano, cal = CALIBRACAO_PADRAO, estilo = ESTILO_PADRAO, opcoes = {}) {
   const grade = plano.grade || GRADE_PADRAO
+  const { mapa } = imagensDoTemplate(opcoes, false)
   return plano.folhas.map(celulas => {
     const pg = criarPaginaSvg(cal, grade.papel)
-    desenharFolha(pg, celulas, estilo, grade)
+    desenharFolha(pg, celulas, estilo, grade, { ...opcoes, imagens: mapa })
     return pg.svg()
   })
 }
