@@ -239,6 +239,29 @@ export function templateDoUso(company, uso = 'produto') {
 /** Template em uso nas etiquetas de produto, ou null (clássica). */
 export const templateAtual = (company) => templateDoUso(company, 'produto')
 
+// ── Modelo inicial ──────────────────────────────────────────────────────────
+// Na tela de Etiquetas não existe mais "etiqueta padrão" à parte: tudo é modelo. Enquanto a loja não
+// tem nenhum modelo próprio, vale este, embutido (sabor + contato, no estilo que a loja já usava).
+// Ao editar ou criar um modelo, ele vira da loja e este deixa de aparecer. O motor de impressão é o
+// mesmo do caminho clássico (desenharFolha usa templateDoEstilo quando não recebe template).
+
+/** Modelo embutido: sabor em cima, contato embaixo. */
+export const modeloInicial = (company) => templateDoEstilo(company?.etiqueta_estilo)
+
+/** Modelos que a loja pode escolher: os dela; se não tem nenhum, só o modelo inicial. */
+export function modelosDaLoja(company) {
+  const proprios = templatesPersonalizados(company)
+  return proprios.length ? proprios : [modeloInicial(company)]
+}
+
+/** true enquanto `t` ainda é o modelo embutido (não foi salvo como modelo da loja). */
+export const ehModeloInicial = (company, t) => !templatesPersonalizados(company).some(x => x.id === t?.id)
+
+/** Modelo em uso num tipo de etiqueta: o escolhido; sem escolha (ou apagado), o primeiro disponível. Nunca nulo. */
+export function modeloDoUso(company, uso = 'produto') {
+  return templateDoUso(company, uso) || modelosDaLoja(company)[0]
+}
+
 export function novoIdTemplate(company) {
   const usados = new Set(templatesPersonalizados(company).map(t => t.id))
   let id

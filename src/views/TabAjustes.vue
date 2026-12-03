@@ -559,87 +559,27 @@
           <ConfigurarAparelho edicao @pronto="editandoAparelho = false" @cancelar="editandoAparelho = false" />
         </div>
 
-        <!-- Impressão de etiquetas: valem só para este aparelho -->
+        <!-- Impressão de etiquetas: valem só para este aparelho. O ajuste em si abre em um modal
+             (o mesmo da tela de Etiquetas), para ter um único código e um único lugar que grava. -->
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Impressão de etiquetas</h4>
-            <p class="aj-grupo-desc">Como o botão principal de Etiquetas gera a folha. Vale só para este aparelho; a outra forma continua disponível na tela de Etiquetas.</p>
-          </div>
-          <div class="aj-card" role="radiogroup" aria-label="Forma padrão de gerar etiquetas">
-            <button
-              v-for="m in METODOS_ETIQUETA" :key="m.id"
-              class="aj-opcao" :class="{ 'is-ativa': metodoEtiqueta === m.id }"
-              role="radio" :aria-checked="metodoEtiqueta === m.id"
-              @click="definirMetodoEtiqueta(m.id)"
-            >
-              <div class="aj-tile"><i :class="m.icon"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">{{ m.label }}</div>
-                <div class="aj-row-sub">{{ m.desc }}</div>
-              </div>
-              <span class="aj-radio" aria-hidden="true"></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="aj-grupo">
-          <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo">Ajuste de impressão</h4>
-            <p class="aj-grupo-desc">Se a etiqueta sai menor ou deslocada, calibre uma vez. Cada forma de imprimir tem o seu ajuste, porque cada caminho escala de um jeito — calibre só a(s) que você usa. O ajuste do PDF vale para este celular com a sua impressora: o arquivo enviado a outro aparelho pode sair deslocado.</p>
+            <p class="aj-grupo-desc">Vale só para este aparelho. Também dá para abrir direto da tela de Etiquetas, em Mais opções.</p>
           </div>
           <article class="aj-card">
-            <div class="aj-cal-abas" role="tablist" aria-label="Ajustar qual forma">
-              <button
-                v-for="c in CAMINHOS_CALIBRACAO" :key="c.id" type="button" role="tab"
-                class="aj-cal-aba" :class="{ 'is-ativa': calCaminho === c.id }" :aria-selected="calCaminho === c.id"
-                @click="calCaminho = c.id"
-              >{{ c.label }}</button>
-            </div>
-
             <div class="aj-row">
-              <div class="aj-tile" :class="{ 'aj-tile--on': calAtiva }"><i class="fas fa-ruler-combined"></i></div>
+              <div class="aj-tile" :class="{ 'aj-tile--on': resumoImpressao.algumAjuste }"><i :class="resumoImpressao.metodo === 'pdf' ? 'fas fa-file-pdf' : 'fas fa-print'"></i></div>
               <div class="aj-row-txt">
-                <div class="aj-row-titulo">{{ calAtiva ? 'Ajuste aplicado' : 'Sem ajuste' }}</div>
-                <div class="aj-row-sub">{{ calAtiva ? calDescricao : 'As etiquetas saem exatamente como desenhadas. Só calibre se perceber diferença na folha.' }}</div>
+                <div class="aj-row-titulo">{{ resumoImpressao.metodo === 'pdf' ? 'Gerar PDF' : 'Imprimir direto' }}</div>
+                <div class="aj-row-sub">Ajuste de impressão: Direto {{ resumoImpressao.direta ? 'ajustado' : 'sem ajuste' }} · PDF {{ resumoImpressao.pdf ? 'ajustado' : 'sem ajuste' }}.</div>
               </div>
             </div>
-
-            <ol class="aj-cal-passos">
-              <li>Toque em <b>Imprimir folha de teste</b> e imprima em papel comum <b>A4</b> (sem “ajustar à página”, se houver a opção).</li>
-              <li>Meça com régua as quatro distâncias, em milímetros.</li>
-              <li>Digite os valores e toque em <b>Calcular e salvar</b>.</li>
-            </ol>
-
             <div class="aj-acoes">
-              <button type="button" class="btn btn-secondary" @click="imprimirTesteEtiqueta"><i class="fas fa-print"></i> Imprimir folha de teste</button>
-            </div>
-
-            <div class="aj-form aj-form--grade aj-cal-campos">
-              <div class="fg">
-                <label class="label" for="aj-cal-a">A · Largura da moldura <span class="aj-cal-ideal">ideal 190</span></label>
-                <input id="aj-cal-a" v-model="calMed.larguraMm" class="input" inputmode="decimal" placeholder="190" />
-              </div>
-              <div class="fg">
-                <label class="label" for="aj-cal-b">B · Altura da moldura <span class="aj-cal-ideal">ideal 270</span></label>
-                <input id="aj-cal-b" v-model="calMed.alturaMm" class="input" inputmode="decimal" placeholder="270" />
-              </div>
-              <div class="fg">
-                <label class="label" for="aj-cal-c">C · Borda esquerda até a moldura <span class="aj-cal-ideal">ideal 10</span></label>
-                <input id="aj-cal-c" v-model="calMed.esquerdaMm" class="input" inputmode="decimal" placeholder="10" />
-              </div>
-              <div class="fg">
-                <label class="label" for="aj-cal-d">D · Borda de cima até a moldura <span class="aj-cal-ideal">ideal 10</span></label>
-                <input id="aj-cal-d" v-model="calMed.topoMm" class="input" inputmode="decimal" placeholder="10" />
-              </div>
-            </div>
-            <p v-if="calErro" class="aj-cal-erro">{{ calErro }}</p>
-
-            <div class="aj-acoes">
-              <button type="button" class="btn btn-primary" @click="salvarCal"><i class="fas fa-check"></i> Calcular e salvar</button>
-              <button v-if="calAtiva" type="button" class="btn btn-secondary" @click="removerCal"><i class="fas fa-rotate-left"></i> Remover ajuste</button>
+              <button type="button" class="btn btn-secondary" @click="modalImpressao = true"><i class="fas fa-sliders"></i> Ajustar impressão</button>
             </div>
           </article>
         </div>
+        <AjusteImpressaoModal v-if="modalImpressao" @close="fecharModalImpressao" @mudou="atualizarResumoImpressao" />
 
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
@@ -984,11 +924,8 @@ import PinDialog from '../components/PinDialog.vue'
 import ConfigurarAparelho from './ConfigurarAparelho.vue'
 import { aparelho, temPin, removerPin } from '../store/aparelho.js'
 import { useLayoutMode, MODOS_LAYOUT } from '../composables/useLayoutMode.js'
-import {
-  lerMetodo, salvarMetodo, lerCalibracao, lerMedidas, salvarCalibracao, limparCalibracao, carregarPrefsEtiquetas,
-  calibracaoAtiva, descreverCalibracao, imprimirFolhaTeste
-} from '../composables/useEtiquetasPdf.js'
-import { calcularCalibracao } from '../composables/etiquetasPdfCore.js'
+import AjusteImpressaoModal from '../components/AjusteImpressaoModal.vue'
+import { lerMetodo, lerCalibracao, carregarPrefsEtiquetas, calibracaoAtiva } from '../composables/useEtiquetasPdf.js'
 
 const s = useStore()
 const confirmar = useAppConfirm()
@@ -1189,80 +1126,24 @@ const { preferencia: preferenciaLayout, isDesktop, definirModo: definirModoLayou
 const abaAtiva = ref('perfil')
 
 // ── Impressão de etiquetas (por aparelho) ─────────────────────────
-const METODOS_ETIQUETA = [
-  { id: 'direta', icon: 'fas fa-print',     label: 'Imprimir direto',      desc: 'Abre na hora o diálogo de impressão do Android, já com a folha. Recomendado no celular.' },
-  { id: 'pdf',    icon: 'fas fa-file-pdf',  label: 'Gerar PDF',            desc: 'Gera o PDF e abre o Compartilhar, para enviar a outro app de impressão. O ajuste de impressão já vai dentro do arquivo.' }
-]
-const CAMINHOS_CALIBRACAO = [
-  { id: 'direta', label: 'Imprimir direto' },
-  { id: 'pdf',    label: 'PDF' }
-]
-const metodoEtiqueta = ref(lerMetodo())
-const calCaminho = ref(metodoEtiqueta.value === 'pdf' ? 'pdf' : 'direta')
-const calAtual = ref(lerCalibracao(calCaminho.value))
-const calAtiva = computed(() => calibracaoAtiva(calAtual.value))
-const calDescricao = computed(() => descreverCalibracao(calAtual.value))
-const calMed = reactive({ larguraMm: '', alturaMm: '', esquerdaMm: '', topoMm: '' })
-const calErro = ref('')
-
-function limparCamposCal() {
-  Object.keys(calMed).forEach(k => { calMed[k] = '' })
-  calErro.value = ''
+// Só o resumo mora aqui; escolher a forma e calibrar é feito no AjusteImpressaoModal.
+const modalImpressao = ref(false)
+const resumoImpressao = reactive({ metodo: lerMetodo(), direta: false, pdf: false, algumAjuste: false })
+function atualizarResumoImpressao() {
+  resumoImpressao.metodo = lerMetodo()
+  resumoImpressao.direta = calibracaoAtiva(lerCalibracao('direta'))
+  resumoImpressao.pdf = calibracaoAtiva(lerCalibracao('pdf'))
+  resumoImpressao.algumAjuste = resumoImpressao.direta || resumoImpressao.pdf
 }
-const mmParaCampo = (v) => String(v).replace('.', ',')
-// Mostra nos campos A·B·C·D as medidas que geraram o ajuste salvo desta forma de imprimir
-function preencherCamposCal(caminho) {
-  limparCamposCal()
-  const m = lerMedidas(caminho)
-  if (!m) return
-  calMed.larguraMm = mmParaCampo(m.larguraMm)
-  calMed.alturaMm = mmParaCampo(m.alturaMm)
-  calMed.esquerdaMm = mmParaCampo(m.esquerdaMm)
-  calMed.topoMm = mmParaCampo(m.topoMm)
+function fecharModalImpressao() {
+  modalImpressao.value = false
+  atualizarResumoImpressao()
 }
-function definirMetodoEtiqueta(id) {
-  metodoEtiqueta.value = id
-  salvarMetodo(id)
-  calCaminho.value = id // já mostra o ajuste da forma escolhida
-}
-watch(calCaminho, (c) => { calAtual.value = lerCalibracao(c); preencherCamposCal(c) })
-
 // Lê o que está salvo no banco do aparelho (o ajuste fica lá, não só na memória da tela)
 onMounted(async () => {
   await carregarPrefsEtiquetas()
-  metodoEtiqueta.value = lerMetodo()
-  calCaminho.value = metodoEtiqueta.value === 'pdf' ? 'pdf' : 'direta'
-  calAtual.value = lerCalibracao(calCaminho.value)
-  preencherCamposCal(calCaminho.value)
+  atualizarResumoImpressao()
 })
-
-const lerMm = (v) => parseFloat(String(v ?? '').trim().replace(',', '.'))
-
-async function imprimirTesteEtiqueta() {
-  const r = await imprimirFolhaTeste(calCaminho.value)
-  if (!r.ok && r.erro) s.notify(r.erro, 'error')
-}
-async function salvarCal() {
-  const medidas = {
-    larguraMm: lerMm(calMed.larguraMm),
-    alturaMm: lerMm(calMed.alturaMm),
-    esquerdaMm: lerMm(calMed.esquerdaMm),
-    topoMm: lerMm(calMed.topoMm)
-  }
-  const r = calcularCalibracao(medidas)
-  if (r.erro) { calErro.value = r.erro; return }
-  calErro.value = ''
-  await salvarCalibracao(r, calCaminho.value, medidas)
-  calAtual.value = lerCalibracao(calCaminho.value)
-  preencherCamposCal(calCaminho.value)
-  s.notify('Ajuste salvo neste aparelho. Imprima as etiquetas e confira na folha.')
-}
-async function removerCal() {
-  await limparCalibracao(calCaminho.value)
-  calAtual.value = lerCalibracao(calCaminho.value)
-  limparCamposCal()
-  s.notify('Ajuste removido.')
-}
 // Estado geral do backup: 'ok' (Drive ligado e em dia), 'warn' (Drive ligado com alerta) ou 'off'
 const statusBackup = computed(() => !s.googleDriveConfigured ? 'off' : (s.alertaBackup ? 'warn' : 'ok'))
 
@@ -1757,16 +1638,4 @@ async function zerarDados() {
 .aj-aparelho-ov { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--bg); overflow-y: auto; }
 .aj-aparelho-ov :deep(.ca-shell) { position: static; min-height: 100%; }
 
-/* ── Impressão de etiquetas: ajuste de impressão ── */
-.aj-cal-abas { display: flex; gap: 6px; padding: 12px 16px 0; }
-.aj-cal-aba {
-  flex: 1; height: 38px; border: 1.5px solid var(--border2); border-radius: var(--r-full);
-  background: var(--surface); color: var(--brown-mid); font-family: var(--font); font-size: .8rem; font-weight: 800;
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
-.aj-cal-aba.is-ativa { background: var(--brown); border-color: var(--brown); color: #fff; }
-.aj-cal-passos { margin: 0; padding: 0 16px 14px 36px; font-size: .84rem; color: var(--text); display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
-.aj-cal-campos { padding: 0 16px 6px; }
-.aj-cal-ideal { font-weight: 600; color: var(--muted); font-size: .72rem; margin-left: 4px; }
-.aj-cal-erro { margin: 0; padding: 0 16px 10px; font-size: .82rem; font-weight: 700; color: var(--red); }
 </style>

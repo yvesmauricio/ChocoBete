@@ -324,11 +324,16 @@ export async function configGet(chave, fallback = null) {
   }
 }
 
+/** Grava no banco do aparelho. Devolve true se gravou e false se falhou (quem precisa saber, confere). */
 export async function configSet(chave, valor) {
   try {
     const valorSerializavel = valor == null ? valor : JSON.parse(JSON.stringify(valor))
     await db.config.put({ chave, valor: valorSerializavel })
-  } catch {}
+    return true
+  } catch (e) {
+    console.warn(`[config] não foi possível gravar "${chave}":`, e)
+    return false
+  }
 }
 
 // ─── Pedidos do balcão (cardápio interativo em tela cheia) ────────────────

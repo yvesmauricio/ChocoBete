@@ -1,5 +1,4 @@
 import { saveAs } from 'file-saver'
-import { configGet, configSet } from '../db.js'
 import {
   planejarFolhas,
   montarPdfEtiquetas,
@@ -7,148 +6,19 @@ import {
   montarPdfGabarito,
   montarSvgsEtiquetas,
   montarSvgTeste,
-  montarSvgGabarito,
-  CALIBRACAO_PADRAO
+  montarSvgGabarito
 } from './etiquetasPdfCore.js'
 import { ESTILO_PADRAO } from './etiquetasEstilo.js'
 import { prepararImagem } from './etiquetasImagens.js'
 import { gerarQrMatriz } from '../services/qrCodeService.js'
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Formas de gerar as etiquetas (a escolhida fica salva POR APARELHO):
-//   'direta' → abre na hora o diálogo de impressão do Android (padrão)
-//   'pdf'    → gera um PDF e abre o "Compartilhar" (ou baixa, no computador)
-//   (o Word foi retirado: quem tinha 'docx' salvo passa para 'direta' sozinho.)
-//
-// A calibração também é por aparelho E por forma de imprimir: cada caminho
-// (diálogo direto, PDF → app de impressão) pode escalar de um jeito.
-// ─────────────────────────────────────────────────────────────────────────────
-export const METODOS = ['direta', 'pdf']
-
-// ── Onde ficam salvos ───────────────────────────────────────────────────────
-// Antes: só no localStorage, que o Android limpa com facilidade (e que o app não
-// protegia) — por isso o ajuste "sumia" ao fechar e abrir. Agora o dado principal
-// fica no IndexedDB (o mesmo banco do resto do app, que já pede armazenamento
-// persistente) e o localStorage vira cópia de segurança. A chave está em
-// CONFIG_CHAVES_DO_APARELHO (db.js): não entra no backup nem no sync, porque cada
-// celular/impressora tem o seu ajuste.
-// A API continua síncrona (lê de um cache em memória); a gravação é que é assíncrona.
-const CHAVE_DB = 'etq_impressao_aparelho'
-const CHAVE_METODO = 'choco_etq_metodo_v1'
-const chaveCalibracao = (metodo) => (metodo === 'pdf' ? 'choco_etq_calibracao_pdf_v1' : 'choco_etq_calibracao_direta_v1')
-const chaveMedidas = (metodo) => (metodo === 'pdf' ? 'choco_etq_medidas_pdf_v1' : 'choco_etq_medidas_direta_v1')
-
-const numOk = (v) => typeof v === 'number' && Number.isFinite(v)
-const calValida = (j) => !!j && [j.sx, j.sy, j.ox, j.oy].every(numOk)
-const medValida = (j) => !!j && ['larguraMm', 'alturaMm', 'esquerdaMm', 'topoMm'].every(k => numOk(j[k]))
-
-function lsGet(chave) {
-  try { return JSON.parse(localStorage.getItem(chave) || 'null') } catch { return null }
-}
-function lsSet(chave, valor) {
-  try { localStorage.setItem(chave, JSON.stringify(valor)) } catch { /* sem storage */ }
-}
-function lsDel(chave) {
-  try { localStorage.removeItem(chave) } catch { /* ignora */ }
-}
-
-// Cache em memória: { metodo, direta: {cal, med}, pdf: {cal, med} }
-function vazio() { return { metodo: null, direta: { cal: null, med: null }, pdf: { cal: null, med: null } } }
-function doLocalStorage() {
-  const c = vazio()
-  try { const bruto = localStorage.getItem(CHAVE_METODO); if (METODOS.includes(bruto)) c.metodo = bruto } catch { /* ignora */ }
-  for (const k of ['direta', 'pdf']) {
-    const cal = lsGet(chaveCalibracao(k)); if (calValida(cal)) c[k].cal = { sx: cal.sx, sy: cal.sy, ox: cal.ox, oy: cal.oy }
-    const med = lsGet(chaveMedidas(k)); if (medValida(med)) c[k].med = { ...med }
-  }
-  return c
-}
-let cache = doLocalStorage() // já serve na hora, mesmo antes do IndexedDB responder
-
-function gravarTudo() {
-  // cópia de segurança no localStorage
-  try { if (cache.metodo) localStorage.setItem(CHAVE_METODO, cache.metodo) } catch { /* ignora */ }
-  for (const k of ['direta', 'pdf']) {
-    if (cache[k].cal) lsSet(chaveCalibracao(k), cache[k].cal); else lsDel(chaveCalibracao(k))
-    if (cache[k].med) lsSet(chaveMedidas(k), cache[k].med); else lsDel(chaveMedidas(k))
-  }
-  // dado principal no IndexedDB
-  return configSet(CHAVE_DB, JSON.parse(JSON.stringify(cache)))
-}
-
-let carregamento = null
-/** Lê o que está salvo no IndexedDB (uma vez). Chame e espere antes de ler os valores na tela. */
-export function carregarPrefsEtiquetas() {
-  if (!carregamento) {
-    carregamento = (async () => {
-      const salvo = await configGet(CHAVE_DB, null)
-      if (salvo && typeof salvo === 'object') {
-        const c = vazio()
-        if (METODOS.includes(salvo.metodo)) c.metodo = salvo.metodo
-        for (const k of ['direta', 'pdf']) {
-          if (calValida(salvo[k]?.cal)) c[k].cal = { ...salvo[k].cal }
-          if (medValida(salvo[k]?.med)) c[k].med = { ...salvo[k].med }
-        }
-        cache = c
-        // o IndexedDB manda; reflete no localStorage para manter a cópia em dia
-        try { if (cache.metodo) localStorage.setItem(CHAVE_METODO, cache.metodo) } catch { /* ignora */ }
-        for (const k of ['direta', 'pdf']) {
-          if (cache[k].cal) lsSet(chaveCalibracao(k), cache[k].cal)
-          if (cache[k].med) lsSet(chaveMedidas(k), cache[k].med)
-        }
-      } else if (cache.metodo || cache.direta.cal || cache.pdf.cal) {
-        await gravarTudo() // migração: tinha só no localStorage, passa para o IndexedDB
-      }
-    })().catch(() => { /* fica com o que veio do localStorage */ })
-  }
-  return carregamento
-}
-carregarPrefsEtiquetas()
-
-export function lerMetodo() {
-  return METODOS.includes(cache.metodo) ? cache.metodo : 'direta'
-}
-
-export function salvarMetodo(m) {
-  if (!METODOS.includes(m)) return
-  cache.metodo = m
-  return gravarTudo()
-}
-
-export function lerCalibracao(metodo = 'direta') {
-  const c = cache[metodo === 'pdf' ? 'pdf' : 'direta'].cal
-  return c ? { ...c } : { ...CALIBRACAO_PADRAO }
-}
-
-/** As quatro medidas (A, B, C, D) digitadas na última calibração — para reaparecerem nos campos. */
-export function lerMedidas(metodo = 'direta') {
-  const m = cache[metodo === 'pdf' ? 'pdf' : 'direta'].med
-  return m ? { ...m } : null
-}
-
-/** Guarda a calibração (e as medidas que a geraram). Devolve uma promessa: resolve quando gravou. */
-export function salvarCalibracao(c, metodo = 'direta', medidas = null) {
-  const k = metodo === 'pdf' ? 'pdf' : 'direta'
-  cache[k].cal = { sx: c.sx, sy: c.sy, ox: c.ox, oy: c.oy }
-  cache[k].med = medValida(medidas) ? { larguraMm: medidas.larguraMm, alturaMm: medidas.alturaMm, esquerdaMm: medidas.esquerdaMm, topoMm: medidas.topoMm } : null
-  return gravarTudo()
-}
-
-export function limparCalibracao(metodo = 'direta') {
-  const k = metodo === 'pdf' ? 'pdf' : 'direta'
-  cache[k] = { cal: null, med: null }
-  return gravarTudo()
-}
-
-export function calibracaoAtiva(c) {
-  return Math.abs(c.sx - 1) > 1e-6 || Math.abs(c.sy - 1) > 1e-6 || Math.abs(c.ox) > 1e-6 || Math.abs(c.oy) > 1e-6
-}
-
-const fmt = (v, casas = 1) => v.toFixed(casas).replace('.', ',')
-export function descreverCalibracao(c) {
-  const sinal = (v) => (v >= 0 ? '+' : '−') + fmt(Math.abs(v))
-  return `escala ${fmt(c.sx * 100)}% × ${fmt(c.sy * 100)}% · deslocamento X ${sinal(c.ox)} mm, Y ${sinal(c.oy)} mm`
-}
+// Preferências de impressão (forma de gerar + calibração) ficam em etiquetasPrefs.js.
+// São reexportadas aqui para os módulos que já importavam deste arquivo.
+import { lerCalibracao, carregarPrefsEtiquetas } from './etiquetasPrefs.js'
+export {
+  METODOS, carregarPrefsEtiquetas, lerMetodo, salvarMetodo, lerCalibracao, lerMedidas, salvarCalibracao,
+  limparCalibracao, calibracaoAtiva, descreverCalibracao, statusGravacaoPrefs, armazenamentoPersistente
+} from './etiquetasPrefs.js'
 
 // ── Impressão direta (diálogo do Android) ───────────────────────────────────
 const ID_ESTILO = 'etq-print-style'
