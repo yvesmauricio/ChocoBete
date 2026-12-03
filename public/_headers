@@ -35,3 +35,8 @@
 # Versão publicada: o app consulta pra saber se há atualização. Nunca pode vir de cache.
 /version.json
   Cache-Control: no-store
+
+# Service worker: é ele que detecta a atualização. Os navegadores já o buscam sem cache, mas
+# a regra explícita garante que nenhuma camada (CDN, proxy) o segure.
+/sw.js
+  Cache-Control: no-cache, must-revalidate

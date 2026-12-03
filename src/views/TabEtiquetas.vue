@@ -295,7 +295,6 @@
       :uso-nome="tipoAtual.nome"
       @close="fecharModal"
       @editar="editarTemplate"
-      @novo-pilha="novoPilha"
       @preset="novoPreset"
     />
     <EtiquetaTemplateEditor
@@ -355,7 +354,7 @@ import EtiquetaTemplatesModal from '../components/EtiquetaTemplatesModal.vue'
 import EtiquetaTemplateEditor from '../components/EtiquetaTemplateEditor.vue'
 import EtiquetaEscolhaModelo from '../components/EtiquetaEscolhaModelo.vue'
 import AjusteImpressaoModal from '../components/AjusteImpressaoModal.vue'
-import { modeloDoUso, templateDoEstilo, patchSalvarTemplate, patchEscolherTemplate, globaisDaLoja } from '../composables/etiquetasTemplate.js'
+import { modeloDoUso, patchSalvarTemplate, patchEscolherTemplate, globaisDaLoja } from '../composables/etiquetasTemplate.js'
 import { presetTemplate, TIPOS_ETIQUETA } from '../composables/etiquetasPresets.js'
 import {
   camposDaReceita, camposDoInsumo, camposUsadosPeloTemplate, proximoLote, consomeSequencia, dataISO, lerDataISO
@@ -497,10 +496,6 @@ function editarTemplate(t) {
 }
 function novoPreset(tipo) {
   templateEditando.value = presetTemplate(tipo, modelo.value, estiloAtual.value)
-  abrirModal('template-editor')
-}
-function novoPilha() {
-  templateEditando.value = { ...JSON.parse(JSON.stringify(templateDoEstilo(estiloAtual.value))), id: '', nome: 'Nova pilha' }
   abrirModal('template-editor')
 }
 function salvarTemplate(bruto) {

@@ -40,10 +40,7 @@
 
       <div class="tm-novos">
         <button type="button" class="btn btn-primary" @click="emit('editar', null)">
-          <i class="fas fa-plus"></i> Novo modelo livre
-        </button>
-        <button type="button" class="btn btn-secondary" @click="emit('novo-pilha')">
-          <i class="fas fa-layer-group"></i> Novo em pilha (sabor e contato)
+          <i class="fas fa-plus"></i> Novo modelo
         </button>
       </div>
       <div class="tm-producao fg">
@@ -54,10 +51,6 @@
         </select>
         <p class="hint">Cada tipo de etiqueta guarda o seu modelo. Aqui você escolhe o das etiquetas de controle da produção.</p>
       </div>
-      <p class="hint tm-dica">
-        <strong>Livre:</strong> você posiciona cada bloco onde quiser (logo, QR, textos, linhas).
-        <strong>Pilha:</strong> textos um embaixo do outro, centralizados, que encolhem juntos.
-      </p>
     </div>
   </BaseModal>
 </template>
@@ -77,7 +70,7 @@ const props = defineProps({
   uso: { type: String, default: 'produto' },      // tipo de etiqueta que está sendo configurado
   usoNome: { type: String, default: 'Produto' }
 })
-const emit = defineEmits(['close', 'editar', 'novo-pilha', 'preset'])
+const emit = defineEmits(['close', 'editar', 'preset'])
 
 const s = useStore()
 const confirmar = useAppConfirm()

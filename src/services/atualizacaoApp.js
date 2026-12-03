@@ -1,5 +1,7 @@
 // Controle de atualização do app (PWA).
-// - Confere se há versão nova ao abrir, ao voltar pro app e a cada 10 min.
+// - Confere se há versão nova ao abrir, ao voltar pro app (visível, foco, internet de volta)
+//   e a cada 2 min. Cada conferência é só uma consulta leve ao sw.js; o download só acontece
+//   se ele mudou.
 // - Quando a versão nova termina de baixar, liga `novaVersao` → o
 //   AtualizacaoBanner.vue mostra o aviso. NADA é recarregado sozinho:
 //   quem decide o momento é o usuário (evita perder algo não salvo).
@@ -12,7 +14,19 @@ export const aviso = ref(true)         // o aviso está visível? (o "Depois" ap
 
 let updateSW = null
 let registro = null   // registro do service worker (pra pedir verificação manual)
-const INTERVALO_MS = 10 * 60 * 1000
+const INTERVALO_MS = 2 * 60 * 1000          // conferência periódica com o app aberto
+const MIN_ENTRE_CHECAGENS_MS = 15 * 1000    // evita pedidos repetidos (visibilidade + foco + online chegam juntos)
+let ultimaChecagem = 0
+
+// Pede ao navegador que procure um service worker novo. Barato: se o sw.js não mudou, nada é baixado.
+function verificarAtualizacao() {
+  if (!registro || !navigator.onLine) return
+  if (registro.installing) return           // já está baixando uma versão
+  const agora = Date.now()
+  if (agora - ultimaChecagem < MIN_ENTRE_CHECAGENS_MS) return
+  ultimaChecagem = agora
+  registro.update().catch(() => {})
+}
 
 export function iniciarAtualizacaoApp() {
   updateSW = registerSW({
@@ -20,16 +34,17 @@ export function iniciarAtualizacaoApp() {
     onRegisteredSW(_url, reg) {
       if (!reg) return
       registro = reg
-      const verificar = () => {
-        if (navigator.onLine) reg.update().catch(() => {})
-      }
-      setInterval(verificar, INTERVALO_MS)
+      ultimaChecagem = Date.now() // o registro acabou de conferir sozinho
+      setInterval(verificarAtualizacao, INTERVALO_MS)
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') return
-        verificar()
+        verificarAtualizacao()
         // Voltou pro app com atualização pendente → mostra o aviso de novo
         if (novaVersao.value) aviso.value = true
       })
+      window.addEventListener('focus', verificarAtualizacao)
+      window.addEventListener('online', verificarAtualizacao)   // internet voltou: confere já
+      window.addEventListener('pageshow', (e) => { if (e.persisted) verificarAtualizacao() }) // voltou do cache de navegação
     },
     onNeedRefresh() {
       novaVersao.value = true

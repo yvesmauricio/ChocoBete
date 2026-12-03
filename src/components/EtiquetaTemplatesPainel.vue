@@ -52,14 +52,7 @@
       <button type="button" class="btn btn-primary" @click="emit('editar', null)">
         <i class="fas fa-plus"></i> Novo template em branco
       </button>
-      <button type="button" class="btn btn-secondary" @click="emit('novo-pilha')">
-        <i class="fas fa-layer-group"></i> Novo em pilha (a partir do padrão)
-      </button>
     </div>
-    <p class="hint tm-dica">
-      <strong>Livre:</strong> você posiciona cada bloco onde quiser (logo, QR, textos, linhas).
-      <strong>Pilha:</strong> textos um embaixo do outro, centralizados, que encolhem juntos.
-    </p>
 
     <div class="tm-producao fg">
       <label class="label" for="tm-prod">Etiqueta da produção (tela Produzir)</label>
@@ -87,7 +80,7 @@ const props = defineProps({
   uso: { type: String, default: 'produto' },      // tipo de etiqueta que está sendo configurado
   usoNome: { type: String, default: 'Produto' }
 })
-const emit = defineEmits(['editar', 'novo-pilha', 'preset', 'estilo'])
+const emit = defineEmits(['editar', 'preset', 'estilo'])
 
 const s = useStore()
 const confirmar = useAppConfirm()
