@@ -46,7 +46,7 @@
 
             <p class="hint mb-12">Toque nos sabores para adicionar às etiquetas.</p>
 
-            <div v-if="receitasParaEtiqueta.length" v-trava-rolagem class="etq-sabores-list">
+            <div v-if="receitasParaEtiqueta.length" class="etq-sabores-list">
               <div
                 v-for="r in receitasParaEtiqueta"
                 :key="r._textoSabor"
@@ -184,16 +184,36 @@
               </div>
             </div>
 
+            <!-- Template da etiqueta: clássica (sabor + contato) ou um template da loja -->
+            <div class="etq-estilo">
+              <div class="etq-estilo-topo">
+                <span class="etq-outras-rotulo">Template da etiqueta</span>
+                <button type="button" class="btn btn-secondary btn-sm" @click="abrirModal('templates')">
+                  <i class="fas fa-object-group"></i> Trocar
+                </button>
+              </div>
+              <p class="etq-outras-dica etq-estilo-resumo">
+                <i class="fas fa-tag"></i>
+                {{ templateEmUso ? templateEmUso.nome : 'Clássica: sabor e contato' }}
+              </p>
+            </div>
+
             <!-- Estilo da etiqueta: fonte, tamanho, cor, alinhamento e posição -->
             <div class="etq-estilo">
               <div class="etq-estilo-topo">
-                <span class="etq-outras-rotulo">Estilo da etiqueta</span>
-                <button type="button" class="btn btn-secondary btn-sm" @click="abrirModal('estilo')">
+                <span class="etq-outras-rotulo">{{ templateEmUso ? 'Prévia' : 'Estilo da etiqueta' }}</span>
+                <button v-if="!templateEmUso" type="button" class="btn btn-secondary btn-sm" @click="abrirModal('estilo')">
                   <i class="fas fa-palette"></i> Personalizar
                 </button>
+                <button v-else type="button" class="btn btn-secondary btn-sm" @click="editarTemplate(templateEmUso)">
+                  <i class="fas fa-pen"></i> Editar template
+                </button>
               </div>
-              <EtiquetaPreview :sabores="saboresPrevia" :contato="contatoEtiqueta" :estilo="estiloAtual" />
-              <p class="etq-outras-dica etq-estilo-resumo">
+              <EtiquetaPreview
+                :sabores="saboresPrevia" :contato="contatoEtiqueta" :estilo="estiloAtual" :modelo="modelo"
+                :template="templateEmUso" :globais="globaisLoja" :logo="company.logo || ''"
+              />
+              <p v-if="!templateEmUso" class="etq-outras-dica etq-estilo-resumo">
                 <i class="fas fa-swatchbook"></i>
                 {{ estiloPadrao ? 'Estilo padrão. ' : '' }}{{ resumoEstilo }}
               </p>
@@ -228,6 +248,25 @@
 
     <!-- ── Escolha / cadastro da folha de etiquetas ── -->
     <EtiquetaModelosModal v-if="modal === 'folha'" :atual-id="modelo.id" @close="fecharModal" />
+
+    <!-- ── Templates da etiqueta: lista e editor visual ── -->
+    <EtiquetaTemplatesModal
+      v-if="modal === 'templates'"
+      :atual-id="templateEmUso ? templateEmUso.id : ''"
+      @close="fecharModal"
+      @editar="editarTemplate"
+      @novo-pilha="novoPilha"
+    />
+    <EtiquetaTemplateEditor
+      v-if="modal === 'template-editor'"
+      :template="templateEditando"
+      :modelo="modelo"
+      :logo="company.logo || ''"
+      :globais="globaisLoja"
+      :contato="contatoEtiqueta"
+      @close="fecharModal"
+      @salvar="salvarTemplate"
+    />
 
     <!-- ── Editor do estilo da etiqueta ── -->
     <EtiquetaEstiloEditor
@@ -264,6 +303,9 @@ import { normalizarEstilo, estiloEhPadrao, descreverEstilo } from '../composable
 import EtiquetaEstiloEditor from '../components/EtiquetaEstiloEditor.vue'
 import EtiquetaPreview from '../components/EtiquetaPreview.vue'
 import EtiquetaModelosModal from '../components/EtiquetaModelosModal.vue'
+import EtiquetaTemplatesModal from '../components/EtiquetaTemplatesModal.vue'
+import EtiquetaTemplateEditor from '../components/EtiquetaTemplateEditor.vue'
+import { templateAtual, templateDoEstilo, patchSalvarTemplate, globaisDaLoja } from '../composables/etiquetasTemplate.js'
 import {
   modeloAtual, lerPosicao, patchPosicao, descreverModelo, montarSvgModelo, areaUtil, criarGrade
 } from '../composables/etiquetasModelos.js'
@@ -331,6 +373,31 @@ const contatoEtiqueta = computed(() =>
   company.contato_etiqueta?.trim() || [company.nome, company.whatsapp_pedidos].filter(Boolean).join(' ').trim()
 )
 
+// ── Template da etiqueta (company.etiqueta_templates / etiqueta_template_id) ──
+const templateEmUso = computed(() => templateAtual(company))
+const globaisLoja = computed(() => globaisDaLoja(company))
+const templateEditando = ref(null)
+let encerrarLista = false
+watch(modal, (m) => {
+  if (m === 'templates' && encerrarLista) { encerrarLista = false; fecharModal() }
+})
+function editarTemplate(t) {
+  templateEditando.value = t ? { ...t } : null
+  abrirModal('template-editor')
+}
+function novoPilha() {
+  templateEditando.value = { ...JSON.parse(JSON.stringify(templateDoEstilo(estiloAtual.value))), id: '', nome: 'Nova pilha' }
+  abrirModal('template-editor')
+}
+function salvarTemplate(bruto) {
+  const r = patchSalvarTemplate(company, bruto)
+  if (r.erro) { s.notify(r.erro, 'error'); return }
+  s.saveCompany(r.patch)
+  encerrarLista = true // fecha o editor e, quando a lista reaparecer, ela também
+  fecharModal()
+  s.notify('Template salvo e em uso.')
+}
+
 function salvarEstilo(novo) {
   // grava só este campo (não sobrescreve o resto do cadastro com uma cópia antiga)
   s.saveCompany({ etiqueta_estilo: novo })
@@ -339,23 +406,6 @@ function salvarEstilo(novo) {
 }
 
 // ── Wizard: controle de passos ──────────────────────────────────
-// Reforço para iPhones antigos (iOS < 16), que ignoram overscroll-behavior:
-// segura o gesto quando a lista já está no topo/fim, para a tela não rolar junto.
-// Só age se a lista realmente rola; se ela cabe inteira, o gesto passa normal.
-const vTravaRolagem = {
-  mounted(el) {
-    let y0 = 0
-    el.addEventListener('touchstart', e => { y0 = e.touches[0].clientY }, { passive: true })
-    el.addEventListener('touchmove', e => {
-      if (el.scrollHeight <= el.clientHeight + 1) return
-      const dy = e.touches[0].clientY - y0
-      const noTopo = el.scrollTop <= 0
-      const noFim = el.scrollTop + el.clientHeight >= el.scrollHeight - 1
-      if ((noTopo && dy > 0) || (noFim && dy < 0)) e.preventDefault()
-    }, { passive: false })
-  }
-}
-
 const passos = [
   { id: 'sabores', label: 'Sabores' },
   { id: 'posicao', label: 'Posição' },
@@ -623,6 +673,7 @@ async function gerarEtiquetasAvulsas(formato) {
   const verbo = forma === 'direta' ? 'Impressão aberta' : 'Etiqueta gerada'
   const contato = contatoEtiqueta.value
   const estilo = estiloPadrao.value ? null : estiloAtual.value // null = padrão do template
+  const opcoes = templateEmUso.value ? { template: templateEmUso.value, globais: globaisLoja.value, logo: company.logo || '' } : null
 
   // ── Modo manual: gera a partir das posições marcadas no preview ──
   if (modoManual.value) {
@@ -635,7 +686,7 @@ async function gerarEtiquetasAvulsas(formato) {
       if (idx < etiquetas.length) mapaPosicoes.set(posGlobal, etiquetas[idx])
     })
 
-    const resultado = await executar([], contato, 0, 'etiquetas-avulsas', mapaPosicoes, estilo, folha)
+    const resultado = await executar([], contato, 0, 'etiquetas-avulsas', mapaPosicoes, estilo, folha, opcoes)
 
     if (resultado.ok) {
       s.notify(`${verbo}! ${mapaPosicoes.size} posição${mapaPosicoes.size > 1 ? 'ões' : ''} marcada${mapaPosicoes.size > 1 ? 's' : ''} impressa${mapaPosicoes.size > 1 ? 's' : ''}.`)
@@ -667,7 +718,7 @@ async function gerarEtiquetasAvulsas(formato) {
     startPos = continuar ? startPos : 0
   }
 
-  const resultado = await executar(etiquetas, contato, startPos, 'etiquetas-avulsas', null, estilo, folha)
+  const resultado = await executar(etiquetas, contato, startPos, 'etiquetas-avulsas', null, estilo, folha, opcoes)
 
   if (resultado.ok) {
     Object.assign(company, patchPosicao(company, folha, resultado.novaPosicao))
@@ -730,11 +781,7 @@ async function gerarEtiquetasAvulsas(formato) {
 /* ── Sabores: lista no mesmo ritmo dos itens planejados da Cozinha ── */
 .etq-sabores-list {
   display:flex; flex-direction:column; gap:8px;
-  max-height:50vh; max-height:50dvh;
-  overflow-y:auto; -webkit-overflow-scrolling:touch; padding:2px;
-  /* Ao chegar no fim (ou no começo) da lista, o gesto NÃO passa para a tela:
-     os passos e o cabeçalho ficam parados, só a lista rola. */
-  overscroll-behavior-y:contain;
+  max-height:50vh; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:2px;
 }
 .etq-sabor-row {
   background:#fff; border:1px solid var(--border); border-radius:var(--r-md);
