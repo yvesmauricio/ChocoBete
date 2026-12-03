@@ -1,6 +1,6 @@
 import { defineStore } from "pinia"
+import LOGO_MARCA_PADRAO from './assets/logo-chocobete-app.png'
 import { ref, computed } from 'vue'
-import logoPadraoApp from './assets/logo-chocobete-app.png'
 import { db, configGet, configSet, exportarDados, importarDados, garantirPersistencia, migrateLegacyDbIfNeeded } from './db.js' // Removed getMesRef, normalizar
 import {
   isGoogleDriveBackupConfigured,
@@ -88,13 +88,9 @@ export const useStore = defineStore('choco', () => {
     nome: '', // vazio = telas usam um nome genérico até a loja preencher em Ajustes
     slogan: 'Registro de Produção',
     logo: null, // dataURL (base64, PNG) do logotipo enviado — null usa o ícone padrão
-    mostrar_nome_logo: null, // nome em texto ao lado do logo na capa do cardápio: null = automático (visível); true/false = escolha da loja — desligue se o logotipo já traz o nome escrito
     posicao_etiqueta: 0,
     contato_etiqueta: '', // texto livre exibido na etiqueta (whatsapp/instagram)
     etiqueta_estilo: null, // estilo visual da etiqueta (fonte, tamanho, cor, alinhamento, posição) — null = padrão; ver composables/etiquetasEstilo.js
-    etiqueta_modelo_id: '', // folha de etiquetas em uso ('' = Pimaco A5Q-1226); ver composables/etiquetasModelos.js
-    etiqueta_modelos: [], // folhas personalizadas da loja (medidas digitadas em Etiquetas › Folha)
-    posicoes_folha: {}, // próxima posição livre de CADA folha: { idDoModelo: 1…n } (posicao_etiqueta é a da A5Q-1226, legado)
     whatsapp_pedidos: '', // número (com DDD, formatado tipo "(21) 99999-0000") usado no link do WhatsApp do cardápio interativo — quem consome (numeroWhatsAppFormatado, chavePixDoWhatsapp) já limpa a formatação sozinho
     chave_pix: '',        // chave Pix para receber (opcional; vazio = usa o WhatsApp de pedidos como chave de telefone)
     chave_pix_tipo: 'telefone', // 'telefone' | 'cpf' | 'cnpj' | 'email' | 'aleatoria'
@@ -114,6 +110,10 @@ export const useStore = defineStore('choco', () => {
     reserva_operacional_fixa: 0, // Valor manual para o Giro de Segurança (ex: 600), vale a partir do mês em que foi definido
     reserva_operacional_historico: [] // [{ mes: 'MM/YYYY', valor }] — idem, pro Giro de Segurança
   })
+
+  // Logotipo exibido no app: o enviado em Ajustes ou o padrão ChocoBete.
+  // (As telas usavam `s.logoMarca`, que nunca existiu no store.)
+  const logoMarca = computed(() => company.value?.logo || LOGO_MARCA_PADRAO)
 
   const perfis = ref(normalizarPerfis())
 
@@ -137,8 +137,6 @@ export const useStore = defineStore('choco', () => {
 
 
   const googleDriveConnected = ref(isGoogleDriveBackupConnected())
-  // Logo mostrado no app: o enviado em Ajustes ou, se não houver, o logo padrão da ChocoBete.
-  const logoMarca = computed(() => company.value.logo || logoPadraoApp)
   const googleDriveAvailable = computed(() => isGoogleDriveBackupConfigured())
   const googleDriveConfigured = computed(() => googleDriveAvailable.value && googleDriveConnected.value)
 
@@ -1415,13 +1413,15 @@ async function registrarProducaoFantasma(dados) {
     // quando o preco mudava, entao compras repetidas pelo mesmo preco sumiam.
     if (precoMudou || houveEntradaEstoque) {
       const fatorHist = Number(obj.fator_conversao || 0)
-      const precoUnitHist = fatorHist > 0 ? Number(obj.custo_por_unidade || 0) / fatorHist : null
+      // Compra retroativa: o preço registrado é o DA COMPRA, não o do cadastro atual
+      const custoHist = Number(meta?.custo_embalagem_compra) > 0 ? Number(meta.custo_embalagem_compra) : obj.custo_por_unidade
+      const precoUnitHist = fatorHist > 0 ? Number(custoHist || 0) / fatorHist : null
       const valorPagoMeta = Number(meta?.valor_pago || 0)
       await db.historico_precos.add({
         produto_uuid: obj.uuid,
-        data: new Date().toISOString(),
+        data: meta?.data_compra || new Date().toISOString(),
         // preço da EMBALAGEM cadastrada (mantido por compatibilidade)
-        custo_por_unidade: obj.custo_por_unidade,
+        custo_por_unidade: custoHist,
         // preço por unidade-base (g/ml/un) — comparável entre compras
         preco_unitario: precoUnitHist,
         quantidade_comprada: houveEntradaEstoque ? quantidadeComprada : null,
@@ -1429,7 +1429,9 @@ async function registrarProducaoFantasma(dados) {
         valor_pago: houveEntradaEstoque
           ? (valorPagoMeta > 0 ? valorPagoMeta : (precoUnitHist ? precoUnitHist * quantidadeComprada : null))
           : null,
-        estoque_apos: estoqueNovo
+        estoque_apos: estoqueNovo,
+        // validade informada nesta compra (opcional)
+        validade: houveEntradaEstoque && meta?.validade_compra ? meta.validade_compra : null
       })
     }
 

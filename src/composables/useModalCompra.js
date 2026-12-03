@@ -1,6 +1,12 @@
 import { ref } from 'vue'
 import { useStore } from '../store.js'
 import { maskMoney, parseMoney } from '../utils.js'
+import { hojeLocal, dataCompraISO, validadeValida, proximaValidade } from '../modules/validade.js'
+
+// Campos extras da tela de compra. Ficam fora da função para a ModalCompra.vue
+// poder usá-los direto, sem mudar quem a chama (Insumos e Painel).
+export const dataCompraInput = ref(hojeLocal())
+export const validadeCompraInput = ref('')
 
 export function montarItemLista(prod, qtdSug = null, origem = 'manual', mediaMensal = 0, store = null) {
   const unidadeBase = prod?.unidade_base || 'un'
@@ -92,6 +98,8 @@ export function useModalCompra(options = {}) {
     fracQtd.value = ''
     fracResultado.value = 0
     qtdEntradaInput.value = item.embalagensFinal > 0 ? String(item.embalagensFinal) : '1'
+    dataCompraInput.value = hojeLocal()
+    validadeCompraInput.value = ''
   }
 
   function fecharModalPreco() {
@@ -147,13 +155,36 @@ export function useModalCompra(options = {}) {
     const qtdEmb = qtdBase / fator
     const novoEstoque = Math.max(0, Number(prod.estoque_atual) || 0) + qtdBase
 
+    // Data da compra (null = hoje, usa o instante real) e validade (opcional)
+    const dataISO = dataCompraISO(dataCompraInput.value)
+    const validadeCompra = validadeValida(validadeCompraInput.value)
+    const meta = { quantidade_comprada: qtdBase, valor_pago: valorPago }
+    let custoCadastro = custoPorEmbalagem
+    if (dataISO) {
+      meta.data_compra = dataISO
+      // Compra esquecida de antes de outra mais nova: entra no histórico na data
+      // certa, mas NÃO sobrescreve o preço atual do insumo (que é o da mais recente).
+      const hist = await s.historicoPrecoProduto(prod.uuid)
+      const maisNova = hist.length ? hist[hist.length - 1].data : null
+      if (maisNova && maisNova > dataISO) {
+        meta.custo_embalagem_compra = custoPorEmbalagem
+        custoCadastro = prod.custo_por_unidade
+      }
+    }
+    if (validadeCompra) meta.validade_compra = validadeCompra
+
     try {
       await s.salvarProduto({
         ...prod,
         fator_conversao: fator,
-        custo_por_unidade: custoPorEmbalagem,
-        estoque_atual: novoEstoque
-      }, { quantidade_comprada: qtdBase, valor_pago: valorPago })
+        custo_por_unidade: custoCadastro,
+        estoque_atual: novoEstoque,
+        validade: proximaValidade({
+          atual: prod.validade,
+          estoqueAntes: Math.max(0, Number(prod.estoque_atual) || 0),
+          nova: validadeCompra
+        })
+      }, meta)
       options.onCompraConfirmada?.({ item, produto: prod, qtdEmb, fator, novoEstoque, custoPorEmbalagem })
       return true
     } catch (e) {

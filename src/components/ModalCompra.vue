@@ -16,6 +16,24 @@
             </button>
           </div>
 
+          <div class="preco-grid-2 preco-datas">
+            <div class="preco-field">
+              <label class="preco-label">Data da compra</label>
+              <div class="preco-input-row">
+                <input v-model="dataCompraInput" class="preco-input preco-input-data" type="date" :max="hoje" />
+              </div>
+            </div>
+            <div class="preco-field">
+              <label class="preco-label">Validade <span class="preco-label-sub">(opcional)</span></label>
+              <div class="preco-input-row">
+                <input v-model="validadeCompraInput" class="preco-input preco-input-data" type="date" />
+              </div>
+            </div>
+          </div>
+          <p v-if="compraRetroativa" class="preco-hint-valor">
+            <i class="fas fa-clock-rotate-left"></i> Compra de dias atrás: o estoque soma agora, e o histórico de preços fica na data escolhida.
+          </p>
+
           <div v-if="modoPreco === 'embalagem'" class="preco-form">
             <div class="preco-field">
               <label class="preco-label">
@@ -97,7 +115,13 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { R$, fmtQtd as fmtQ, parseMoney } from '../utils.js'
+import { hojeLocal, dataValida } from '../modules/validade.js'
+import { dataCompraInput, validadeCompraInput } from '../composables/useModalCompra.js'
+
+const hoje = hojeLocal()
+const compraRetroativa = computed(() => dataValida(dataCompraInput.value) && dataCompraInput.value < hoje)
 
 defineProps({
   modalPreco: { type: Object, default: null },
@@ -171,4 +195,6 @@ const qtdEntradaInput = defineModel('qtdEntradaInput', { type: String, required:
 .preco-hint-valor i { margin-top: 1px; flex-shrink: 0; }
 .qtd-entrada-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .mt-12 { margin-top: 4px; }
+.preco-datas { margin-top: 2px; }
+.preco-input-data { min-width: 0; font-family: inherit; }
 </style>

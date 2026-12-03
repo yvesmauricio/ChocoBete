@@ -61,6 +61,12 @@
             <span :class="{'c-red fw700': (p.estoque_atual || 0) <= (p.estoque_minimo || 0)}">
               Estoque: {{ fmtQ(p.estoque_atual, p.unidade_base) }}
             </span>
+            <template v-if="statusValidade(p)">
+              <span class="ing-dot">•</span>
+              <span class="badge" :class="statusValidade(p).nivel === 'vencido' ? 'badge-red' : 'badge-orange'">
+                <i class="fas fa-hourglass-end"></i> {{ statusValidade(p).texto }}
+              </span>
+            </template>
           </template>
           <!-- Colunas da tabela (desktop). No celular ficam escondidas: lá vale o resumo em #sub. -->
           <template #right>
@@ -71,6 +77,9 @@
               <span class="rc">
                 <span v-if="(p.estoque_atual || 0) <= (p.estoque_minimo || 0)" class="badge badge-red"><i class="fas fa-triangle-exclamation"></i> Repor</span>
                 <span v-else class="badge badge-green"><i class="fas fa-check"></i> Ok</span>
+                <span v-if="statusValidade(p)" class="badge" :class="statusValidade(p).nivel === 'vencido' ? 'badge-red' : 'badge-orange'" style="margin-left:4px">
+                  <i class="fas fa-hourglass-end"></i> {{ statusValidade(p).texto }}
+                </span>
               </span>
             </div>
           </template>
@@ -194,6 +203,10 @@
             <label class="label">Mínimo ideal</label>
             <input v-model.number="form.estoque_minimo" class="input" type="number" inputmode="decimal" step="any" />
           </div>
+        </div>
+        <div class="fg mt-8">
+          <label class="label">Validade do estoque atual <span style="font-weight:500;color:var(--muted)">(opcional)</span></label>
+          <input v-model="form.validade" class="input" type="date" />
         </div>
         <p class="hint mt-8">O estoque é baixado automaticamente ao finalizar produções na tela Produzir. Aumentar o saldo aqui conta como compra no histórico de preços; para corrigir o saldo sem lançar compra, use Ajustar estoque.</p>
         <button v-if="form.uuid" type="button" class="btn btn-secondary btn-sm mt-8" @click="ajustarDoFormulario">
@@ -335,6 +348,7 @@
                   <span style="flex-basis:100%;font-size:.72rem;color:var(--muted)">
                     <template v-if="h.valor_pago > 0">Pago {{ R$(h.valor_pago) }}<template v-if="h.estoque_apos != null"> · </template></template>
                     <template v-if="h.estoque_apos != null">Estoque ficou {{ fmtQ(h.estoque_apos, modalHistorico?.unidade_base) }}</template>
+                    <template v-if="h.validade"><template v-if="h.valor_pago > 0 || h.estoque_apos != null"> · </template>Validade {{ formatarDataBR(h.validade) }}</template>
                   </span>
                 </div>
               </div>
@@ -473,6 +487,7 @@ import { useModalStack } from '../composables/useModalStack.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import ModalCompra from '../components/ModalCompra.vue'
 import { useModalCompra } from '../composables/useModalCompra.js'
+import { statusValidade, formatarDataBR } from '../modules/validade.js'
 import { TIPOS_AJUSTE, MOTIVOS_RETIRADA, calcularAjuste, lerAjustes, registrarAjuste, totalPerdasMes } from '../composables/useAjusteEstoque.js'
 
 const s = useStore()
@@ -527,7 +542,7 @@ const listaFiltrada = computed(() => {
   }).sort((a,b) => a.nome.localeCompare(b.nome))
 })
 
-const form = reactive({ uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, compra_por_valor: false })
+const form = reactive({ uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, validade: '', compra_por_valor: false })
 
 let _lpTimer = null
 let _lpOpened = false
@@ -600,12 +615,12 @@ function abrir(p = null) {
   modalAjuste.value = null
   fecharModalPreco()
   if (p) Object.assign(form, JSON.parse(JSON.stringify(p)))
-  else Object.assign(form, { uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, compra_por_valor: false })
+  else Object.assign(form, { uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, validade: '', compra_por_valor: false })
   abrirModal('detalhe')
 }
 
 async function salvar() {
-  await s.salvarProduto({ ...form })
+  await s.salvarProduto({ ...form, validade: form.validade || null })
   fecharModal()
 }
 
