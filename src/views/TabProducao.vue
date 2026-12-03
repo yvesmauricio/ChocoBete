@@ -122,10 +122,12 @@
                   <div class="lote-titulo">{{ dataHoraBR(grupo.data) }}</div>
                   <div class="lote-meta">
                     <!-- Status / tempo -->
-                    <span v-if="s.timer.activeLoteId === grupo.id" class="lbadge" :class="s.timer.isRunning ? 'lbadge-running' : 'lbadge-paused'">
+                    <!-- Só o contador: o estado (produzindo/pausado) fica no ícone, na cor e na bolinha -->
+                    <span v-if="s.timer.activeLoteId === grupo.id" class="lbadge" :class="s.timer.isRunning ? 'lbadge-running' : 'lbadge-paused'"
+                      :title="s.timer.isRunning ? 'Produzindo' : 'Pausado'" role="timer"
+                      :aria-label="(s.timer.isRunning ? 'Produzindo: ' : 'Pausado: ') + s.timerDisplay">
                       <i class="fas" :class="s.timer.isRunning ? 'fa-stopwatch fa-beat-fade' : 'fa-pause'"></i>
                       <span class="lbadge-tempo">{{ s.timerDisplay }}</span>
-                      {{ s.timer.isRunning ? 'Produzindo' : 'Pausado' }}
                     </span>
                     <span v-else-if="grupo.duracaoMinutos > 0" class="lbadge lbadge-done">
                       <i class="fas fa-clock"></i> {{ fmtTime(grupo.duracaoMinutos) }}
@@ -1113,7 +1115,7 @@ onMounted(() => {
 .lbadge-done      { background:var(--blue-bg); border-color:var(--blue-dim); color:var(--blue); }
 .lbadge-running   { background:var(--blue-bg); border-color:var(--blue-dim); color:var(--blue); }
 .lbadge-paused    { background:var(--gold-bg); border-color:var(--gold); color:var(--gold-dark); }
-.lbadge-tempo     { font-family:var(--mono); font-weight:800; font-variant-numeric:tabular-nums; }
+.lbadge-tempo     { font-family:var(--mono); font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; letter-spacing:-.01em; }
 .lbadge-scheduled { background:var(--gold-bg); border-color:var(--gold); color:var(--gold-dark); }
 .lbadge-warning   { background:var(--gold-bg); border-color:var(--gold); color:var(--gold-dark); cursor:help; }
 .lbadge-est       { background:var(--cream); border-color:var(--border); color:var(--muted); }
