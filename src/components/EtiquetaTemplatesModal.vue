@@ -1,5 +1,5 @@
 <template>
-  <BaseModal title="Template da etiqueta" @close="emit('close')">
+  <BaseModal :title="`Template · ${usoNome}`" @close="emit('close')">
     <div class="tm">
       <p class="hint tm-intro">
         O template diz o que sai em cada etiqueta: textos, logo, QR code, linhas… A etiqueta clássica
@@ -36,6 +36,18 @@
         </div>
       </div>
 
+      <div class="tm-prontos">
+        <span class="label">Começar de um modelo pronto</span>
+        <p class="hint">Já vem montado para o tamanho da folha em uso; depois você ajusta no editor.</p>
+        <div class="tm-prontos-grade">
+          <button v-for="t in TIPOS_ETIQUETA" :key="t.id" type="button" class="tm-pronto" @click="emit('preset', t.id)">
+            <i :class="t.icone" aria-hidden="true"></i>
+            <span class="tm-pronto-nome">{{ t.nome }}</span>
+            <span class="tm-pronto-desc">{{ t.descricao }}</span>
+          </button>
+        </div>
+      </div>
+
       <div class="tm-novos">
         <button type="button" class="btn btn-primary" @click="emit('editar', null)">
           <i class="fas fa-plus"></i> Novo template livre
@@ -43,6 +55,14 @@
         <button type="button" class="btn btn-secondary" @click="emit('novo-pilha')">
           <i class="fas fa-layer-group"></i> Novo em pilha (a partir da clássica)
         </button>
+      </div>
+      <div class="tm-producao fg">
+        <label class="label" for="tm-prod">Etiqueta da produção (tela Produzir)</label>
+        <select id="tm-prod" class="input" :value="idProducao" @change="escolherProducao($event.target.value)">
+          <option value="">Clássica: sabor e quantidade</option>
+          <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.nome }}</option>
+        </select>
+        <p class="hint">Cada tipo de etiqueta guarda o seu template. Aqui você escolhe o das etiquetas de controle da produção.</p>
       </div>
       <p class="hint tm-dica">
         <strong>Livre:</strong> você posiciona cada bloco onde quiser (logo, QR, textos, linhas).
@@ -58,23 +78,34 @@ import BaseModal from './BaseModal.vue'
 import { useStore } from '../store.js'
 import { useConfirm as useAppConfirm } from '../composables/useConfirm.js'
 import {
-  templatesPersonalizados, patchEscolherTemplate, patchRemoverTemplate, patchSalvarTemplate, descreverTemplate
+  templatesPersonalizados, patchEscolherTemplate, patchRemoverTemplate, patchSalvarTemplate, descreverTemplate, idDoUso
 } from '../composables/etiquetasTemplate.js'
+import { TIPOS_ETIQUETA } from '../composables/etiquetasPresets.js'
 
-defineProps({ atualId: { type: String, default: '' } })
-const emit = defineEmits(['close', 'editar', 'novo-pilha'])
+const props = defineProps({
+  atualId: { type: String, default: '' },
+  uso: { type: String, default: 'produto' },      // tipo de etiqueta que está sendo configurado
+  usoNome: { type: String, default: 'Produto' }
+})
+const emit = defineEmits(['close', 'editar', 'novo-pilha', 'preset'])
 
 const s = useStore()
 const confirmar = useAppConfirm()
 const templates = computed(() => templatesPersonalizados(s.company))
 
 function escolher(id) {
-  s.saveCompany(patchEscolherTemplate(id))
+  s.saveCompany(patchEscolherTemplate(id, props.uso, s.company))
   emit('close')
 }
 
+const idProducao = computed(() => idDoUso(s.company, 'producao'))
+function escolherProducao(id) {
+  s.saveCompany(patchEscolherTemplate(id, 'producao', s.company))
+  s.notify(id ? 'Template da produção definido.' : 'Produção volta para a etiqueta clássica.')
+}
+
 function copiar(t) {
-  const r = patchSalvarTemplate(s.company, { ...t, id: undefined, nome: `${t.nome} (cópia)`.slice(0, 60) })
+  const r = patchSalvarTemplate(s.company, { ...t, id: undefined, nome: `${t.nome} (cópia)`.slice(0, 60) }, props.uso)
   if (r.erro) { s.notify(r.erro, 'error'); return }
   s.saveCompany(r.patch)
   s.notify('Template duplicado e em uso.')
@@ -108,5 +139,12 @@ async function apagar(t) {
 .tm-card.is-ativa .tm-radio::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--brown); }
 .tm-acoes { display: flex; gap: 8px; padding: 0 12px 12px; flex-wrap: wrap; }
 .tm-apagar { color: var(--red); }
+.tm-prontos { margin-top: 18px; }
+.tm-prontos-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tm-pronto { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 12px; border: 1.5px solid var(--border2); border-radius: var(--r-md); background: var(--surface); cursor: pointer; min-height: 96px; color: var(--gold-dark); }
+.tm-pronto:active { background: var(--gold-bg); }
+.tm-pronto-nome { font-size: .86rem; font-weight: 800; color: var(--brown-dark); }
+.tm-pronto-desc { font-size: .68rem; color: var(--muted); line-height: 1.3; }
+.tm-producao { margin-top: 18px; }
 .tm-novos { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 </style>

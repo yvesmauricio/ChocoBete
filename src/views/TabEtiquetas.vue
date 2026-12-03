@@ -44,7 +44,17 @@
               </button>
             </div>
 
-            <p class="hint mb-12">Toque nos sabores para adicionar às etiquetas.</p>
+            <!-- Tipo de etiqueta: de onde vêm os itens e os campos -->
+            <div class="etq-tipos" role="radiogroup" aria-label="Tipo de etiqueta">
+              <button
+                v-for="t in TIPOS_TELA" :key="t.id" type="button" class="etq-tipo" role="radio"
+                :class="{ ativo: uso === t.id }" :aria-checked="uso === t.id" @click="uso = t.id"
+              >
+                <i :class="t.icone" aria-hidden="true"></i>
+                <span>{{ t.nome }}</span>
+              </button>
+            </div>
+            <p class="hint mb-12">{{ tipoAtual.descricao }}.<br />{{ uso === 'armazenamento' ? 'Toque nos insumos para adicionar às etiquetas.' : uso === 'marca' ? 'Escolha quantas etiquetas da marca imprimir.' : 'Toque nos sabores para adicionar às etiquetas.' }}</p>
 
             <div v-if="receitasParaEtiqueta.length" class="etq-sabores-list">
               <div
@@ -76,9 +86,10 @@
                 </div>
               </div>
             </div>
-            <p v-else class="hint">Nenhuma receita cadastrada ainda.</p>
+            <p v-else class="hint">{{ uso === 'armazenamento' ? 'Nenhum insumo cadastrado ainda.' : 'Nenhuma receita cadastrada ainda.' }}</p>
 
-            <p class="hint mt-12">Para mostrar ou esconder uma receita aqui, ajuste “Usar em etiquetas” no cadastro da receita.</p>
+            <p v-if="uso === 'produto'" class="hint mt-12">Para mostrar ou esconder uma receita aqui, ajuste “Usar em etiquetas” no cadastro da receita.</p>
+            <p v-else-if="uso === 'armazenamento'" class="hint mt-12">Validade após aberto e código interno ficam no cadastro de cada insumo.</p>
           </div>
 
           <!-- ════════════════ PASSO 2 — POSIÇÃO NA FOLHA ════════════════ -->
@@ -172,6 +183,28 @@
               <p class="hint">Aparece embaixo do sabor em cada etiqueta. Se vazio, usa o contato da empresa.</p>
             </div>
 
+            <!-- Datas, lote e responsável: só aparecem se o template usa esses campos -->
+            <div v-if="templateEmUso && (mostraData || mostraLote || mostraResp)" class="etq-campos">
+              <div v-if="mostraData" class="fg">
+                <label class="label" for="etq-data">{{ perguntaData }}</label>
+                <input id="etq-data" v-model="dataBase" type="date" class="input" />
+                <p class="hint">A validade é calculada a partir desta data.</p>
+              </div>
+              <div v-if="mostraLote" class="fg">
+                <label class="label" for="etq-lote">Lote</label>
+                <input id="etq-lote" v-model="lote" class="input" maxlength="30" autocomplete="off" />
+                <p class="hint">Sugerido: dia + número da impressão. Se você digitar outro, a sequência do dia não avança.</p>
+              </div>
+              <div v-if="mostraResp" class="fg">
+                <label class="label" for="etq-resp">Responsável</label>
+                <input id="etq-resp" v-model="responsavel" class="input" maxlength="40" placeholder="Ex: Ana" autocomplete="off" />
+              </div>
+              <div v-for="a in avisosCampos" :key="a.rotulo" class="etq-aviso" role="status">
+                <i class="fas fa-circle-info" aria-hidden="true"></i>
+                <span>Sem <strong>{{ a.rotulo }}</strong> cadastrada: {{ a.itens.join(', ') }}. Esse texto não aparece na etiqueta.</span>
+              </div>
+            </div>
+
             <!-- Resumo dos sabores escolhidos -->
             <div class="etq-resumo-card">
               <div class="etq-resumo-card-row" v-for="r in receitasComQtd" :key="r._textoSabor">
@@ -210,7 +243,7 @@
                 </button>
               </div>
               <EtiquetaPreview
-                :sabores="saboresPrevia" :contato="contatoEtiqueta" :estilo="estiloAtual" :modelo="modelo"
+                :sabores="previaItens" :contato="contatoEtiqueta" :estilo="estiloAtual" :modelo="modelo"
                 :template="templateEmUso" :globais="globaisLoja" :logo="company.logo || ''"
               />
               <p v-if="!templateEmUso" class="etq-outras-dica etq-estilo-resumo">
@@ -253,9 +286,12 @@
     <EtiquetaTemplatesModal
       v-if="modal === 'templates'"
       :atual-id="templateEmUso ? templateEmUso.id : ''"
+      :uso="uso"
+      :uso-nome="tipoAtual.nome"
       @close="fecharModal"
       @editar="editarTemplate"
       @novo-pilha="novoPilha"
+      @preset="novoPreset"
     />
     <EtiquetaTemplateEditor
       v-if="modal === 'template-editor'"
@@ -305,7 +341,11 @@ import EtiquetaPreview from '../components/EtiquetaPreview.vue'
 import EtiquetaModelosModal from '../components/EtiquetaModelosModal.vue'
 import EtiquetaTemplatesModal from '../components/EtiquetaTemplatesModal.vue'
 import EtiquetaTemplateEditor from '../components/EtiquetaTemplateEditor.vue'
-import { templateAtual, templateDoEstilo, patchSalvarTemplate, globaisDaLoja } from '../composables/etiquetasTemplate.js'
+import { templateDoUso, templateDoEstilo, patchSalvarTemplate, globaisDaLoja } from '../composables/etiquetasTemplate.js'
+import { presetTemplate, TIPOS_ETIQUETA } from '../composables/etiquetasPresets.js'
+import {
+  camposDaReceita, camposDoInsumo, camposUsadosPeloTemplate, proximoLote, consomeSequencia, dataISO, lerDataISO
+} from '../composables/etiquetasCampos.js'
 import {
   modeloAtual, lerPosicao, patchPosicao, descreverModelo, montarSvgModelo, areaUtil, criarGrade
 } from '../composables/etiquetasModelos.js'
@@ -374,8 +414,65 @@ const contatoEtiqueta = computed(() =>
 )
 
 // ── Template da etiqueta (company.etiqueta_templates / etiqueta_template_id) ──
-const templateEmUso = computed(() => templateAtual(company))
+const templateEmUso = computed(() => templateDoUso(company, uso.value))
 const globaisLoja = computed(() => globaisDaLoja(company))
+// ── Campos que o template usa (data, lote, responsável) ──
+const dataBase = ref(dataISO(new Date())) // fabricação (produto) ou abertura (armazenamento)
+const loteManual = ref(null)             // null = usa o lote sugerido do dia
+const responsavel = ref(company.etiqueta_responsavel || '')
+const camposUsados = computed(() => camposUsadosPeloTemplate(templateEmUso.value))
+const dataEscolhida = computed(() => lerDataISO(dataBase.value) || new Date())
+const sugestaoLote = computed(() => proximoLote(dataEscolhida.value, company.etiqueta_lote_ultimo))
+const lote = computed({ get: () => loteManual.value ?? sugestaoLote.value.lote, set: v => { loteManual.value = v } })
+const perguntaData = computed(() => (uso.value === 'armazenamento' ? 'Data de abertura' : 'Data de fabricação'))
+const mostraData = computed(() => ['fabricacao', 'abertura', 'validade'].some(c => camposUsados.value.has(c)))
+const mostraLote = computed(() => uso.value === 'produto' && camposUsados.value.has('lote'))
+const mostraResp = computed(() => camposUsados.value.has('responsavel'))
+
+function camposDoItem(r) {
+  const base = { responsavel: responsavel.value }
+  if (uso.value === 'produto') return camposDaReceita(r, { fabricacao: dataEscolhida.value, lote: lote.value, ...base })
+  if (uso.value === 'armazenamento') return camposDoInsumo(r, { abertura: dataEscolhida.value, ...base })
+  return {}
+}
+const itemPorTexto = computed(() => new Map(receitasParaEtiqueta.value.map(r => [r._textoSabor, r])))
+const celulaDoTexto = (texto) => {
+  const r = itemPorTexto.value.get(texto)
+  return { sabor: texto, campos: r ? camposDoItem(r) : {} }
+}
+// O que vai para o gerador: com template, cada etiqueta leva os seus campos; sem template, só o texto do sabor
+const etiquetasParaGerar = computed(() => (templateEmUso.value ? listaEtiquetasPlana.value.map(celulaDoTexto) : listaEtiquetasPlana.value))
+const previaItens = computed(() => (templateEmUso.value
+  ? (uso.value === 'marca' ? Array(3).fill(null).map(() => celulaDoTexto(receitasParaEtiqueta.value[0]._textoSabor)) : saboresPrevia.value.map(celulaDoTexto))
+      .map(c => ({ ...c, contato: contatoEtiqueta.value }))
+  : saboresPrevia.value))
+
+// Campos que o template usa e que alguns itens escolhidos não têm cadastrados (o bloco some na etiqueta)
+const CADASTRO = {
+  produto: { descricao: 'descrição', validade: 'validade em dias', conservacao: 'conservação', peso: 'peso', preco: 'preço' },
+  armazenamento: { validade: 'validade após aberto', codigo: 'código interno', conservacao: 'conservação' }
+}
+const avisosCampos = computed(() => {
+  if (!templateEmUso.value || uso.value === 'marca') return []
+  const faltas = []
+  for (const [campo, rotulo] of Object.entries(CADASTRO[uso.value] || {})) {
+    if (!camposUsados.value.has(campo)) continue
+    const sem = receitasComQtd.value.filter(r => !camposDoItem(r)[campo]).map(r => r._textoSabor)
+    if (sem.length) faltas.push({ rotulo, itens: sem })
+  }
+  return faltas
+})
+
+function registrarUsoCampos() {
+  const patch = {}
+  if (mostraLote.value && consomeSequencia(lote.value, sugestaoLote.value)) patch.etiqueta_lote_ultimo = sugestaoLote.value.estado
+  if (mostraResp.value && responsavel.value.trim() !== (company.etiqueta_responsavel || '')) patch.etiqueta_responsavel = responsavel.value.trim()
+  loteManual.value = null
+  if (!Object.keys(patch).length) return
+  Object.assign(company, patch)
+  s.saveCompany(patch)
+}
+
 const templateEditando = ref(null)
 let encerrarLista = false
 watch(modal, (m) => {
@@ -385,12 +482,16 @@ function editarTemplate(t) {
   templateEditando.value = t ? { ...t } : null
   abrirModal('template-editor')
 }
+function novoPreset(tipo) {
+  templateEditando.value = presetTemplate(tipo, modelo.value, estiloAtual.value)
+  abrirModal('template-editor')
+}
 function novoPilha() {
   templateEditando.value = { ...JSON.parse(JSON.stringify(templateDoEstilo(estiloAtual.value))), id: '', nome: 'Nova pilha' }
   abrirModal('template-editor')
 }
 function salvarTemplate(bruto) {
-  const r = patchSalvarTemplate(company, bruto)
+  const r = patchSalvarTemplate(company, bruto, uso.value)
   if (r.erro) { s.notify(r.erro, 'error'); return }
   s.saveCompany(r.patch)
   encerrarLista = true // fecha o editor e, quando a lista reaparecer, ela também
@@ -475,7 +576,21 @@ function usaEtiqueta(r) {
   return r.usar_em_etiquetas ?? !Number(r.eh_intermediaria)
 }
 
+// Tipo de etiqueta: o que a lista do passo 1 mostra e de onde vêm os campos
+//   produto → receitas · armazenamento → insumos · marca → uma única linha (a loja)
+const uso = ref('produto')
+const TIPOS_TELA = TIPOS_ETIQUETA.filter(t => t.id !== 'producao')
+const tipoAtual = computed(() => TIPOS_TELA.find(t => t.id === uso.value))
+
 const receitasParaEtiqueta = computed(() => {
+  if (uso.value === 'marca') return [{ uuid: 'marca', _textoSabor: company.nome?.trim() || 'Minha marca' }]
+  if (uso.value === 'armazenamento') {
+    const vistos = new Set()
+    return [...s.produtos]
+      .filter(p => p?.nome && !vistos.has(p.nome) && vistos.add(p.nome))
+      .sort((a, b) => a.nome.localeCompare(b.nome))
+      .map(p => ({ ...p, _textoSabor: p.nome }))
+  }
   const vistos = new Map()
   const ordenadas = [...s.receitas]
     .filter(usaEtiqueta)
@@ -488,6 +603,14 @@ const receitasParaEtiqueta = computed(() => {
   return [...vistos.entries()]
     .map(([texto, r]) => ({ ...r, _textoSabor: texto }))
     .sort((a, b) => a._textoSabor.localeCompare(b._textoSabor))
+})
+
+watch(uso, () => {
+  Object.keys(etqQtds).forEach(k => delete etqQtds[k])
+  posicoesManualMarcadas.clear()
+  folhaPreviewAtual.value = 1
+  passoAtual.value = 1
+  passoMaximoAlcancado.value = 1
 })
 
 // ── Pré-seleção vinda de Produção (botão "Etiqueta" num lote/produção) ──
@@ -674,13 +797,14 @@ async function gerarEtiquetasAvulsas(formato) {
   const contato = contatoEtiqueta.value
   const estilo = estiloPadrao.value ? null : estiloAtual.value // null = padrão do template
   const opcoes = templateEmUso.value ? { template: templateEmUso.value, globais: globaisLoja.value, logo: company.logo || '' } : null
+  const etiquetasGerar = etiquetasParaGerar.value
 
   // ── Modo manual: gera a partir das posições marcadas no preview ──
   if (modoManual.value) {
     if (posicoesManualMarcadas.size !== totalEtiquetasSelecionadas.value) return
 
     const posicoesOrdenadas = [...posicoesManualMarcadas.keys()]
-    const etiquetas = listaEtiquetasPlana.value
+    const etiquetas = etiquetasGerar
     const mapaPosicoes = new Map()
     posicoesOrdenadas.forEach((posGlobal, idx) => {
       if (idx < etiquetas.length) mapaPosicoes.set(posGlobal, etiquetas[idx])
@@ -689,6 +813,7 @@ async function gerarEtiquetasAvulsas(formato) {
     const resultado = await executar([], contato, 0, 'etiquetas-avulsas', mapaPosicoes, estilo, folha, opcoes)
 
     if (resultado.ok) {
+      registrarUsoCampos()
       s.notify(`${verbo}! ${mapaPosicoes.size} posição${mapaPosicoes.size > 1 ? 'ões' : ''} marcada${mapaPosicoes.size > 1 ? 's' : ''} impressa${mapaPosicoes.size > 1 ? 's' : ''}.`)
       Object.keys(etqQtds).forEach(k => delete etqQtds[k])
       posicoesManualMarcadas.clear()
@@ -700,7 +825,7 @@ async function gerarEtiquetasAvulsas(formato) {
   }
 
   // ── Modo sequencial (padrão) ──
-  const etiquetas = listaEtiquetasPlana.value
+  const etiquetas = etiquetasGerar
   if (!etiquetas.length) return
 
   let startPos = folhaCheiaSelecionada.value ? 0 : posicaoProxima.value - 1
@@ -722,6 +847,7 @@ async function gerarEtiquetasAvulsas(formato) {
 
   if (resultado.ok) {
     Object.assign(company, patchPosicao(company, folha, resultado.novaPosicao))
+    registrarUsoCampos()
     s.saveCompany({ ...company })
     s.notify(`${verbo}! ${resultado.totalFolhas} folha${resultado.totalFolhas > 1 ? 's' : ''}. Próxima posição: ${resultado.novaPosicao}.`)
     Object.keys(etqQtds).forEach(k => delete etqQtds[k])
@@ -734,6 +860,11 @@ async function gerarEtiquetasAvulsas(formato) {
 
 <style scoped>
 .tab-etiquetas { padding-bottom: 100px; background: var(--bg); }
+.etq-tipos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.etq-tipo { min-height: 48px; border-radius: var(--r-md); border: 1.5px solid var(--border2); background: var(--surface); color: var(--muted); font-size: .8rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.etq-tipo.ativo { background: var(--gold-bg); border-color: var(--gold-dark); color: var(--gold-dark); }
+.etq-campos { margin-bottom: 16px; padding: 12px; border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.etq-aviso { display: flex; gap: 8px; font-size: .78rem; color: var(--brown-mid); background: var(--gold-bg); border-radius: var(--r-sm); padding: 8px 10px; margin-top: 6px; line-height: 1.35; }
 .etq-content { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 
 /* ── Indicador de etapas ── */

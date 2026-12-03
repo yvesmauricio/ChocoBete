@@ -221,11 +221,23 @@ export function templatesPersonalizados(company) {
   return out
 }
 
-/** Template em uso, ou null quando vale a etiqueta clássica. */
-export function templateAtual(company) {
-  const id = String(company?.etiqueta_template_id || '')
+// Cada tipo de etiqueta ("uso") escolhe o seu template. 'produto' fica em etiqueta_template_id (como
+// desde o editor visual); os outros em company.etiqueta_templates_uso = { producao, armazenamento, marca }.
+export const USOS = Object.freeze(['produto', 'producao', 'armazenamento', 'marca'])
+
+export function idDoUso(company, uso = 'produto') {
+  if (uso === 'produto') return String(company?.etiqueta_template_id || '')
+  return String(company?.etiqueta_templates_uso?.[uso] || '')
+}
+
+/** Template em uso para o tipo de etiqueta, ou null quando vale a etiqueta clássica. */
+export function templateDoUso(company, uso = 'produto') {
+  const id = idDoUso(company, uso)
   return id ? templatesPersonalizados(company).find(t => t.id === id) || null : null
 }
+
+/** Template em uso nas etiquetas de produto, ou null (clássica). */
+export const templateAtual = (company) => templateDoUso(company, 'produto')
 
 export function novoIdTemplate(company) {
   const usados = new Set(templatesPersonalizados(company).map(t => t.id))
@@ -234,8 +246,15 @@ export function novoIdTemplate(company) {
   return id
 }
 
-/** Salva (cria ou substitui pelo id) e passa a usar. @returns {{patch}|{erro}} */
-export function patchSalvarTemplate(company, bruto) {
+/** Patch que escolhe o template de um tipo de etiqueta; id '' volta para a clássica. */
+export function patchEscolherTemplate(id, uso = 'produto', company = null) {
+  const v = String(id || '')
+  if (uso === 'produto') return { etiqueta_template_id: v }
+  return { etiqueta_templates_uso: { ...(company?.etiqueta_templates_uso || {}), [uso]: v } }
+}
+
+/** Salva (cria ou substitui pelo id) e passa a usar no `uso` indicado. @returns {{patch}|{erro}} */
+export function patchSalvarTemplate(company, bruto, uso = 'produto') {
   const r = normalizarTemplate({ ...bruto, id: bruto?.id || novoIdTemplate(company) })
   if (r.erro) return { erro: r.erro }
   const lista = templatesPersonalizados(company)
@@ -243,18 +262,20 @@ export function patchSalvarTemplate(company, bruto) {
   if (i < 0 && lista.length >= MAX_TEMPLATES) return { erro: `Limite de ${MAX_TEMPLATES} templates. Apague algum para criar outro.` }
   if (i >= 0) lista[i] = r.template
   else lista.push(r.template)
-  return { patch: { etiqueta_templates: lista, etiqueta_template_id: r.template.id }, template: r.template }
+  return { patch: { etiqueta_templates: lista, ...patchEscolherTemplate(r.template.id, uso, company) }, template: r.template }
 }
 
+/** Apaga o template e solta de todos os tipos de etiqueta que o usavam. */
 export function patchRemoverTemplate(company, id) {
   const lista = templatesPersonalizados(company).filter(t => t.id !== id)
   const patch = { etiqueta_templates: lista }
   if (company?.etiqueta_template_id === id) patch.etiqueta_template_id = ''
+  const mapa = company?.etiqueta_templates_uso
+  if (mapa && Object.values(mapa).includes(id)) {
+    patch.etiqueta_templates_uso = Object.fromEntries(Object.entries(mapa).map(([k, v]) => [k, v === id ? '' : v]))
+  }
   return patch
 }
-
-/** id '' volta para a etiqueta clássica. */
-export const patchEscolherTemplate = (id) => ({ etiqueta_template_id: String(id || '') })
 
 /** Campos da loja que um template pode usar ({loja}, {instagram}, {whatsapp}). */
 export function globaisDaLoja(company = {}) {

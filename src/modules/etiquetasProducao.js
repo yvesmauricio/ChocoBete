@@ -50,14 +50,14 @@ export function montarEtiquetasProducao(itens = [], receitas = []) {
     if (ehTrufa(r)) {
       const formas = Math.ceil(qtd / Math.max(1, trufasPorForma(r)) - 1e-9)
       const chave = `forma|${sabor}`
-      const g = grupos.get(chave) || { sabor, tipo: 'forma', qtd: 0, etiquetas: 0, unidade: '' }
+      const g = grupos.get(chave) || { sabor, tipo: 'forma', qtd: 0, etiquetas: 0, unidade: '', receitaId: r?.uuid }
       g.qtd += formas
       g.etiquetas += formas
       grupos.set(chave, g)
     } else {
       const unidade = String(p.unidade_rendimento || r?.unidade_rendimento || 'un').trim() || 'un'
       const chave = `unidade|${sabor}|${normalizar(unidade)}`
-      const g = grupos.get(chave) || { sabor, tipo: 'unidade', qtd: 0, etiquetas: 0, unidade }
+      const g = grupos.get(chave) || { sabor, tipo: 'unidade', qtd: 0, etiquetas: 0, unidade, receitaId: r?.uuid }
       g.qtd += qtd
       g.etiquetas = 1
       grupos.set(chave, g)
@@ -71,8 +71,8 @@ export function montarEtiquetasProducao(itens = [], receitas = []) {
     linhas.push({ sabor: g.sabor, tipo: g.tipo, qtd: g.qtd, etiquetas: g.etiquetas, rotuloQtd })
     for (let i = 0; i < g.etiquetas; i++) {
       etiquetas.push(g.tipo === 'forma'
-        ? { sabor: g.sabor, contato: '', destaque: false }                     // só o sabor, centralizado
-        : { sabor: g.sabor, contato: fmtQtd(g.qtd, g.unidade), destaque: true }) // sabor + quantidade embaixo
+        ? { sabor: g.sabor, contato: '', destaque: false, receitaId: g.receitaId }                     // só o sabor, centralizado
+        : { sabor: g.sabor, contato: fmtQtd(g.qtd, g.unidade), destaque: true, receitaId: g.receitaId }) // sabor + quantidade embaixo
     }
   }
   return { etiquetas, linhas }

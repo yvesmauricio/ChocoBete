@@ -1,6 +1,8 @@
 import { montarEtiquetasProducao } from '../modules/etiquetasProducao.js'
 import { imprimirEtiquetas, gerarPdfEtiquetas, lerMetodo, carregarPrefsEtiquetas } from './useEtiquetasPdf.js'
 import { modeloAtual, lerPosicao, patchPosicao } from './etiquetasModelos.js'
+import { templateDoUso, globaisDaLoja } from './etiquetasTemplate.js'
+import { camposDaReceita, camposUsadosPeloTemplate, proximoLote } from './etiquetasCampos.js'
 
 /**
  * Imprime as etiquetas de controle da produção (trufa = 1 por forma, só o sabor;
@@ -37,14 +39,37 @@ export async function imprimirEtiquetasProducao(s, confirm, itens) {
     if (!continuar) startPos = 0
   }
 
+  // Template de "Produção" (se a loja escolheu um): fabricação = hoje, lote automático do dia, quantidade da linha
+  const template = templateDoUso(s.company, 'producao')
+  let cells = etiquetas
+  let opcoes = null
+  let loteUsado = null
+  if (template) {
+    const hoje = new Date()
+    loteUsado = proximoLote(hoje, s.company.etiqueta_lote_ultimo)
+    const porUuid = new Map((s.receitas || []).map(r => [r.uuid, r]))
+    cells = etiquetas.map(e => ({
+      sabor: e.sabor,
+      contato: '',
+      campos: {
+        ...camposDaReceita(porUuid.get(e.receitaId), { fabricacao: hoje, lote: loteUsado.lote, responsavel: s.company.etiqueta_responsavel }),
+        quantidade: e.destaque ? e.contato : ''
+      }
+    }))
+    opcoes = { template, globais: globaisDaLoja(s.company), logo: s.company.logo || '' }
+  }
+
   await carregarPrefsEtiquetas()
   const forma = lerMetodo()
   const gerar = forma === 'pdf' ? gerarPdfEtiquetas : imprimirEtiquetas
   // sem loader global: impressão direta e Compartilhar abrem telas do Android e podem ficar pendentes
-  const r = await gerar(etiquetas, '', startPos, 'etiquetas-producao', null, null, modelo)
+  const r = await gerar(cells, '', startPos, 'etiquetas-producao', null, null, modelo, opcoes)
 
   if (r.ok) {
-    s.saveCompany(patchPosicao(s.company, modelo, r.novaPosicao))
+    const patch = patchPosicao(s.company, modelo, r.novaPosicao)
+    // o lote do dia só avança se o template realmente imprimiu {lote}
+    if (template && loteUsado && camposUsadosPeloTemplate(template).has('lote')) patch.etiqueta_lote_ultimo = loteUsado.estado
+    s.saveCompany(patch)
     const verbo = forma === 'direta' ? 'Impressão aberta' : 'Etiqueta gerada'
     s.notify(`${verbo}! ${r.totalFolhas} folha${r.totalFolhas > 1 ? 's' : ''}. Próxima posição: ${r.novaPosicao}.`)
   } else {
