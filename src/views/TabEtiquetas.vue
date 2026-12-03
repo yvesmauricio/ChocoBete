@@ -30,9 +30,10 @@
       <div class="sheet-card">
         <div class="sheet-body">
 
-          <!-- ════════════════ PASSO 1 — SABORES ════════════════ -->
-          <div v-if="passoAtual === 1" class="etq-passo">
-            <!-- Folha adesiva em uso: cada folha tem as suas medidas e a sua "próxima etiqueta livre" -->
+          <!-- ════════════════ PASSO 1 — MODELO (folha + tipo + template) ════════════════ -->
+          <div v-if="passoAtual === 1" class="etq-passo etq-passo--modelo">
+            <p class="etq-sec-tit"><span class="etq-sec-num">1</span> Folha adesiva</p>
+            <!-- Folha em uso: cada folha tem as suas medidas e a sua "próxima etiqueta livre" -->
             <div class="etq-folha-atual">
               <span class="etq-folha-mini" v-html="miniaturaFolha" aria-hidden="true"></span>
               <span class="etq-folha-txt">
@@ -44,7 +45,7 @@
               </button>
             </div>
 
-            <!-- Tipo de etiqueta: de onde vêm os itens e os campos -->
+            <p class="etq-sec-tit"><span class="etq-sec-num">2</span> Tipo de etiqueta</p>
             <div class="etq-tipos" role="radiogroup" aria-label="Tipo de etiqueta">
               <button
                 v-for="t in TIPOS_TELA" :key="t.id" type="button" class="etq-tipo" role="radio"
@@ -54,7 +55,38 @@
                 <span>{{ t.nome }}</span>
               </button>
             </div>
-            <p class="hint mb-12">{{ tipoAtual.descricao }}.<br />{{ uso === 'armazenamento' ? 'Toque nos insumos para adicionar às etiquetas.' : uso === 'marca' ? 'Escolha quantas etiquetas da marca imprimir.' : 'Toque nos sabores para adicionar às etiquetas.' }}</p>
+            <p class="hint mb-12">{{ tipoAtual.descricao }}.</p>
+
+            <p class="etq-sec-tit"><span class="etq-sec-num">3</span> Modelo da etiqueta</p>
+            <EtiquetaTemplatesPainel
+              :atual-id="templateEmUso ? templateEmUso.id : ''"
+              :uso="uso"
+              :uso-nome="tipoAtual.nome"
+              @editar="editarTemplate"
+              @novo-pilha="novoPilha"
+              @preset="novoPreset"
+              @estilo="abrirModal('estilo')"
+            />
+
+            <p class="etq-sec-tit"><span class="etq-sec-num"><i class="fas fa-eye"></i></span> Prévia</p>
+            <EtiquetaPreview
+              :sabores="previaItens" :contato="contatoEtiqueta" :estilo="estiloAtual" :modelo="modelo"
+              :template="templateEmUso" :globais="globaisLoja" :logo="company.logo || ''"
+            />
+            <p class="etq-outras-dica etq-estilo-resumo">
+              <i class="fas fa-tag"></i>
+              {{ nomeModeloEmUso }} · {{ modelo.nome }}
+            </p>
+          </div>
+
+          <!-- ════════════════ PASSO 2 — ITENS E QUANTIDADES ════════════════ -->
+          <div v-if="passoAtual === 2" class="etq-passo">
+            <div class="etq-resumo-modelo">
+              <i class="fas fa-tag" aria-hidden="true"></i>
+              <span class="etq-resumo-modelo-txt"><strong>{{ nomeModeloEmUso }}</strong> · {{ tipoAtual.nome }} · {{ modelo.nome }}</span>
+              <button type="button" class="btn btn-secondary btn-sm" @click="irParaPasso(1)">Alterar</button>
+            </div>
+            <p class="hint mb-12">{{ uso === 'armazenamento' ? 'Toque nos insumos para adicionar às etiquetas.' : uso === 'marca' ? 'Escolha quantas etiquetas da marca imprimir.' : 'Toque nos sabores para adicionar às etiquetas.' }}</p>
 
             <div v-if="receitasParaEtiqueta.length" class="etq-sabores-list">
               <div
@@ -92,8 +124,8 @@
             <p v-else-if="uso === 'armazenamento'" class="hint mt-12">Validade após aberto e código interno ficam no cadastro de cada insumo.</p>
           </div>
 
-          <!-- ════════════════ PASSO 2 — POSIÇÃO NA FOLHA ════════════════ -->
-          <div v-if="passoAtual === 2 && !folhaCheiaSelecionada" class="etq-passo etq-passo--folha">
+          <!-- ════════════════ PASSO 3 — POSIÇÃO NA FOLHA ════════════════ -->
+          <div v-if="passoAtual === 3 && !folhaCheiaSelecionada" class="etq-passo etq-passo--folha">
             <p class="hint mb-12">Diga ao sistema onde, na folha física, as próximas etiquetas devem ser impressas.</p>
 
             <!-- Seletor de modo: cartões grandes, fácil de tocar -->
@@ -172,8 +204,8 @@
             </div>
           </div>
 
-          <!-- ════════════════ PASSO 3 — CONFIRMAR E GERAR ════════════════ -->
-          <div v-if="passoAtual === 3" class="etq-passo">
+          <!-- ════════════════ PASSO 4 — CONFIRMAR E GERAR ════════════════ -->
+          <div v-if="passoAtual === 4" class="etq-passo">
             <p class="hint mb-12">Confira o resumo antes de gerar o arquivo.</p>
 
             <!-- Texto de contato -->
@@ -217,38 +249,20 @@
               </div>
             </div>
 
-            <!-- Template da etiqueta: clássica (sabor + contato) ou um template da loja -->
+            <!-- Modelo escolhido no passo 1 + prévia -->
             <div class="etq-estilo">
               <div class="etq-estilo-topo">
-                <span class="etq-outras-rotulo">Template da etiqueta</span>
-                <button type="button" class="btn btn-secondary btn-sm" @click="abrirModal('templates')">
-                  <i class="fas fa-object-group"></i> Trocar
-                </button>
-              </div>
-              <p class="etq-outras-dica etq-estilo-resumo">
-                <i class="fas fa-tag"></i>
-                {{ templateEmUso ? templateEmUso.nome : 'Clássica: sabor e contato' }}
-              </p>
-            </div>
-
-            <!-- Estilo da etiqueta: fonte, tamanho, cor, alinhamento e posição -->
-            <div class="etq-estilo">
-              <div class="etq-estilo-topo">
-                <span class="etq-outras-rotulo">{{ templateEmUso ? 'Prévia' : 'Estilo da etiqueta' }}</span>
-                <button v-if="!templateEmUso" type="button" class="btn btn-secondary btn-sm" @click="abrirModal('estilo')">
-                  <i class="fas fa-palette"></i> Personalizar
-                </button>
-                <button v-else type="button" class="btn btn-secondary btn-sm" @click="editarTemplate(templateEmUso)">
-                  <i class="fas fa-pen"></i> Editar template
+                <span class="etq-outras-rotulo">Modelo da etiqueta</span>
+                <button type="button" class="btn btn-secondary btn-sm" @click="irParaPasso(1)">
+                  <i class="fas fa-object-group"></i> Alterar
                 </button>
               </div>
               <EtiquetaPreview
                 :sabores="previaItens" :contato="contatoEtiqueta" :estilo="estiloAtual" :modelo="modelo"
                 :template="templateEmUso" :globais="globaisLoja" :logo="company.logo || ''"
               />
-              <p v-if="!templateEmUso" class="etq-outras-dica etq-estilo-resumo">
-                <i class="fas fa-swatchbook"></i>
-                {{ estiloPadrao ? 'Estilo padrão. ' : '' }}{{ resumoEstilo }}
+              <p class="etq-outras-dica etq-estilo-resumo">
+                <i class="fas fa-tag"></i> {{ nomeModeloEmUso }} · {{ tipoAtual.nome }} · {{ modelo.nome }}
               </p>
             </div>
 
@@ -282,17 +296,7 @@
     <!-- ── Escolha / cadastro da folha de etiquetas ── -->
     <EtiquetaModelosModal v-if="modal === 'folha'" :atual-id="modelo.id" @close="fecharModal" />
 
-    <!-- ── Templates da etiqueta: lista e editor visual ── -->
-    <EtiquetaTemplatesModal
-      v-if="modal === 'templates'"
-      :atual-id="templateEmUso ? templateEmUso.id : ''"
-      :uso="uso"
-      :uso-nome="tipoAtual.nome"
-      @close="fecharModal"
-      @editar="editarTemplate"
-      @novo-pilha="novoPilha"
-      @preset="novoPreset"
-    />
+    <!-- ── Editor visual de templates ── -->
     <EtiquetaTemplateEditor
       v-if="modal === 'template-editor'"
       :template="templateEditando"
@@ -316,13 +320,13 @@
 
     <!-- ── Navegação entre passos — fixa no rodapé, sempre visível ── -->
     <div class="etq-passo-nav">
-      <button v-if="passoAtual > 1" class="btn btn-secondary" @click="passoAtual--">
+      <button v-if="passoAtual > 1" class="btn btn-secondary" @click="voltarPasso">
         <i class="fas fa-arrow-left"></i> Voltar
       </button>
-      <button v-if="passoAtual < 3" class="btn btn-primary" :disabled="!podeAvancar" @click="avancarPasso">
+      <button v-if="passoAtual < 4" class="btn btn-primary" :disabled="!podeAvancar" @click="avancarPasso">
         Continuar <i class="fas fa-arrow-right"></i>
       </button>
-      <button v-if="passoAtual === 3" class="btn btn-primary" :disabled="!podeGerar" @click="gerarEtiquetasAvulsas(metodo)">
+      <button v-if="passoAtual === 4" class="btn btn-primary" :disabled="!podeGerar" @click="gerarEtiquetasAvulsas(metodo)">
         <i :class="ICONE_METODO[metodo]"></i> {{ ROTULO_METODO[metodo] }}
       </button>
     </div>
@@ -339,7 +343,7 @@ import { normalizarEstilo, estiloEhPadrao, descreverEstilo } from '../composable
 import EtiquetaEstiloEditor from '../components/EtiquetaEstiloEditor.vue'
 import EtiquetaPreview from '../components/EtiquetaPreview.vue'
 import EtiquetaModelosModal from '../components/EtiquetaModelosModal.vue'
-import EtiquetaTemplatesModal from '../components/EtiquetaTemplatesModal.vue'
+import EtiquetaTemplatesPainel from '../components/EtiquetaTemplatesPainel.vue'
 import EtiquetaTemplateEditor from '../components/EtiquetaTemplateEditor.vue'
 import { templateDoUso, templateDoEstilo, patchSalvarTemplate, globaisDaLoja } from '../composables/etiquetasTemplate.js'
 import { presetTemplate, TIPOS_ETIQUETA } from '../composables/etiquetasPresets.js'
@@ -400,7 +404,7 @@ watch(() => `${modelo.value.id}|${porFolha.value}`, () => {
   for (const k of Object.keys(etqQtds)) etqQtds[k] = Math.min(porFolha.value, Number(etqQtds[k]) || 0)
   posicoesManualMarcadas.clear()
   folhaPreviewAtual.value = 1
-  if (passoAtual.value > 1 && folhaCheiaSelecionada.value) passoAtual.value = Math.min(passoAtual.value, 3)
+  if (passoAtual.value === 3 && folhaCheiaSelecionada.value) passoAtual.value = 4
 })
 
 // ── Estilo da etiqueta (fonte, tamanho, cor, alinhamento, posição) ──
@@ -415,6 +419,7 @@ const contatoEtiqueta = computed(() =>
 
 // ── Template da etiqueta (company.etiqueta_templates / etiqueta_template_id) ──
 const templateEmUso = computed(() => templateDoUso(company, uso.value))
+const nomeModeloEmUso = computed(() => templateEmUso.value?.nome || 'Padrão do sistema')
 const globaisLoja = computed(() => globaisDaLoja(company))
 // ── Campos que o template usa (data, lote, responsável) ──
 const dataBase = ref(dataISO(new Date())) // fabricação (produto) ou abertura (armazenamento)
@@ -474,10 +479,6 @@ function registrarUsoCampos() {
 }
 
 const templateEditando = ref(null)
-let encerrarLista = false
-watch(modal, (m) => {
-  if (m === 'templates' && encerrarLista) { encerrarLista = false; fecharModal() }
-})
 function editarTemplate(t) {
   templateEditando.value = t ? { ...t } : null
   abrirModal('template-editor')
@@ -494,7 +495,6 @@ function salvarTemplate(bruto) {
   const r = patchSalvarTemplate(company, bruto, uso.value)
   if (r.erro) { s.notify(r.erro, 'error'); return }
   s.saveCompany(r.patch)
-  encerrarLista = true // fecha o editor e, quando a lista reaparecer, ela também
   fecharModal()
   s.notify('Template salvo e em uso.')
 }
@@ -508,7 +508,8 @@ function salvarEstilo(novo) {
 
 // ── Wizard: controle de passos ──────────────────────────────────
 const passos = [
-  { id: 'sabores', label: 'Sabores' },
+  { id: 'modelo', label: 'Modelo' },
+  { id: 'itens', label: 'Itens' },
   { id: 'posicao', label: 'Posição' },
   { id: 'gerar', label: 'Gerar' },
 ]
@@ -516,27 +517,32 @@ const passoAtual = ref(1)
 const passoMaximoAlcancado = ref(1)
 
 function irParaPasso(n) {
-  if (folhaCheiaSelecionada.value && n === 2) return
+  if (folhaCheiaSelecionada.value && n === 3) return
   if (n <= passoMaximoAlcancado.value) passoAtual.value = n
 }
 
 function avancarPasso() {
   if (!podeAvancar.value) return
-  if (passoAtual.value === 1 && folhaCheiaSelecionada.value) {
+  if (passoAtual.value === 2 && folhaCheiaSelecionada.value) {
+    // folha inteira: não há o que escolher na posição
     modoManual.value = false
     posicoesManualMarcadas.clear()
     posicaoProxima.value = 1
-    passoAtual.value = 3
-    passoMaximoAlcancado.value = 3
+    passoAtual.value = 4
+    passoMaximoAlcancado.value = 4
     return
   }
-  passoAtual.value = Math.min(3, passoAtual.value + 1)
+  passoAtual.value = Math.min(4, passoAtual.value + 1)
   passoMaximoAlcancado.value = Math.max(passoMaximoAlcancado.value, passoAtual.value)
 }
 
+function voltarPasso() {
+  passoAtual.value = folhaCheiaSelecionada.value && passoAtual.value === 4 ? 2 : passoAtual.value - 1
+}
+
 const podeAvancar = computed(() => {
-  if (passoAtual.value === 1) return totalEtiquetasSelecionadas.value > 0
-  if (passoAtual.value === 2) return modoManual.value ? posicoesManualMarcadas.size === totalEtiquetasSelecionadas.value : true
+  if (passoAtual.value === 2) return totalEtiquetasSelecionadas.value > 0
+  if (passoAtual.value === 3) return modoManual.value ? posicoesManualMarcadas.size === totalEtiquetasSelecionadas.value : true
   return true
 })
 
@@ -609,15 +615,15 @@ watch(uso, () => {
   Object.keys(etqQtds).forEach(k => delete etqQtds[k])
   posicoesManualMarcadas.clear()
   folhaPreviewAtual.value = 1
-  passoAtual.value = 1
   passoMaximoAlcancado.value = 1
-})
+}, { flush: 'sync' }) // síncrono: a pré-seleção vinda de Produção troca o tipo e logo depois marca as quantidades
 
 // ── Pré-seleção vinda de Produção (botão "Etiqueta" num lote/produção) ──
 // Depois de montada, a aba fica viva (v-show): por isso também observamos a
 // mudança do sinal, e não só o onMounted.
 function aplicarPreSelecao(preSelecao) {
   if (!preSelecao || !preSelecao.length) return
+  if (uso.value !== 'produto') uso.value = 'produto' // o sinal vem das receitas da produção
 
   let algumEncontrado = false
   for (const { texto, qtd } of preSelecao) {
@@ -632,8 +638,8 @@ function aplicarPreSelecao(preSelecao) {
 
   if (algumEncontrado) {
     // Se já ocupa uma folha inteira, não precisa escolher posição.
-    passoMaximoAlcancado.value = folhaCheiaSelecionada.value ? 3 : 2
-    passoAtual.value = folhaCheiaSelecionada.value ? 3 : 2
+    passoMaximoAlcancado.value = folhaCheiaSelecionada.value ? 4 : 3
+    passoAtual.value = folhaCheiaSelecionada.value ? 4 : 3
   } else {
     s.notify('Não foi possível localizar os sabores dessa produção na lista de etiquetas. Verifique o filtro de palavras bloqueadas.', 'error')
   }
@@ -767,8 +773,8 @@ watch([posicaoProxima, totalEtiquetasSelecionadas], () => {
 })
 
 function resetarWizard() {
-  passoAtual.value = 1
-  passoMaximoAlcancado.value = 1
+  passoAtual.value = 2
+  passoMaximoAlcancado.value = 2
 }
 
 // ── Forma de gerar (configurada em Ajustes › Sistema, por aparelho) ──
@@ -860,6 +866,11 @@ async function gerarEtiquetasAvulsas(formato) {
 
 <style scoped>
 .tab-etiquetas { padding-bottom: 100px; background: var(--bg); }
+.etq-sec-tit { display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; font-size: .78rem; font-weight: 800; color: var(--brown-dark); text-transform: uppercase; letter-spacing: .04em; }
+.etq-passo--modelo > .etq-sec-tit:first-child { margin-top: 0; }
+.etq-sec-num { width: 22px; height: 22px; border-radius: 50%; background: var(--brown-dark); color: #fff; font-size: .68rem; display: inline-flex; align-items: center; justify-content: center; }
+.etq-resumo-modelo { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--gold-bg); color: var(--gold-dark); }
+.etq-resumo-modelo-txt { flex: 1; min-width: 0; font-size: .8rem; color: var(--brown-dark); line-height: 1.3; }
 .etq-tipos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
 .etq-tipo { min-height: 48px; border-radius: var(--r-md); border: 1.5px solid var(--border2); background: var(--surface); color: var(--muted); font-size: .8rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .etq-tipo.ativo { background: var(--gold-bg); border-color: var(--gold-dark); color: var(--gold-dark); }
