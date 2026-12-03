@@ -4,16 +4,30 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { montarSvgPreview } from '../composables/etiquetasPdfCore.js'
+import { prepararImagem } from '../composables/etiquetasImagens.js'
+import { gerarQrMatriz } from '../services/qrCodeService.js'
 
 const props = defineProps({
   sabores: { type: Array, required: true },   // até 3 textos; o do meio é o destaque
   contato: { type: String, default: '' },
-  estilo: { type: Object, default: null }
+  estilo: { type: Object, default: null },
+  modelo: { type: Object, default: null },    // folha (omitido = A5Q)
+  template: { type: Object, default: null },  // template em uso (omitido = clássica sabor + contato)
+  globais: { type: Object, default: () => ({}) },
+  logo: { type: String, default: '' }         // data URL do logo da loja
 })
 
-const svg = computed(() => montarSvgPreview(props.sabores, props.contato, props.estilo || undefined))
+const logoImg = ref(null)
+watch(() => props.logo, async (l) => {
+  try { logoImg.value = l ? await prepararImagem(l) : null } catch { logoImg.value = null }
+}, { immediate: true })
+
+const svg = computed(() => montarSvgPreview(
+  props.sabores, props.contato, props.estilo || undefined, props.modelo,
+  props.template ? { template: props.template, globais: props.globais, imagens: logoImg.value ? { logo: logoImg.value } : {}, qr: gerarQrMatriz } : {}
+))
 const descricao = computed(() => `Pré-visualização de etiquetas: ${props.sabores.slice(0, 3).join(', ')}`)
 </script>
 

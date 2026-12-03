@@ -487,6 +487,29 @@ export function montarSvgPreview(sabores, contato, estiloBruto = ESTILO_PADRAO, 
   )
 }
 
+/**
+ * Uma etiqueta só (a 1ª da folha) em SVG, para o editor de templates: o viewBox é a caixa da etiqueta
+ * (em mm), então x/y/w/h dos blocos do layout livre valem direto na tela.
+ * @param {object} campos  valores dos {campos} (sabor, lote, validade…)
+ * @returns {{ svg: string, caixa: {x:number,y:number,w:number,h:number}, redonda: boolean }}
+ */
+export function montarSvgEtiqueta(template, campos, estiloBruto = ESTILO_PADRAO, modelo = null, opcoes = {}) {
+  const estilo = normalizarEstilo(estiloBruto)
+  const grade = modelo ? criarGrade(modelo) : GRADE_PADRAO
+  const cel = grade.celula(0)
+  const redonda = grade.forma === 'circulo'
+  const caixa = redonda ? { x: cel.cx - cel.w / 2, y: cel.cy - cel.h / 2, w: cel.w, h: cel.h } : { x: cel.esq, y: cel.topo, w: cel.w, h: cel.h }
+  const pg = criarPaginaSvg(CALIBRACAO_PADRAO, grade.papel)
+  desenharFolha(pg, [{ campos }], estilo, grade, { ...opcoes, template })
+  const moldura = redonda
+    ? `<circle cx="${num(cel.cx)}" cy="${num(cel.cy)}" r="${num(cel.w / 2 - 0.08)}" fill="#fff" stroke="#bbb" stroke-width="0.15" stroke-dasharray="0.7 0.5"/>`
+    : `<rect x="${num(caixa.x + 0.08)}" y="${num(caixa.y + 0.08)}" width="${num(caixa.w - 0.16)}" height="${num(caixa.h - 0.16)}" rx="0.8" fill="#fff" stroke="#bbb" stroke-width="0.15" stroke-dasharray="0.7 0.5"/>`
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${num(caixa.x)} ${num(caixa.y)} ${num(caixa.w)} ${num(caixa.h)}" ` +
+    `width="100%" preserveAspectRatio="xMidYMid meet" font-family="${fonteDe('sans').css}">${moldura}${pg.corpo()}</svg>`
+  return { svg, caixa, redonda }
+}
+
 /** Quanto o sistema precisa reduzir um sabor para caber: { cabe, estoura, tamS, tamC } (cabe = sem redução). */
 export function medirEncaixe(sabor, contato, estiloBruto = ESTILO_PADRAO, coluna = 1, modelo = null) {
   const estilo = normalizarEstilo(estiloBruto)

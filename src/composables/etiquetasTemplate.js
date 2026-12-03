@@ -202,3 +202,72 @@ export function templateProducao(estiloBruto) {
     blocos: Object.freeze([principal, Object.freeze({ ...secundario, visivel: true, tam: 8, negrito: true })])
   })
 }
+
+// ── Templates da loja (company) ─────────────────────────────────────────────
+// company.etiqueta_templates   lista de templates criados pela loja (vai no backup e no sync)
+// company.etiqueta_template_id '' = etiqueta clássica (sabor + contato, do estilo); senão o id do template
+
+export const MAX_TEMPLATES = 30
+
+/** Templates válidos da loja (os inválidos são ignorados em vez de quebrar a tela). */
+export function templatesPersonalizados(company) {
+  const lista = Array.isArray(company?.etiqueta_templates) ? company.etiqueta_templates : []
+  const vistos = new Set()
+  const out = []
+  for (const bruto of lista) {
+    const r = normalizarTemplate(bruto)
+    if (r.template && !vistos.has(r.template.id)) { vistos.add(r.template.id); out.push(r.template) }
+  }
+  return out
+}
+
+/** Template em uso, ou null quando vale a etiqueta clássica. */
+export function templateAtual(company) {
+  const id = String(company?.etiqueta_template_id || '')
+  return id ? templatesPersonalizados(company).find(t => t.id === id) || null : null
+}
+
+export function novoIdTemplate(company) {
+  const usados = new Set(templatesPersonalizados(company).map(t => t.id))
+  let id
+  do { id = `tpl-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}` } while (usados.has(id))
+  return id
+}
+
+/** Salva (cria ou substitui pelo id) e passa a usar. @returns {{patch}|{erro}} */
+export function patchSalvarTemplate(company, bruto) {
+  const r = normalizarTemplate({ ...bruto, id: bruto?.id || novoIdTemplate(company) })
+  if (r.erro) return { erro: r.erro }
+  const lista = templatesPersonalizados(company)
+  const i = lista.findIndex(t => t.id === r.template.id)
+  if (i < 0 && lista.length >= MAX_TEMPLATES) return { erro: `Limite de ${MAX_TEMPLATES} templates. Apague algum para criar outro.` }
+  if (i >= 0) lista[i] = r.template
+  else lista.push(r.template)
+  return { patch: { etiqueta_templates: lista, etiqueta_template_id: r.template.id }, template: r.template }
+}
+
+export function patchRemoverTemplate(company, id) {
+  const lista = templatesPersonalizados(company).filter(t => t.id !== id)
+  const patch = { etiqueta_templates: lista }
+  if (company?.etiqueta_template_id === id) patch.etiqueta_template_id = ''
+  return patch
+}
+
+/** id '' volta para a etiqueta clássica. */
+export const patchEscolherTemplate = (id) => ({ etiqueta_template_id: String(id || '') })
+
+/** Campos da loja que um template pode usar ({loja}, {instagram}, {whatsapp}). */
+export function globaisDaLoja(company = {}) {
+  const ig = String(company.instagram || '').trim().replace(/^@/, '')
+  return {
+    loja: String(company.nome || '').trim(),
+    instagram: ig ? `@${ig}` : '',
+    whatsapp: String(company.whatsapp_pedidos || '').trim()
+  }
+}
+
+/** Resumo curto para listas: "Livre · 6 blocos". */
+export function descreverTemplate(t) {
+  const n = t.blocos.length
+  return `${t.layout === 'livre' ? 'Livre' : 'Pilha'} · ${n} bloco${n > 1 ? 's' : ''}`
+}
