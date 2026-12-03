@@ -88,9 +88,13 @@ export const useStore = defineStore('choco', () => {
     nome: '', // vazio = telas usam um nome genérico até a loja preencher em Ajustes
     slogan: 'Registro de Produção',
     logo: null, // dataURL (base64, PNG) do logotipo enviado — null usa o ícone padrão
+    mostrar_nome_logo: null, // nome em texto ao lado do logo na capa do cardápio: null = automático (visível); true/false = escolha da loja — desligue se o logotipo já traz o nome escrito
     posicao_etiqueta: 0,
     contato_etiqueta: '', // texto livre exibido na etiqueta (whatsapp/instagram)
     etiqueta_estilo: null, // estilo visual da etiqueta (fonte, tamanho, cor, alinhamento, posição) — null = padrão; ver composables/etiquetasEstilo.js
+    etiqueta_modelo_id: '', // folha de etiquetas em uso ('' = Pimaco A5Q-1226); ver composables/etiquetasModelos.js
+    etiqueta_modelos: [], // folhas personalizadas da loja (medidas digitadas em Etiquetas › Folha)
+    posicoes_folha: {}, // próxima posição livre de CADA folha: { idDoModelo: 1…n } (posicao_etiqueta é a da A5Q-1226, legado)
     whatsapp_pedidos: '', // número (com DDD, formatado tipo "(21) 99999-0000") usado no link do WhatsApp do cardápio interativo — quem consome (numeroWhatsAppFormatado, chavePixDoWhatsapp) já limpa a formatação sozinho
     chave_pix: '',        // chave Pix para receber (opcional; vazio = usa o WhatsApp de pedidos como chave de telefone)
     chave_pix_tipo: 'telefone', // 'telefone' | 'cpf' | 'cnpj' | 'email' | 'aleatoria'
