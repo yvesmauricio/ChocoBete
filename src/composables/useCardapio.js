@@ -1197,7 +1197,7 @@ export function dadosPixDoCardapio({ config, empresa }) {
  * Nada disso depende de internet, servidor ou conta — só do WhatsApp já
  * instalado no celular de quem for pedir.
  */
-export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao = false, cardapioId = '', apiPedido = '' }) {
+export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao = false, cardapioId = '', apiPedido = '', kits = [] }) {
   const nome = config.nome_cardapio || empresa?.nome || 'Cardápio'
   const numero = numeroWhatsAppFormatado(empresa?.whatsapp_pedidos)
   const itensGlobais = grupos.flatMap(g => g.itens)
@@ -1594,6 +1594,58 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     ${grupos.map((g, i) => `<button type="button" class="ip-cat-chip" id="ip-chip-${i}" onclick="irParaCategoria(${i})">${escHtml(g.categoria)}</button>`).join('')}
   </div>` : ''
 
+  // ── Kits montáveis (SÓ no balcão): o formato vem de modules/kitsMontaveis.js.
+  // Cada formato leva a lista de sabores permitidos (itens ativos das categorias escolhidas).
+  const kitsAtivos = !modoBalcao ? [] : (kits || []).filter(k => k.ativo !== false && k.nome).map(k => {
+    const cats = new Set(k.categorias || [])
+    const opcoes = itensGlobais.filter(i => cats.has(i.categoria)).map(i => ({ uuid: i.uuid, nome: i.nome, preco: Number(i.preco) || 0, peso: Number(i.peso) || 0 }))
+    return { id: k.id, nome: k.nome, capacidade: k.capacidade, modo: k.preco_modo, precoFixo: Number(k.preco_fixo) || 0, adicional: Number(k.adicional) || 0, opcoes }
+  }).filter(k => k.opcoes.length > 0)
+  const kitsJsonSeguro = JSON.stringify(kitsAtivos).replace(/</g, '\\u003c')
+  const kitSubtitulo = (k) => {
+    const minimo = k.opcoes.reduce((m, o) => Math.min(m, o.preco), Infinity)
+    return `${k.capacidade} unidades · ${k.modo === 'fixo' ? R$(k.precoFixo) : 'a partir de ' + R$(k.adicional + k.capacidade * (isFinite(minimo) ? minimo : 0))}`
+  }
+  const kitsHtml = !kitsAtivos.length ? '' : `
+  <style>
+    .kit-sec { margin: 14px 12px; padding: 12px; border: 1.5px dashed var(--terracota-escuro); border-radius: 16px; background: var(--creme); }
+    .kit-sec-tit { font-weight: 800; font-size: 13pt; color: var(--marrom); margin-bottom: 8px; }
+    .kit-fmt { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin-top: 6px; padding: 10px 14px; border: 1.5px solid var(--borda); border-radius: 12px; background: #fff; color: var(--marrom); text-align: left; font-family: inherit; cursor: pointer; }
+    .kit-fmt strong { font-size: 12pt; } .kit-fmt small { color: var(--terracota-escuro); font-weight: 700; }
+    .kit-add { margin-top: 10px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid var(--borda); }
+    .kit-add-linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; color: var(--marrom); }
+    .kit-add-desc { font-size: 10.5pt; font-weight: 500; color: var(--desc, #6b6068); margin-top: 2px; }
+    .kit-rm { border: none; background: none; color: #b3261e; font-weight: 800; font-size: 11pt; cursor: pointer; }
+    .kit-ov { position: fixed; inset: 0; z-index: 9999; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.5); }
+    .kit-card { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: #fff; border-radius: 22px 22px 0 0; padding: 16px; box-sizing: border-box; }
+    .kit-card h3 { margin: 0; font-size: 14pt; color: var(--marrom); }
+    .kit-prog { margin: 4px 0 8px; font-weight: 800; color: var(--terracota-escuro); }
+    .kit-lista { overflow-y: auto; flex: 1; }
+    .kit-op { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--borda); color: var(--marrom); font-weight: 600; }
+    .kit-q { display: flex; align-items: center; gap: 10px; }
+    .kit-q button { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--terracota-escuro); background: #fff; font-size: 16pt; line-height: 1; color: var(--terracota-escuro); cursor: pointer; }
+    .kit-q span { min-width: 18px; text-align: center; font-weight: 800; }
+    .kit-rod { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+    .kit-rod strong { font-size: 14pt; color: var(--terracota-escuro); }
+    .kit-ok { flex: 1; padding: 13px; border: none; border-radius: 999px; background: var(--terracota-escuro); color: #fff; font-weight: 800; font-size: 11pt; font-family: inherit; cursor: pointer; }
+    .kit-ok:disabled { opacity: .4; }
+    .kit-cancel { padding: 13px 16px; border: 1.5px solid var(--borda); border-radius: 999px; background: #fff; color: var(--marrom); font-weight: 700; font-family: inherit; cursor: pointer; }
+  </style>
+  <section class="kit-sec" id="kit-sec">
+    <div class="kit-sec-tit">🎁 Monte seu kit</div>
+    ${kitsAtivos.map((k, i) => `<button type="button" class="kit-fmt" onclick="abrirKit(${i})"><strong>${escHtml(k.nome)}</strong><small>${escHtml(kitSubtitulo(k))}</small></button>`).join('')}
+    <div id="kit-lista-pedido"></div>
+  </section>
+  <div class="kit-ov" id="kit-ov" onclick="if (event.target === this) fecharKit()">
+    <div class="kit-card">
+      <h3 id="kit-tit"></h3>
+      <div class="kit-prog" id="kit-prog"></div>
+      <div class="kit-lista" id="kit-lista"></div>
+      <div class="kit-rod"><strong id="kit-preco"></strong></div>
+      <div class="kit-rod"><button type="button" class="kit-cancel" onclick="fecharKit()">Cancelar</button><button type="button" class="kit-ok" id="kit-ok" onclick="kitAdicionar()">Adicionar ao pedido</button></div>
+    </div>
+  </div>`
+
   const gruposHtml = grupos.map((g, catIdx) => {
     const minimo = minimosPorCategoria[g.categoria]
     const selo = minimo ? `<span class="categoria-selo-minimo">Pedido mínimo: ${labelMinimoCategoria(minimo)}</span>` : ''
@@ -1707,6 +1759,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
 
   ${chipsNavHtml}
   ${avisoSemNumero}
+  ${kitsHtml}
   ${gruposHtml}
   ${politicaHtml}
 
@@ -1951,6 +2004,74 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     var CATEGORIAS = ${JSON.stringify(grupos.map(g => g.categoria)).replace(/</g, '\\u003c')};
     var qtds = ITENS.map(function () { return 0 });
     var MINIMOS = ${minimosJsonSeguro};
+    var KITS = ${kitsJsonSeguro};
+    var kitsPedido = [];   // kits montados e já adicionados ao pedido (só balcão)
+    var kitAtual = null;   // { fi: índice do formato, q: [qtd por sabor] }
+    function kitTotal() { var n = 0; for (var i = 0; i < kitAtual.q.length; i++) n += kitAtual.q[i]; return n; }
+    function kitPreco(f, q) {
+      if (f.modo === 'fixo') return f.precoFixo;
+      var t = f.adicional;
+      for (var i = 0; i < f.opcoes.length; i++) t += f.opcoes[i].preco * (q[i] || 0);
+      return Math.round(t * 100) / 100;
+    }
+    function abrirKit(fi) {
+      kitAtual = { fi: fi, q: KITS[fi].opcoes.map(function () { return 0; }) };
+      document.getElementById('kit-tit').textContent = KITS[fi].nome;
+      kitRender();
+      document.getElementById('kit-ov').style.display = 'flex';
+    }
+    function fecharKit() { document.getElementById('kit-ov').style.display = 'none'; kitAtual = null; }
+    function kitAlterar(oi, d) {
+      var f = KITS[kitAtual.fi];
+      var novo = kitAtual.q[oi] + d;
+      if (novo < 0 || (d > 0 && kitTotal() >= f.capacidade)) return;
+      kitAtual.q[oi] = novo;
+      kitRender();
+    }
+    function kitRender() {
+      var f = KITS[kitAtual.fi], n = kitTotal(), lista = document.getElementById('kit-lista');
+      lista.innerHTML = '';
+      f.opcoes.forEach(function (o, oi) {
+        var linha = document.createElement('div'); linha.className = 'kit-op';
+        var nome = document.createElement('span');
+        nome.textContent = o.nome + (f.modo === 'soma' ? ' · ' + fmtBRL(o.preco) : '');
+        var q = document.createElement('div'); q.className = 'kit-q';
+        var menos = document.createElement('button'); menos.type = 'button'; menos.textContent = '−'; menos.onclick = function () { kitAlterar(oi, -1); };
+        var val = document.createElement('span'); val.textContent = kitAtual.q[oi];
+        var mais = document.createElement('button'); mais.type = 'button'; mais.textContent = '+'; mais.onclick = function () { kitAlterar(oi, 1); };
+        q.appendChild(menos); q.appendChild(val); q.appendChild(mais);
+        linha.appendChild(nome); linha.appendChild(q); lista.appendChild(linha);
+      });
+      var falta = f.capacidade - n;
+      document.getElementById('kit-prog').textContent = n + ' de ' + f.capacidade + (falta > 0 ? ' — faltam ' + falta : ' — caixa completa ✓');
+      document.getElementById('kit-preco').textContent = fmtBRL(kitPreco(f, kitAtual.q));
+      document.getElementById('kit-ok').disabled = falta !== 0;
+    }
+    function kitAdicionar() {
+      var f = KITS[kitAtual.fi];
+      if (kitTotal() !== f.capacidade) return;
+      var comp = [], partes = [];
+      for (var i = 0; i < f.opcoes.length; i++) {
+        if (kitAtual.q[i] > 0) { comp.push({ uuid: f.opcoes[i].uuid, nome: f.opcoes[i].nome, qtd: kitAtual.q[i] }); partes.push(kitAtual.q[i] + 'x ' + f.opcoes[i].nome); }
+      }
+      kitsPedido.push({ formatoId: f.id, nome: f.nome, descricao: f.nome + ' (' + partes.join(', ') + ')', preco: kitPreco(f, kitAtual.q), componentes: comp });
+      fecharKit(); renderKitsPedido(); atualizarResumo();
+    }
+    function removerKit(k) { kitsPedido.splice(k, 1); renderKitsPedido(); atualizarResumo(); }
+    function renderKitsPedido() {
+      var el = document.getElementById('kit-lista-pedido'); if (!el) return;
+      el.innerHTML = '';
+      kitsPedido.forEach(function (k, ki) {
+        var box = document.createElement('div'); box.className = 'kit-add';
+        var linha = document.createElement('div'); linha.className = 'kit-add-linha';
+        var t = document.createElement('span'); t.textContent = k.nome + ' — ' + fmtBRL(k.preco);
+        var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'kit-rm'; rm.textContent = 'Remover'; rm.onclick = function () { removerKit(ki); };
+        linha.appendChild(t); linha.appendChild(rm);
+        var d = document.createElement('div'); d.className = 'kit-add-desc';
+        d.textContent = k.componentes.map(function (c) { return c.qtd + 'x ' + c.nome; }).join(', ');
+        box.appendChild(linha); box.appendChild(d); el.appendChild(box);
+      });
+    }
     var POLITICA_TEXTO = ${JSON.stringify(politicaTextoPlano)};
     var PRAZO_DIAS = ${diasPrazo};
     var PRAZO_POR_ITEM = ${JSON.stringify(prazoPorItem)};
@@ -2188,6 +2309,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     function atualizarResumo() {
       var total = 0, totalItens = 0;
       for (var i = 0; i < ITENS.length; i++) { total += ITENS[i].preco * qtds[i]; totalItens += qtds[i]; }
+      for (var kt = 0; kt < kitsPedido.length; kt++) { total += kitsPedido[kt].preco; totalItens += 1; }
       document.getElementById('ip-total').textContent = fmtBRL(total);
       document.getElementById('ip-contador').textContent = totalItens;
       document.getElementById('ip-contador-rotulo').textContent = totalItens === 1 ? 'item' : 'itens';
@@ -2524,6 +2646,11 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
           itensSelecionados.push({ nome: ITENS[i].nome, categoria: ITENS[i].categoria, qtd: qtds[i], subtotal: subtotal });
         }
       }
+      for (var kk = 0; kk < kitsPedido.length; kk++) {
+        linhas.push('• 1x ' + kitsPedido[kk].descricao + ' — ' + fmtBRL(kitsPedido[kk].preco));
+        itensTotal += kitsPedido[kk].preco;
+        itensSelecionados.push({ nome: kitsPedido[kk].descricao, categoria: 'Kits', qtd: 1, subtotal: kitsPedido[kk].preco, kit: { formatoId: kitsPedido[kk].formatoId, componentes: kitsPedido[kk].componentes } });
+      }
       if (!itensSelecionados.length) return;
       if (pendenciasMinimo().length) return;
       if (!MODO_BALCAO && !NUMERO) { alert('Este cardápio ainda não tem o WhatsApp da loja configurado. Peça pra loja atualizar o arquivo.'); return; }
@@ -2706,6 +2833,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       document.getElementById('ip-modal-sucesso').style.display = 'flex';
       setTimeout(function () {
         qtds = ITENS.map(function () { return 0 });
+        kitsPedido = []; if (typeof renderKitsPedido === 'function') renderKitsPedido();
         for (var i = 0; i < ITENS.length; i++) {
           var elQ = document.getElementById('qtd-' + i);
           if (elQ) elQ.value = '0';

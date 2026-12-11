@@ -93,6 +93,9 @@
           <button class="cx-atalho" :disabled="gerandoPdf" @click="gerarFolhaCardapio('pdf')" title="Gera o PDF (A4 em paisagem, 2 painéis A5, com QR code) e abre o Compartilhar para enviar a outro app de impressão">
             <i class="fas" :class="saidaGerando === 'pdf' ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i><span>{{ saidaGerando === 'pdf' ? 'Gerando…' : 'PDF' }}</span>
           </button>
+          <button class="cx-atalho" @click="kitsModalAberto = true">
+            <i class="fas fa-gift"></i><span>Kits</span>
+          </button>
           <button class="cx-atalho" @click="configModalAberto = true">
             <i class="fas fa-gear"></i><span>Ajustes</span>
           </button>
@@ -293,6 +296,7 @@
     <!-- ══ CONFIGURAÇÕES DO CARDÁPIO (modal) ══════════════════════════
          Tudo que se configura uma vez e raramente se mexe de novo — fica
          separado da lista de itens, que é o que se usa no dia a dia. -->
+    <KitsMontaveisModal v-if="kitsModalAberto" :itens="todosItensAtivos" @close="kitsModalAberto = false" @salvo="k => kitsMontaveis = k" />
     <BaseModal v-if="configModalAberto" @close="configModalAberto = false">
       <template #title>
         <span class="cp-modal-titulo">
@@ -958,6 +962,8 @@ import { carregarPrefsEtiquetas, lerCalibracao } from '../composables/useEtiquet
 import { importarPedidosDoSite, apagarPedidoNoServidor, atualizarPedidoNoServidor } from '../services/pedidosSite.js'
 import { salvarPedidoCardapio, listarPedidosCardapio, atualizarStatusPedidoCardapio, excluirPedidoCardapio } from '../db.js'
 import BaseModal from '../components/BaseModal.vue'
+import KitsMontaveisModal from '../components/KitsMontaveisModal.vue'
+import { carregarKits } from '../modules/kitsMontaveis.js'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import '../assets/lista-padrao.css'
 
@@ -990,6 +996,9 @@ const cardapioAtivoIndex = computed(() => Math.max(0, CARDAPIOS.findIndex(c => c
 // claro, no título do modal de Configurações, qual dos dois está sendo
 // editado (cada um tem capa/prazo/sinal/link totalmente independentes).
 const cardapioAtivoObj = computed(() => CARDAPIOS.find(c => c.id === cardapioAtivo.value))
+const kitsModalAberto = ref(false)
+const kitsMontaveis = ref([])
+carregarKits().then(k => { kitsMontaveis.value = k }).catch(() => {})
 const configModalAberto = ref(false) // "Configurações do cardápio" — capa/rodapé, prazo/sinal, WhatsApp, aparência e avançado
 // Configurações: só uma seção aberta por vez ('capa' | 'pedidos' | 'exibicao')
 const secaoConfig = ref(null)
@@ -1994,7 +2003,7 @@ const htmlBalcao = computed(() => {
     const empresaComNumero = { ...s.company, whatsapp_pedidos: numeroEfetivoPedido.value }
     return gerarHtmlPedidoInterativo({
       config, grupos: gruposAtivos.value, empresa: empresaComNumero,
-      modoBalcao: true, cardapioId: cardapioAtivo.value,
+      modoBalcao: true, cardapioId: cardapioAtivo.value, kits: kitsMontaveis.value,
     })
   } catch (err) {
     console.warn('Falha ao montar a tela cheia do cardápio:', err)
