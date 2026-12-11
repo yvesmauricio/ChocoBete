@@ -296,7 +296,7 @@
     <!-- ══ CONFIGURAÇÕES DO CARDÁPIO (modal) ══════════════════════════
          Tudo que se configura uma vez e raramente se mexe de novo — fica
          separado da lista de itens, que é o que se usa no dia a dia. -->
-    <KitsMontaveisModal v-if="kitsModalAberto" :itens="todosItensAtivos" @close="kitsModalAberto = false" @salvo="k => kitsMontaveis = k" />
+    <KitsMontaveisModal v-if="kitsModalAberto" :itens="itensParaKits" @close="kitsModalAberto = false" @salvo="k => kitsMontaveis = k" />
     <BaseModal v-if="configModalAberto" @close="configModalAberto = false">
       <template #title>
         <span class="cp-modal-titulo">
@@ -1837,6 +1837,11 @@ async function carregarCardapioAtivo() {
   if (mudou) salvar()
 }
 
+// Recarrega a configuração da Festa (usada pelos kits) ao trocar de aba ou abrir kits/balcão.
+async function carregarConfigFesta() {
+  configFesta.value = await carregarConfigCardapio('festa')
+}
+
 async function trocarCardapio(id) {
   if (id === cardapioAtivo.value) return
   flushSalvar() // garante que nenhuma edição recente do cardápio anterior se perca
@@ -1967,6 +1972,18 @@ const itensDoCardapio = (itens, id) => (id === 'diaadia' ? itens.filter(i => i.c
 const todosGrupos = computed(() => ordenarGruposCardapio(agruparPorCategoria(itensDoCardapio(montarItensCardapio(s.receitas, config, { apenasAtivos: false, pesoDe }), cardapioAtivo.value))))
 // Só as ativas — pra gerar o cardápio de verdade (PDF/tela/imagem)
 const todosItensAtivos = computed(() => itensDoCardapio(montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe }), cardapioAtivo.value))
+// Kits montáveis aceitam as trufas de festa (19g) em qualquer aba. No Dia a dia elas não
+// entram no cardápio, então vêm direto da configuração do cardápio Festa (ativas lá).
+const configFesta = ref(null)
+watch([cardapioAtivo, kitsModalAberto, telaCheiaAberta], carregarConfigFesta, { immediate: true })
+const itensParaKits = computed(() => {
+  const daAba = todosItensAtivos.value.filter(i => i.categoria !== CATEGORIA_SO_FESTA)
+  const cfg = cardapioAtivo.value === 'festa' ? config : configFesta.value
+  const deFesta = !cfg ? [] : montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe })
+    .filter(i => i.categoria === CATEGORIA_SO_FESTA)
+    .map(i => (i.peso > 0 ? { ...i, nome: `${i.nome} (${i.peso}g)` } : i))
+  return [...daAba, ...deFesta]
+})
 const itensSemPeso = computed(() => todosItensAtivos.value.filter(i => !(i.peso > 0)))
 const gruposAtivos = computed(() => ordenarGruposCardapio(agruparPorCategoria(todosItensAtivos.value)))
 
@@ -2003,7 +2020,7 @@ const htmlBalcao = computed(() => {
     const empresaComNumero = { ...s.company, whatsapp_pedidos: numeroEfetivoPedido.value }
     return gerarHtmlPedidoInterativo({
       config, grupos: gruposAtivos.value, empresa: empresaComNumero,
-      modoBalcao: true, cardapioId: cardapioAtivo.value, kits: kitsMontaveis.value,
+      modoBalcao: true, cardapioId: cardapioAtivo.value, kits: kitsMontaveis.value, itensKits: itensParaKits.value,
     })
   } catch (err) {
     console.warn('Falha ao montar a tela cheia do cardápio:', err)

@@ -1,61 +1,79 @@
 <template>
   <BaseModal title="Kits montáveis" @close="fechar">
-    <p class="km-hint">Cadastre cada tipo de caixa uma vez. No balcão, aparece "Monte seu kit": você escolhe os sabores com o cliente e o preço sai sozinho.</p>
+    <div class="km-corpo">
+      <p class="hint">Cadastre cada tipo de caixa uma vez. No balcão, aparece "Monte seu kit": você escolhe os sabores com o cliente e o preço sai sozinho.</p>
 
-    <div v-for="(f, i) in lista" :key="f.id" class="km-card">
-      <div class="km-linha">
-        <input class="km-in km-nome" v-model="f.nome" placeholder="Ex.: Caixa 5 trufas 30g" />
-        <button class="km-x" title="Excluir formato" @click="lista.splice(i, 1)"><i class="fas fa-trash"></i></button>
-      </div>
+      <div v-for="(f, i) in lista" :key="f.id" class="sheet-card sheet-body">
+        <div class="fg">
+          <span class="label">Nome do kit</span>
+          <div class="km-linha">
+            <input class="input km-flex" v-model="f.nome" placeholder="Ex.: Caixa 5 trufas 30g" />
+            <button type="button" class="btn-icon danger km-x" title="Excluir formato" @click="lista.splice(i, 1)"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
 
-      <label class="km-lbl">Quantas unidades cabem
-        <input class="km-in" type="number" min="1" max="60" v-model.number="f.capacidade" />
-      </label>
+        <label class="fg">
+          <span class="label">Quantas unidades cabem</span>
+          <input class="input" type="number" min="1" max="60" v-model.number="f.capacidade" />
+        </label>
 
-      <div class="km-lbl">Quais categorias podem entrar
-        <div class="km-chips">
-          <button v-for="c in categorias" :key="c" type="button" class="km-chip" :class="{ on: f.categorias.includes(c) }" @click="alternarCat(f, c)">{{ c }}</button>
+        <div class="fg">
+          <span class="label">Quais categorias podem entrar</span>
+          <div class="km-chips">
+            <button v-for="c in categorias" :key="c" type="button" class="chip" :class="{ active: f.categorias.includes(c) }" @click="alternarCat(f, c)">{{ c === 'Festa' ? 'Trufas festa (19g)' : c }}</button>
+          </div>
+          <p v-if="!categorias.includes('Festa')" class="hint">Para usar trufas festa (19g), ative pelo menos uma no cardápio Festa.</p>
+        </div>
+
+        <label class="fg">
+          <span class="label">Caixa (cadastro de embalagens)</span>
+          <select class="input" v-model="f.caixa_uuid">
+            <option value="">— nenhuma —</option>
+            <option v-for="p in embalagens" :key="p.uuid" :value="p.uuid">{{ p.nome }}</option>
+          </select>
+        </label>
+
+        <div class="fg">
+          <span class="label">Laço / fita / etiqueta</span>
+          <div v-for="(e, ei) in f.extras" :key="ei" class="km-linha">
+            <select class="input km-flex" v-model="e.uuid"><option v-for="p in embalagens" :key="p.uuid" :value="p.uuid">{{ p.nome }}</option></select>
+            <input class="input km-qtd" type="number" min="0" v-model.number="e.qtd" :title="'quantidade em ' + unidadeDe(e.uuid)" />
+            <span class="hint">{{ unidadeDe(e.uuid) }}</span>
+            <button type="button" class="btn-icon danger km-x" title="Remover extra" @click="f.extras.splice(ei, 1)"><i class="fas fa-xmark"></i></button>
+          </div>
+          <button type="button" class="btn-add-outline" @click="f.extras.push({ uuid: embalagens[0]?.uuid || '', qtd: 1 })" :disabled="!embalagens.length"><i class="fas fa-plus"></i> Adicionar extra</button>
+        </div>
+
+        <div class="fg">
+          <span class="label">Como cobrar</span>
+          <div class="km-chips">
+            <button type="button" class="chip" :class="{ active: f.preco_modo === 'soma' }" @click="f.preco_modo = 'soma'">Soma dos sabores + adicional</button>
+            <button type="button" class="chip" :class="{ active: f.preco_modo === 'fixo' }" @click="f.preco_modo = 'fixo'">Preço fechado</button>
+          </div>
+        </div>
+
+        <label class="fg">
+          <span class="label">{{ f.preco_modo === 'soma' ? 'Adicional (caixa, laço, montagem)' : 'Preço do kit' }}</span>
+          <div class="input-with-prefix">
+            <span class="input-prefix">R$</span>
+            <CampoMoeda v-if="f.preco_modo === 'soma'" class="input input-prefixed" v-model="f.adicional" />
+            <CampoMoeda v-else class="input input-prefixed" v-model="f.preco_fixo" />
+          </div>
+        </label>
+
+        <div class="km-res" v-if="f.categorias.length">
+          <div class="km-res-linha"><span>Preço típico</span><b>{{ R$(resumo(f).preco) }}</b></div>
+          <div class="km-res-linha"><span>Custo estimado</span><b>{{ R$(resumo(f).custo) }}</b></div>
+          <div class="km-res-linha"><span>Lucro estimado</span><b :class="resumo(f).lucro < 0 ? 'km-neg' : 'km-pos'">{{ R$(resumo(f).lucro) }}</b></div>
+          <p class="hint">Usa a média dos sabores permitidos. O cliente não vê custo nem lucro.</p>
         </div>
       </div>
 
-      <label class="km-lbl">Caixa (cadastro de embalagens)
-        <select class="km-in" v-model="f.caixa_uuid">
-          <option value="">— nenhuma —</option>
-          <option v-for="p in embalagens" :key="p.uuid" :value="p.uuid">{{ p.nome }}</option>
-        </select>
-      </label>
-
-      <div class="km-lbl">Laço / fita / etiqueta
-        <div v-for="(e, ei) in f.extras" :key="ei" class="km-linha">
-          <select class="km-in" v-model="e.uuid"><option v-for="p in embalagens" :key="p.uuid" :value="p.uuid">{{ p.nome }}</option></select>
-          <input class="km-in km-qtd" type="number" min="0" v-model.number="e.qtd" :title="'quantidade em ' + unidadeDe(e.uuid)" />
-          <span class="km-un">{{ unidadeDe(e.uuid) }}</span>
-          <button class="km-x" @click="f.extras.splice(ei, 1)"><i class="fas fa-xmark"></i></button>
-        </div>
-        <button type="button" class="km-add" @click="f.extras.push({ uuid: embalagens[0]?.uuid || '', qtd: 1 })" :disabled="!embalagens.length">+ adicionar extra</button>
-      </div>
-
-      <div class="km-lbl">Como cobrar
-        <div class="km-chips">
-          <button type="button" class="km-chip" :class="{ on: f.preco_modo === 'soma' }" @click="f.preco_modo = 'soma'">Soma dos sabores + adicional</button>
-          <button type="button" class="km-chip" :class="{ on: f.preco_modo === 'fixo' }" @click="f.preco_modo = 'fixo'">Preço fechado</button>
-        </div>
-        <div v-if="f.preco_modo === 'soma'" class="km-linha"><span>Adicional (caixa, laço, montagem) R$</span><CampoMoeda class="km-in km-qtd" v-model="f.adicional" /></div>
-        <div v-else class="km-linha"><span>Preço do kit R$</span><CampoMoeda class="km-in km-qtd" v-model="f.preco_fixo" /></div>
-      </div>
-
-      <div class="km-res" v-if="f.categorias.length">
-        <div>Preço típico: <b>{{ R$(resumo(f).preco) }}</b></div>
-        <div>Custo estimado: <b>{{ R$(resumo(f).custo) }}</b></div>
-        <div :class="resumo(f).lucro < 0 ? 'km-neg' : 'km-pos'">Lucro estimado: <b>{{ R$(resumo(f).lucro) }}</b></div>
-        <small>Usa a média dos sabores permitidos. O cliente não vê custo nem lucro.</small>
-      </div>
+      <button type="button" class="btn btn-secondary btn-full" @click="lista.push(novo())"><i class="fas fa-plus"></i> Novo formato de kit</button>
     </div>
 
-    <button type="button" class="km-novo" @click="lista.push(novo())"><i class="fas fa-plus"></i> Novo formato de kit</button>
-
     <template #foot>
-      <button class="km-salvar" @click="salvar"><i class="fas fa-check"></i> Salvar kits</button>
+      <button type="button" class="btn btn-primary btn-full" @click="salvar"><i class="fas fa-check"></i> Salvar kits</button>
     </template>
   </BaseModal>
 </template>
@@ -112,18 +130,16 @@ const fechar = () => emit('close')
 </script>
 
 <style scoped>
-.km-hint { font-size: .85rem; opacity: .8; margin: 0 0 12px; }
-.km-card { border: 1px solid var(--border, #ddd); border-radius: 14px; padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+/* Cores, campos e botões vêm do main.css; aqui só o espaçamento da tela. */
+.km-corpo { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 24px; }
+.km-corpo > * { flex-shrink: 0; }
 .km-linha { display: flex; align-items: center; gap: 8px; }
-.km-lbl { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: .85rem; }
-.km-in { padding: 9px 10px; border: 1.5px solid var(--border, #ccc); border-radius: 10px; font: inherit; min-width: 0; }
-.km-nome { flex: 1; font-weight: 700; } .km-qtd { width: 90px; } .km-un { font-weight: 500; }
-.km-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.km-chip { padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--border, #ccc); background: transparent; font: inherit; font-size: .8rem; cursor: pointer; }
-.km-chip.on { background: #5A2F3B; color: #fff; border-color: #5A2F3B; }
-.km-x { border: none; background: none; color: #b3261e; cursor: pointer; padding: 8px; }
-.km-add, .km-novo { padding: 10px; border: 1.5px dashed #999; border-radius: 12px; background: none; font: inherit; font-weight: 700; cursor: pointer; }
-.km-res { background: rgba(0,0,0,.04); border-radius: 10px; padding: 10px; font-size: .85rem; display: flex; flex-direction: column; gap: 2px; }
-.km-pos b { color: #1b7a3a; } .km-neg b { color: #b3261e; }
-.km-salvar { width: 100%; padding: 14px; border: none; border-radius: 999px; background: #5A2F3B; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.km-flex { flex: 1; min-width: 0; }
+.km-qtd { width: 76px; flex-shrink: 0; }
+.km-x { flex-shrink: 0; }
+.km-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.km-res { background: var(--gold-bg); border-radius: var(--r-sm); padding: 12px 14px; font-size: .85rem; display: flex; flex-direction: column; gap: 4px; }
+.km-res-linha { display: flex; justify-content: space-between; gap: 8px; }
+.km-pos { color: var(--green); }
+.km-neg { color: var(--red); }
 </style>

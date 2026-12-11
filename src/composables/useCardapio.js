@@ -1197,7 +1197,7 @@ export function dadosPixDoCardapio({ config, empresa }) {
  * Nada disso depende de internet, servidor ou conta — só do WhatsApp já
  * instalado no celular de quem for pedir.
  */
-export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao = false, cardapioId = '', apiPedido = '', kits = [] }) {
+export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao = false, cardapioId = '', apiPedido = '', kits = [], itensKits = null }) {
   const nome = config.nome_cardapio || empresa?.nome || 'Cardápio'
   const numero = numeroWhatsAppFormatado(empresa?.whatsapp_pedidos)
   const itensGlobais = grupos.flatMap(g => g.itens)
@@ -1598,7 +1598,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // Cada formato leva a lista de sabores permitidos (itens ativos das categorias escolhidas).
   const kitsAtivos = !modoBalcao ? [] : (kits || []).filter(k => k.ativo !== false && k.nome).map(k => {
     const cats = new Set(k.categorias || [])
-    const opcoes = itensGlobais.filter(i => cats.has(i.categoria)).map(i => ({ uuid: i.uuid, nome: i.nome, preco: Number(i.preco) || 0, peso: Number(i.peso) || 0 }))
+    const opcoes = (itensKits || itensGlobais).filter(i => cats.has(i.categoria)).map(i => ({ uuid: i.uuid, nome: i.nome, preco: Number(i.preco) || 0, peso: Number(i.peso) || 0 }))
     return { id: k.id, nome: k.nome, capacidade: k.capacidade, modo: k.preco_modo, precoFixo: Number(k.preco_fixo) || 0, adicional: Number(k.adicional) || 0, opcoes }
   }).filter(k => k.opcoes.length > 0)
   const kitsJsonSeguro = JSON.stringify(kitsAtivos).replace(/</g, '\\u003c')
