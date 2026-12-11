@@ -3,7 +3,7 @@
     <button v-for="n in itensBarra" :key="n.id"
       class="nav-btn" :class="{ active: s.tab === n.id, 'nav-btn--extra-first': n.extra === 'primeiro' }"
       :title="n.label"
-      @click="s.setTab(n.id); menuAberto = false">
+      @click="selecionar(n)">
       <i :class="n.icon"></i>
       <span>{{ n.label }}</span>
     </button>
@@ -25,7 +25,7 @@
         <div v-if="menuAberto && !isDesktop" class="nav-overflow-menu" @click.stop>
           <button v-for="n in navExtraVisiveis" :key="n.id"
             class="nav-overflow-item" :class="{ active: s.tab === n.id }"
-            @click="s.setTab(n.id); menuAberto = false">
+            @click="selecionar(n)">
             <i :class="n.icon"></i>
             <span>{{ n.label }}</span>
           </button>
@@ -46,6 +46,7 @@ const s = useStore()
 const { isDesktop } = useLayoutMode()
 // 'modulos' é a lista de ids de tela que o Admin pode ver (Ajustes → Perfis).
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
+const emit = defineEmits(['abrir-kits'])
 const menuAberto = ref(false)
 
 const navPrincipal = [
@@ -61,12 +62,19 @@ const navExtra = [
   { id: 'inteligencia', icon: 'fas fa-brain',              label: 'Inteligência' },
   { id: 'etiquetas',    icon: 'fas fa-tags',               label: 'Etiquetas' },
   { id: 'cardapio',     icon: 'fas fa-book-bookmark',      label: 'Cardápio' },
+  { id: 'kits',         icon: 'fas fa-gift',               label: 'Montar kits' },
   { id: 'pedidos',      icon: 'fas fa-clipboard-list',     label: 'Pedidos' },
   { id: 'ajustes',      icon: 'fas fa-cog',                label: 'Ajustes' },
 ]
 
 const navPrincipalVisiveis = computed(() => navPrincipal.filter(n => props.modulos.includes(n.id)))
-const navExtraVisiveis = computed(() => navExtra.filter(n => n.id === 'pedidos' ? props.modulos.includes('cardapio') : props.modulos.includes(n.id)))
+const navExtraVisiveis = computed(() => navExtra.filter(n => ['pedidos', 'kits'].includes(n.id) ? props.modulos.includes('cardapio') : props.modulos.includes(n.id)))
+
+function selecionar(item) {
+  if (item.id === 'kits') emit('abrir-kits')
+  else s.setTab(item.id)
+  menuAberto.value = false
+}
 
 // Celular: só os 5 principais na barra (o resto fica em "Mais").
 // Desktop: menu lateral com todos os módulos do perfil, os extras separados
