@@ -117,7 +117,15 @@ export const ITEM_DEFAULT = () => ({
   // pra outro dia — sem precisar mudar ele de cardápio.
   sob_encomenda: false,
   preco_exibido: null,   // null = usa receita.preco_sugerido
+  // Preço de VAREJO do 19g no cardápio Dia a dia (a trufa de festa tem o preço da Festa na receita,
+  // que é o preço de quem compra em quantidade). null/0 = ainda sem preço: o item não é publicado.
+  preco_cardapio: null,
 })
+
+// A trufa de festa (19g) vive na categoria 'Festa'. No Dia a dia ela aparece em outra categoria,
+// com preço próprio (varejo), pra nunca se confundir com o preço da Festa.
+export const CATEGORIA_FESTA = 'Festa'
+export const CATEGORIA_19G_DIAADIA = 'Trufas 19g'
 
 /** Aceita tanto o formato antigo ({ Festa: 80 }) quanto o novo ({ Festa: { valor: 80, unidades: 20 } }) */
 function normalizarCategoriasMin(mapa) {
@@ -194,7 +202,7 @@ export function formatarPeso(g) {
  * PDF/imagem/tela); passe apenasAtivos: false pra listar tudo (uso no editor,
  * onde itens desativados também precisam aparecer pra poderem ser reativados).
  */
-export function montarItensCardapio(receitas, config, { apenasAtivos = true, pesoDe = null } = {}) {
+export function montarItensCardapio(receitas, config, { apenasAtivos = true, pesoDe = null, cardapioId = '' } = {}) {
   return (receitas || [])
     .filter(r => !r.eh_intermediaria)
     .map(r => {
@@ -214,12 +222,20 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
       const pesoEtiqueta = tamanho === 'festa' && /trufa/i.test(categoriaBase) && pesoUnitario > 0
         ? `Festa • ${pesoUnitario}g`
         : ''
+      // 19g no Dia a dia: outra categoria, preço próprio (varejo), sem a etiqueta "Festa"
+      const varejo19g = cardapioId === 'diaadia' && categoriaExibicao === CATEGORIA_FESTA
+      const precoVarejo = Number(cfg.preco_cardapio) || 0
       return {
         uuid: r.uuid,
         nome: nomeExibicao,
-        categoria: categoriaExibicao,
-        preco: cfg.preco_exibido != null ? Number(cfg.preco_exibido) : Number(r.preco_sugerido || 0),
-        descricao: cfg.descricao || pesoEtiqueta,
+        categoria: varejo19g ? CATEGORIA_19G_DIAADIA : categoriaExibicao,
+        preco: varejo19g
+          ? precoVarejo
+          : (cfg.preco_exibido != null ? Number(cfg.preco_exibido) : Number(r.preco_sugerido || 0)),
+        precoPropio: varejo19g,                          // true = o preço é deste cardápio, não o da receita
+        precoFesta: Number(r.preco_sugerido || 0),       // referência: preço da Festa (só pra comparar)
+        semPreco: varejo19g && precoVarejo <= 0,         // 19g do Dia a dia ainda sem preço de varejo
+        descricao: cfg.descricao || (varejo19g && pesoUnitario > 0 ? `${pesoUnitario}g` : pesoEtiqueta),
         emoji: cfg.emoji || '🍫',
         foto: cfg.foto || null,
         destaque: !!cfg.destaque,
@@ -229,7 +245,7 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
         ordem: Number(cfg.ordem || 0),
       }
     })
-    .filter(i => (apenasAtivos ? i.ativo : true))
+    .filter(i => (apenasAtivos ? (i.ativo && !i.semPreco) : true))
     .sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, 'pt-BR'))
 }
 
@@ -1197,7 +1213,7 @@ export function dadosPixDoCardapio({ config, empresa }) {
  * Nada disso depende de internet, servidor ou conta — só do WhatsApp já
  * instalado no celular de quem for pedir.
  */
-export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao = false, cardapioId = '', apiPedido = '', kits = [], itensKits = null }) {
+export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao = false, cardapioId = '', apiPedido = '', kits = [], itensKits = null, capaKits = '' }) {
   const nome = config.nome_cardapio || empresa?.nome || 'Cardápio'
   const numero = numeroWhatsAppFormatado(empresa?.whatsapp_pedidos)
   const itensGlobais = grupos.flatMap(g => g.itens)
@@ -1599,18 +1615,24 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   const kitsAtivos = !modoBalcao ? [] : (kits || []).filter(k => k.ativo !== false && k.nome).map(k => {
     const cats = new Set(k.categorias || [])
     const opcoes = (itensKits || itensGlobais).filter(i => cats.has(i.categoria)).map(i => ({ uuid: i.uuid, nome: i.nome, preco: Number(i.preco) || 0, peso: Number(i.peso) || 0 }))
-    return { id: k.id, nome: k.nome, capacidade: k.capacidade, modo: k.preco_modo, precoFixo: Number(k.preco_fixo) || 0, adicional: Number(k.adicional) || 0, opcoes }
+    return { id: k.id, nome: k.nome, foto: typeof k.foto === 'string' ? k.foto : '', capacidade: k.capacidade, modo: k.preco_modo, precoFixo: Number(k.preco_fixo) || 0, adicional: Number(k.adicional) || 0, opcoes }
   }).filter(k => k.opcoes.length > 0)
-  const kitsJsonSeguro = JSON.stringify(kitsAtivos).replace(/</g, '\\u003c')
+  // a foto só vai no HTML do botão — fora do JSON, pra não duplicar a imagem no arquivo
+  const kitsJsonSeguro = JSON.stringify(kitsAtivos.map(({ foto, ...resto }) => resto)).replace(/</g, '\\u003c')
   const kitSubtitulo = (k) => {
     const minimo = k.opcoes.reduce((m, o) => Math.min(m, o.preco), Infinity)
     return `${k.capacidade} unidades · ${k.modo === 'fixo' ? R$(k.precoFixo) : 'a partir de ' + R$(k.adicional + k.capacidade * (isFinite(minimo) ? minimo : 0))}`
   }
+  // Imagem do banner: a escolhida nos Kits; senão a foto do 1º sabor permitido que tiver foto.
+  const catsDosKits = new Set((kits || []).filter(k => k.ativo !== false).flatMap(k => k.categorias || []))
+  const capaDosKits = capaKits || (itensKits || itensGlobais).find(i => i.foto && catsDosKits.has(i.categoria))?.foto || ''
   const kitsHtml = !kitsAtivos.length ? '' : `
   <style>
-    .kit-sec { margin: 14px 12px; padding: 12px; border: 1.5px dashed var(--terracota-escuro); border-radius: 16px; background: var(--creme); }
-    .kit-sec-tit { font-weight: 800; font-size: 13pt; color: var(--marrom); margin-bottom: 8px; }
-    .kit-fmt { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin-top: 6px; padding: 10px 14px; border: 1.5px solid var(--borda); border-radius: 12px; background: #fff; color: var(--marrom); text-align: left; font-family: inherit; cursor: pointer; }
+    .kit-itens { padding: 10px 12px 12px; }
+    .kit-fmt { display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; margin-top: 6px; padding: 10px 14px; border: 1.5px solid var(--borda); border-radius: 12px; background: #fff; color: var(--marrom); text-align: left; font-family: inherit; cursor: pointer; }
+    .kit-fmt:first-child { margin-top: 0; }
+    .kit-fmt-foto { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex-shrink: 0; display: block; }
+    .kit-fmt-txt { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
     .kit-fmt strong { font-size: 12pt; } .kit-fmt small { color: var(--terracota-escuro); font-weight: 700; }
     .kit-add { margin-top: 10px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid var(--borda); }
     .kit-add-linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; color: var(--marrom); }
@@ -1631,11 +1653,27 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     .kit-ok:disabled { opacity: .4; }
     .kit-cancel { padding: 13px 16px; border: 1.5px solid var(--borda); border-radius: 999px; background: #fff; color: var(--marrom); font-weight: 700; font-family: inherit; cursor: pointer; }
   </style>
-  <section class="kit-sec" id="kit-sec">
-    <div class="kit-sec-tit">🎁 Monte seu kit</div>
-    ${kitsAtivos.map((k, i) => `<button type="button" class="kit-fmt" onclick="abrirKit(${i})"><strong>${escHtml(k.nome)}</strong><small>${escHtml(kitSubtitulo(k))}</small></button>`).join('')}
-    <div id="kit-lista-pedido"></div>
-  </section>
+  <!-- Mesmo visual e comportamento das categorias: banner com imagem de fundo que abre/fecha a lista -->
+  <div class="categoria-bloco kit-bloco" id="kit-sec">
+    <button type="button" class="categoria-titulo com-capa" onclick="toggleKits()">
+      ${capaDosKits
+        ? `<img class="categoria-capa-img" src="${capaDosKits}" alt="">`
+        : `<span class="categoria-capa-fundo"><span>🎁</span></span>`}
+      <span class="categoria-capa-veu"></span>
+      <span class="categoria-capa-info">
+        <span class="categoria-titulo-texto">Monte seu kit</span>
+        <span class="categoria-meta">
+          <span class="categoria-contagem">${kitsAtivos.length} ${kitsAtivos.length === 1 ? 'formato' : 'formatos'}</span>
+          <span class="categoria-selecionados" id="kit-selecionados"></span>
+        </span>
+      </span>
+      <span class="categoria-chevron">▾</span>
+    </button>
+    <div class="categoria-itens kit-itens">
+      ${kitsAtivos.map((k, i) => `<button type="button" class="kit-fmt" onclick="abrirKit(${i})">${k.foto ? `<img class="kit-fmt-foto" src="${k.foto}" alt="">` : ''}<span class="kit-fmt-txt"><strong>${escHtml(k.nome)}</strong><small>${escHtml(kitSubtitulo(k))}</small></span></button>`).join('')}
+      <div id="kit-lista-pedido"></div>
+    </div>
+  </div>
   <div class="kit-ov" id="kit-ov" onclick="if (event.target === this) fecharKit()">
     <div class="kit-card">
       <h3 id="kit-tit"></h3>
@@ -2059,6 +2097,8 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     }
     function removerKit(k) { kitsPedido.splice(k, 1); renderKitsPedido(); atualizarResumo(); }
     function renderKitsPedido() {
+      var sel = document.getElementById('kit-selecionados');
+      if (sel) { sel.textContent = kitsPedido.length + (kitsPedido.length === 1 ? ' no pedido' : ' no pedido'); sel.style.display = kitsPedido.length ? 'inline-block' : 'none'; }
       var el = document.getElementById('kit-lista-pedido'); if (!el) return;
       el.innerHTML = '';
       kitsPedido.forEach(function (k, ki) {
@@ -2253,8 +2293,10 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     }
     // Acordeão: abre só a categoria escolhida e recolhe as outras.
     function abrirSomenteCategoria(idx) {
-      var blocos = document.querySelectorAll('.categoria-bloco');
+      var blocos = document.querySelectorAll('.categoria-bloco[id^="ip-cat-"]');
       for (var i = 0; i < blocos.length; i++) blocos[i].classList.toggle('aberta', i === idx);
+      var kitBloco = document.getElementById('kit-sec');
+      if (kitBloco) kitBloco.classList.remove('aberta');
       var chips = document.querySelectorAll('.ip-cat-chip');
       chips.forEach(function (chip, i) { chip.classList.toggle('ativo', i === idx); });
     }
@@ -2272,6 +2314,17 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       if (bloco.classList.contains('aberta')) { bloco.classList.remove('aberta'); return; }
       abrirSomenteCategoria(idx);
       rolarAteCategoria(idx);   // as outras encolheram: leva a escolhida pro topo
+    }
+    // "Monte seu kit" abre/fecha como as categorias (e recolhe as outras ao abrir)
+    function toggleKits() {
+      var bloco = document.getElementById('kit-sec');
+      if (!bloco) return;
+      if (bloco.classList.contains('aberta')) { bloco.classList.remove('aberta'); return; }
+      abrirSomenteCategoria(-1);
+      bloco.classList.add('aberta');
+      var navEl = document.getElementById('ip-cat-nav');
+      var offset = navEl ? navEl.offsetHeight + 8 : 8;
+      window.scrollTo({ top: bloco.getBoundingClientRect().top + window.pageYOffset - offset, behavior: 'smooth' });
     }
     function irParaCategoria(idx) {
       abrirSomenteCategoria(idx);

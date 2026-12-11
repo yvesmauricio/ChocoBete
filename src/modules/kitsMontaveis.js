@@ -7,10 +7,20 @@
 import { configGet, configSet } from '../db.js'
 
 export const CHAVE_KITS = 'kits_montaveis'
+export const CHAVE_CAPA_KITS = 'kits_capa' // imagem de fundo do bloco "Monte seu kit" no cardápio (dataURL)
+
+export async function carregarCapaKits() {
+  const v = await configGet(CHAVE_CAPA_KITS, '')
+  return typeof v === 'string' ? v : ''
+}
+export async function salvarCapaKits(dataUrl) {
+  await configSet(CHAVE_CAPA_KITS, dataUrl || '')
+}
 
 export const FORMATO_DEFAULT = () => ({
   id: 'kit-' + Math.random().toString(36).slice(2, 9),
   nome: '',
+  foto: '',               // dataURL (já reduzida) mostrada no cardápio do balcão; vazio = sem foto
   ativo: true,
   capacidade: 5,          // quantas unidades cabem na caixa
   categorias: [],         // categorias do cardápio permitidas (ex.: ['Trufa'])
@@ -25,6 +35,7 @@ export function normalizarFormato(f) {
   const base = FORMATO_DEFAULT()
   const x = { ...base, ...(f || {}) }
   x.nome = String(x.nome || '').trim()
+  x.foto = typeof x.foto === 'string' && x.foto.startsWith('data:image/') ? x.foto : ''
   x.capacidade = Math.max(1, Math.min(60, Math.floor(Number(x.capacidade) || 1)))
   x.categorias = Array.isArray(x.categorias) ? x.categorias.filter(Boolean) : []
   x.extras = (Array.isArray(x.extras) ? x.extras : [])

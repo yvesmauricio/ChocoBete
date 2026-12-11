@@ -219,7 +219,18 @@
                       class="input input-prefixed" type="text" inputmode="numeric" placeholder="0,00"
                     >
                   </div>
-                  <div class="cx-nota">Também atualiza o preço de venda da receita.</div>
+                  <div v-if="!r.precoPropio" class="cx-nota">Também atualiza o preço de venda da receita.</div>
+                  <template v-else>
+                    <div class="cx-nota">Preço de varejo, só do Dia a dia. Não altera a receita nem o preço da Festa.</div>
+                    <div class="cx-nota">
+                      Preço da Festa: <b>{{ R$(avisoPreco19g(r).festa) }}</b>
+                      <template v-if="avisoPreco19g(r).custo > 0"> · Custo: <b>{{ R$(avisoPreco19g(r).custo) }}</b></template>
+                      <template v-if="avisoPreco19g(r).margem !== null"> · Margem: <b>{{ avisoPreco19g(r).margem.toFixed(0) }}%</b></template>
+                    </div>
+                    <div v-if="avisoPreco19g(r).alerta" class="cx-nota" style="color:var(--red);font-weight:700">
+                      <i class="fas fa-triangle-exclamation"></i> {{ avisoPreco19g(r).alerta }}
+                    </div>
+                  </template>
                 </label>
               </div>
 
@@ -296,7 +307,7 @@
     <!-- ══ CONFIGURAÇÕES DO CARDÁPIO (modal) ══════════════════════════
          Tudo que se configura uma vez e raramente se mexe de novo — fica
          separado da lista de itens, que é o que se usa no dia a dia. -->
-    <KitsMontaveisModal v-if="kitsModalAberto" :itens="itensParaKits" @close="fecharKits" @salvo="k => kitsMontaveis = k" />
+    <KitsMontaveisModal v-if="kitsModalAberto" :itens="itensParaKits" @close="fecharKits" @salvo="(k, c) => { kitsMontaveis = k; capaKits = c || '' }" />
     <BaseModal v-if="configModalAberto" @close="configModalAberto = false">
       <template #title>
         <span class="cp-modal-titulo">
@@ -593,7 +604,7 @@
     <!-- ══ TELA CHEIA ══════════════════════════ -->
     <Teleport to="body">
       <div v-if="telaCheiaAberta" class="cp-fullscreen" :class="{ 'cp-fs-bete': props.standalone }">
-        <div class="cp-fs-topo" :class="{ oculta: barraOculta }">
+        <div class="cp-fs-topo">
           <div class="cp-fs-colapso"><div class="cp-fs-miolo">
         <div v-if="props.standalone" class="cad-spiral cp-fs-spiral">
           <span v-for="n in 12" :key="n"></span>
@@ -616,7 +627,6 @@
           </div>
         </div>
           </div></div>
-          <button class="cp-fs-alca" :title="barraOculta ? 'Mostrar barra' : 'Ocultar barra'" :aria-label="barraOculta ? 'Mostrar barra' : 'Ocultar barra'" :aria-expanded="!barraOculta" @click="alternarBarra"><i class="fas fa-chevron-up"></i></button>
         </div>
         <iframe class="cp-fullscreen-iframe" :key="`${telaCheiaRecarga}-${htmlBalcao}`" :srcdoc="htmlBalcao"></iframe>
       </div>
@@ -951,7 +961,7 @@ import { normalizar, maskMoney, parseMoney } from '../utils.js'
 import {
   carregarConfigCardapio, salvarConfigCardapio, ITEM_DEFAULT, CARDAPIOS,
   carregarAbaPadraoCardapio, salvarAbaPadraoCardapio,
-  montarItensCardapio, agruparPorCategoria, redimensionarImagem, pesoUnitarioDaReceita,
+  montarItensCardapio, agruparPorCategoria, CATEGORIA_19G_DIAADIA, redimensionarImagem, pesoUnitarioDaReceita,
   gerarPdfCardapioCompacto, numeroWhatsAppFormatado,
   gerarHtmlPedidoInterativo, dadosPixDoCardapio, compartilharArquivo, extrairTelefoneDeTexto,
   garantirFontesCarregadas,
@@ -963,7 +973,7 @@ import { importarPedidosDoSite, apagarPedidoNoServidor, atualizarPedidoNoServido
 import { salvarPedidoCardapio, listarPedidosCardapio, atualizarStatusPedidoCardapio, excluirPedidoCardapio } from '../db.js'
 import BaseModal from '../components/BaseModal.vue'
 import KitsMontaveisModal from '../components/KitsMontaveisModal.vue'
-import { carregarKits } from '../modules/kitsMontaveis.js'
+import { carregarKits, carregarCapaKits } from '../modules/kitsMontaveis.js'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import '../assets/lista-padrao.css'
 
@@ -1006,6 +1016,8 @@ watch(() => s.tab, (aba) => { if (!props.standalone && aba === 'kits') kitsModal
 onMounted(() => { if (!props.standalone && s.tab === 'kits') kitsModalAberto.value = true })
 const kitsMontaveis = ref([])
 carregarKits().then(k => { kitsMontaveis.value = k }).catch(() => {})
+const capaKits = ref('')
+carregarCapaKits().then(c => { capaKits.value = c }).catch(() => {})
 const configModalAberto = ref(false) // "Configurações do cardápio" — capa/rodapé, prazo/sinal, WhatsApp, aparência e avançado
 // Configurações: só uma seção aberta por vez ('capa' | 'pedidos' | 'exibicao')
 const secaoConfig = ref(null)
@@ -1132,16 +1144,6 @@ onUnmounted(() => document.removeEventListener('visibilitychange', aoVoltarVisiv
 // "Fechar" (X) sai de vez da tela cheia — direto pro painel/dashboard, sem
 // passar pela edição do cardápio. "Editar" (o outro botão) só fecha a tela
 // cheia e deixa a pessoa na edição, como já era antes.
-// Barra do cardápio em tela cheia: recolhe pra mostrar só o cardápio
-// (lembra a escolha — bom pra deixar o celular parado no balcão).
-// Sempre começa recolhida: toda vez que a tela cheia abre, a barra vem oculta
-// (só o cardápio na tela). A alça mostra a barra — vale só enquanto ela está aberta.
-const barraOculta = ref(true)
-function alternarBarra() {
-  barraOculta.value = !barraOculta.value
-}
-watch(telaCheiaAberta, (aberta) => { if (aberta) barraOculta.value = true })
-
 function sairDaTelaCheia() {
   if (props.standalone) emit('fechar')
   else s.setTab('painel')
@@ -1723,6 +1725,8 @@ async function confirmarPreco(r) {
   const preco = precoDraft[r.uuid]
   delete precoDraft[r.uuid]
   if (preco == null || preco <= 0 || preco === Number(r.preco || 0)) return
+  // 19g do Dia a dia: o preço é DESTE cardápio (varejo) — não mexe na receita nem no preço da Festa
+  if (r.precoPropio) { itemCfg(r.uuid).preco_cardapio = preco; salvar(); return }
   await s.sincronizarPrecoReceita(r.uuid, preco, `cardapio:${cardapioAtivo.value}`)
   // Garante que não sobra um preco_exibido "congelado": o cardápio passa a
   // sempre refletir o preco_sugerido da receita, então uma alteração futura
@@ -1733,6 +1737,19 @@ async function confirmarPreco(r) {
   }
 }
 
+// 19g no Dia a dia: compara o preço de varejo com o da Festa e com o custo, pra nunca confundir nem dar prejuízo
+function avisoPreco19g(r) {
+  if (!r?.precoPropio) return null
+  const preco = precoExibido(r)
+  const receita = s.receitas.find(x => x.uuid === r.uuid)
+  const custo = receita ? s.getLucroInfo(receita).custoUnit : 0
+  let alerta = ''
+  if (preco <= 0) alerta = 'Defina o preço de varejo: sem ele este item não aparece no cardápio Dia a dia.'
+  else if (custo > 0 && preco < custo) alerta = 'Abaixo do custo: você teria prejuízo em cada unidade.'
+  else if (r.precoFesta > 0 && preco <= r.precoFesta) alerta = 'Igual ou menor que o preço da Festa: o varejo deve ser maior que o preço de quem compra em quantidade.'
+  return { festa: r.precoFesta, custo, margem: preco > 0 && custo > 0 ? ((preco - custo) / preco) * 100 : null, alerta }
+}
+
 const precoCategoriaValor = ref('')
 
 async function aplicarPrecoCategoria(grupo) {
@@ -1741,8 +1758,11 @@ async function aplicarPrecoCategoria(grupo) {
     s.notify?.('Digite um preço válido antes de aplicar.')
     return
   }
-  await Promise.all(grupo.itens.map(item => s.sincronizarPrecoReceita(item.uuid, preco, `cardapio:${cardapioAtivo.value}`)))
+  await Promise.all(grupo.itens.filter(item => !item.precoPropio).map(item => s.sincronizarPrecoReceita(item.uuid, preco, `cardapio:${cardapioAtivo.value}`)))
   let mudouConfig = false
+  for (const item of grupo.itens) {
+    if (item.precoPropio) { itemCfg(item.uuid).preco_cardapio = preco; mudouConfig = true }
+  }
   for (const item of grupo.itens) {
     if (itemCfg(item.uuid).preco_exibido != null) {
       itemCfg(item.uuid).preco_exibido = null
@@ -1957,7 +1977,7 @@ async function onFotoSelecionada(r, evento) {
   }
 }
 
-const ordemCategorias = ['Trufa', 'Cone', 'Barra', 'Bolo', 'Brownie', 'Presentes']
+const ordemCategorias = ['Trufa', CATEGORIA_19G_DIAADIA, 'Cone', 'Barra', 'Bolo', 'Brownie']
 
 function ordenarGruposCardapio(grupos) {
   return [...grupos].sort((a, b) => {
@@ -1975,18 +1995,22 @@ const pesoDe = (r) => pesoUnitarioDaReceita(r, s.getPesoTotal)
 // A categoria "Festa" (trufas de festa) é exclusiva do cardápio Festa: no Dia a dia ela não aparece
 // na lista de edição, nem no link, PDF ou tela cheia — mesmo que algum item dela esteja ativo.
 const CATEGORIA_SO_FESTA = 'Festa'
-const itensDoCardapio = (itens, id) => (id === 'diaadia' ? itens.filter(i => i.categoria !== CATEGORIA_SO_FESTA) : itens)
-const todosGrupos = computed(() => ordenarGruposCardapio(agruparPorCategoria(itensDoCardapio(montarItensCardapio(s.receitas, config, { apenasAtivos: false, pesoDe }), cardapioAtivo.value))))
+// "Presentes" (caixas fixas) saiu do cardápio: os presentes agora são montados em "Monte seu kit".
+// As receitas continuam existindo em Receitas/Produzir; só não aparecem aqui (editor, link, PDF, balcão).
+// No Dia a dia a 'Festa' já vira 'Trufas 19g' (preço próprio) em montarItensCardapio.
+const CATEGORIAS_FORA_DO_CARDAPIO = ['presentes']
+const itensDoCardapio = (itens) => itens.filter(i => !CATEGORIAS_FORA_DO_CARDAPIO.includes(normalizar(i.categoria)))
+const todosGrupos = computed(() => ordenarGruposCardapio(agruparPorCategoria(itensDoCardapio(montarItensCardapio(s.receitas, config, { apenasAtivos: false, pesoDe, cardapioId: cardapioAtivo.value }), cardapioAtivo.value))))
 // Só as ativas — pra gerar o cardápio de verdade (PDF/tela/imagem)
-const todosItensAtivos = computed(() => itensDoCardapio(montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe }), cardapioAtivo.value))
+const todosItensAtivos = computed(() => itensDoCardapio(montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe, cardapioId: cardapioAtivo.value }), cardapioAtivo.value))
 // Kits montáveis aceitam as trufas de festa (19g) em qualquer aba. No Dia a dia elas não
 // entram no cardápio, então vêm direto da configuração do cardápio Festa (ativas lá).
 const configFesta = ref(null)
 watch([cardapioAtivo, kitsModalAberto, telaCheiaAberta], carregarConfigFesta, { immediate: true })
 const itensParaKits = computed(() => {
-  const daAba = todosItensAtivos.value.filter(i => i.categoria !== CATEGORIA_SO_FESTA)
+  const daAba = todosItensAtivos.value.filter(i => i.categoria !== CATEGORIA_SO_FESTA && i.categoria !== CATEGORIA_19G_DIAADIA)
   const cfg = cardapioAtivo.value === 'festa' ? config : configFesta.value
-  const deFesta = !cfg ? [] : montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe })
+  const deFesta = !cfg ? [] : montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, cardapioId: 'festa' })
     .filter(i => i.categoria === CATEGORIA_SO_FESTA)
     .map(i => (i.peso > 0 ? { ...i, nome: `${i.nome} (${i.peso}g)` } : i))
   return [...daAba, ...deFesta]
@@ -2027,7 +2051,7 @@ const htmlBalcao = computed(() => {
     const empresaComNumero = { ...s.company, whatsapp_pedidos: numeroEfetivoPedido.value }
     return gerarHtmlPedidoInterativo({
       config, grupos: gruposAtivos.value, empresa: empresaComNumero,
-      modoBalcao: true, cardapioId: cardapioAtivo.value, kits: kitsMontaveis.value, itensKits: itensParaKits.value,
+      modoBalcao: true, cardapioId: cardapioAtivo.value, kits: kitsMontaveis.value, itensKits: itensParaKits.value, capaKits: capaKits.value,
     })
   } catch (err) {
     console.warn('Falha ao montar a tela cheia do cardápio:', err)
@@ -2122,7 +2146,7 @@ async function copiarLinkPublicado() {
  */
 async function dadosParaPublicar(id) {
   const cfg = id === cardapioAtivo.value ? config : await carregarConfigCardapio(id)
-  const itens = itensDoCardapio(montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe }), id)
+  const itens = itensDoCardapio(montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, cardapioId: id }), id)
   return { id, config: cfg, itens, grupos: ordenarGruposCardapio(agruparPorCategoria(itens)) }
 }
 
@@ -2625,24 +2649,8 @@ async function publicarLinkCardapioInterativo() {
 }
 .cp-fs-voltar:active { background: var(--cream); transform: scale(.94); }
 .cp-fs-bete .cp-fs-voltar { color: var(--gold-dark); }
-/* Barra recolhível: a alça fica pendurada sob a barra (ou no topo, quando oculta) */
 .cp-fs-topo { position: relative; z-index: 3; flex-shrink: 0; background: #fff; }
 .cp-fs-bete .cp-fs-topo { background: var(--surface); }
-.cp-fs-colapso { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .25s ease; }
-.cp-fs-miolo { min-height: 0; overflow: hidden; }
-.cp-fs-topo.oculta { background: transparent; padding-top: env(safe-area-inset-top, 0px); }
-.cp-fs-topo.oculta .cp-fs-colapso { grid-template-rows: 0fr; }
-.cp-fs-alca {
-  position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%);
-  width: 48px; height: 18px; padding: 0; border: 1px solid var(--border); border-top: none;
-  border-radius: 0 0 14px 14px; background: var(--surface, #fff); color: var(--gold-dark);
-  font-size: 10px; display: flex; align-items: center; justify-content: center;
-  opacity: .85; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.08);
-}
-.cp-fs-alca i { transition: transform .25s; }
-.cp-fs-topo.oculta .cp-fs-alca { opacity: .6; }
-.cp-fs-topo.oculta .cp-fs-alca i { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .cp-fs-colapso, .cp-fs-alca i { transition: none; } }
 
 /* Pedidos agora é um modal padrão (BaseModal); a folha de detalhes sobe acima dele */
 .cp-ov-acima { z-index: 1100; }
