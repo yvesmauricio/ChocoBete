@@ -26,16 +26,13 @@
         <TabAjustes      v-if="abasVisitadas.ajustes" v-show="s.tab === 'ajustes'" />
         <TabEtiquetas    v-if="abasVisitadas.etiquetas" v-show="s.tab === 'etiquetas'" />
         <TabCardapio
-          v-if="abasVisitadas.cardapio || abasVisitadas.pedidos"
-          v-show="s.tab === 'cardapio' || s.tab === 'pedidos'"
+          v-if="abasVisitadas.cardapio || abasVisitadas.pedidos || abasVisitadas.kits"
+          v-show="['cardapio', 'pedidos', 'kits'].includes(s.tab)"
           :abrir-pedidos="s.tab === 'pedidos'"
-          :forcar-edicao="abrirKitsPeloMenu"
-          :abrir-kits="abrirKitsPeloMenu"
-          @kits-fechado="abrirKitsPeloMenu = false"
         />
       </main>
 
-      <AppNav :modulos="perfilInfo.modulos" @abrir-kits="abrirKitsNoCardapio" />
+      <AppNav :modulos="perfilInfo.modulos" />
 
       <!-- FAB contextual — canto inferior direito, acima da nav -->
       <Transition name="fab-pop">
@@ -136,12 +133,6 @@ import {
 } from './views/abasAsync.js'
 
 const s = useStore()
-const abrirKitsPeloMenu = ref(false)
-
-function abrirKitsNoCardapio() {
-  abrirKitsPeloMenu.value = true
-  s.setTab('cardapio')
-}
 
 // ── FAB contextual ──────────────────────────────────────────
 const fabConfig  = ref(null)

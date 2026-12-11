@@ -50,9 +50,11 @@
           :titulo="p.nome"
         >
           <template #icon>
-            <div class="ing-icon" :class="p.tipo === 'embalagem' ? 'badge-orange' : 'badge-muted'">
-              <i :class="p.tipo === 'embalagem' ? 'fas fa-box' : 'fas fa-mortar-pestle'"></i>
-            </div>
+            <FotoInsumo :uuid="p.uuid" :v="p.foto_v || 0">
+              <div class="ing-icon" :class="p.tipo === 'embalagem' ? 'badge-orange' : 'badge-muted'">
+                <i :class="p.tipo === 'embalagem' ? 'fas fa-box' : 'fas fa-mortar-pestle'"></i>
+              </div>
+            </FotoInsumo>
           </template>
           <template #title>{{ p.nome }}</template>
           <template #sub>
@@ -141,6 +143,34 @@
               <span class="option-label">Embalagem</span>
             </button>
           </div>
+        </div>
+        <div class="fg">
+          <label class="label">Foto <span style="font-weight:500;color:var(--muted)">(opcional)</span></label>
+          <div class="foto-campo">
+            <div class="foto-campo-previa" :class="{ 'foto-campo-previa--vazia': !fotoPrevia }">
+              <img v-if="fotoPrevia" :src="fotoPrevia" alt="Foto do item" />
+              <FotoInsumo v-else-if="form.uuid && form.foto_v && !fotoRemover" :uuid="form.uuid" :v="form.foto_v" :tamanho="96">
+                <i class="fas fa-camera"></i>
+              </FotoInsumo>
+              <i v-else class="fas fa-camera"></i>
+            </div>
+            <div class="foto-campo-acoes">
+              <!-- capture="environment": no celular abre direto a câmera traseira -->
+              <input ref="inputCamera" type="file" accept="image/*" capture="environment" hidden @change="aoEscolherFoto" />
+              <input ref="inputGaleria" type="file" accept="image/*" hidden @change="aoEscolherFoto" />
+              <button type="button" class="btn btn-secondary btn-sm" :disabled="processandoFoto" @click="inputCamera.click()">
+                <i class="fas fa-camera"></i> Tirar foto
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" :disabled="processandoFoto" @click="inputGaleria.click()">
+                <i class="fas fa-image"></i> Galeria
+              </button>
+              <button v-if="temFotoNaTela" type="button" class="btn btn-secondary btn-sm" @click="removerFotoDoForm">
+                <i class="fas fa-trash"></i> Remover
+              </button>
+            </div>
+          </div>
+          <p v-if="processandoFoto" class="hint">Preparando a foto…</p>
+          <p v-else-if="fotoInfo" class="hint">{{ fotoInfo }}</p>
         </div>
       </div>
 
@@ -486,6 +516,8 @@ import CategoryFilter from '../components/CategoryFilter.vue'
 import { useModalStack } from '../composables/useModalStack.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import ModalCompra from '../components/ModalCompra.vue'
+import FotoInsumo from '../components/FotoInsumo.vue'
+import { comprimirFoto, salvarFoto, removerFoto, enviarFotosPendentes } from '../services/fotosInsumos.js'
 import { useModalCompra } from '../composables/useModalCompra.js'
 import { statusValidade, formatarDataBR } from '../modules/validade.js'
 import { TIPOS_AJUSTE, MOTIVOS_RETIRADA, calcularAjuste, lerAjustes, registrarAjuste, totalPerdasMes } from '../composables/useAjusteEstoque.js'
@@ -542,7 +574,58 @@ const listaFiltrada = computed(() => {
   }).sort((a,b) => a.nome.localeCompare(b.nome))
 })
 
-const form = reactive({ uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, validade: '', compra_por_valor: false })
+const form = reactive({ uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, validade: '', compra_por_valor: false, foto_v: null })
+
+// ── Foto do item ────────────────────────────────────────────
+// A foto só é gravada no "Salvar" (como o resto do formulário); "Cancelar" descarta.
+const inputCamera = ref(null)
+const inputGaleria = ref(null)
+const fotoNova = ref(null)        // Blob já comprimido, ainda não salvo
+const fotoPrevia = ref('')        // URL de prévia da foto nova
+const fotoRemover = ref(false)    // true = tirar a foto que o item já tinha
+const processandoFoto = ref(false)
+const fotoInfo = ref('')
+const temFotoNaTela = computed(() => !!fotoPrevia.value || (!!form.foto_v && !fotoRemover.value))
+
+function limparFotoPendente() {
+  if (fotoPrevia.value) URL.revokeObjectURL(fotoPrevia.value)
+  fotoNova.value = null
+  fotoPrevia.value = ''
+  fotoRemover.value = false
+  fotoInfo.value = ''
+}
+
+async function aoEscolherFoto(e) {
+  const arquivo = e.target.files?.[0]
+  e.target.value = '' // permite escolher a mesma foto de novo
+  if (!arquivo) return
+  processandoFoto.value = true
+  fotoInfo.value = ''
+  try {
+    const blob = await comprimirFoto(arquivo)
+    if (fotoPrevia.value) URL.revokeObjectURL(fotoPrevia.value)
+    fotoNova.value = blob
+    fotoPrevia.value = URL.createObjectURL(blob)
+    fotoRemover.value = false
+    fotoInfo.value = `Foto pronta (${Math.max(1, Math.round(blob.size / 1024))} KB). Toque em Salvar para guardar.`
+  } catch (err) {
+    s.notify(err?.message || 'Não foi possível usar essa foto.', 'error')
+  } finally {
+    processandoFoto.value = false
+  }
+}
+
+function removerFotoDoForm() {
+  if (fotoPrevia.value) URL.revokeObjectURL(fotoPrevia.value)
+  fotoNova.value = null
+  fotoPrevia.value = ''
+  fotoRemover.value = true
+  fotoInfo.value = ''
+}
+
+// Reenvia pra nuvem fotos que ficaram sem internet
+onMounted(() => { enviarFotosPendentes() })
+watch(modal, (m) => { if (m !== 'detalhe') limparFotoPendente() })
 
 let _lpTimer = null
 let _lpOpened = false
@@ -614,13 +697,24 @@ function abrir(p = null) {
   modalSimulador.value = null
   modalAjuste.value = null
   fecharModalPreco()
+  limparFotoPendente()
+  form.foto_v = null
   if (p) Object.assign(form, JSON.parse(JSON.stringify(p)))
   else Object.assign(form, { uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, validade: '', compra_por_valor: false })
   abrirModal('detalhe')
 }
 
 async function salvar() {
-  await s.salvarProduto({ ...form, validade: form.validade || null })
+  const uuid = form.uuid || crypto.randomUUID()
+  let foto_v = form.foto_v || null
+  if (fotoNova.value) foto_v = Date.now()      // número novo = outros aparelhos sabem que há foto nova
+  else if (fotoRemover.value) foto_v = null
+
+  await s.salvarProduto({ ...form, uuid, foto_v, validade: form.validade || null })
+
+  // Só mexe na foto depois que o cadastro salvou sem erro
+  if (fotoNova.value) await salvarFoto(uuid, fotoNova.value, foto_v)
+  else if (fotoRemover.value) await removerFoto(uuid)
   fecharModal()
 }
 
@@ -628,6 +722,7 @@ async function excluir(p) {
   const ok = await confirm.ask(`Excluir permanentemente ${p.nome}?`, { type: 'danger' })
   if (ok) {
     await s.excluirProduto(p.uuid)
+    removerFoto(p.uuid)
     fecharModal()
   }
 }
@@ -635,6 +730,7 @@ async function excluir(p) {
 function duplicar(p) {
   const clone = JSON.parse(JSON.stringify(p))
   clone.uuid = null
+  clone.foto_v = null // a cópia começa sem foto
   clone.nome += ' (Cópia)'
   abrir(clone)
 }
@@ -805,6 +901,10 @@ async function confirmarAjuste() {
 </script>
 
 <style scoped>
+.foto-campo { display: flex; gap: 14px; align-items: center; }
+.foto-campo-previa { width: 96px; height: 96px; border-radius: 14px; overflow: hidden; flex-shrink: 0; background: var(--gold-bg); border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.6rem; }
+.foto-campo-previa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-campo-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .tab-content { padding-top: 12px; }
 
 .input-with-suffix { display:flex; align-items:stretch; border:1.5px solid var(--border); border-radius:var(--r-sm); overflow:hidden; transition:border-color var(--t); }

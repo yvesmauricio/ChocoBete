@@ -296,7 +296,7 @@
     <!-- ══ CONFIGURAÇÕES DO CARDÁPIO (modal) ══════════════════════════
          Tudo que se configura uma vez e raramente se mexe de novo — fica
          separado da lista de itens, que é o que se usa no dia a dia. -->
-    <KitsMontaveisModal v-if="kitsModalAberto" :itens="itensParaKits" @close="fecharKitsModal" @salvo="k => kitsMontaveis = k" />
+    <KitsMontaveisModal v-if="kitsModalAberto" :itens="itensParaKits" @close="fecharKits" @salvo="k => kitsMontaveis = k" />
     <BaseModal v-if="configModalAberto" @close="configModalAberto = false">
       <template #title>
         <span class="cp-modal-titulo">
@@ -976,7 +976,6 @@ const s = useStore()
 // acabou de entrar aqui agora", sem precisar checar s.tab.
 const props = defineProps({
   standalone: { type: Boolean, default: false },
-  abrirKits: { type: Boolean, default: false },
   // true = ignora "abrir sempre em tela cheia" e vai direto pro editor —
   // usado quando a pessoa toca em "Editar no Cardápio" a partir de outra
   // tela (ex: Lançar novo fiado), onde a intenção é claramente editar.
@@ -985,7 +984,7 @@ const props = defineProps({
   // pelo atalho de acesso rápido do dashboard da Bete.
   abrirPedidos: { type: Boolean, default: false },
 })
-const emit = defineEmits(['fechar', 'kits-fechado'])
+const emit = defineEmits(['fechar'])
 
 const R$ = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -998,14 +997,13 @@ const cardapioAtivoIndex = computed(() => Math.max(0, CARDAPIOS.findIndex(c => c
 // editado (cada um tem capa/prazo/sinal/link totalmente independentes).
 const cardapioAtivoObj = computed(() => CARDAPIOS.find(c => c.id === cardapioAtivo.value))
 const kitsModalAberto = ref(false)
-watch(() => props.abrirKits, abrir => {
-  if (!abrir) return
-  kitsModalAberto.value = true
-}, { immediate: true })
-function fecharKitsModal() {
+// Admin: o item "Kits" do menu abre este mesmo cadastro direto. Ao fechar, cai no Cardápio.
+function fecharKits() {
   kitsModalAberto.value = false
-  emit('kits-fechado')
+  if (!props.standalone && s.tab === 'kits') s.setTab('cardapio')
 }
+watch(() => s.tab, (aba) => { if (!props.standalone && aba === 'kits') kitsModalAberto.value = true })
+onMounted(() => { if (!props.standalone && s.tab === 'kits') kitsModalAberto.value = true })
 const kitsMontaveis = ref([])
 carregarKits().then(k => { kitsMontaveis.value = k }).catch(() => {})
 const configModalAberto = ref(false) // "Configurações do cardápio" — capa/rodapé, prazo/sinal, WhatsApp, aparência e avançado
@@ -1557,7 +1555,7 @@ function linkWhatsAppCliente(pedido) {
 // (No modo standalone da Bete isso não é necessário — lá o componente é
 // remontado a cada visita, então o onMounted acima já cobre tudo.)
 watch(() => s.tab, (aba) => {
-  if (!props.standalone && aba === 'cardapio' && config.abrir_tela_cheia_padrao && !props.forcarEdicao) telaCheiaAberta.value = true
+  if (!props.standalone && aba === 'cardapio' && config.abrir_tela_cheia_padrao) telaCheiaAberta.value = true
 })
 
 // Estado real da categoria, considerando os 3 cenários possíveis:
