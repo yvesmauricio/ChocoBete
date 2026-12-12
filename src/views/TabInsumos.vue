@@ -908,7 +908,7 @@ async function confirmarAjuste() {
 .tab-content { padding-top: 12px; }
 
 .input-with-suffix { display:flex; align-items:stretch; border:1.5px solid var(--border); border-radius:var(--r-sm); overflow:hidden; transition:border-color var(--t); }
-.input-with-suffix:focus-within { border-color:var(--brown-mid); box-shadow:0 0 0 3px rgba(122,69,32,.12); }
+.input-with-suffix:focus-within { border-color:var(--brown-mid); box-shadow:0 0 0 3px rgba(138,72,76,.12); }
 .input-with-suffix .input { border:none; box-shadow:none; flex:1; min-width:0; }
 .input-suffix { display:flex; align-items:center; padding:0 11px; background:var(--cream-deep); color:var(--muted); font-size:.82rem; font-weight:700; border-left:1.5px solid var(--border); white-space:nowrap; flex-shrink:0; }
 
@@ -939,7 +939,7 @@ async function confirmarAjuste() {
   background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-sm);
   cursor: pointer; text-align: left; transition: border-color .15s, background .15s;
 }
-.valor-toggle.active { border-color: #e8d5a0; background: var(--gold-bg); }
+.valor-toggle.active { border-color: #f3c9d5; background: var(--gold-bg); }
 .valor-toggle-ico {
   width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;

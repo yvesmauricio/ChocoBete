@@ -1312,7 +1312,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .pchip.active {
   background: var(--brown); color: #fff;
   border-color: var(--brown);
-  box-shadow: 0 2px 6px rgba(61,31,7,.18);
+  box-shadow: 0 2px 6px rgba(95,45,47,.18);
 }
 
 /* Botão calendário */
@@ -1472,7 +1472,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 
 .lc-desfazer {
   display: flex; align-items: center; gap: 8px; margin-top: 8px;
-  padding: 8px 12px; background: var(--gold-bg); border: 1px solid #e8d5a0; border-radius: var(--r-sm);
+  padding: 8px 12px; background: var(--gold-bg); border: 1px solid #f3c9d5; border-radius: var(--r-sm);
   font-size: .76rem; color: var(--brown-mid);
 }
 .lc-desfazer i { color: var(--brown); flex-shrink: 0; }
@@ -1494,7 +1494,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 /* ── Lista ── */
 .lc-aviso {
   display: flex; gap: 8px; margin: 8px 12px 0; padding: 10px 12px; background: var(--gold-bg);
-  border: 1px solid #e8d5a0; border-radius: var(--r-sm); font-size: .72rem; color: var(--gold-dark); line-height: 1.4;
+  border: 1px solid #f3c9d5; border-radius: var(--r-sm); font-size: .72rem; color: var(--gold-dark); line-height: 1.4;
 }
 .lc-lista { display: flex; flex-direction: column; gap: 0; padding-top: 4px; }
 
@@ -1575,7 +1575,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 
 
 /* Modal de histórico de preços */
-.lc-modal { background: var(--surface); border-radius: 18px 18px 0 0; width: 100%; max-width: 520px; max-height: 80vh; overflow-y: auto; box-shadow: 0 -4px 32px rgba(61,31,7,.18); }
+.lc-modal { background: var(--surface); border-radius: 18px 18px 0 0; width: 100%; max-width: 520px; max-height: 80vh; overflow-y: auto; box-shadow: 0 -4px 32px rgba(95,45,47,.18); }
 .lc-modal-hdr { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
 .lc-modal-titulo { font-size: .9rem; font-weight: 800; color: var(--brown-dark); display: flex; align-items: center; gap: 8px; }
 .lc-modal-titulo i { color: var(--brown); }
@@ -1693,7 +1693,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .pn-rank-qtd { font-family: var(--mono); font-size: .95rem; font-weight: 800; color: var(--brown-dark); }
 .pn-rank-qtd small { font-family: var(--font); font-size: .72rem; font-weight: 600; color: var(--muted); }
 .pn-rank-lucro { font-family: var(--mono); font-size: .8rem; font-weight: 700; }
-.pn-periodo:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: 2px; }
+.pn-periodo:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 
 /* Filtro de período: alvos de toque maiores */
 .pchip { padding: 0 16px; min-height: 40px; font-size: .84rem; display: inline-flex; align-items: center; }

@@ -1449,7 +1449,7 @@ async function zerarDados() {
 
 /* Cartão */
 .aj-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
-.aj-card--aviso { border-color: var(--orange-dim); background: var(--gold-bg); }
+.aj-card--aviso { border-color: var(--orange-dim); background: var(--orange-bg); }
 .aj-card--risco { border-color: var(--red-dim); background: #fffafa; }
 
 /* Linha padrão: ícone · texto · (selo) */
@@ -1462,14 +1462,14 @@ async function zerarDados() {
 
 .aj-tile { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--cream); color: var(--brown-mid); font-size: 1.15rem; transition: background var(--t), color var(--t); }
 .aj-tile--on { background: var(--green-bg); color: var(--green); }
-.aj-tile--warn { background: #fff; color: var(--gold-dark); }
+.aj-tile--warn { background: #fff; color: var(--orange); }
 .aj-tile--risco { background: var(--red-bg); color: var(--red); }
 
 /* Selos de estado */
 .aj-pill { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 5px 11px; border-radius: var(--r-full); font-size: .76rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .aj-pill--ok { background: var(--green-bg); color: var(--green); }
 .aj-pill--off { background: var(--cream); color: var(--muted); }
-.aj-pill--rec, .aj-pill--aviso { background: var(--gold-bg); color: var(--gold-dark); }
+.aj-pill--rec, .aj-pill--aviso { background: var(--orange-bg); color: var(--orange); }
 .aj-contagem { align-self: center; min-width: 24px; padding: 2px 8px; border-radius: var(--r-full); background: var(--cream); color: var(--brown-mid); font-size: .76rem; font-weight: 800; text-align: center; }
 
 /* Resumo do backup */
@@ -1480,8 +1480,8 @@ async function zerarDados() {
 .aj-resumo--off .aj-resumo-icone { background: var(--gold); color: #fff; }
 .aj-resumo--ok { background: var(--green-bg); border-color: var(--green-dim); }
 .aj-resumo--ok .aj-resumo-icone { background: var(--green); color: #fff; }
-.aj-resumo--warn { background: var(--gold-bg); border-color: var(--orange-dim); }
-.aj-resumo--warn .aj-resumo-icone { background: var(--gold); color: #fff; }
+.aj-resumo--warn { background: var(--orange-bg); border-color: var(--orange-dim); }
+.aj-resumo--warn .aj-resumo-icone { background: var(--orange); color: #fff; }
 
 /* Botões em grade: sempre colunas iguais */
 .aj-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; padding: 0 16px 16px; }
@@ -1554,7 +1554,7 @@ async function zerarDados() {
 
 /* Foco visível para quem navega por teclado */
 .aj-item > summary:focus-visible, .aj-item-btn:focus-visible, .aj-opcao:focus-visible, .aj-colapso > summary:focus-visible {
-  outline: 3px solid rgba(122, 69, 32, .4); outline-offset: -3px;
+  outline: 3px solid rgba(138,72,76, .4); outline-offset: -3px;
 }
 @media (prefers-reduced-motion: reduce) {
   .aj-item > summary::after, .aj-colapso > summary::after, .aj-radio, .aj-radio::after, .aj-opcao, .aj-tile { transition: none; }
@@ -1602,7 +1602,7 @@ async function zerarDados() {
 }
 .aj-switch:checked { background: var(--green); }
 .aj-switch:checked::after { transform: translateX(20px); }
-.aj-switch:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: 2px; }
+.aj-switch:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 
 /* Linhas de lista (contas, categorias) */
 .aj-linha-item { display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 16px; border-top: 1px solid var(--border); }
@@ -1621,7 +1621,7 @@ async function zerarDados() {
 .aj-icbtn:active { background: var(--cream); }
 .aj-icbtn--perigo { color: var(--red); }
 .aj-icbtn--perigo:active { background: var(--red-bg); }
-.aj-icbtn:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: -3px; }
+.aj-icbtn:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: -3px; }
 
 /* Logotipo */
 .aj-logo { width: 64px; height: 64px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--r-md); background: var(--cream); border: 1px solid var(--border2); }
@@ -1630,7 +1630,7 @@ async function zerarDados() {
 
 /* Campo com prefixo (R$) igual aos demais campos */
 .input-with-prefix { border: 1.5px solid var(--border); border-radius: var(--r-sm); }
-.input-with-prefix:focus-within { border-color: var(--brown-mid); box-shadow: 0 0 0 3px rgba(122, 69, 32, .12); }
+.input-with-prefix:focus-within { border-color: var(--brown-mid); box-shadow: 0 0 0 3px rgba(138,72,76, .12); }
 .input-with-prefix .input { height: 48px; min-height: 48px; box-shadow: none !important; }
 .input-prefix { padding: 0 14px; font-size: .9rem; }
 

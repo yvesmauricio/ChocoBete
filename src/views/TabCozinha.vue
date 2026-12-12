@@ -806,7 +806,7 @@ watch(catAtiva, () => {
   padding: 10px 16px;
   background: var(--surface);
   border-top: 1px solid var(--border);
-  box-shadow: 0 -6px 18px rgba(61,31,7,.08);
+  box-shadow: 0 -6px 18px rgba(95,45,47,.08);
   z-index: calc(var(--z-header) + 1);
 }
 .cozinha-actions-fixa--grid { display: grid; grid-template-columns: 1fr 1.7fr; gap: 10px; }

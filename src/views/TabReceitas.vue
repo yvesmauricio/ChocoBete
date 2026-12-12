@@ -1746,7 +1746,7 @@ async function excluirDireto(r) {
 
 .tamanho-seg-btn.todos.active {
   background: var(--brown-dark); color: var(--cream);
-  box-shadow: 0 2px 6px rgba(61,31,7,.25);
+  box-shadow: 0 2px 6px rgba(95,45,47,.25);
 }
 .tamanho-seg-btn.padrao.active {
   background: var(--gold-dark); color: #fff;
@@ -1903,7 +1903,7 @@ async function excluirDireto(r) {
 }
 .ing-drag-handle:active .ing-drag-dots,
 .ing-row-slim.is-dragging .ing-drag-dots {
-  background: var(--gold-bg, #fef5e4);
+  background: var(--gold-bg, #fdeef2);
   color: var(--gold-dark, #a36800);
 }
 
@@ -1918,7 +1918,7 @@ async function excluirDireto(r) {
 .ing-row-slim.is-dragging .ing-row-content,
 .ing-row-slim.is-dragging .ing-row-meta {
   background: var(--surface, #fff);
-  box-shadow: var(--shadow-md, 0 4px 20px rgba(61,31,7,.13));
+  box-shadow: var(--shadow-md, 0 4px 20px rgba(95,45,47,.13));
   border-radius: var(--r-md, 12px);
 }
 
@@ -2046,13 +2046,13 @@ async function excluirDireto(r) {
   padding: 14px 16px;
   border-radius: var(--r-lg, 14px);
   background: var(--gold-bg, #fef3c7);
-  border: 1px solid var(--gold, #f2c94c);
+  border: 1px solid var(--gold, #f4a9bd);
 }
 .prop-resultado-icone {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--gold, #f2c94c);
+  background: var(--gold, #f4a9bd);
   color: var(--brown-dark, #78350f);
   display: flex;
   align-items: center;

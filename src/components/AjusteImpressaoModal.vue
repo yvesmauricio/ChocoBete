@@ -202,8 +202,8 @@ async function removerCal() {
 .ai-titulo { margin: 0; font-size: 1rem; font-weight: 800; color: var(--brown-dark); }
 .ai-desc { margin: 0; font-size: .84rem; line-height: 1.45; color: var(--muted); }
 
-.ai-aviso { display: flex; gap: 10px; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--gold-bg); color: var(--brown-mid); font-size: .84rem; line-height: 1.4; }
-.ai-aviso i { margin-top: 2px; color: var(--gold-dark); }
+.ai-aviso { display: flex; gap: 10px; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--orange-bg); color: var(--brown-mid); font-size: .84rem; line-height: 1.4; }
+.ai-aviso i { margin-top: 2px; color: var(--orange); }
 .ai-aviso--erro { background: var(--red-bg); color: var(--red); }
 .ai-aviso--erro i { color: var(--red); }
 

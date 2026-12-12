@@ -8,24 +8,24 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Caveat:wght@600;700&display=swap');
 
 :root {
-  --bg:          #f7f3ee;
+  --bg:          #fbf5f3;
   --surface:     #ffffff;
   --card:        #ffffff;
-  --border:      #e8e0d4;
-  --border2:     #d8ccba;
-  --brown:       #3d1f07;
-  --brown-mid:   #7a4520;
-  --brown-light: #c49a6c;
-  --brown-dark:  #2a1504;
-  --gold:        #c8890a;
-  --gold-bg:     #fef5e4;
-  --gold-light:  #f5c842;
-  --gold-dark:   #a36800;
-  --cream:       #fdf3e3;
-  --cream-deep:  #f0e8d8;
-  --muted:       #8c7260;
-  --text:        #1e1208;
-  --text-faint:  #b89070;
+  --border:      #eedfdc;
+  --border2:     #e0c9c6;
+  --brown:       #5f2d2f;
+  --brown-mid:   #8a484c;
+  --brown-light: #d99aa6;
+  --brown-dark:  #3f1c1e;
+  --gold:        #d46484;
+  --gold-bg:     #fdeef2;
+  --gold-light:  #f4a9bd;
+  --gold-dark:   #a83e5e;
+  --cream:       #fdf7f4;
+  --cream-deep:  #f6e8e6;
+  --muted:       #8a6a6b;
+  --text:        #2b1516;
+  --text-faint:  #bd9698;
   --green:       #1a7a45;
   --green-bg:    #edfaf3;
   --green-dim:   #c8eedd;
@@ -47,9 +47,9 @@
   --r-lg:   16px;
   --r-xl:   22px;
   --r-full: 999px;
-  --shadow:    0 1px 3px rgba(61,31,7,.06), 0 4px 14px rgba(61,31,7,.07);
-  --shadow-md: 0 4px 20px rgba(61,31,7,.13);
-  --shadow-sm: 0 1px 3px rgba(61,31,7,.08);
+  --shadow:    0 1px 3px rgba(95,45,47,.06), 0 4px 14px rgba(95,45,47,.07);
+  --shadow-md: 0 4px 20px rgba(95,45,47,.13);
+  --shadow-sm: 0 1px 3px rgba(95,45,47,.08);
   --t:        .16s ease;
   --t-spring: cubic-bezier(.34,1.56,.64,1);
   --font: 'Plus Jakarta Sans', -apple-system, sans-serif;
@@ -78,20 +78,20 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
    reservado acima é só pra ela, então zeramos aqui pra caderneta ocupar
    a tela toda. As telas internas da Bete cuidam da própria rolagem. */
 .main--bete{padding-bottom:0;overflow:hidden;--font-hand:var(--font)}
-@media(min-width:480px){.shell{border-left:1px solid var(--border);border-right:1px solid var(--border);box-shadow:0 0 40px rgba(61,31,7,.08)}}
+@media(min-width:480px){.shell{border-left:1px solid var(--border);border-right:1px solid var(--border);box-shadow:0 0 40px rgba(95,45,47,.08)}}
 
 /* ── Header ── */
-.hdr{background:linear-gradient(135deg,var(--brown-dark) 0%,var(--brown) 100%);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));min-height:60px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:var(--z-header);box-shadow:0 2px 12px rgba(30,18,8,.28)}
+.hdr{background:var(--cream);border-bottom:1px solid var(--border);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));min-height:60px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:var(--z-header);box-shadow:0 2px 10px rgba(95,45,47,.07)}
 .hdr-logo{display:flex;align-items:center;gap:10px;min-width:0}
-.hdr-logo-icon{width:36px;height:36px;background:transparent;border:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;overflow:hidden}
+.hdr-logo-icon{width:44px;height:44px;background:transparent;border:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;overflow:hidden}
 .hdr-logo-icon img{width:100%;height:100%;object-fit:contain}
 .hdr-text{min-width:0}
-.hdr-name{color:var(--gold-light);font-size:1rem;font-weight:800;letter-spacing:-.2px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hdr-slogan{color:rgba(255,255,255,.5);font-size:.7rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-name{color:var(--brown);font-size:1rem;font-weight:800;letter-spacing:-.2px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-slogan{color:var(--muted);font-size:.7rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hdr-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .hdr-actions{display:flex;gap:6px}
-.hdr-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.85);border-radius:var(--r-sm);width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:.95rem;transition:background var(--t),transform var(--t)}
-.hdr-btn:active{background:rgba(255,255,255,.22);transform:scale(.93)}
+.hdr-btn{background:var(--surface);border:1px solid var(--border);color:var(--brown);border-radius:var(--r-sm);width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:.95rem;transition:background var(--t),transform var(--t)}
+.hdr-btn:active{background:var(--gold-bg);transform:scale(.93)}
 /* ADICIONADO: estado active do botão de ajustes no header */
 .hdr-btn.active{background:var(--gold);color:var(--brown-dark);border-color:var(--gold-light)}
 /* Atalho com texto (Vendas / Sair do Admin): largura pelo conteúdo, mesma altura dos outros botões */
@@ -102,20 +102,12 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
    de ignorar (era uma bolinha discreta antes; deixava passar batido). */
 .hdr-btn-sync--syncing{background:var(--gold);color:var(--brown-dark);border-color:var(--gold-light)}
 .hdr-btn-sync--error{background:var(--red);color:#fff;border-color:var(--red)}
-.hdr-btn-sync--ok{background:rgba(255,255,255,.1);color:var(--green);border-color:rgba(255,255,255,.15)}
+.hdr-btn-sync--ok{background:var(--surface);color:var(--green);border-color:var(--border)}
 .hdr-btn-sync:not(:disabled){cursor:pointer}
 .hdr-btn-sync:disabled{opacity:.85}
 
 /* ── Bottom Nav ── */
-.nav{display:flex;background:var(--surface);border-top:1px solid var(--border);padding:2px 2px max(14px,env(safe-area-inset-bottom));flex-shrink:0;z-index:var(--z-header);box-shadow:0 -1px 0 var(--border),0 -8px 24px rgba(61,31,7,.06)}
-/* Android com viewport-fit=cover: o app é desenhado ATRÉS dos botões do sistema (voltar / início / recentes).
-   O Android escolhe a cor desses ícones pelo theme-color (marrom escuro #3d2008 → ícones CLAROS), mas a barra
-   de baixo do app é branca: ícone claro sobre fundo branco = "apagado". Esta faixa pinta só a área que fica
-   sob os botões do sistema com o mesmo marrom do theme-color, e a barra do app continua branca em cima.
-   Sem barra do sistema (inset = 0) a faixa tem altura zero. Fora do iOS, que cuida disso sozinho. */
-@supports not (-webkit-touch-callout: none){
-  .nav{background:linear-gradient(to bottom,var(--surface) calc(100% - env(safe-area-inset-bottom,0px)),#3d2008 calc(100% - env(safe-area-inset-bottom,0px)))}
-}
+.nav{display:flex;background:var(--surface);border-top:1px solid var(--border);padding:2px 2px max(14px,env(safe-area-inset-bottom));flex-shrink:0;z-index:var(--z-header);box-shadow:0 -1px 0 var(--border),0 -8px 24px rgba(95,45,47,.06)}
 .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 7px;border:none;background:transparent;color:var(--muted);font-size:.68rem;font-weight:700;letter-spacing:.3px;border-radius:0;position:relative;min-height:60px;transition:color var(--t)}
 .nav-btn i{font-size:1.3rem;transition:transform var(--t-spring),color var(--t)}
 .nav-btn.active{color:var(--brown);background:transparent}
@@ -144,13 +136,13 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 }
 .toast.toast--sutil.toast-success { background:var(--surface); color:var(--text); border-color:var(--border); }
 .toast.toast--sutil.toast-error   { background:#fff5f5; color:#9b1c1c; border-color:#fecaca; }
-.toast.toast--sutil.toast-warning { background:var(--gold-bg); color:#7a4a0a; border-color:#e8d5a0; }
+.toast.toast--sutil.toast-warning { background:var(--orange-bg); color:#7a4a0a; border-color:#f3c9d5; }
 @keyframes toastUpSutil{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 @keyframes toastDown{from{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.95)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
 
 
 /* ── Loader ── */
-.loader-overlay{position:fixed;inset:0;background:rgba(30,18,8,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:calc(var(--z-critical) - 1);gap:16px}
+.loader-overlay{position:fixed;inset:0;background:rgba(43,21,22,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:calc(var(--z-critical) - 1);gap:16px}
 .loader-overlay p{color:#fff;font-size:.9rem;font-weight:600}
 .loader-lento{opacity:.85;font-size:.8rem !important;margin-top:-4px}
 .spinner{width:38px;height:38px;border:3px solid rgba(255,255,255,.25);border-top-color:var(--gold-light);border-radius:50%;animation:spin .7s linear infinite}
@@ -158,7 +150,7 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ── Tab header ── */
-.tab-hdr{background:var(--surface);padding:12px 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:var(--z-sticky);box-shadow:0 2px 8px rgba(61,31,7,.05)}
+.tab-hdr{background:var(--surface);padding:12px 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:var(--z-sticky);box-shadow:0 2px 8px rgba(95,45,47,.05)}
 .tab-hdr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .tab-title{font-size:1rem;font-weight:800;display:flex;align-items:center;gap:8px;color:var(--brown-dark)}
 .tab-title i{color:var(--brown-mid);font-size:.95rem}
@@ -168,7 +160,7 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
    Painel, Financeiro e Cardápio para trocar entre visões/cardápios ── */
 .seg-control{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-full);padding:3px;gap:2px;flex-shrink:0}
 .seg-btn{padding:5px 14px;border-radius:var(--r-full);font-size:.74rem;font-weight:700;color:var(--muted);cursor:pointer;background:transparent;border:none;transition:all .18s;white-space:nowrap;display:flex;align-items:center;gap:5px}
-.seg-btn.active{background:var(--brown-dark);color:var(--cream);box-shadow:0 1px 4px rgba(61,31,7,.25)}
+.seg-btn.active{background:var(--brown-dark);color:var(--cream);box-shadow:0 1px 4px rgba(95,45,47,.25)}
 .seg-badge{background:var(--green);color:#fff;font-size:.58rem;font-weight:800;border-radius:10px;padding:1px 5px;line-height:1.4}
 
 /* ── Utilitários gerais ── */
@@ -204,7 +196,7 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 /* ── Search ── */
 .search-wrap{position:relative;margin-bottom:10px}
 .search-input{width:100%;padding:11px 14px 11px 38px;border:1.5px solid var(--border);border-radius:var(--r-full);background:var(--cream);color:var(--text);transition:border-color var(--t),background var(--t);font-size:.9rem;min-height:48px}
-.search-input:focus{outline:none;border-color:var(--brown-mid);background:var(--surface);box-shadow:0 0 0 3px rgba(61,31,7,.07)}
+.search-input:focus{outline:none;border-color:var(--brown-mid);background:var(--surface);box-shadow:0 0 0 3px rgba(95,45,47,.07)}
 .search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.85rem;pointer-events:none}
 
 /* ── Chips — sistema único (unificado chip + cat-chip) ── */
@@ -213,7 +205,7 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 /* Variante com padding lateral (ex.: CategoryFilter dentro de tab-hdr) */
 .chips-padded{padding:0 16px 2px;gap:8px}
 .chip{flex-shrink:0;padding:8px 16px;border-radius:var(--r-full);background:var(--surface);border:1.5px solid var(--border);font-size:.76rem;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all var(--t);min-height:36px}
-.chip.active{background:var(--brown);color:#fff;border-color:var(--brown);box-shadow:0 2px 8px rgba(61,31,7,.2)}
+.chip.active{background:var(--brown);color:#fff;border-color:var(--brown);box-shadow:0 2px 8px rgba(95,45,47,.2)}
 .chip:active{transform:scale(.96)}
 
 .cat-filter-wrap{margin:-4px -16px 0;padding:6px 0 10px;background:var(--surface)}
@@ -235,8 +227,8 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 20px;border-radius:var(--r-sm);border:none;font-size:.9rem;font-weight:700;min-height:48px;transition:opacity var(--t),transform var(--t),box-shadow var(--t);letter-spacing:-.1px}
 .btn:active{transform:scale(.96)}
 .btn:disabled{opacity:.45;pointer-events:none}
-.btn-primary{background:var(--brown);color:#fff;box-shadow:0 2px 8px rgba(61,31,7,.22)}
-.btn-primary:active{box-shadow:0 1px 4px rgba(61,31,7,.18)}
+.btn-primary{background:var(--brown);color:#fff;box-shadow:0 2px 8px rgba(95,45,47,.22)}
+.btn-primary:active{box-shadow:0 1px 4px rgba(95,45,47,.18)}
 .btn-secondary{background:var(--cream);color:var(--brown-mid);border:1.5px solid var(--border2)}
 .btn-danger{background:var(--red);color:#fff}
 /* Modificadores de tamanho */
@@ -269,7 +261,7 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 .label-req::after{content:' *';color:var(--red)}
 .label-opt{font-size:.875rem;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0}
 .input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text);transition:border-color var(--t),box-shadow var(--t);font-size:1rem;min-height:48px}
-.input:focus{outline:none;border-color:var(--brown-mid);box-shadow:0 0 0 3px rgba(122,69,32,.12)}
+.input:focus{outline:none;border-color:var(--brown-mid);box-shadow:0 0 0 3px rgba(138,72,76,.12)}
 .input:disabled{opacity:.6;cursor:not-allowed}
 .input-ro{background:var(--cream);color:var(--muted)}
 .hint{font-size:.8rem;color:var(--muted);line-height:1.45}
@@ -402,7 +394,7 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 }
 .acoes-sheet .acoes-lista .swipe-btn:active,
 .acoes-sheet .acoes-lista .swipe-action-btn:active,
-.acoes-sheet .acoes-lista .sw-btn:active{background:var(--cream-deep,#f0e8d8);filter:none;opacity:1}
+.acoes-sheet .acoes-lista .sw-btn:active{background:var(--cream-deep,#f6e8e6);filter:none;opacity:1}
 .acoes-sheet .acoes-lista .swipe-btn span,
 .acoes-sheet .acoes-lista .swipe-action-btn span,
 .acoes-sheet .acoes-lista .sw-btn span{font-size:15px;font-weight:700;color:inherit;text-transform:none;letter-spacing:0}
@@ -442,7 +434,7 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .bottom-sheet-overlay{
   position:fixed;
   inset:0;
-  background:rgba(30,18,8,.55);
+  background:rgba(43,21,22,.55);
   z-index:calc(var(--z-modal) + 100);
   display:flex;
   align-items:flex-end;
@@ -458,7 +450,7 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
   max-width: 520px; 
   max-height: 85vh; 
   overflow-y: auto; 
-  box-shadow: 0 -8px 40px rgba(30,18,8,.12);
+  box-shadow: 0 -8px 40px rgba(43,21,22,.12);
   animation: slideUp .3s var(--t-spring);
   display: flex;
   flex-direction: column;
@@ -533,11 +525,11 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 
 /* ── Input com prefixo ou sufixo de unidade ── */
 .input-with-prefix{display:flex;align-items:stretch;border:1.5px solid var(--border);border-radius:var(--r-sm);overflow:hidden;transition:border-color var(--t)}
-.input-with-prefix:focus-within{border-color:var(--brown-mid);box-shadow:0 0 0 3px rgba(122,69,32,.12)}
+.input-with-prefix:focus-within{border-color:var(--brown-mid);box-shadow:0 0 0 3px rgba(138,72,76,.12)}
 .input-prefix{display:flex;align-items:center;padding:0 11px;background:var(--cream-deep);color:var(--muted);font-size:.82rem;font-weight:700;border-right:1.5px solid var(--border);white-space:nowrap;flex-shrink:0}
 .input-prefixed{border:none !important;border-radius:0 !important;box-shadow:none !important;flex:1;min-width:0}
 .input-prefixed:focus{outline:none}
-.input-with-unit:focus-within{border-color:var(--brown-mid);box-shadow:0 0 0 3px rgba(122,69,32,.12)}
+.input-with-unit:focus-within{border-color:var(--brown-mid);box-shadow:0 0 0 3px rgba(138,72,76,.12)}
 
 /* ── Layout de Cards (Sheets) ── */
 .sheet-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);overflow:hidden}
@@ -546,7 +538,7 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .section-head h4{font-size:.9rem;font-weight:700;color:var(--brown-dark);display:flex;align-items:center;gap:6px;margin:0}
 
 /* ── Custo card (resumo inline de custo) ── */
-.custo-card{display:flex;align-items:center;gap:8px;padding:11px 13px;background:var(--gold-bg);border:1px solid #e8d5a0;border-radius:var(--r-sm);font-size:.83rem;color:var(--brown-mid);line-height:1.4;margin-top:4px}
+.custo-card{display:flex;align-items:center;gap:8px;padding:11px 13px;background:var(--gold-bg);border:1px solid #f3c9d5;border-radius:var(--r-sm);font-size:.83rem;color:var(--brown-mid);line-height:1.4;margin-top:4px}
 .custo-ico{color:var(--gold-dark);flex-shrink:0}
 .custo-card strong{color:var(--brown-dark);font-weight:800}
 
@@ -915,7 +907,7 @@ html.is-desktop .shell > .main{grid-column:2;grid-row:2}
    fica numa coluna centralizada, um pouco mais larga, em vez de esticar. */
 html.is-desktop .shell.shell--bete{
   display:flex;flex-direction:column;max-width:560px;margin:0 auto;
-  border-left:1px solid var(--border);border-right:1px solid var(--border);box-shadow:0 0 40px rgba(61,31,7,.08);
+  border-left:1px solid var(--border);border-right:1px solid var(--border);box-shadow:0 0 40px rgba(95,45,47,.08);
 }
 html.is-desktop .shell--bete .cad-footer-lancar{max-width:560px}
 html.is-desktop .cad-modal-sheet,html.is-desktop .cad-dialog{max-width:560px}
@@ -947,10 +939,10 @@ html.is-desktop .aba-nav{margin:0 -24px}
 html.is-desktop .cat-filter-wrap{margin-left:-24px;margin-right:-24px}
 
 /* ── Modais: caixa centralizada em vez de tela cheia ── */
-html.is-desktop .modal-bg{align-items:center;padding:32px;background:rgba(30,18,8,.5)}
+html.is-desktop .modal-bg{align-items:center;padding:32px;background:rgba(43,21,22,.5)}
 html.is-desktop .modal-box{
   max-width:720px;height:auto;min-height:min(480px,calc(100vh - 64px));max-height:calc(100vh - 64px);
-  border-radius:var(--r-xl);overflow:hidden;box-shadow:0 24px 64px rgba(30,18,8,.38);
+  border-radius:var(--r-xl);overflow:hidden;box-shadow:0 24px 64px rgba(43,21,22,.38);
   animation:modalPopDesk .18s ease;
 }
 @keyframes modalPopDesk{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
@@ -961,7 +953,7 @@ html.is-desktop .painel-pesar{max-width:720px;max-height:calc(100vh - 64px);bord
 /* Telas "cheias" internas (ex.: adicionar ao lote) viram um cartão centralizado */
 html.is-desktop .add-lote-screen{
   inset:32px auto 32px 50%;transform:translateX(-50%);width:min(720px,calc(100vw - 64px));
-  border-radius:var(--r-xl);overflow:hidden;box-shadow:0 0 0 100vmax rgba(30,18,8,.5);
+  border-radius:var(--r-xl);overflow:hidden;box-shadow:0 0 0 100vmax rgba(43,21,22,.5);
 }
 
 /* ── Barras e botões fixos: sem barra inferior, e deslocados pelo menu lateral ── */
@@ -974,7 +966,7 @@ html.is-desktop .barra-lote{
   bottom:24px;left:calc(var(--side-w) + (100vw - var(--side-w)) / 2);max-width:640px;
 }
 html.is-desktop .fab{bottom:28px;right:32px;cursor:pointer}
-html.is-desktop .fab:hover{transform:scale(1.06);box-shadow:0 6px 18px rgba(61,31,7,.35)}
+html.is-desktop .fab:hover{transform:scale(1.06);box-shadow:0 6px 18px rgba(95,45,47,.35)}
 html.is-desktop .toast{left:calc(50% + var(--side-w) / 2)}
 html.is-desktop .shell--bete .toast{left:50%}
 html.is-desktop .toast.toast--sutil{bottom:24px}
@@ -985,7 +977,7 @@ html.is-desktop :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 html.is-desktop .input:focus-visible,html.is-desktop .search-input:focus-visible{outline:none}
 @media (hover:hover){
   html.is-desktop .nav-btn:not(.active):hover{background:var(--cream);color:var(--brown)}
-  html.is-desktop .btn:hover:not(:disabled){opacity:.92;box-shadow:0 3px 10px rgba(61,31,7,.18)}
+  html.is-desktop .btn:hover:not(:disabled){opacity:.92;box-shadow:0 3px 10px rgba(95,45,47,.18)}
   html.is-desktop .btn-secondary:hover:not(:disabled){background:var(--cream-deep)}
   html.is-desktop .btn-icon:hover{background:var(--cream);color:var(--brown)}
   html.is-desktop .hdr-btn:hover{background:rgba(255,255,255,.2)}
@@ -1135,7 +1127,7 @@ html.is-desktop .qa-btn{
 }
 html.is-desktop .qa-name{font-size:.95rem;white-space:normal;text-wrap:balance}
 @media (hover:hover){
-  html.is-desktop .qa-btn:hover{border-color:var(--gold-dark);box-shadow:0 6px 16px rgba(61,31,7,.12);transform:translateY(-2px)}
+  html.is-desktop .qa-btn:hover{border-color:var(--gold-dark);box-shadow:0 6px 16px rgba(95,45,47,.12);transform:translateY(-2px)}
 }
 /* Painel do lote (sticky): fica visível enquanto você escolhe as receitas */
 html.is-desktop .cozinha-body .batch-content,
@@ -1153,7 +1145,7 @@ html.is-desktop .batch-content .sheet-card{box-shadow:none}
 html.is-desktop .cozinha-actions-fixa{
   left:auto;right:16px;
   bottom:16px;width:var(--lote-w);box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);
-  background:var(--surface);box-shadow:0 12px 32px rgba(61,31,7,.2);
+  background:var(--surface);box-shadow:0 12px 32px rgba(95,45,47,.2);
 }
 html.is-desktop .fab--cozinha{display:none}
 html.is-desktop .cozinha-body > .app-empty{margin:0;align-self:start}
@@ -1228,7 +1220,7 @@ html.is-desktop .lancamentos-sticky{top:var(--tab-hdr-h)}
 html.is-desktop .etq-steps{
   position:sticky;top:var(--tab-hdr-h);z-index:calc(var(--z-sticky) - 1);
   justify-content:center;padding:8px 16px;background:var(--surface);
-  border-bottom:1px solid var(--border);box-shadow:0 2px 8px rgba(61,31,7,.05);
+  border-bottom:1px solid var(--border);box-shadow:0 2px 8px rgba(95,45,47,.05);
 }
 html.is-desktop .etq-step{flex:0 1 200px}
 /* sabores de etiqueta em grade (aproveita a largura) */

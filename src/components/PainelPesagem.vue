@@ -112,13 +112,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 <style scoped>
 .pp-overlay {
   position: fixed; inset: 0;
-  background: rgba(30,18,8,.55);
+  background: rgba(43,21,22,.55);
   z-index: calc(var(--z-modal) + 500);
   display: flex; align-items: flex-end; justify-content: center;
 }
 .pp-sheet {
   width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh;
-  background: var(--bg, #f7f3ee);
+  background: var(--bg, #fbf5f3);
   border-radius: 22px 22px 0 0;
   display: flex; flex-direction: column;
   overflow: hidden;
@@ -141,7 +141,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 .pp-hdr-ico {
   flex: none; width: 42px; height: 42px; border-radius: 13px;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(255,255,255,.14); color: var(--gold-light, #f5c842); font-size: 1.1rem;
+  background: rgba(255,255,255,.14); color: var(--gold-light, #f4a9bd); font-size: 1.1rem;
 }
 .pp-hdr-txt { flex: 1; min-width: 0; }
 .pp-hdr-txt h3 { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
@@ -149,7 +149,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 .pp-timer {
   flex: none; display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.12);
-  font-family: var(--mono); font-size: .82rem; font-weight: 700; color: var(--gold-light, #f5c842);
+  font-family: var(--mono); font-size: .82rem; font-weight: 700; color: var(--gold-light, #f4a9bd);
 }
 .pp-close {
   flex: none; width: 40px; height: 40px; border-radius: 50%; border: none;
@@ -178,7 +178,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 .pp-prog-txt { display: flex; justify-content: space-between; align-items: center; font-size: .78rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 .pp-prog-txt b { color: var(--brown-dark); font-weight: 800; }
 .pp-prog-ok { color: var(--green); font-weight: 800; display: inline-flex; align-items: center; gap: 5px; }
-.pp-bar { height: 6px; border-radius: 6px; background: var(--cream-deep, #efe6d6); overflow: hidden; }
+.pp-bar { height: 6px; border-radius: 6px; background: var(--cream-deep, #f3e4e2); overflow: hidden; }
 .pp-bar span { display: block; height: 100%; border-radius: 6px; background: var(--green); transition: width .25s ease; }
 
 /* Lista */
@@ -195,7 +195,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 .pp-num {
   flex: none; width: 30px; height: 30px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: var(--cream-deep, #efe6d6); color: var(--brown-mid);
+  background: var(--cream-deep, #f3e4e2); color: var(--brown-mid);
   font-family: var(--mono); font-size: .8rem; font-weight: 800;
 }
 .pp-corpo  { flex: 1; min-width: 0; }

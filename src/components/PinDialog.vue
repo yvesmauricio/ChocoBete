@@ -101,12 +101,12 @@ onMounted(() => nextTick(() => campo.value?.focus()))
 .pin-bg {
   position: fixed; inset: 0; z-index: var(--z-critical, 9999);
   display: flex; align-items: center; justify-content: center; padding: 24px;
-  background: rgba(30, 18, 8, .55); animation: pinFade .15s ease;
+  background: rgba(43,21,22, .55); animation: pinFade .15s ease;
 }
 @keyframes pinFade { from { opacity: 0 } to { opacity: 1 } }
 .pin-box {
   width: 100%; max-width: 340px; padding: 24px 20px 18px; text-align: center;
-  background: var(--surface); border-radius: var(--r-xl); box-shadow: 0 20px 60px rgba(30, 18, 8, .35);
+  background: var(--surface); border-radius: var(--r-xl); box-shadow: 0 20px 60px rgba(43,21,22, .35);
   font-family: var(--font);
 }
 .pin-icone {

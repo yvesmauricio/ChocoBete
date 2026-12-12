@@ -12,7 +12,7 @@
 }
 .aba-spinner {
   width: 34px; height: 34px; border-radius: 50%;
-  border: 3px solid rgba(107, 68, 35, .2); border-top-color: var(--brown-dark, #2a1504);
+  border: 3px solid rgba(107, 68, 35, .2); border-top-color: var(--brown-dark, #3f1c1e);
   animation: aba-spin .7s linear infinite;
 }
 @keyframes aba-spin { to { transform: rotate(360deg); } }

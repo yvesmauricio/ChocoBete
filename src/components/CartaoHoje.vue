@@ -32,9 +32,9 @@ const resumo = computed(() => {
 </script>
 
 <style scoped>
-.hoje { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; font-family: var(--font); cursor: pointer; border-radius: 20px; border: 1px solid rgba(240,194,94,.4); background: linear-gradient(135deg, #4a2810, var(--brown-dark)); box-shadow: 0 8px 22px rgba(42,21,4,.18); transition: transform .15s; }
+.hoje { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; font-family: var(--font); cursor: pointer; border-radius: 20px; border: 1px solid rgba(244,169,189,.4); background: linear-gradient(135deg, var(--brown-dark), var(--brown)); box-shadow: 0 8px 22px rgba(42,21,4,.18); transition: transform .15s; }
 .hoje:active { transform: scale(.98); }
-.hoje-ico { flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(240,194,94,.14); color: var(--gold-light); font-size: 1.15rem; }
+.hoje-ico { flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(244,169,189,.14); color: var(--gold-light); font-size: 1.15rem; }
 .hoje-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .hoje-txt strong { color: #fbefd0; font-size: 1.02rem; }
 .hoje-txt small { color: #dcc7a3; font-size: .82rem; }

@@ -329,7 +329,7 @@ async function pedirIA() {
 .pi-seta { color: var(--muted); font-size: .72rem; flex-shrink: 0; }
 
 .pi-corpo { padding: 4px 14px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-.pi-aviso { display: flex; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--gold-bg); color: var(--brown-dark); font-size: .78rem; line-height: 1.4; }
+.pi-aviso { display: flex; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--orange-bg); color: var(--brown-dark); font-size: .78rem; line-height: 1.4; }
 .pi-aviso i { flex-shrink: 0; margin-top: 2px; }
 .pi-carregando { display: flex; justify-content: center; padding: 14px; }
 

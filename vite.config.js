@@ -79,10 +79,9 @@ export default defineConfig({
         name: 'ChocoBete',
         short_name: 'ChocoBete',
         description: 'Gestão de Confeitaria Local-Only',
-        theme_color: '#3d2008',
-        // Splash do celular = esta cor + o ícone. Igual ao fundo do ícone (#100100), para o logotipo
-        // aparecer sem uma "caixa" mais escura em volta. theme_color continua o marrom do app.
-        background_color: '#100100',
+        theme_color: '#fdf7f4',
+        // Splash do celular = esta cor + o ícone. Mesmo creme do fundo do ícone, sem emenda.
+        background_color: '#fdf7f4',
         display: 'standalone',
         // Ao instalar no computador (Chrome/Edge), abre como janela própria de app
         display_override: ['standalone', 'minimal-ui'],
@@ -92,9 +91,9 @@ export default defineConfig({
         scope: BASE,
 
         icons: [
-          { src: 'icon-192-v5.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'icon-512-v5.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'icon-maskable-512-v5.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          { src: 'icon-192-v6.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512-v6.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-512-v6.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
 

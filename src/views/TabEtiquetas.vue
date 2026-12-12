@@ -949,7 +949,7 @@ async function gerarEtiquetasAvulsas(formato) {
 .etq-tipo.ativo i { color: var(--brown); }
 .etq-tipo-desc { margin: 0; }
 .etq-campos { margin-bottom: 16px; padding: 12px; border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
-.etq-aviso { display: flex; gap: 8px; font-size: .78rem; color: var(--brown-mid); background: var(--gold-bg); border-radius: var(--r-sm); padding: 8px 10px; margin-top: 6px; line-height: 1.35; }
+.etq-aviso { display: flex; gap: 8px; font-size: .78rem; color: var(--brown-mid); background: var(--orange-bg); border-radius: var(--r-sm); padding: 8px 10px; margin-top: 6px; line-height: 1.35; }
 .etq-content { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 
 /* ── Indicador de etapas ── */
@@ -988,14 +988,14 @@ async function gerarEtiquetasAvulsas(formato) {
   padding: 10px 16px;
   background: var(--surface);
   border-top: 1px solid var(--border);
-  box-shadow: 0 -6px 18px rgba(61,31,7,.08);
+  box-shadow: 0 -6px 18px rgba(95,45,47,.08);
   z-index: calc(var(--z-header) + 1);
 }
 .etq-passo-nav .btn { flex: 1; min-height: 48px; }
 .etq-imprimir { position: relative; flex: 1; display: flex; gap: 2px; }
 .etq-imprimir-main { flex: 1; border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
 .etq-imprimir-seta { flex: 0 0 52px !important; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
-.etq-menu { position: absolute; right: 0; bottom: calc(100% + 8px); min-width: 210px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(61,31,7,.18); overflow: hidden; z-index: 2; }
+.etq-menu { position: absolute; right: 0; bottom: calc(100% + 8px); min-width: 210px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(95,45,47,.18); overflow: hidden; z-index: 2; }
 .etq-menu-item { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border: none; background: transparent; font-size: .92rem; font-weight: 700; color: var(--brown-dark); text-align: left; cursor: pointer; }
 .etq-menu-item:active { background: var(--gold-bg); }
 .etq-menu-item i { color: var(--gold-dark); }
@@ -1020,7 +1020,7 @@ async function gerarEtiquetasAvulsas(formato) {
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%;
 }
 .badge-shortcut {
-  padding:2px 10px; border-radius:var(--r-full); background:var(--gold-bg); border:1px solid #e8d5a0;
+  padding:2px 10px; border-radius:var(--r-full); background:var(--gold-bg); border:1px solid #f3c9d5;
   color:var(--gold-dark); font-size:.74rem; font-weight:700; white-space:nowrap;
 }
 .qty-ctrl-sm { display:flex; align-items:center; gap:12px; background:var(--bg); border-radius:20px; padding:4px; border:1px solid var(--border); flex-shrink:0; }

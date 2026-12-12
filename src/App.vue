@@ -387,12 +387,12 @@ onUnmounted(() => {
   border: none;
   font-size: 1.3rem;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 3px 12px rgba(61,31,7,.3);
+  box-shadow: 0 3px 12px rgba(95,45,47,.3);
   z-index: calc(var(--z-header) + 5);
   cursor: pointer;
   transition: transform .15s, box-shadow .15s;
 }
-.fab:active { transform: scale(.91); box-shadow: 0 2px 8px rgba(61,31,7,.2); }
+.fab:active { transform: scale(.91); box-shadow: 0 2px 8px rgba(95,45,47,.2); }
 .fab-pop-enter-active { animation: fab-in .22s cubic-bezier(.34,1.56,.64,1); }
 .fab-pop-leave-active { animation: fab-in .15s ease-in reverse; }
 @keyframes fab-in {

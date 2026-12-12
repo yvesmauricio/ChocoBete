@@ -2044,7 +2044,7 @@ onMounted(() => s.carregarFinanceiro())
   top: 0;
   z-index: var(--z-sticky);
   background: var(--surface);
-  box-shadow: 0 2px 8px rgba(61,31,7,.07);
+  box-shadow: 0 2px 8px rgba(95,45,47,.07);
 }
 
 .periodo-mini-nav { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
@@ -2133,7 +2133,7 @@ onMounted(() => s.carregarFinanceiro())
   display: flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 8px 32px rgba(30,18,8,.35);
+  box-shadow: 0 8px 32px rgba(43,21,22,.35);
   z-index: var(--z-overlay);
 }
 .barra-lote-info { display: flex; align-items: baseline; gap: 4px; flex: 1; }
@@ -2226,7 +2226,7 @@ onMounted(() => s.carregarFinanceiro())
   font-size: 0.86rem;
   font-weight: 600;
 }
-.teto-alerta.alerta-warning { background: var(--gold-bg); color: var(--orange); }
+.teto-alerta.alerta-warning { background: var(--orange-bg); color: var(--orange); }
 .teto-alerta.alerta-danger  { background: var(--red-bg); color: var(--red); }
 .teto-alerta i { flex-shrink: 0; margin-top: 1px; }
 
@@ -2792,7 +2792,7 @@ html.is-desktop .lancamentos-list .fl-banco-sigla { display: inline; }
 
 
 
-.im-banco:focus-visible, .im-admin-toggle:focus-visible, .im-excluir-btn:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: -3px; }
+.im-banco:focus-visible, .im-admin-toggle:focus-visible, .im-excluir-btn:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: -3px; }
 
 /* Excluir extratos */
 .im-admin-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; background: none; border: none; text-align: left; cursor: pointer; }
@@ -2834,7 +2834,7 @@ html.is-desktop .lancamentos-list .fl-banco-sigla { display: inline; }
 .an-anos { display: flex; gap: 8px; flex-wrap: wrap; }
 .an-ano { min-width: 76px; min-height: 46px; padding: 0 20px; border: 1.5px solid var(--border); border-radius: var(--r-full); background: var(--surface); color: var(--brown-mid); font-size: .95rem; font-weight: 800; cursor: pointer; transition: all var(--t); }
 .an-ano.active { background: var(--brown); border-color: var(--brown); color: #fff; }
-.an-ano:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: 2px; }
+.an-ano:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 .an-hero { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 20px 16px; border-radius: var(--r-lg); text-align: center; }
 .an-hero--ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-dim); }
 .an-hero--neg { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-dim); }
@@ -2889,7 +2889,7 @@ html.is-desktop .lancamentos-list .fl-banco-sigla { display: inline; }
 .rl-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform var(--t); }
 .rl-switch:checked { background: var(--green); }
 .rl-switch:checked::after { transform: translateX(20px); }
-.rl-switch:focus-visible, .rel-tipo-btn:focus-visible, .btn-gerar-large:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: 2px; }
+.rl-switch:focus-visible, .rel-tipo-btn:focus-visible, .btn-gerar-large:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 @media (min-width: 560px) { .report-config-grid { grid-template-columns: 1fr 1fr; } }
 @media print { .rl-cab { display: none !important; } }
 
@@ -2941,9 +2941,9 @@ html.is-desktop .lancamentos-list .fl-banco-sigla { display: inline; }
 
 .mv-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px 12px 0; padding: 4px; background: var(--cream-deep); border-radius: var(--r-full); }
 .mv-seg-btn { min-height: 40px; padding: 0 4px; border: 0; border-radius: var(--r-full); background: transparent; font-family: var(--font); font-size: .84rem; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; transition: background var(--t), color var(--t); }
-.mv-seg-btn.ativo { background: var(--surface); color: var(--brown-dark); box-shadow: 0 1px 3px rgba(61,31,7,.12); }
+.mv-seg-btn.ativo { background: var(--surface); color: var(--brown-dark); box-shadow: 0 1px 3px rgba(95,45,47,.12); }
 
-.lancamentos-sticky { position: sticky; top: 0; z-index: var(--z-sticky); margin-top: 10px; background: var(--bg); box-shadow: 0 2px 8px rgba(61,31,7,.07); }
+.lancamentos-sticky { position: sticky; top: 0; z-index: var(--z-sticky); margin-top: 10px; background: var(--bg); box-shadow: 0 2px 8px rgba(95,45,47,.07); }
 .mv-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .mv-busca { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; margin: 0; }
 .mv-busca > i { position: absolute; left: 13px; font-size: .9rem; color: var(--muted); pointer-events: none; }
@@ -2982,7 +2982,7 @@ html.is-desktop .lancamentos-list .fl-banco-sigla { display: inline; }
 .rs-seg--mini { width: 168px; flex-shrink: 0; }
 .rs-seg-btn { min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--r-full); background: transparent; font-family: var(--font); font-size: .86rem; font-weight: 700; color: var(--muted); cursor: pointer; transition: background var(--t), color var(--t); }
 .rs-seg--mini .rs-seg-btn { min-height: 34px; font-size: .78rem; }
-.rs-seg-btn.ativo { background: var(--surface); color: var(--brown-dark); box-shadow: 0 1px 3px rgba(61,31,7,.12); }
+.rs-seg-btn.ativo { background: var(--surface); color: var(--brown-dark); box-shadow: 0 1px 3px rgba(95,45,47,.12); }
 .rs-nav { display: flex; align-items: center; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); padding: 4px 6px; }
 .rs-nav-btn { flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--brown-mid); font-size: .85rem; cursor: pointer; }
 .rs-nav-btn:active:not(:disabled) { background: var(--cream-deep); }
@@ -3176,7 +3176,7 @@ html.is-desktop .lancamentos-list .fl-banco-sigla { display: inline; }
 .mt-campo label { font-size: .875rem; font-weight: 700; color: var(--brown-dark); } .mt-campo label em { font-style: normal; font-weight: 500; color: var(--muted); }
 .mt-campo small { font-size: .76rem; line-height: 1.45; color: var(--muted); }
 .mt-input { display: flex; align-items: stretch; border: 1.5px solid var(--border); border-radius: var(--r-sm); overflow: hidden; background: var(--surface); }
-.mt-input:focus-within { border-color: var(--brown-mid); box-shadow: 0 0 0 3px rgba(122,69,32,.12); }
+.mt-input:focus-within { border-color: var(--brown-mid); box-shadow: 0 0 0 3px rgba(138,72,76,.12); }
 .mt-input span { display: flex; align-items: center; padding: 0 12px; background: var(--bg); border-right: 1px solid var(--border); font-weight: 800; color: var(--muted); }
 .mt-input input { flex: 1; min-width: 0; height: 48px; padding: 0 12px; border: 0; outline: 0; background: transparent; font-family: var(--mono); font-size: 16px; font-weight: 800; color: var(--brown-dark); }
 .mt-foot-salvar { flex: 1; }

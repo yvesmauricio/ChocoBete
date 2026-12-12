@@ -34,7 +34,7 @@ import { novaVersao, aviso, aplicarAtualizacao, adiarAtualizacao } from '../serv
   background: var(--brown-dark);
   color: #fff;
   border-radius: var(--r-lg);
-  box-shadow: 0 8px 28px rgba(30, 18, 8, 0.35);
+  box-shadow: 0 8px 28px rgba(43,21,22, 0.35);
 }
 .upd-icon { font-size: 1.3rem; color: var(--gold-light); flex-shrink: 0; }
 .upd-texto { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }

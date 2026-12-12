@@ -123,12 +123,12 @@ const ultimaSync = computed(() => {
 <style scoped>
 .ap-ov {
   position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: flex-end; justify-content: center;
-  background: rgba(30, 18, 8, .5); animation: ap-fade .15s ease;
+  background: rgba(43,21,22, .5); animation: ap-fade .15s ease;
 }
 @keyframes ap-fade { from { opacity: 0 } to { opacity: 1 } }
 .ap-folha {
   width: 100%; max-width: 560px; max-height: 90vh; display: flex; flex-direction: column; font-family: var(--font);
-  background: var(--bg); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(30, 18, 8, .25);
+  background: var(--bg); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(43,21,22, .25);
   animation: ap-sobe .22s cubic-bezier(.34, 1.3, .64, 1);
 }
 @keyframes ap-sobe { from { transform: translateY(40px); opacity: .6 } to { transform: none; opacity: 1 } }

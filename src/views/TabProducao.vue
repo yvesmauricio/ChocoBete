@@ -1117,7 +1117,7 @@ onMounted(() => {
 .lbadge-paused    { background:var(--gold-bg); border-color:var(--gold); color:var(--gold-dark); }
 .lbadge-tempo     { font-family:var(--mono); font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; letter-spacing:-.01em; }
 .lbadge-scheduled { background:var(--gold-bg); border-color:var(--gold); color:var(--gold-dark); }
-.lbadge-warning   { background:var(--gold-bg); border-color:var(--gold); color:var(--gold-dark); cursor:help; }
+.lbadge-warning   { background:var(--orange-bg); border-color:var(--orange); color:var(--orange); cursor:help; }
 .lbadge-est       { background:var(--cream); border-color:var(--border); color:var(--muted); }
 .lbadge-sep       { color:var(--border2); font-size:.7rem; }
 .lbadge-info { font-size: .78rem; color: var(--muted); font-weight: 600; }
@@ -1332,5 +1332,5 @@ onMounted(() => {
 .pd-lote-nums b.c-green { color: var(--green); }
 html.is-desktop .pd-lote-nums { display: none; }
 @media (max-width: 340px) { .pd-lote-nums b { font-size: .74rem; } }
-.lote-act-btn:focus-visible, .cal-nav:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: 2px; }
+.lote-act-btn:focus-visible, .cal-nav:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 </style>

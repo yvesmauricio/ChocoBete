@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#3d2008">
+  <meta name="theme-color" content="#fdf7f4">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>ChocoBete</title>
   <meta name="application-name" content="ChocoBete">
   <meta name="apple-mobile-web-app-title" content="ChocoBete">
-  <link rel="icon" href="/icon-192-v5.png">
+  <link rel="icon" href="/icon-192-v6.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <!-- Font Awesome já vem embutido no build via import no main.js (pacote
        npm @fortawesome/fontawesome-free) — funciona 100% offline, sem
        depender de rede. O link pro cdnjs.cloudflare.com que existia aqui
@@ -28,7 +29,12 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">
+    <!-- Abertura: aparece até o app montar (o Vue substitui este conteúdo) -->
+    <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fdf7f4">
+      <img src="/icon-512-v6.png" alt="ChocoBete" width="220" height="220">
+    </div>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

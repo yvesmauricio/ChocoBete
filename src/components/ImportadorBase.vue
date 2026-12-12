@@ -133,9 +133,9 @@ defineEmits(['file-change', 'update:contaId', 'desfazer'])
 .hero-card.itau { background: linear-gradient(145deg, #eff6ff, var(--surface)); }
 .hero-card.pagbank { background: linear-gradient(145deg, var(--gold-bg), var(--surface)); }
 .hero-card.bb { background: linear-gradient(145deg, #fff7cc, var(--surface)); }
-.hero-icon { width: 48px; height: 48px; border-radius: var(--r-md); background: rgba(30, 18, 8, 0.08); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+.hero-icon { width: 48px; height: 48px; border-radius: var(--r-md); background: rgba(43,21,22, 0.08); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
 .itau .hero-icon { color: var(--blue); background: rgba(29, 78, 216, 0.12); }
-.pagbank .hero-icon { color: var(--gold-dark); background: rgba(200, 137, 10, 0.16); }
+.pagbank .hero-icon { color: var(--gold-dark); background: rgba(212,100,132, 0.16); }
 .bb .hero-icon { background: rgba(243, 188, 0, 0.2); color: #0f4ea8; }
 .hero-body h3 { font-size: .98rem; margin-bottom: 4px; }
 .hero-img { width: 32px; height: 32px; object-fit: contain; }
@@ -161,8 +161,8 @@ defineEmits(['file-change', 'update:contaId', 'desfazer'])
 /* ── Feedback de Sucesso ── */
 .result-section { border-top: 3px solid var(--green); }
 .success-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 12px; background: var(--green-bg); border-radius: var(--r-md); }
-.success-banner.warning { background: var(--gold-bg); border-color: var(--gold-dim); }
-.success-banner.warning .success-icon-circle { background: var(--gold-bg); color: var(--gold-dark); border: 2px solid var(--gold-dim); }
+.success-banner.warning { background: var(--orange-bg); border-color: var(--gold-dim); }
+.success-banner.warning .success-icon-circle { background: var(--orange-bg); color: var(--orange); border: 2px solid var(--gold-dim); }
 .success-banner.warning .success-text h4 { color: var(--brown-dark); }
 
 .success-icon-circle { width: 44px; height: 44px; background: var(--green); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.2); }

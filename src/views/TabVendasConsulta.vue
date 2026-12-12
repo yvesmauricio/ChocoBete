@@ -619,7 +619,7 @@ function statusClasse(f) {
   display: flex; align-items: center; gap: 10px; flex-shrink: 0; min-height: 60px;
   padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top));
   background: linear-gradient(135deg, var(--brown-dark) 0%, var(--brown) 100%);
-  box-shadow: 0 2px 12px rgba(30, 18, 8, .28); z-index: var(--z-header);
+  box-shadow: 0 2px 12px rgba(43,21,22, .28); z-index: var(--z-header);
 }
 .vc-hdr-btn {
   width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
@@ -633,7 +633,7 @@ function statusClasse(f) {
 .vc-hdr-sub { display: flex; align-items: center; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
 .vc-pill {
   display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: var(--r-full);
-  background: rgba(245, 200, 66, .22); color: var(--gold-light); font-size: 10.5px; font-weight: 800; letter-spacing: .02em;
+  background: rgba(244,169,189, .22); color: var(--gold-light); font-size: 10.5px; font-weight: 800; letter-spacing: .02em;
 }
 .vc-atualizado { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .72); }
 .vc-atualizado--erro { color: #fca5a5; }
@@ -808,12 +808,12 @@ function statusClasse(f) {
 /* Folha de detalhes */
 .vc-ov {
   position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: flex-end; justify-content: center;
-  background: rgba(30, 18, 8, .5); animation: vc-fade .15s ease;
+  background: rgba(43,21,22, .5); animation: vc-fade .15s ease;
 }
 @keyframes vc-fade { from { opacity: 0 } to { opacity: 1 } }
 .vc-folha {
   width: 100%; max-width: 560px; max-height: 88vh; display: flex; flex-direction: column;
-  background: var(--bg); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(30, 18, 8, .25);
+  background: var(--bg); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(43,21,22, .25);
   animation: vc-sobe .22s cubic-bezier(.34, 1.3, .64, 1);
 }
 @keyframes vc-sobe { from { transform: translateY(40px); opacity: .6 } to { transform: none; opacity: 1 } }
@@ -877,7 +877,7 @@ function statusClasse(f) {
 .cad-resumo-seg-val--red { color: var(--red, #dc2626); }
 .cad-resumo-seg-btn.active {
   background: var(--brown-dark); border-color: var(--brown-dark);
-  box-shadow: 0 1px 4px rgba(61,31,7,.25);
+  box-shadow: 0 1px 4px rgba(95,45,47,.25);
 }
 .cad-resumo-seg-btn.active .cad-resumo-seg-label { color: var(--cream); opacity: .8; }
 .cad-resumo-seg-btn.active .cad-resumo-seg-val { color: var(--cream); }

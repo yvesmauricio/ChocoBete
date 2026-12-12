@@ -184,7 +184,7 @@ async function outrosApps() {
 
 <style scoped>
 .ecs-ov {
-  position: fixed; inset: 0; z-index: 1100; background: rgba(30, 18, 8, .55);
+  position: fixed; inset: 0; z-index: 1100; background: rgba(43,21,22, .55);
   display: flex; align-items: flex-end; justify-content: center;
   animation: ecs-fade .16s ease;
 }
@@ -275,6 +275,6 @@ async function outrosApps() {
 .ecs-qr-dica { margin: 0; text-align: center; font-size: .88rem; font-weight: 700; color: var(--brown-mid); display: flex; align-items: center; gap: 8px; }
 .ecs-qr .ecs-sec--largo { width: 100%; }
 
-.ecs-zap:focus-visible, .ecs-sec:focus-visible, .ecs-texto-btn:focus-visible, .ecs-x:focus-visible, .ecs-agenda:focus-visible { outline: 3px solid rgba(122, 69, 32, .4); outline-offset: 2px; }
+.ecs-zap:focus-visible, .ecs-sec:focus-visible, .ecs-texto-btn:focus-visible, .ecs-x:focus-visible, .ecs-agenda:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .ecs-ov, .ecs-sheet { animation: none; } .ecs-zap { transition: none; } }
 </style>

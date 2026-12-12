@@ -87,7 +87,7 @@ const itensBarra = computed(() => {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  box-shadow: 0 -4px 24px rgba(61,31,7,.14);
+  box-shadow: 0 -4px 24px rgba(95,45,47,.14);
   display: flex;
   flex-direction: column;
   min-width: 160px;

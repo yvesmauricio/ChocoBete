@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
   margin: 0 12px 8px;
   border: 1px solid var(--border, #e5e7eb);
   border-radius: var(--r-md, 10px);
-  box-shadow: 0 1px 3px rgba(61,32,8,.05);
+  box-shadow: 0 1px 3px rgba(95,45,47,.05);
   isolation: isolate;
   transform: translateZ(0);
 }
@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.swipe-more:active { background: var(--cream-deep, #f0e8d8); }
+.swipe-more:active { background: var(--cream-deep, #f6e8e6); }
 
 /* Botões inline: escondidos no celular; o desktop com mouse os reexibe (main.css) */
 .swipe-btns { display: none; }

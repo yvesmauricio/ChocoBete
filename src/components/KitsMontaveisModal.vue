@@ -256,9 +256,9 @@ const fechar = () => emit('close')
 .km-flex { flex: 1; min-width: 0; }
 .km-qtd { width: 76px; flex-shrink: 0; }
 .km-x { flex-shrink: 0; }
-.km-capa { position: relative; height: 96px; border-radius: 14px; overflow: hidden; background: linear-gradient(135deg, #5a3016, #2a1504); }
+.km-capa { position: relative; height: 96px; border-radius: 14px; overflow: hidden; background: linear-gradient(135deg, #7d3f42, #3f1c1e); }
 .km-capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.km-capa::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20,10,3,.88), rgba(20,10,3,.28)); }
+.km-capa::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(32,15,16,.88), rgba(32,15,16,.28)); }
 .km-capa-vazio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-right: 16px; color: rgba(255,255,255,.5); font-size: .8rem; }
 .km-capa-titulo { position: absolute; left: 14px; bottom: 12px; z-index: 1; color: #fff; font-weight: 800; font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; }
 .km-foto { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: var(--gold-bg); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.3rem; }
