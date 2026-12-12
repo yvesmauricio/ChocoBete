@@ -3107,7 +3107,23 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
           var el = document.getElementById('qtd-' + i);
           if (el) el.value = qtds[i];
         });
-        kitsPedido = c.kits || [];
+        // Kits da cesta seguem o cadastro atual (nome, preço, sabores). O que
+        // deixou de ser possível montar sai, com aviso.
+        var fora = [];
+        kitsPedido = [];
+        (c.kits || []).forEach(function (k) {
+          var f = KITS.filter(function (x) { return x.id === k.formatoId; })[0];
+          var q = f && f.opcoes.map(function (o) {
+            var comp = k.componentes.filter(function (x) { return x.uuid === o.uuid; })[0];
+            return comp ? comp.qtd : 0;
+          });
+          if (!q || q.reduce(function (a, b) { return a + b; }, 0) !== f.capacidade) { fora.push(k.nome); return; }
+          var comps = [];
+          f.opcoes.forEach(function (o, i) { if (q[i] > 0) comps.push({ uuid: o.uuid, nome: o.nome, qtd: q[i] }); });
+          kitsPedido.push({ formatoId: f.id, nome: f.nome, preco: kitPreco(f, q), componentes: comps, qtd: k.qtd,
+            descricao: f.nome + ' (' + comps.map(function (x) { return x.qtd + 'x ' + x.nome; }).join(', ') + ')' });
+        });
+        if (fora.length) setTimeout(function () { alert('O cadastro mudou. Monte de novo: ' + fora.join(', ')); }, 300);
         ['ip-cliente-nome', 'ip-cliente-telefone'].forEach(function (id, n) {
           var el = document.getElementById(id);
           if (el) el.value = (n ? c.tel : c.nome) || '';
