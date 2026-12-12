@@ -62,7 +62,7 @@ const navExtra = [
   { id: 'etiquetas',    icon: 'fas fa-tags',               label: 'Etiquetas' },
   { id: 'cardapio',     icon: 'fas fa-book-bookmark',      label: 'Cardápio' },
   { id: 'pedidos',      icon: 'fas fa-clipboard-list',     label: 'Pedidos' },
-  { id: 'kits',         icon: 'fas fa-gift',               label: 'Kits' },
+  { id: 'kits',         icon: 'fas fa-gift',               label: 'Montar Kits' },
   { id: 'ajustes',      icon: 'fas fa-cog',                label: 'Ajustes' },
 ]
 
