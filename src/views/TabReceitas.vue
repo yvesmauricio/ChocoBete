@@ -1874,7 +1874,7 @@ async function excluirDireto(r) {
   flex-shrink: 0;
   border: none;
   background: transparent;
-  color: var(--text-faint, #b89070);
+  color: var(--text-faint, #bd9698);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1904,7 +1904,7 @@ async function excluirDireto(r) {
 .ing-drag-handle:active .ing-drag-dots,
 .ing-row-slim.is-dragging .ing-drag-dots {
   background: var(--gold-bg, #fdeef2);
-  color: var(--gold-dark, #a36800);
+  color: var(--gold-dark, #a83e5e);
 }
 
 /* Linha sendo arrastada: destaca-se do resto da lista */
@@ -2053,7 +2053,7 @@ async function excluirDireto(r) {
   height: 40px;
   border-radius: 50%;
   background: var(--gold, #f4a9bd);
-  color: var(--brown-dark, #78350f);
+  color: var(--brown-dark, #3f1c1e);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2077,7 +2077,7 @@ async function excluirDireto(r) {
   font-size: .95rem;
   font-weight: 800;
   font-family: var(--mono);
-  color: var(--brown-dark, #78350f);
+  color: var(--brown-dark, #3f1c1e);
 }
 .prop-btn-reset {
   width: 100%;

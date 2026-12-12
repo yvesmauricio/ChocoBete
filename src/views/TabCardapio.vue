@@ -2686,7 +2686,7 @@ async function publicarLinkCardapioInterativo() {
 }
 .cp-copiar-btn {
   display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
-  font-size: 11px; font-weight: 700; color: var(--terracota-escuro, #7a4520); background: var(--surface);
+  font-size: 11px; font-weight: 700; color: var(--terracota-escuro, #8a484c); background: var(--surface);
   border: 1px solid var(--border2); border-radius: var(--r-full); padding: 4px 10px;
 }
 
@@ -3037,7 +3037,7 @@ async function publicarLinkCardapioInterativo() {
 .cx-compartilhar { display: flex; flex-direction: column; gap: 12px; }
 
 /* Modo balcão: o botão que quem atende precisa achar de primeira */
-.cx-balcao { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 70px; padding: 12px 14px; border: none; border-radius: 20px; background: linear-gradient(135deg, var(--gold) 0%, #e0a21d 100%); color: #2b1a06; text-align: left; box-shadow: 0 6px 16px rgba(212,100,132, .28); cursor: pointer; font-family: var(--font); transition: transform var(--t); }
+.cx-balcao { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 70px; padding: 12px 14px; border: none; border-radius: 20px; background: linear-gradient(135deg, var(--gold-light) 0%, #e58ba3 100%); color: var(--brown-dark); text-align: left; box-shadow: 0 6px 16px rgba(212,100,132, .28); cursor: pointer; font-family: var(--font); transition: transform var(--t); }
 .cx-balcao:active { transform: scale(.985); }
 .cx-balcao-ico { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: rgba(255, 255, 255, .38); font-size: 1.15rem; }
 .cx-balcao-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }

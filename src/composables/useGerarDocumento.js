@@ -607,7 +607,7 @@ export function gerarDASNSIMEI({
   color: #7a4a00;
   line-height: 1.5;
 }
-.dasn-aviso strong { color: #3d1f07; }
+.dasn-aviso strong { color: #5f2d2f; }
 </style>
 </head>
 <body>

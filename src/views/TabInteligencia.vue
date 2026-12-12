@@ -495,7 +495,7 @@ function abrirIA(ai) {
 }
 
 .rp-ouro {
-  color: #c9920c;
+  color: #d46484;
 }
 
 .rp-prata {
@@ -503,7 +503,7 @@ function abrirIA(ai) {
 }
 
 .rp-bronze {
-  color: #a0673a;
+  color: #8a484c;
 }
 
 .rp-n {
