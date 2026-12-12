@@ -108,6 +108,9 @@
       <BaseModal v-if="hojeAberto" title="O que tenho hoje" @close="fecharHoje">
         <div class="cp-hoje">
           <p class="cp-hoje-dica">Marque o que você tem para vender. O cliente só vê o que estiver marcado, depois de publicar.</p>
+          <label class="cp-hoje-aviso"><span>Aviso no topo do cardápio (opcional)</span>
+            <input class="input" v-model="config.aviso_pedidos" maxlength="70" placeholder="Ex.: Pedidos até 15h para hoje" @change="salvar">
+          </label>
           <section v-for="grupo in todosGrupos" :key="grupo.categoria" class="cp-hoje-grupo">
             <header class="cp-hoje-cab">
               <h3>{{ grupo.categoria }}</h3>
@@ -2601,6 +2604,7 @@ async function publicarLinkCardapioInterativo() {
 .cp-hoje-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); min-height: 48px; margin: 12px 16px; padding: 0 16px; border-radius: var(--r-lg); border: 1.5px solid var(--gold); background: var(--gold-bg); color: var(--brown); font-weight: 800; }
 .cp-hoje { padding: 16px 16px 24px; }
 .cp-hoje-dica { margin: 0 4px 16px; font-size: .9rem; line-height: 1.5; color: var(--muted); }
+.cp-hoje-aviso { display: flex; flex-direction: column; gap: 6px; margin: 0 4px 16px; font-size: .85rem; font-weight: 700; color: var(--brown); }
 .cp-hoje-grupo { margin-bottom: 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
 .cp-hoje-cab { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; background: var(--cream); border-bottom: 1px solid var(--border); }
 .cp-hoje-cab h3 { margin: 0; font-size: 1rem; color: var(--brown); }

@@ -93,6 +93,7 @@ const CONFIG_DEFAULT = (id = 'festa') => ({
   // escolhe "Receber em casa". 0 = ainda não configurada (o cardápio avisa
   // "a combinar" em vez de inventar um número).
   taxa_entrega: 0,
+  aviso_pedidos: '',   // linha no topo do cardápio online do Dia a dia (ex.: horário limite); vazio = não mostra
   mostrar_peso: false, // true = mostra o peso de cada unidade (ex.: "30 g") ao lado do sabor — online, balcão e PDF
   mostrar_foto_itens: true, // false = esconde a foto/emoji de cada sabor no cardápio digital (só o banner da categoria aparece)
   categorias_img: {}, // { [categoria]: dataURL } — imagem do banner da categoria no cardápio digital (vazio = usa a foto do 1º item)
@@ -1767,7 +1768,10 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         <span class="categoria-chevron">▾</span>
       </button>
       <div class="categoria-itens" id="ip-cat-itens-${catIdx}">
-      ${g.itens.map(item => {
+      ${(modoBalcao ? g.itens : [...g.itens].sort((a, b) => Number(b.destaque) - Number(a.destaque))).map(item => {
+        // Online, dentro de "Cone" o sabor aparece sem repetir "Cone" (o pedido leva o nome completo)
+        const prefixo = g.categoria + ' '
+        const nomeNaLista = !modoBalcao && item.nome.toLowerCase().startsWith(prefixo.toLowerCase()) ? item.nome.slice(prefixo.length) : item.nome
         const idx = itensGlobais.indexOf(item)
         const qtdHtml = `
                 <div class="ip-qtd">
@@ -1792,7 +1796,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
             <div class="ip-item-corpo">
               <div class="ip-item-info"${item.descricao ? ' onclick="this.closest(\'.ip-item\').classList.toggle(\'desc-aberta\')"' : ''}>
                 <div class="ip-item-linha1">
-                <span class="ip-item-nome">${escHtml(item.nome)}${item.descricao && !modoBalcao ? '<span class="ip-item-mais" aria-hidden="true">ⓘ</span>' : ''}${item.destaque ? '<span class="item-selo-destaque" title="Mais pedido" aria-label="Mais pedido">★ Mais pedido</span>' : ''}</span>
+                <span class="ip-item-nome">${escHtml(nomeNaLista)}${item.descricao && !modoBalcao ? '<span class="ip-item-mais" aria-hidden="true">ⓘ</span>' : ''}${item.destaque ? '<span class="item-selo-destaque" title="Mais pedido" aria-label="Mais pedido">★ Mais pedido</span>' : ''}</span>
                 <span class="ip-item-pontos" aria-hidden="true"></span>
                 <span class="ip-item-preco">${R$(item.preco)}</span>
                 </div>
@@ -1844,6 +1848,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
   </div>
 ` : ''}
 
+  ${!modoBalcao && cardapioId === 'diaadia' && config.aviso_pedidos?.trim() ? `<div style="margin:12px 14px 0;padding:11px 14px;border-radius:14px;background:#fdf0cf;color:#4a2c05;font-weight:700;font-size:15px;text-align:center">🕒 ${escHtml(config.aviso_pedidos.trim())}</div>` : ''}
   ${chipsNavHtml}
   ${avisoSemNumero}
   ${kitsHtml}
@@ -2126,7 +2131,8 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       f.opcoes.forEach(function (o, oi) {
         var linha = document.createElement('div'); linha.className = 'kit-op';
         var nome = document.createElement('span');
-        nome.textContent = o.nome + (f.modo === 'soma' ? ' · ' + fmtBRL(o.preco) : '');
+        nome.textContent = o.nome;
+        if (f.modo === 'soma') { var valorSabor = document.createElement('small'); valorSabor.textContent = fmtBRL(o.preco); nome.appendChild(valorSabor); }
         var q = document.createElement('div'); q.className = 'kit-q';
         var menos = document.createElement('button'); menos.type = 'button'; menos.textContent = '−'; menos.onclick = function () { kitAlterar(oi, -1); };
         var val = document.createElement('span'); val.textContent = kitAtual.q[oi];

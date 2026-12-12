@@ -127,12 +127,20 @@
 
   /* ── Monte seu kit: janela de sabores e kits no pedido com a mesma voz dos itens ── */
   .kit-card { background: #fffdf9; }
-  .kit-card h3 { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 29px; line-height: 1.1; }
-  .kit-prog { color: var(--ouro-texto); font-size: 12.5px; font-weight: 700; }
-  .kit-op { padding: 13px 0; border-bottom: 1px solid #F0E4D0; font-family: var(--serif); font-weight: 700; font-size: 19px; line-height: 1.15; }
-  .kit-q span { font-family: 'Plus Jakarta Sans', sans-serif; }
-  .kit-rod strong { font-family: var(--serif); font-weight: 700; font-size: 28px; color: var(--marrom); }
-  .kit-ok, .kit-cancel { border-radius: 14px; }
+  /* Kits: uma fonte só, grande e sem itálico, pra ler bem em celular pequeno */
+  .kit-card, .kit-card h3, .kit-op, .kit-q span, .kit-rod strong, .kit-add { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-style: normal; }
+  .kit-card { max-height: 92dvh; }
+  .kit-card h3 { font-weight: 800; font-size: 21px; line-height: 1.25; color: var(--marrom); }
+  .kit-prog { color: var(--marrom); font-size: 15px; font-weight: 800; margin: 6px 0 4px; }
+  .kit-lista { min-height: 0; }
+  .kit-op { gap: 12px; padding: 12px 0; border-bottom: 1px solid #F0E4D0; font-weight: 700; font-size: 17px; line-height: 1.3; color: #2a1504; }
+  .kit-op > span { flex: 1; min-width: 0; }
+  .kit-op small { display: block; margin-top: 3px; font-size: 15px; font-weight: 600; color: #6b4a33; }
+  .kit-q { flex-shrink: 0; gap: 8px; }
+  .kit-q button { width: 44px; height: 44px; font-size: 22px; color: #2a1504; border: 1.5px solid #9a7656; }
+  .kit-q span { min-width: 24px; font-size: 19px; }
+  .kit-rod strong { font-weight: 800; font-size: 26px; color: var(--marrom); }
+  .kit-ok, .kit-cancel { border-radius: 14px; font-size: 16px; min-height: 52px; }
   .kit-add { border-bottom: 1px solid #F0E4D0; }
-  .kit-add-linha { font-family: var(--serif); font-weight: 700; font-size: 19px; }
-  .kit-add-desc { font-size: 13px; color: var(--terracota-desc); }
+  .kit-add-linha { font-weight: 700; font-size: 16px; }
+  .kit-add-desc { font-size: 14px; line-height: 1.45; color: #6b4a33; }
