@@ -2354,7 +2354,7 @@ async function copiarLinkPublicado() {
  */
 async function dadosParaPublicar(id) {
   const cfg = id === cardapioAtivo.value ? config : await carregarConfigCardapio(id)
-  const itens = itensDoCardapio(montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, cardapioId: id }), id)
+  const itens = montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, cardapioId: id })
   return { id, config: cfg, itens, grupos: ordenarGruposCardapio(agruparPorCategoria(itens)) }
 }
 
