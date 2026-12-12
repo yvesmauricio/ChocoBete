@@ -928,6 +928,9 @@
 
               <!-- Ações -->
               <div v-else class="pd-acoes">
+                <a v-if="pedidoEmAberto(pedidoDetalhe)" class="cp-acao pd-acao-principal pd-nota" :href="linkNotaPedido(pedidoDetalhe)" target="_blank" rel="noopener">
+                  <i class="fab fa-whatsapp"></i> Enviar resumo pra cliente confirmar
+                </a>
                 <template v-if="pedidoEmAberto(pedidoDetalhe)">
                   <button class="cp-acao cp-acao--entregue pd-acao-principal" @click="iniciarEntrega(pedidoDetalhe)">
                     <i class="fas fa-circle-check"></i> {{ isEntrega(pedidoDetalhe) ? 'Marcar como entregue' : 'Marcar como retirado' }}
@@ -1641,6 +1644,27 @@ function telefoneBonito(t) {
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
   return String(t || '')
+}
+
+// Resumo do pedido (itens e valores de venda) pra cliente conferir e confirmar.
+// Sem telefone no pedido, o WhatsApp abre pedindo pra escolher o contato.
+function linkNotaPedido(p) {
+  const linhas = [
+    `Olá${p.clienteNome ? ', ' + p.clienteNome : ''}! Segue o resumo do seu pedido${s.company.nome ? ' na ' + s.company.nome : ''}:`,
+    '',
+    ...(p.itens || []).map(i => `• ${i.qtd}x ${i.nome}: ${R$(subtotalItem(i))}`),
+    '',
+    `Itens: ${R$(subtotalPedido(p))}`,
+  ]
+  if (Number(p.entregaValor) > 0) linhas.push(`Taxa de entrega: ${R$(p.entregaValor)}`)
+  linhas.push(`*Total: ${R$(p.total)}*`)
+  if (p.cobrarSinal && Number(p.valorPix) > 0) {
+    linhas.push(`Sinal para confirmar: ${R$(p.valorPix)}`, `Restante: ${R$(p.valorRestante)}`)
+  }
+  if (p.agendadoPara) linhas.push('', `${isEntrega(p) ? 'Entrega' : 'Retirada'}: ${formatarDataAgendada(p.agendadoPara)}${p.horaAgendada ? ' às ' + p.horaAgendada : ''}`)
+  if (p.obs) linhas.push(`Observação: ${p.obs}`)
+  linhas.push('', 'Está tudo certo? Responda *CONFIRMO* para fecharmos o pedido. 🍫')
+  return `https://wa.me/${numeroWhatsAppFormatado(p.clienteTelefone) || ''}?text=${encodeURIComponent(linhas.join('\n'))}`
 }
 
 function linkWhatsAppCliente(pedido) {
@@ -2881,6 +2905,7 @@ async function publicarLinkCardapioInterativo() {
 
 /* Pedidos agora é um modal padrão (BaseModal); a folha de detalhes sobe acima dele */
 .cp-ov-acima { z-index: 1100; }
+.pd-nota { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
 .cp-pedidos-sync {
   width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
   color: rgba(255,255,255,.85); font-size: 1rem; padding: 0;
