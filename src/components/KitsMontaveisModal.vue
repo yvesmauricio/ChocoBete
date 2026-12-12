@@ -201,10 +201,10 @@ function alternarCat(f, c) {
   if (i >= 0) f.categorias.splice(i, 1); else f.categorias.push(c)
 }
 
-const custoSabor = (uuid) => {
-  const r = (s.receitas || []).find(x => x.uuid === uuid)
-  return r && r.rendimento ? s.getCustoTotal(r) / r.rendimento : 0
-}
+// Custo por unidade calculado uma vez (só refaz se receitas/insumos mudarem),
+// e não a cada tecla digitada no cadastro do kit.
+const custosSabor = computed(() => new Map((s.receitas || []).map(r => [r.uuid, r.rendimento ? s.getCustoTotal(r) / r.rendimento : 0])))
+const custoSabor = (uuid) => custosSabor.value.get(uuid) || 0
 const custoProduto = (uuid) => s.getPrecoUnitarioInsumo((s.produtos || []).find(p => p.uuid === uuid)) || 0
 
 const aberto = ref(null)
@@ -217,7 +217,7 @@ function mudar(f, uuid, d) {
   simulacao.value[f.id] = { ...atual, [uuid]: Math.max(0, (atual[uuid] || 0) + d) }
 }
 
-function analise(raw) {
+function calcular(raw) {
   const f = normalizarFormato(raw)
   const sabores = opcoesDoFormato(f, props.itens).map(o => ({ uuid: o.uuid, nome: o.nome, preco: Number(o.preco) || 0, custo: custoSabor(o.uuid) }))
   const media = sabores.reduce((t, o) => t + o.custo, 0) / (sabores.length || 1)
@@ -245,6 +245,9 @@ function analise(raw) {
     : ['verde', 'lucro garantido']
   return { sabores, n, preco, custo, lucro, semCusto, cor, situacao, sugerido: valorSugerido(f, sabores, fixo) }
 }
+// Uma conta por kit a cada mudança; a tela consulta várias vezes o mesmo resultado
+const analises = computed(() => new Map(lista.value.map(f => [f.id, calcular(f)])))
+const analise = (f) => analises.value.get(f.id)
 function aplicar(f) { f[f.preco_modo === 'fixo' ? 'preco_fixo' : 'adicional'] = analise(f).sugerido }
 
 // Presente fixo: vira uma receita em "Presentes" com a combinação da simulação

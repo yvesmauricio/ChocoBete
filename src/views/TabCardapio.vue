@@ -931,6 +931,9 @@
                 <a v-if="pedidoEmAberto(pedidoDetalhe)" class="cp-acao pd-acao-principal pd-nota" :href="linkNotaPedido(pedidoDetalhe)" target="_blank" rel="noopener">
                   <i class="fab fa-whatsapp"></i> Enviar resumo pra cliente confirmar
                 </a>
+                <button v-if="pedidoDetalhe.status !== 'cancelado'" type="button" class="cp-acao pd-acao-principal" @click="enviarComprovante(pedidoDetalhe)">
+                  <i class="fas fa-receipt"></i> Enviar comprovante em imagem
+                </button>
                 <template v-if="pedidoEmAberto(pedidoDetalhe)">
                   <button class="cp-acao cp-acao--entregue pd-acao-principal" @click="iniciarEntrega(pedidoDetalhe)">
                     <i class="fas fa-circle-check"></i> {{ isEntrega(pedidoDetalhe) ? 'Marcar como entregue' : 'Marcar como retirado' }}
@@ -1016,6 +1019,7 @@
 </template>
 
 <script setup>
+import { gerarImagemComprovante } from '../modules/comprovante.js'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useStore } from '../store.js'
 import { normalizar, maskMoney, parseMoney } from '../utils.js'
@@ -1665,6 +1669,28 @@ function linkNotaPedido(p) {
   if (p.obs) linhas.push(`Observação: ${p.obs}`)
   linhas.push('', 'Está tudo certo? Responda *CONFIRMO* para fecharmos o pedido. 🍫')
   return `https://wa.me/${numeroWhatsAppFormatado(p.clienteTelefone) || ''}?text=${encodeURIComponent(linhas.join('\n'))}`
+}
+
+async function enviarComprovante(p) {
+  const itens = (p.itens || []).map(i => ({
+    qtd: i.qtd, nome: i.nome, total: R$(subtotalItem(i)),
+    unit: R$(precoUnitItem(i) ?? 0),
+  }))
+  const totais = [['Itens', R$(subtotalPedido(p))]]
+  if (Number(p.entregaValor) > 0) totais.push(['Taxa de entrega', R$(p.entregaValor)])
+  const extras = p.cobrarSinal && Number(p.valorPix) > 0
+    ? [['Sinal', R$(p.valorPix)], ['Restante', R$(p.valorRestante)]] : []
+  if (p.agendadoPara) extras.push([isEntrega(p) ? 'Entrega' : 'Retirada', formatarDataAgendada(p.agendadoPara) + (p.horaAgendada ? ' ' + p.horaAgendada : '')])
+  try {
+    const blob = await gerarImagemComprovante({
+      loja: s.company.nome, telefone: s.company.whatsapp_pedidos, data: formatarDataPedido(p.criadoEm),
+      cliente: p.clienteNome, itens, totais, total: R$(p.total), extras, obs: p.obs,
+    })
+    const r = await compartilharArquivo(blob, { nomeArquivo: 'comprovante-pedido.png', tipo: 'image/png', titulo: 'Comprovante do pedido' })
+    if (r === 'baixado') s.notify?.('Imagem salva nos downloads. Anexe na conversa do WhatsApp.', 'success')
+  } catch (err) {
+    s.notify?.(err.message || 'Não deu pra gerar o comprovante.', 'error')
+  }
 }
 
 function linkWhatsAppCliente(pedido) {
