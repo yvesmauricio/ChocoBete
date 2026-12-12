@@ -1230,6 +1230,16 @@ const CSS_MEU_PEDIDO = `
   body.ip-online .ip-item:has(.ip-qtd.tem-qtd) { background: rgba(240,194,94,.2); box-shadow: inset 4px 0 0 #c8890a; }
   .ip-cat-chip[data-n]::after { content: attr(data-n); display: inline-block; min-width: 19px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: #f0c25e; color: #2a1504; font-size: 11.5px; font-weight: 800; line-height: 19px; text-align: center; }
   body.ip-online .ip-barra { background: #2a1504; }
+  body.ip-online .ip-item .ip-item-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  body.ip-online .ip-item-linha1 { display: contents; }
+  body.ip-online .ip-item .ip-item-info .ip-item-nome, body.ip-online .ip-item-desc { flex-basis: 100%; }
+  body.ip-online .ip-item-pontos { display: none; }
+  body.ip-online .ip-item .ip-item-nome { font: 700 17.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; color: #2a1504; }
+  body.ip-online .ip-item .ip-item-preco { font: 700 16px 'Plus Jakarta Sans', system-ui, sans-serif; color: #6b3d10; }
+  body.ip-online .ip-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font: 600 13.5px 'Plus Jakarta Sans', system-ui, sans-serif; color: #6b4a33; }
+  body.ip-online .ip-item-peso { color: #6b4a33; font-weight: 600; letter-spacing: 0; }
+  body.ip-online .ip-item-meta .item-selo-destaque { display: inline-block; margin: 0; padding: 3px 9px; border-radius: 999px; background: #fbe7b5; color: #6b3d00; border: 0; font: 700 12px/1.4 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+  body.ip-online .ip-item-desc { font: 500 14.5px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; color: #5c4230; }
   .ip-meu-topo { display: flex; justify-content: space-between; width: 100%; min-height: 32px; align-items: center; background: none; border: 0; color: #f0c25e; font: 800 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
   .ip-meu-chips { flex-wrap: wrap; gap: 6px; max-height: 66px; overflow-y: auto; margin-bottom: 4px; }
   .ip-meu-chip { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #fbefd0; font-size: 12.5px; font-weight: 600; }
@@ -1285,14 +1295,10 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         <div id="ip-r-itens" class="ip-modal-itens"></div>
         <div id="ip-r-linha-entrega" class="ip-modal-total ip-modal-total--sub" style="display:none;"><span>Entrega</span><strong id="ip-r-entrega">R$ 0,00</strong></div>
         <div class="ip-modal-total"><span>Total</span><strong id="ip-r-total">R$ 0,00</strong></div>
-        ${comEscolhaRapido ? `<div class="ip-r-chips" id="ip-r-chips">
-          <button type="button" class="ip-r-chip ip-r-chip--ativo" id="ip-r-chip-entrega" onclick="rapidoEscolher('entrega')">🛵 Receber em casa</button>
-          <button type="button" class="ip-r-chip" id="ip-r-chip-retirada" onclick="rapidoEscolher('retirada')">📦 Retirar</button>
-        </div>` : ''}
         <div class="ip-modal-cliente">
           <label class="ip-modal-cliente-campo"><span>Seu nome</span><input id="ip-r-nome" type="text" placeholder="Nome" autocomplete="name"></label>
           <label class="ip-modal-cliente-campo"><span>Seu WhatsApp</span><input id="ip-r-telefone" type="tel" inputmode="tel" placeholder="(21) 99999-9999" autocomplete="tel"></label>
-          <div id="ip-r-end-box" class="ip-modal-cliente" style="margin-top:0;">
+          <div id="ip-r-end-box" class="ip-modal-cliente" style="margin-top:0;${comEscolhaRapido ? 'display:none;' : ''}">
             <label class="ip-modal-cliente-campo"><span>Endereço</span><input id="ip-r-endereco" type="text" placeholder="Rua, número e bairro" autocomplete="street-address"></label>
             <label class="ip-modal-cliente-campo"><span>Complemento ou ponto de referência (opcional)</span><input id="ip-r-complemento" type="text" placeholder="Apto, bloco, perto de..." autocomplete="off"></label>
           </div>
@@ -1307,7 +1313,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         <div id="ip-r-nota" class="ip-r-nota"></div>
         <details id="ip-r-politica" class="ip-r-politica" style="display:none;" open><summary>Prazo e política de pedidos</summary><div id="ip-r-politica-texto"></div></details>
         <button type="button" class="ip-r-voltar" onclick="fecharPedidoRapido()">Voltar e ajustar os itens</button>
-        <div class="ip-r-priv">Usamos seu nome, WhatsApp e endereço só para entregar este pedido.</div>
+        <div class="ip-r-priv">Usamos seu nome${comEscolhaRapido ? ' e' : ','} WhatsApp${comEscolhaRapido ? '' : ' e endereço'} só para entregar este pedido.</div>
       </div>
       <div id="ip-r-ok" class="ip-modal-sucesso">
         <div class="ip-modal-sucesso-check">✅</div>
@@ -1398,11 +1404,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       rEl('ip-r-linha-entrega').style.display = (R_COM_ESCOLHA && entrega) ? 'flex' : 'none';
       rEl('ip-r-entrega').textContent = t.taxa > 0 ? rBRL(t.taxa) : 'a combinar';
       rEl('ip-r-total').textContent = rBRL(t.total);
-      rEl('ip-r-end-box').style.display = entrega ? 'flex' : 'none';
-      if (R_COM_ESCOLHA) {
-        rEl('ip-r-chip-entrega').classList.toggle('ip-r-chip--ativo', entrega);
-        rEl('ip-r-chip-retirada').classList.toggle('ip-r-chip--ativo', !entrega);
-      }
+      rEl('ip-r-end-box').style.display = (entrega && !R_COM_ESCOLHA) ? 'flex' : 'none';
       if (!RAPIDO.enviando) rEl('ip-r-enviar').textContent = 'Enviar pedido · ' + rBRL(t.total);
       var nota;
       if (CARDAPIO_ID === 'festa') {
@@ -1410,7 +1412,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
           ? 'Para reservar a data é preciso um sinal de ' + rBRL(Math.round(t.total * SINAL_FRACAO)) + '. Você recebe o Pix na próxima tela.'
           : 'Depois de enviar, entro em contato pelo WhatsApp para combinar os detalhes.';
       } else {
-        nota = (entrega ? 'A entrega é combinada pelo WhatsApp. ' : '') + 'Você paga na ' + (entrega ? 'entrega' : 'retirada') + '.' + ((PAGAMENTO_ATIVO && CHAVE_PIX) ? ' Se preferir, dá para adiantar pelo Pix na próxima tela.' : '');
+        nota = 'Entrega e pagamento combinados pelo WhatsApp.' + ((PAGAMENTO_ATIVO && CHAVE_PIX) ? ' Se preferir, dá para adiantar pelo Pix na próxima tela.' : '');
       }
       rEl('ip-r-nota').textContent = nota;
     }
@@ -1476,6 +1478,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       var nomeOk = nome.length >= 2, telOk = tel.length >= 10 && tel.length <= 13, endOk = !entrega || end.length >= 5;
       nomeEl.classList.toggle('ip-input-erro', !nomeOk);
       telEl.classList.toggle('ip-input-erro', !telOk);
+      if (R_COM_ESCOLHA) endOk = true;
       endEl.classList.toggle('ip-input-erro', !endOk);
       var erro = rEl('ip-r-erro');
       if (!nomeOk || !telOk || !endOk) {
@@ -1492,7 +1495,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       var assinatura = JSON.stringify([itensApi, RAPIDO.recebimento]);
       // Reenviar o MESMO pedido reaproveita o id (o servidor não duplica); pedido diferente ganha id novo.
       if (!RAPIDO.id || assinatura !== RAPIDO.assinatura) { RAPIDO.id = rNovoId(); RAPIDO.assinatura = assinatura; }
-      var enderecoTxt = entrega ? (end + (comp ? ' — ' + comp : '')) : '';
+      var enderecoTxt = R_COM_ESCOLHA ? 'A combinar pelo WhatsApp' : (entrega ? (end + (comp ? ' — ' + comp : '')) : '');
       RAPIDO.dados = { nome: nome, tel: tel, end: enderecoTxt };
       var corpo = {
         cardapio_id: CARDAPIO_ID, pedido_id: RAPIDO.id, itens: itensApi, recebimento: RAPIDO.recebimento,
@@ -1576,7 +1579,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       var ls = rLinhas(), t = rTotais(), entrega = RAPIDO.recebimento === 'entrega';
       var linhas = ls.map(function (l) { return '• ' + l.qtd + 'x ' + l.nome + ' — ' + rBRL(rCent(l.preco) * l.qtd); });
       var msg = 'Olá! Quero fazer um pedido:\\n\\n' + linhas.join('\\n') + '\\n\\nTotal: ' + rBRL(t.total) + (entrega && CARDAPIO_ID === 'diaadia' ? ' + entrega a combinar' : '');
-      msg += entrega ? '\\n\\nEntrega: ' + rEl('ip-r-endereco').value.trim() : '\\n\\nRetirada';
+      msg += R_COM_ESCOLHA ? '\\n\\nEntrega: a combinar' : entrega ? '\\n\\nEntrega: ' + rEl('ip-r-endereco').value.trim() : '\\n\\nRetirada';
       msg += '\\nNome: ' + rEl('ip-r-nome').value.trim() + '\\nWhatsApp: ' + rEl('ip-r-telefone').value.trim();
       window.location.href = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(msg);
     }
@@ -1787,6 +1790,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         // valor ao lado do sabor), a descrição fica visível e o aviso de encomenda vai embaixo.
         const pesoTxt = config?.mostrar_peso ? formatarPeso(item.peso) : ''
         const detalhes = [
+          item.destaque ? '<span class="item-selo-destaque">★ Mais pedido</span>' : '',
           pesoTxt ? `<span class="ip-item-peso">${pesoTxt}</span>` : '',
           item.sobEncomenda ? '<span class="ip-item-encomenda">🕒 sob encomenda</span>' : ''
         ].filter(Boolean)
@@ -1796,11 +1800,11 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
             <div class="ip-item-corpo">
               <div class="ip-item-info"${item.descricao ? ' onclick="this.closest(\'.ip-item\').classList.toggle(\'desc-aberta\')"' : ''}>
                 <div class="ip-item-linha1">
-                <span class="ip-item-nome">${escHtml(nomeNaLista)}${item.descricao && !modoBalcao ? '<span class="ip-item-mais" aria-hidden="true">ⓘ</span>' : ''}${item.destaque ? '<span class="item-selo-destaque" title="Mais pedido" aria-label="Mais pedido">★ Mais pedido</span>' : ''}</span>
+                <span class="ip-item-nome">${escHtml(nomeNaLista)}${item.descricao && !modoBalcao ? '<span class="ip-item-mais" aria-hidden="true">ⓘ</span>' : ''}</span>
                 <span class="ip-item-pontos" aria-hidden="true"></span>
                 <span class="ip-item-preco">${R$(item.preco)}</span>
                 </div>
-                ${detalhes.length ? `<div class="ip-item-meta">${detalhes.join('<span class="ip-item-meta-sep"> · </span>')}</div>` : ''}
+                ${detalhes.length ? `<div class="ip-item-meta">${detalhes.join('')}</div>` : ''}
                 ${item.descricao ? `<div class="ip-item-desc">${escHtml(item.descricao)}</div>` : ''}
               </div>
               ${qtdHtml}
@@ -1906,7 +1910,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
             </button>
           </div>
           <div class="ip-modal-acoes">
-            <button type="button" class="ip-modal-btn ip-modal-btn--voltar" onclick="irParaEtapa('recebimento')">◀ Voltar</button>
+            <button type="button" class="ip-modal-btn ip-modal-btn--voltar" onclick="${comEscolhaRecebimento ? 'fecharConfirmacao()' : "irParaEtapa('recebimento')"}">◀ Voltar</button>
           </div>
         </div>` : ''}
 
@@ -2540,8 +2544,9 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       enderecoOrigem = null;
 
       if (COM_ESCOLHA_RECEBIMENTO) {
-        pedidoRecebimento = null;
-        mostrarEtapa('recebimento');
+        // Dia a dia: nada de Retirar/Receber; combina no WhatsApp
+        pedidoRecebimento = 'retirada';
+        mostrarEtapa('pagamento');
       } else {
         // Festa: não existe retirada, já entra direto no endereço.
         pedidoRecebimento = 'entrega';
@@ -2667,6 +2672,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       document.getElementById('ip-revisao-recebimento').textContent = temEntrega ? 'Entrega' : 'Retirada';
       var recebimentoTrocar = document.getElementById('ip-revisao-recebimento-trocar');
       var recebimentoBtn = document.getElementById('ip-revisao-recebimento-btn');
+      if (COM_ESCOLHA_RECEBIMENTO && recebimentoBtn) recebimentoBtn.style.display = 'none';
       if (COM_ESCOLHA_RECEBIMENTO) {
         if (recebimentoTrocar) recebimentoTrocar.style.display = 'inline';
         if (recebimentoBtn) recebimentoBtn.style.pointerEvents = 'auto';
@@ -2762,7 +2768,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
         msg += '\\nEntrega: ' + (ultimoResumo.taxaEntrega > 0 ? fmtBRL(ultimoResumo.taxaEntrega) : 'a combinar');
       }
       msg += '\\nTotal: ' + fmtBRL(ultimoResumo.totalGeral);
-      msg += '\\n\\nRecebimento: ' + (temEntrega ? 'Entrega' : 'Retirada');
+      msg += COM_ESCOLHA_RECEBIMENTO ? '\\n\\nEntrega: a combinar' : '\\n\\nRecebimento: ' + (temEntrega ? 'Entrega' : 'Retirada');
       if (temEntrega && ultimoResumo.endereco) {
         var e = ultimoResumo.endereco;
         msg += '\\nNome: ' + e.nome;
