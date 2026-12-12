@@ -24,6 +24,8 @@ export const d1Configurado = (config) => String(config?.token || '').length >= 3
 
 // Mesma origem do app quando ele roda no próprio site; no .env pode apontar pro domínio público.
 function base() {
+  // No computador (npm run dev) vai pelo próprio localhost; o Vite repassa ao site (sem erro de CORS)
+  if (import.meta.env.DEV) return ''
   return String(import.meta.env.VITE_GH_DOMINIO || '').trim().replace(/\/+$/, '')
 }
 

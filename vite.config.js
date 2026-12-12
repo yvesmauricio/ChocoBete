@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
@@ -42,8 +42,15 @@ const versaoJson = () => ({
 // senão sobra uma brecha exatamente na forma que não foi coberta.
 const PUBLIC_MENU_PATHS = /\/pedido(-diaadia|-festa)?(\.html)?$/
 
+// Só no `npm run dev`: /api é repassado ao site publicado, porque o navegador bloqueia a chamada direta
+const SITE_API = loadEnv('development', process.cwd(), '').VITE_GH_DOMINIO || 'https://chocobete.pages.dev'
+
 export default defineConfig({
   base: BASE,
+
+  server: {
+    proxy: { '/api': { target: SITE_API, changeOrigin: true } }
+  },
 
   define: {
     __APP_VERSION__: JSON.stringify(APP_INFO.versao),
