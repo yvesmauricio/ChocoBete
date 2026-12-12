@@ -51,6 +51,8 @@
           <i class="fas fa-chevron-right cd-aviso-seta"></i>
         </button>
 
+        <CartaoHoje @abrir="irPara('cardapio', { abrirHoje: true })" />
+
         <!-- ══ Enviar cardápio: cliente pediu, um toque abre a folha de envio ══ -->
         <button class="cd-enviar" @click="modalEnviarCardapio = true">
           <span class="cd-enviar-ico"><i class="fab fa-whatsapp"></i></span>
@@ -177,7 +179,7 @@
          Cardápio Digital foi feito pra rolar junto com o scroll ambiente da
          página (mesmo esquema do perfil do Yves), não com scroll interno
          próprio como as outras telas da Bete. -->
-    <TabCardapio v-else-if="tela === 'cardapio'" standalone :forcar-edicao="cardapioForcarEdicao" :abrir-pedidos="cardapioAbrirPedidos" @fechar="irPara('dashboard')" />
+    <TabCardapio v-else-if="tela === 'cardapio'" standalone :forcar-edicao="cardapioForcarEdicao" :abrir-pedidos="cardapioAbrirPedidos" :abrir-hoje="cardapioAbrirHoje" @fechar="irPara('dashboard')" />
 
     <!-- ══ TELA: LOJAS ══════════════════════════════════════ -->
     <div v-else-if="tela === 'lojas'" class="cad-tela">
@@ -1797,6 +1799,7 @@ import { ref, computed, reactive, onMounted, onBeforeUnmount, watch, nextTick } 
 import CadernetaSwipeItem from '../components/CadernetaSwipeItem.vue'
 import DescontoCampo from '../components/DescontoCampo.vue'
 import TabCardapio from './TabCardapio.vue'
+import CartaoHoje from '../components/CartaoHoje.vue'
 import EnviarCardapioSheet from '../components/EnviarCardapioSheet.vue'
 import {
   getLojas, salvarLojaValidada, excluirLoja as dbExcluirLoja, resumoLoja, arquivarLoja,
@@ -1847,11 +1850,13 @@ const cardapioForcarEdicao = ref(false)
 // true = a próxima vez que a tela 'cardapio' montar deve pular direto pro
 // painel "Pedidos do balcão" — atalho de acesso rápido do dashboard.
 const cardapioAbrirPedidos = ref(false)
+const cardapioAbrirHoje = ref(false)
 
 function irPara(dest, opts = {}) {
   tela.value = dest
   cardapioForcarEdicao.value = dest === 'cardapio' ? !!opts.forcarEdicao : false
   cardapioAbrirPedidos.value = dest === 'cardapio' ? !!opts.abrirPedidos : false
+  cardapioAbrirHoje.value = dest === 'cardapio' ? !!opts.abrirHoje : false
 
   // Garante o carregamento dos dados ao trocar de tela
   if (dest === 'lojas')       carregarLojas()

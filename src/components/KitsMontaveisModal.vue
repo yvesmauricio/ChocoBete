@@ -1,34 +1,32 @@
 <template>
   <BaseModal title="Kits montáveis" @close="fechar">
     <div class="km-corpo">
-      <div class="sheet-card sheet-body">
-        <div class="fg">
-          <span class="label">Imagem do bloco "Monte seu kit"</span>
-          <p class="hint">Aparece como banner no cardápio do balcão, igual às outras categorias. Sem imagem, usa a foto de um sabor permitido.</p>
-          <div class="km-capa" :class="{ 'km-capa--vazia': !capa }">
-            <img v-if="capa" :src="capa" alt="" />
-            <div v-else class="km-capa-vazio"><i class="fas fa-image"></i><span>Sem imagem escolhida</span></div>
-            <div class="km-capa-titulo">🎁 Monte seu kit</div>
-          </div>
-          <div class="km-linha">
-            <label class="btn btn-secondary btn-sm">
-              <input type="file" accept="image/*" hidden @change="aoEscolherCapa" />
-              <i class="fas fa-camera"></i> {{ capa ? 'Trocar imagem' : 'Escolher imagem' }}
-            </label>
-            <button v-if="capa" type="button" class="btn btn-secondary btn-sm" @click="capa = ''"><i class="fas fa-trash"></i> Remover</button>
-          </div>
-        </div>
-      </div>
+      <p class="hint">Toque em um kit para editar. Os preços de venda são sempre em reais inteiros.</p>
 
-      <p class="hint">Cadastre cada tipo de caixa uma vez. No balcão, aparece "Monte seu kit": você escolhe os sabores com o cliente e o preço sai sozinho.</p>
+      <div v-for="(f, i) in lista" :key="f.id" class="sheet-card km-kit">
+        <button type="button" class="km-cab" :aria-expanded="aberto === f.id" @click="abrir(f.id)">
+          <span class="km-cab-txt">
+            <strong>{{ f.nome || 'Novo kit' }}</strong>
+            <small>{{ f.capacidade }} unidades · {{ analise(f).situacao }}</small>
+          </span>
+          <span class="km-ponto" :class="analise(f).cor"></span>
+          <i class="fas" :class="aberto === f.id ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+        </button>
 
-      <div v-for="(f, i) in lista" :key="f.id" class="sheet-card sheet-body">
+        <div v-if="aberto === f.id" class="km-dentro">
+          <h4>1. A caixa</h4>
+          <label class="fg"><span class="label">Nome do kit</span><input class="input" v-model="f.nome" placeholder="Ex.: Caixa 5 trufas 30g" /></label>
+        <label class="fg">
+          <span class="label">Quantas unidades cabem</span>
+          <input class="input" type="number" min="1" max="60" v-model.number="f.capacidade" />
+        </label>
+
         <div class="fg">
-          <span class="label">Nome do kit</span>
-          <div class="km-linha">
-            <input class="input km-flex" v-model="f.nome" placeholder="Ex.: Caixa 5 trufas 30g" />
-            <button type="button" class="btn-icon danger km-x" title="Excluir formato" @click="lista.splice(i, 1)"><i class="fas fa-trash"></i></button>
+          <span class="label">Quais categorias podem entrar</span>
+          <div class="km-chips">
+            <button v-for="c in categorias" :key="c" type="button" class="chip" :class="{ active: f.categorias.includes(c) }" @click="alternarCat(f, c)">{{ c === 'Festa' ? 'Trufas festa (19g)' : c }}</button>
           </div>
+          <p v-if="!categorias.includes('Festa')" class="hint">Para usar trufas festa (19g), ative pelo menos uma no cardápio Festa.</p>
         </div>
 
         <div class="fg">
@@ -46,19 +44,8 @@
           </div>
         </div>
 
-        <label class="fg">
-          <span class="label">Quantas unidades cabem</span>
-          <input class="input" type="number" min="1" max="60" v-model.number="f.capacidade" />
-        </label>
 
-        <div class="fg">
-          <span class="label">Quais categorias podem entrar</span>
-          <div class="km-chips">
-            <button v-for="c in categorias" :key="c" type="button" class="chip" :class="{ active: f.categorias.includes(c) }" @click="alternarCat(f, c)">{{ c === 'Festa' ? 'Trufas festa (19g)' : c }}</button>
-          </div>
-          <p v-if="!categorias.includes('Festa')" class="hint">Para usar trufas festa (19g), ative pelo menos uma no cardápio Festa.</p>
-        </div>
-
+          <h4>2. Embalagem</h4>
         <label class="fg">
           <span class="label">Caixa (cadastro de embalagens)</span>
           <select class="input" v-model="f.caixa_uuid">
@@ -78,6 +65,8 @@
           <button type="button" class="btn-add-outline" @click="f.extras.push({ uuid: embalagens[0]?.uuid || '', qtd: 1 })" :disabled="!embalagens.length"><i class="fas fa-plus"></i> Adicionar extra</button>
         </div>
 
+
+          <h4>3. Preço e lucro</h4>
         <div class="fg">
           <span class="label">Como cobrar</span>
           <div class="km-chips">
@@ -95,15 +84,59 @@
           </div>
         </label>
 
-        <div class="km-res" v-if="f.categorias.length">
-          <div class="km-res-linha"><span>Preço típico</span><b>{{ R$(resumo(f).preco) }}</b></div>
-          <div class="km-res-linha"><span>Custo estimado</span><b>{{ R$(resumo(f).custo) }}</b></div>
-          <div class="km-res-linha"><span>Lucro estimado</span><b :class="resumo(f).lucro < 0 ? 'km-neg' : 'km-pos'">{{ R$(resumo(f).lucro) }}</b></div>
-          <p class="hint">Usa a média dos sabores permitidos. O cliente não vê custo nem lucro.</p>
+        <label class="fg"><span class="label">Lucro que você quer (% da venda)</span><input class="input" type="number" min="0" max="90" v-model.number="f.margem" /></label>
+
+          <p v-if="!analise(f).sabores.length" class="hint">Escolha uma categoria para ver custos e preços.</p>
+          <template v-else>
+            <p v-if="analise(f).semCusto.length" class="km-alerta">Sem custo cadastrado, a conta está incompleta: {{ analise(f).semCusto.join(', ') }}.</p>
+
+            <div class="fg">
+              <span class="label">Simular a caixa ({{ analise(f).n }} de {{ f.capacidade }})</span>
+              <div v-for="o in analise(f).sabores" :key="o.uuid" class="km-sabor">
+                <span class="km-flex">{{ o.nome }} <em v-if="o.caro">caro</em><small>custo {{ R$(o.custo) }}</small></span>
+                <button type="button" :aria-label="'Tirar ' + o.nome" :disabled="!qtd(f, o.uuid)" @click="mudar(f, o.uuid, -1)">−</button>
+                <b>{{ qtd(f, o.uuid) }}</b>
+                <button type="button" :aria-label="'Adicionar ' + o.nome" :disabled="analise(f).n >= f.capacidade" @click="mudar(f, o.uuid, 1)">+</button>
+              </div>
+            </div>
+
+            <div class="km-res">
+              <p class="hint">{{ analise(f).n === f.capacidade ? 'Caixa que você montou' : 'Pior caso: caixa cheia do sabor que dá menos lucro' }}</p>
+              <div class="km-res-linha"><span>Custo real</span><b>{{ R$(analise(f).custo) }}</b></div>
+              <div class="km-res-linha"><span>Mínimo sem prejuízo (inteiro)</span><b>{{ R$(Math.ceil(analise(f).custo)) }}</b></div>
+              <div class="km-res-linha"><span>Preço de venda</span><b>{{ R$(analise(f).preco) }}</b></div>
+              <div class="km-res-linha"><span>Lucro</span><b :class="analise(f).lucro < 0 ? 'km-neg' : 'km-pos'">{{ R$(analise(f).lucro) }}</b></div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-full" @click="aplicar(f)">
+              Usar {{ R$(analise(f).sugerido) }} {{ f.preco_modo === 'fixo' ? 'como preço' : 'de adicional' }} (garante {{ f.margem }}%)
+            </button>
+          </template>
+
+          <button type="button" class="km-excluir" @click="lista.splice(i, 1)"><i class="fas fa-trash"></i> Excluir este kit</button>
         </div>
       </div>
 
-      <button type="button" class="btn btn-secondary btn-full" @click="lista.push(novo())"><i class="fas fa-plus"></i> Novo formato de kit</button>
+      <button type="button" class="btn btn-secondary btn-full" @click="adicionarKit"><i class="fas fa-plus"></i> Novo kit</button>
+
+      <div class="sheet-card sheet-body">
+        <div class="fg">
+          <span class="label">Imagem do bloco "Monte seu kit"</span>
+          <p class="hint">Aparece como banner no cardápio do balcão, igual às outras categorias. Sem imagem, usa a foto de um sabor permitido.</p>
+          <div class="km-capa" :class="{ 'km-capa--vazia': !capa }">
+            <img v-if="capa" :src="capa" alt="" />
+            <div v-else class="km-capa-vazio"><i class="fas fa-image"></i><span>Sem imagem escolhida</span></div>
+            <div class="km-capa-titulo">🎁 Monte seu kit</div>
+          </div>
+          <div class="km-linha">
+            <label class="btn btn-secondary btn-sm">
+              <input type="file" accept="image/*" hidden @change="aoEscolherCapa" />
+              <i class="fas fa-camera"></i> {{ capa ? 'Trocar imagem' : 'Escolher imagem' }}
+            </label>
+            <button v-if="capa" type="button" class="btn btn-secondary btn-sm" @click="capa = ''"><i class="fas fa-trash"></i> Remover</button>
+          </div>
+        </div>
+      </div>
+
     </div>
 
     <template #foot>
@@ -119,7 +152,7 @@ import CampoMoeda from './CampoMoeda.vue'
 import { useStore } from '../store.js'
 import { R$ } from '../utils.js'
 import { redimensionarImagem } from '../composables/useCardapio.js'
-import { carregarCapaKits, salvarCapaKits, carregarKits, salvarKits, normalizarFormato, FORMATO_DEFAULT, opcoesDoFormato, precoDoKit, custoDoKit } from '../modules/kitsMontaveis.js'
+import { carregarCapaKits, salvarCapaKits, carregarKits, salvarKits, normalizarFormato, FORMATO_DEFAULT, opcoesDoFormato, precoDoKit, custoDoKit, valorSugerido } from '../modules/kitsMontaveis.js'
 
 // itens = itens ativos do cardápio aberto ({ uuid, nome, categoria, preco })
 const props = defineProps({ itens: { type: Array, default: () => [] } })
@@ -164,14 +197,45 @@ const custoSabor = (uuid) => {
 }
 const custoProduto = (uuid) => s.getPrecoUnitarioInsumo((s.produtos || []).find(p => p.uuid === uuid)) || 0
 
-function resumo(raw) {
-  const f = normalizarFormato(raw)
-  const opcoes = opcoesDoFormato(f, props.itens)
-  const media = opcoes.length ? opcoes.reduce((t, o) => t + o.preco, 0) / opcoes.length : 0
-  const preco = precoDoKit(f, [{ preco: media, qtd: f.capacidade }])
-  const custo = custoDoKit(f, { opcoes, custoSabor, custoProduto })
-  return { preco, custo, lucro: Math.round((preco - custo) * 100) / 100 }
+const aberto = ref(null)
+const simulacao = ref({}) // { [kitId]: { [uuid]: qtd } } — só pra conferir, não é salvo
+const abrir = (id) => { aberto.value = aberto.value === id ? null : id }
+function adicionarKit() { const k = novo(); lista.value.push(k); aberto.value = k.id }
+const qtd = (f, uuid) => simulacao.value[f.id]?.[uuid] || 0
+function mudar(f, uuid, d) {
+  const atual = simulacao.value[f.id] || {}
+  simulacao.value[f.id] = { ...atual, [uuid]: Math.max(0, (atual[uuid] || 0) + d) }
 }
+
+function analise(raw) {
+  const f = normalizarFormato(raw)
+  const sabores = opcoesDoFormato(f, props.itens).map(o => ({ uuid: o.uuid, nome: o.nome, preco: Number(o.preco) || 0, custo: custoSabor(o.uuid) }))
+  const media = sabores.reduce((t, o) => t + o.custo, 0) / (sabores.length || 1)
+  sabores.forEach(o => { o.caro = o.custo > media * 1.2 })
+  const fixo = custoDoKit(f, { custoSabor, custoProduto })
+  const custoCaixa = (esc) => custoDoKit(f, { escolhas: esc, custoSabor, custoProduto })
+  const escolhas = sabores.map(o => ({ ...o, qtd: qtd(raw, o.uuid) })).filter(o => o.qtd)
+  const n = escolhas.reduce((t, e) => t + e.qtd, 0)
+  // pior caso = menor lucro com a caixa cheia de um sabor só
+  const piores = sabores.map(o => [{ ...o, qtd: f.capacidade }])
+  const lucroDe = (esc) => precoDoKit(f, esc) - custoCaixa(esc)
+  const pior = piores.sort((a, b) => lucroDe(a) - lucroDe(b))[0] || []
+  const base = n === f.capacidade ? escolhas : pior
+  const preco = precoDoKit(f, base), custo = base.length ? custoCaixa(base) : fixo
+  const lucro = Math.round((preco - custo) * 100) / 100
+  const semCusto = sabores.filter(o => !(o.custo > 0)).map(o => o.nome)
+  for (const uuid of [f.caixa_uuid, ...f.extras.map(e => e.uuid)]) {
+    if (uuid && !(custoProduto(uuid) > 0)) semCusto.push((s.produtos || []).find(p => p.uuid === uuid)?.nome || 'embalagem')
+  }
+  const lucroPior = pior.length ? lucroDe(pior) : 0
+  const [cor, situacao] = !sabores.length ? ['', 'sem sabores']
+    : semCusto.length ? ['amarelo', 'falta custo']
+    : lucroPior < 0 ? ['vermelho', 'pode dar prejuízo']
+    : lucroPior < preco * f.margem / 100 - 0.005 ? ['amarelo', 'lucro abaixo da meta']
+    : ['verde', 'lucro garantido']
+  return { sabores, n, preco, custo, lucro, semCusto, cor, situacao, sugerido: valorSugerido(f, sabores, fixo) }
+}
+function aplicar(f) { f[f.preco_modo === 'fixo' ? 'preco_fixo' : 'adicional'] = analise(f).sugerido }
 
 async function salvar() {
   const ok = lista.value.map(normalizarFormato).filter(f => f.nome)
@@ -202,6 +266,22 @@ const fechar = () => emit('close')
 .km-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .km-res { background: var(--gold-bg); border-radius: var(--r-sm); padding: 12px 14px; font-size: .85rem; display: flex; flex-direction: column; gap: 4px; }
 .km-res-linha { display: flex; justify-content: space-between; gap: 8px; }
+.km-kit { overflow: hidden; }
+.km-cab { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border: 0; background: none; color: inherit; text-align: left; }
+.km-cab-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.km-cab-txt small, .km-sabor small { color: var(--muted); font-size: .78rem; }
+.km-ponto { width: 10px; height: 10px; border-radius: 50%; }
+.km-ponto.verde { background: var(--green); } .km-ponto.amarelo { background: var(--gold); } .km-ponto.vermelho { background: var(--red); }
+.km-dentro { display: flex; flex-direction: column; gap: 14px; padding: 0 16px 16px; }
+.km-dentro h4 { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--border); color: var(--brown); font-size: .95rem; }
+.km-sabor { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.km-sabor small { display: block; }
+.km-sabor em { margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: var(--orange-bg); color: var(--orange); font-size: .7rem; font-style: normal; font-weight: 800; }
+.km-sabor button { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--border2); background: none; color: var(--brown); font-size: 1.1rem; }
+.km-sabor button:disabled { opacity: .35; }
+.km-sabor b { min-width: 20px; text-align: center; }
+.km-alerta { padding: 10px 12px; border-radius: var(--r-sm); background: var(--orange-bg); color: var(--orange); font-size: .85rem; }
+.km-excluir { min-height: 44px; border: 0; background: none; color: var(--red); font-weight: 700; }
 .km-pos { color: var(--green); }
 .km-neg { color: var(--red); }
 </style>

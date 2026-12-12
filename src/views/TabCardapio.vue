@@ -31,67 +31,14 @@
 
     <div class="cad-body cp-body">
 
-      <!-- ── Enviar / compartilhar (GLOBAL, fora das abas Festa/Dia a dia) ── 
-           Modo balcão + enviar + link + atalhos. Ficam antes das abas porque
-           são ações gerais; as abas abaixo só tratam do conteúdo de cada cardápio.
-          
-           "Enviar cardápio" já atualiza o link (se a publicação estiver configurada) e abre o
-           compartilhamento. "Atualizar link" só republica, sem enviar a ninguém: serve pra quem
-           já divulgou o link (bio do Instagram, status) e quer que ele mostre as mudanças de agora. -->
+      <!-- ── Ações gerais (fora das abas Festa/Dia a dia) ──
+           O envio ao cliente (WhatsApp / abrir o cardápio online / atualizar link) fica no botão
+           de compartilhar da TELA CHEIA, para não repetir na edição. -->
       <section class="cx-compartilhar">
-        <button class="cx-balcao" @click="telaCheiaAberta = true">
-          <span class="cx-balcao-ico"><i class="fas fa-expand"></i></span>
-          <span class="cx-balcao-txt"><strong>Abrir cardápio em tela cheia</strong><small>Para mostrar ao cliente no balcão</small></span>
-          <i class="fas fa-chevron-right cx-balcao-seta"></i>
-        </button>
-
-        <div class="cx-card">
-          <div class="cx-card-cab">
-            <span class="cx-tile cx-tile--ouro"><i class="fas fa-share-nodes"></i></span>
-            <div class="cx-card-tit">
-              <h3>Enviar ao cliente</h3>
-              <p>{{ publicacaoDisponivel ? 'Atualiza Festa e Dia a dia e abre o WhatsApp para enviar.' : 'Gera o cardápio e abre o WhatsApp para enviar.' }}</p>
-            </div>
-          </div>
-          <button class="cx-btn-enviar" :disabled="gerandoPedidoInterativo" @click="gerarCardapioInterativo">
-            <i class="fas" :class="gerandoPedidoInterativo ? 'fa-spinner fa-spin' : 'fa-paper-plane'"></i>
-            {{ gerandoPedidoInterativo ? 'Preparando…' : 'Enviar cardápio' }}
-          </button>
-
-          <div v-if="publicacaoDisponivel" class="cx-link">
-            <div class="cx-link-cab">
-              <span class="cx-link-lbl"><i class="fas fa-link"></i> Link do cardápio</span>
-              <span v-if="linkStatus === 'publicando'" class="cx-status cx-status--espera"><i class="fas fa-spinner fa-spin"></i> Atualizando…</span>
-              <span v-else-if="linkStatus === 'aguardando'" class="cx-status cx-status--espera"><i class="fas fa-clock"></i> Propagando ({{ linkSegundosRestantes }}s)</span>
-              <span v-else-if="linkStatus === 'pronto'" class="cx-status cx-status--ok"><i class="fas fa-circle-check"></i> Atualizado</span>
-            </div>
-            <a v-if="urlLinkAtual" :href="urlLinkAtual" class="cx-link-url" @click.prevent="abrirCardapioPublicado">
-              <span>{{ urlLinkAtual.replace('https://', '').replace('http://', '') }}</span>
-              <i class="fas fa-arrow-up-right-from-square"></i>
-            </a>
-            <p class="cx-link-dica">{{ opcoesLink[0].dica }}</p>
-            <p v-if="linkStatus === 'aguardando'" class="cx-link-aviso">Publicado! Espere um pouquinho antes de mandar o link ao cliente.</p>
-            <p v-else-if="linkStatus === 'pronto'" class="cx-link-aviso cx-link-aviso--ok">Pronto! O link já deve estar atualizado, pode enviar.</p>
-            <div class="cx-link-btns">
-              <button class="cx-btn-sec" :disabled="!urlLinkAtual" @click="copiarLinkPublicado">
-                <i class="fas fa-copy"></i> Copiar link
-              </button>
-              <button class="cx-btn-sec" :disabled="publicandoLink" @click="publicarLinkCardapioInterativo">
-                <i class="fas" :class="publicandoLink ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i>
-                {{ publicandoLink ? 'Atualizando…' : 'Atualizar link' }}
-              </button>
-            </div>
-            <p class="cx-nota">Mudou preço ou item? Toque em <strong>Atualizar link</strong>: <strong>Festa e Dia a dia são publicados juntos</strong>, então quem já tem o link (bio, status) vê a versão nova dos dois.</p>
-          </div>
-          <p v-else class="cx-nota cx-nota--solta">Para enviar um <strong>link</strong> em vez de um arquivo, configure a publicação em <button type="button" class="cp-link-inline" @click="s.setTab('ajustes')">Ajustes → Sistema</button>.</p>
-        </div>
-
         <div class="cx-atalhos">
-          <button class="cx-atalho" :disabled="gerandoPdf" @click="gerarFolhaCardapio('direta')" title="Abre a impressão do celular com a folha A4 em paisagem para dobrar ao meio, usando o ajuste de impressão de Ajustes">
-            <i class="fas" :class="saidaGerando === 'direta' ? 'fa-spinner fa-spin' : 'fa-print'"></i><span>{{ saidaGerando === 'direta' ? 'Preparando…' : 'Imprimir' }}</span>
-          </button>
-          <button class="cx-atalho" :disabled="gerandoPdf" @click="gerarFolhaCardapio('pdf')" title="Gera o PDF (A4 em paisagem, 2 painéis A5, com QR code) e abre o Compartilhar para enviar a outro app de impressão">
-            <i class="fas" :class="saidaGerando === 'pdf' ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i><span>{{ saidaGerando === 'pdf' ? 'Gerando…' : 'PDF' }}</span>
+          <!-- Imprimir e PDF geram a MESMA folha (A4 paisagem, 2 painéis, QR code): um atalho só, e a escolha de saída na folha de opções -->
+          <button class="cx-atalho" :disabled="gerandoPdf" @click="folhaImprimirAberta = true">
+            <i class="fas" :class="gerandoPdf ? 'fa-spinner fa-spin' : 'fa-print'"></i><span>{{ gerandoPdf ? 'Aguarde' : 'Imprimir' }}</span>
           </button>
           <button class="cx-atalho" @click="kitsModalAberto = true">
             <i class="fas fa-gift"></i><span>Kits</span>
@@ -101,6 +48,37 @@
           </button>
         </div>
       </section>
+
+      <Teleport to="body">
+        <div v-if="folhaImprimirAberta" class="cp-fs-folha-ov" @click.self="folhaImprimirAberta = false">
+          <div class="cp-fs-folha" role="dialog" aria-label="Imprimir cardápio">
+            <div class="cp-fs-folha-tit">Cardápio impresso</div>
+            <p class="cp-fs-folha-sub">Uma folha A4 em paisagem, com 2 painéis e QR code, para dobrar ao meio.</p>
+            <button class="cp-fs-folha-op" @click="imprimirFolha('direta')">
+              <span class="cp-fs-folha-ico"><i class="fas fa-print"></i></span>
+              <span class="cp-fs-folha-txt"><strong>Imprimir agora</strong><small>Abre a impressão do aparelho (use o ajuste de impressão)</small></span>
+            </button>
+            <button class="cp-fs-folha-op" @click="imprimirFolha('pdf')">
+              <span class="cp-fs-folha-ico"><i class="fas fa-file-pdf"></i></span>
+              <span class="cp-fs-folha-txt"><strong>Salvar em PDF</strong><small>Compartilha com o HP Smart ou Drive no celular; baixa no computador</small></span>
+            </button>
+            <button class="cp-fs-folha-fechar" @click="folhaImprimirAberta = false">Cancelar</button>
+          </div>
+        </div>
+      </Teleport>
+
+      <!-- Botões flutuantes sempre à mão nesta tela: publicar as alterações e abrir o cardápio em tela cheia -->
+      <div v-if="!props.standalone && s.tab === 'cardapio'" class="cx-fab-grupo">
+        <button type="button" class="cx-fab-publicar" :class="{ 'cx-fab-publicar--pendente': alteracoesPendentes && !publicandoLink }" :disabled="publicandoLink"
+          title="Publicar as alterações (Festa e Dia a dia)" @click="publicarAlteracoes">
+          <i class="fas" :class="publicandoLink ? 'fa-spinner fa-spin' : (linkStatus === 'pronto' && !alteracoesPendentes ? 'fa-circle-check' : 'fa-cloud-arrow-up')"></i>
+          <span>{{ publicandoLink ? 'Publicando…' : (linkStatus === 'pronto' && !alteracoesPendentes ? 'Publicado' : 'Publicar') }}</span>
+          <span v-if="alteracoesPendentes && !publicandoLink" class="cx-fab-ponto" aria-label="Há alterações não publicadas"></span>
+        </button>
+        <button type="button" class="cx-fab-tela" title="Abrir cardápio em tela cheia" aria-label="Abrir cardápio em tela cheia" @click="telaCheiaAberta = true">
+          <i class="fas fa-expand"></i>
+        </button>
+      </div>
 
     <!-- ── Abas do cardápio ── indicador claro de qual cardápio está
          aberto (nome + ícone + traço embaixo), e ao mesmo tempo o "alvo"
@@ -122,6 +100,33 @@
       <p v-if="!todosItensAtivos.length" class="cp-aviso">
         <i class="fas fa-circle-info"></i> Nenhum item ativo ainda — ative pelo menos uma receita na lista abaixo pra gerar o cardápio.
       </p>
+
+      <button v-if="cardapioAtivo === 'diaadia' && todosGrupos.length" type="button" class="cp-hoje-btn" @click="hojeAberto = true">
+        <i class="fas fa-basket-shopping"></i> O que tenho hoje ({{ todosItensAtivos.length }})
+      </button>
+
+      <BaseModal v-if="hojeAberto" title="O que tenho hoje" @close="fecharHoje">
+        <div class="cp-hoje">
+          <p class="cp-hoje-dica">Marque o que você tem para vender. O cliente só vê o que estiver marcado, depois de publicar.</p>
+          <section v-for="grupo in todosGrupos" :key="grupo.categoria" class="cp-hoje-grupo">
+            <header class="cp-hoje-cab">
+              <h3>{{ grupo.categoria }}</h3>
+              <span>{{ grupo.itens.filter(i => itemCfg(i.uuid).ativo).length }} de {{ grupo.itens.length }}</span>
+              <button type="button" @click="alternarGrupo(grupo)">{{ grupoEstado(grupo) === 'oculta' ? 'Marcar todos' : 'Limpar' }}</button>
+            </header>
+            <button v-for="r in grupo.itens" :key="r.uuid" type="button" role="checkbox" class="cp-hoje-item" :class="{ on: itemCfg(r.uuid).ativo }"
+              :aria-checked="itemCfg(r.uuid).ativo" @click="alternarHoje(r.uuid)">
+              <span class="cp-hoje-marca"><i class="fas fa-check"></i></span>
+              <span>{{ r.nome }}</span>
+            </button>
+          </section>
+          <p v-if="!todosItensAtivos.length" class="cp-hoje-dica">Nada marcado: o cardápio anterior continua no ar.</p>
+        </div>
+        <template #foot>
+          <button type="button" class="cp-hoje-acao" @click="desmarcarTudoHoje">Desmarcar tudo</button>
+          <button type="button" class="cp-hoje-acao cp-hoje-acao--publicar" :disabled="publicandoLink || !todosItensAtivos.length" @click="publicarHoje">{{ publicandoLink ? 'Publicando…' : `Publicar (${todosItensAtivos.length})` }}</button>
+        </template>
+      </BaseModal>
 
       <!-- ── Busca ── -->
       <div class="cad-search-bar">
@@ -167,8 +172,10 @@
 
           <div v-for="r in grupo.itens" :key="r.uuid" class="cp-item" :class="{ 'cp-item--inativo': !itemCfg(r.uuid).ativo }">
             <div class="cp-item-topo">
-              <button class="cp-switch-btn" @click="itemCfg(r.uuid).ativo = !itemCfg(r.uuid).ativo; salvar()">
-                <span class="cp-switch" :class="{ on: itemCfg(r.uuid).ativo }"><span class="cp-switch-bola"></span></span>
+              <!-- Indicador de situação (o controle fica no painel, um só): toque abre o painel -->
+              <button class="cp-status-btn" :title="OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).label + ' — toque para editar'" :aria-label="'Situação: ' + OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).label"
+                @click="expandido = r.uuid">
+                <span class="cp-status-dot" :class="estadoItem(r.uuid)"></span>
               </button>
 
               <!-- Tocar na foto já abre a escolha de imagem: o caminho mais curto pra trocar a foto -->
@@ -182,7 +189,7 @@
               <button class="cp-item-corpo" @click="expandido = expandido === r.uuid ? null : r.uuid">
                 <div class="cp-item-linha1">
                   <span class="cp-item-nome">{{ r.nome }}</span>
-                  <span class="cp-item-preco">{{ R$(precoExibido(r)) }}</span>
+                  <span class="cp-item-preco">{{ R$(precoExibido(r)) }}<span v-if="infoMargem(r)" class="cp-margem" :class="infoMargem(r).nivel" :title="infoMargem(r).titulo">{{ infoMargem(r).texto }}</span></span>
                 </div>
                 <div v-if="itemCfg(r.uuid).destaque || itemCfg(r.uuid).sob_encomenda" class="cp-item-selos">
                   <span v-if="itemCfg(r.uuid).destaque" class="cp-item-selo-destaque"><i class="fas fa-star"></i> Mais pedido</span>
@@ -198,6 +205,26 @@
 
 <!-- Painel expandido: o que mais se mexe primeiro (preço), foto por último -->
             <div v-if="expandido === r.uuid" class="cp-item-painel cx-painel">
+
+              <div class="cx-painel-topo">
+                <span class="cx-painel-nome">{{ r.nome }}</span>
+                <span class="cx-salvo" :class="statusSalvo" aria-live="polite">
+                  <template v-if="statusSalvo === 'salvando'"><i class="fas fa-spinner fa-spin"></i> Salvando…</template>
+                  <template v-else-if="statusSalvo === 'salvo'"><i class="fas fa-circle-check"></i> Salvo</template>
+                  <template v-else-if="statusSalvo === 'erro'"><i class="fas fa-triangle-exclamation"></i> Não salvou</template>
+                </span>
+              </div>
+
+              <!-- 1) O que mais se mexe: situação e preço -->
+              <div class="cx-bloco">
+                <div class="cx-estado" :data-estado="estadoItem(r.uuid)" :style="{ '--i': OPCOES_ESTADO.findIndex(o => o.id === estadoItem(r.uuid)) }" role="radiogroup" aria-label="Situação do item no cardápio">
+                  <button v-for="op in OPCOES_ESTADO" :key="op.id" type="button" role="radio" :aria-checked="estadoItem(r.uuid) === op.id"
+                    class="cx-estado-btn" :class="[op.id, { on: estadoItem(r.uuid) === op.id }]" @click="definirEstadoItem(r.uuid, op.id)">
+                    <i class="fas" :class="op.icone"></i><span>{{ op.label }}</span>
+                  </button>
+                </div>
+                <p class="cx-estado-dica">{{ OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).dica }}</p>
+              </div>
 
               <div class="cx-bloco">
                 <label class="cp-field">
@@ -219,15 +246,14 @@
                       class="input input-prefixed" type="text" inputmode="numeric" placeholder="0,00"
                     >
                   </div>
+                  <div v-if="infoMargem(r)" class="cx-margem-linha" :class="infoMargem(r).nivel"><i class="fas" :class="infoMargem(r).nivel === 'prejuizo' ? 'fa-triangle-exclamation' : 'fa-chart-line'"></i> {{ infoMargem(r).titulo }}</div>
                   <div v-if="!r.precoPropio" class="cx-nota">Também atualiza o preço de venda da receita.</div>
                   <template v-else>
                     <div class="cx-nota">Preço de varejo, só do Dia a dia. Não altera a receita nem o preço da Festa.</div>
                     <div class="cx-nota">
                       Preço da Festa: <b>{{ R$(avisoPreco19g(r).festa) }}</b>
-                      <template v-if="avisoPreco19g(r).custo > 0"> · Custo: <b>{{ R$(avisoPreco19g(r).custo) }}</b></template>
-                      <template v-if="avisoPreco19g(r).margem !== null"> · Margem: <b>{{ avisoPreco19g(r).margem.toFixed(0) }}%</b></template>
                     </div>
-                    <div v-if="avisoPreco19g(r).alerta" class="cx-nota" style="color:var(--red);font-weight:700">
+                    <div v-if="avisoPreco19g(r).alerta" class="cx-nota cx-nota--alerta">
                       <i class="fas fa-triangle-exclamation"></i> {{ avisoPreco19g(r).alerta }}
                     </div>
                   </template>
@@ -235,6 +261,36 @@
               </div>
 
 
+              <button type="button" class="cx-chip" :class="{ on: itemCfg(r.uuid).destaque }" :aria-pressed="!!itemCfg(r.uuid).destaque"
+                @click="itemCfg(r.uuid).destaque = !itemCfg(r.uuid).destaque; salvar()">
+                <i class="fas fa-star"></i> Mais pedido <small>{{ itemCfg(r.uuid).destaque ? 'marcado' : 'estrelinha no cardápio' }}</small>
+              </button>
+
+              <!-- 2) Como o cliente vai ver (atualiza enquanto você edita) -->
+              <div class="cx-previa" :class="{ 'cx-previa--oculto': estadoItem(r.uuid) === 'oculto' }">
+                <span class="cx-previa-rot"><i class="fas fa-mobile-screen"></i> Como o cliente vê</span>
+                <div class="cx-previa-card">
+                  <div v-if="itemCfg(r.uuid).foto" class="cx-previa-avatar"><img :src="itemCfg(r.uuid).foto" alt=""></div>
+                  <div class="cx-previa-corpo">
+                    <div class="cx-previa-linha1">
+                      <span class="cx-previa-nome">{{ r.nome }}</span>
+                      <span class="cx-previa-pontos"></span>
+                      <span class="cx-previa-preco">{{ R$(precoExibido(r)) }}</span>
+                    </div>
+                    <div v-if="itemCfg(r.uuid).destaque || estadoItem(r.uuid) === 'encomenda'" class="cx-previa-selos">
+                      <span v-if="itemCfg(r.uuid).destaque" class="cx-previa-selo cx-previa-selo--d">★ Mais pedido</span>
+                      <span v-if="estadoItem(r.uuid) === 'encomenda'" class="cx-previa-selo cx-previa-selo--e">🕒 sob encomenda</span>
+                    </div>
+                    <div v-if="itemCfg(r.uuid).descricao" class="cx-previa-desc">{{ itemCfg(r.uuid).descricao }}</div>
+                  </div>
+                </div>
+                <span v-if="estadoItem(r.uuid) === 'oculto'" class="cx-previa-aviso"><i class="fas fa-eye-slash"></i> Oculto: o cliente não vê este item.</span>
+              </div>
+
+              <!-- 3) Detalhes: descrição, foto/emoji e posição (recolhido pra não ocupar a tela) -->
+              <details class="cx-detalhes">
+                <summary><span><i class="fas fa-sliders"></i> Detalhes</span><small>descrição · foto · posição</small><i class="fas fa-chevron-down cx-detalhes-seta"></i></summary>
+                <div class="cx-detalhes-corpo">
               <div class="cx-bloco">
                 <div class="cp-field-cabecalho">
                   <div class="cx-bloco-tit"><i class="fas fa-align-left"></i> Descrição curta</div>
@@ -254,49 +310,30 @@
               </div>
 
 
-              <div class="cx-bloco cx-bloco--lista">
-                <label class="cx-linha-switch">
-                  <span class="cx-linha-txt"><strong><i class="fas fa-star"></i> Marcar como “Mais pedido”</strong><small>Aparece com uma estrelinha no cardápio.</small></span>
-                  <input type="checkbox" role="switch" class="cx-switch" v-model="itemCfg(r.uuid).destaque" @change="salvar">
-                </label>
-                <label class="cx-linha-switch">
-                  <span class="cx-linha-txt"><strong><i class="fas fa-clock"></i> Sob encomenda</strong><small>Fica pedível, com aviso e o prazo das Configurações.</small></span>
-                  <input type="checkbox" role="switch" class="cx-switch" v-model="itemCfg(r.uuid).sob_encomenda" @change="salvar">
-                </label>
-              </div>
 
-              <div class="cx-bloco">
-                <div class="cx-bloco-tit"><i class="fas fa-camera"></i> Foto</div>
-                <div class="cx-foto">
-                  <div class="cx-foto-prev">
-                    <img v-if="itemCfg(r.uuid).foto" :src="itemCfg(r.uuid).foto" alt="">
-                    <span v-else>{{ itemCfg(r.uuid).emoji || '🍫' }}</span>
-                  </div>
-                  <div class="cx-foto-btns">
-                    <label class="cx-btn-sec cx-btn-upload">
+                  <div class="cx-linha-mini">
+                    <div class="cx-mini-prev">
+                      <img v-if="itemCfg(r.uuid).foto" :src="itemCfg(r.uuid).foto" alt="">
+                      <span v-else>{{ itemCfg(r.uuid).emoji || '🍫' }}</span>
+                    </div>
+                    <label class="cx-mini-btn" title="JPG, PNG ou WEBP. A foto é recortada em quadrado e reduzida sozinha. Foto HEIC do iPhone pode falhar: exporte como JPG.">
                       <input type="file" accept="image/*" hidden @change="e => onFotoSelecionada(r, e)">
                       <i class="fas fa-camera"></i> {{ itemCfg(r.uuid).foto ? 'Trocar foto' : 'Adicionar foto' }}
                     </label>
-                    <button v-if="itemCfg(r.uuid).foto" class="cx-btn-sec cx-btn-perigo" @click="itemCfg(r.uuid).foto = null; salvar()">
-                      <i class="fas fa-trash"></i> Remover
-                    </button>
+                    <button v-if="itemCfg(r.uuid).foto" type="button" class="cx-icon-btn cx-icon-btn--perigo" title="Remover foto" aria-label="Remover foto" @click="itemCfg(r.uuid).foto = null; salvar()"><i class="fas fa-trash"></i></button>
+                  </div>
+                  <div v-if="!itemCfg(r.uuid).foto" class="cx-emojis" role="listbox" aria-label="Emoji do item (usado quando não há foto)">
+                    <button v-for="em in EMOJIS_ITEM" :key="em" type="button" class="cx-emoji" :class="{ on: itemCfg(r.uuid).emoji === em }" :aria-label="'Emoji ' + em"
+                      @click="itemCfg(r.uuid).emoji = em; salvar()">{{ em }}</button>
+                  </div>
+
+                  <div class="cx-linha-mini">
+                    <span class="cx-mini-rotulo"><i class="fas fa-arrow-down-up-across-line"></i> Posição na lista</span>
+                    <button type="button" class="cx-icon-btn" title="Subir" aria-label="Subir" @click="mover(r, -1)"><i class="fas fa-arrow-up"></i></button>
+                    <button type="button" class="cx-icon-btn" title="Descer" aria-label="Descer" @click="mover(r, 1)"><i class="fas fa-arrow-down"></i></button>
                   </div>
                 </div>
-                <p class="cx-nota">JPG, PNG ou WEBP (reduzida sozinha). Foto HEIC do iPhone pode falhar: exporte como JPG.</p>
-                <label v-if="!itemCfg(r.uuid).foto" class="cp-field cx-emoji-campo">
-                  <span>Sem foto? Escolha um emoji</span>
-                  <input v-model="itemCfg(r.uuid).emoji" maxlength="4" @change="salvar">
-                </label>
-              </div>
-
-
-<div class="cx-ordem">
-                <span class="cx-ordem-lbl">Posição na lista</span>
-                <div class="cx-ordem-btns">
-                  <button type="button" class="cx-btn-sec" @click="mover(r, -1)"><i class="fas fa-arrow-up"></i> Subir</button>
-                  <button type="button" class="cx-btn-sec" @click="mover(r, 1)"><i class="fas fa-arrow-down"></i> Descer</button>
-                </div>
-              </div>
+              </details>
             </div>
           </div>
         </div>
@@ -362,7 +399,7 @@
 
             <!-- Taxa de entrega: só existe no cardápio Dia a dia -->
             <label v-if="cardapioAtivo === 'diaadia'" class="cp-field cp-field--dias">
-              <span>Taxa de entrega</span>
+              <span>Taxa de entrega (só no balcão)</span>
               <div class="cp-dias-linha">
                 <span class="cp-dias-sufixo">R$</span>
                 <input
@@ -372,7 +409,7 @@
                   @change="salvar"
                 >
               </div>
-              <small class="cx-nota">Aparece em “Receber em casa”. Com 0, o cliente vê “a combinar”.</small>
+              <small class="cx-nota">No cardápio online a entrega aparece sempre como “a combinar”.</small>
             </label>
 
             <div class="cx-bloco--lista">
@@ -622,9 +659,27 @@
             </button>
           </div>
           <div class="cp-fs-acoes">
-            <button class="cp-fs-btn" title="Enviar pro cliente" :disabled="gerandoPedidoInterativo" @click="gerarCardapioInterativo"><i class="fas fa-share-nodes"></i></button>
+            <button class="cp-fs-btn" title="Enviar pro cliente" aria-label="Enviar pro cliente" :disabled="gerandoPedidoInterativo" @click="compartilharAberto = true"><i class="fas" :class="gerandoPedidoInterativo ? 'fa-spinner fa-spin' : 'fa-share-nodes'"></i></button>
             <button class="cp-fs-btn cp-fs-btn--editar" @click="telaCheiaAberta = false"><i class="fas fa-pen"></i> Editar</button>
           </div>
+          <Teleport to="body"><div v-if="compartilharAberto" class="cp-fs-folha-ov" @click.self="compartilharAberto = false">
+            <div class="cp-fs-folha" role="dialog" aria-label="Enviar pro cliente">
+              <div class="cp-fs-folha-tit">Enviar pro cliente</div>
+              <button class="cp-fs-folha-op" @click="enviarAoCliente">
+                <span class="cp-fs-folha-ico"><i class="fas fa-paper-plane"></i></span>
+                <span class="cp-fs-folha-txt"><strong>Enviar ao cliente</strong><small>{{ publicacaoDisponivel ? 'Atualiza o cardápio e abre o WhatsApp' : 'Gera o cardápio e abre o WhatsApp' }}</small></span>
+              </button>
+              <button class="cp-fs-folha-op" @click="abrirCardapioOnline">
+                <span class="cp-fs-folha-ico"><i class="fas fa-arrow-up-right-from-square"></i></span>
+                <span class="cp-fs-folha-txt"><strong>Abrir cardápio online</strong><small>Mostra o link que o cliente recebe</small></span>
+              </button>
+              <button v-if="publicacaoDisponivel" class="cp-fs-folha-op" :disabled="publicandoLink" @click="atualizarLinkDaFolha">
+                <span class="cp-fs-folha-ico"><i class="fas" :class="publicandoLink ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i></span>
+                <span class="cp-fs-folha-txt"><strong>Atualizar link</strong><small>Publica as mudanças sem enviar a ninguém</small></span>
+              </button>
+              <button class="cp-fs-folha-fechar" @click="compartilharAberto = false">Cancelar</button>
+            </div>
+          </div></Teleport>
         </div>
           </div></div>
         </div>
@@ -993,6 +1048,8 @@ const props = defineProps({
   // true = ao montar, pula direto pro painel "Pedidos do balcão" — usado
   // pelo atalho de acesso rápido do dashboard da Bete.
   abrirPedidos: { type: Boolean, default: false },
+  // true = ao montar, abre direto "O que tenho hoje" (cartão do painel)
+  abrirHoje: { type: Boolean, default: false },
 })
 const emit = defineEmits(['fechar'])
 
@@ -1121,7 +1178,44 @@ const publicacaoDisponivel = computed(() => publicacaoConfigurada(configPublicac
 
 const busca = ref('')
 const expandido = ref(null)
+// Situação do item: Ativo / Sob encomenda / Oculto (mapeia os campos ativo e sob_encomenda)
+const OPCOES_ESTADO = [
+  { id: 'ativo',     label: 'Ativo',         icone: 'fa-eye',       dica: 'Aparece no cardápio, pronta entrega.' },
+  { id: 'encomenda', label: 'Sob encomenda', icone: 'fa-clock',     dica: 'Aparece com aviso e o prazo das Configurações.' },
+  { id: 'oculto',    label: 'Oculto',        icone: 'fa-eye-slash', dica: 'Não aparece para o cliente (continua cadastrado).' },
+]
+const EMOJIS_ITEM = ['🍫', '🍬', '🍰', '🧁', '🍪', '🎂', '🍓', '🥜', '🍯', '☕', '🥥', '🎁']
+
+// Margem de qualquer item (preço do cardápio x custo da receita): verde ok, âmbar baixa, vermelho prejuízo
+function infoMargem(r) {
+  const receita = s.receitas.find(x => x.uuid === r.uuid)
+  if (!receita) return null
+  const custo = s.getLucroInfo(receita).custoUnit
+  const preco = precoExibido(r)
+  if (!(custo > 0) || !(preco > 0)) return null
+  const margem = ((preco - custo) / preco) * 100
+  const nivel = preco < custo ? 'prejuizo' : margem < 30 ? 'baixa' : 'ok'
+  const titulo = nivel === 'prejuizo'
+    ? `Abaixo do custo (${R$(custo)}): prejuízo em cada unidade`
+    : `Margem ${margem.toFixed(0)}% · custo ${R$(custo)} · lucro ${R$(preco - custo)} por unidade`
+  return { margem, nivel, titulo, texto: nivel === 'prejuizo' ? 'prejuízo' : `${margem.toFixed(0)}%` }
+}
+
+function estadoItem(uuid) {
+  const c = itemCfg(uuid)
+  if (!c.ativo) return 'oculto'
+  return c.sob_encomenda ? 'encomenda' : 'ativo'
+}
+function definirEstadoItem(uuid, estado) {
+  const c = itemCfg(uuid)
+  if (estado === 'oculto') { c.ativo = false }
+  else { c.ativo = true; c.sob_encomenda = estado === 'encomenda' }
+  salvar()
+}
 const telaCheiaAberta = ref(false)
+const hojeAberto = ref(false)
+const compartilharAberto = ref(false) // folha de opções do botão "Enviar pro cliente" (tela cheia)
+useVoltarAndroid(compartilharAberto, () => { compartilharAberto.value = false })
 
 
 // ── Recuperação da tela cheia após um tempo em segundo plano ──
@@ -1162,7 +1256,8 @@ useVoltarAndroid(telaCheiaAberta, fecharTelaCheia)
 onMounted(async () => {
   garantirFontesCarregadas() // dispara em paralelo, sem bloquear — só "esquenta" o cache
   abaPadrao.value = await carregarAbaPadraoCardapio()
-  cardapioAtivo.value = abaPadrao.value
+  const irHoje = pediuHoje()
+  cardapioAtivo.value = irHoje ? 'diaadia' : abaPadrao.value
   const [, publicacao] = await Promise.all([carregarCardapioAtivo(), carregarConfigPublicacao(), carregarPedidosSalvos()])
   let abrirPedidosAdmin = false
   try { abrirPedidosAdmin = sessionStorage.getItem('cb_admin_abrir_pedidos') === '1' } catch {}
@@ -1179,10 +1274,11 @@ onMounted(async () => {
   // forcarEdicao pula esse modo — a pessoa veio de outra tela justamente
   // pra editar (ex: "Editar no Cardápio" ao lançar um fiado). abrirPedidos
   // também pula — a intenção ali é ver os pedidos salvos, não o cardápio.
-  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos) {
+  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos && !irHoje) {
     telaCheiaAberta.value = true
   }
   if (props.abrirPedidos) { pedidosPainelAberto.value = true; buscarPedidosDoSiteAgora() }
+  if (irHoje) abrirHojeDoPainel()
 })
 
 // ── Pedidos do balcão ───────────────────────────────────────────────────
@@ -1557,7 +1653,10 @@ function linkWhatsAppCliente(pedido) {
 // (No modo standalone da Bete isso não é necessário — lá o componente é
 // remontado a cada visita, então o onMounted acima já cobre tudo.)
 watch(() => s.tab, (aba) => {
-  if (!props.standalone && aba === 'cardapio' && config.abrir_tela_cheia_padrao) telaCheiaAberta.value = true
+  if (!props.standalone && aba === 'cardapio') {
+    if (pediuHoje()) abrirHojeDoPainel()
+    else if (config.abrir_tela_cheia_padrao) telaCheiaAberta.value = true
+  }
 })
 
 // Estado real da categoria, considerando os 3 cenários possíveis:
@@ -1821,14 +1920,28 @@ onUnmounted(() => {
 
 let salvando = null
 
+// Feedback discreto de salvamento (aparece no topo do painel do item)
+const alteracoesPendentes = ref(false) // mexeu em algo desde a última publicação
+const statusSalvo = ref('') // '' | 'salvando' | 'salvo' | 'erro'
+let _timerStatus = null
 function salvar() {
   clearTimeout(salvando)
   const idAlvo = cardapioAtivo.value
   const configCopia = JSON.parse(JSON.stringify(config))
+  clearTimeout(_timerStatus)
+  statusSalvo.value = 'salvando'
   salvando = setTimeout(async () => {
     salvando = null
-    await salvarConfigCardapio(idAlvo, configCopia)
-    sincronizarDepois()
+    try {
+      await salvarConfigCardapio(idAlvo, configCopia)
+      sincronizarDepois()
+      statusSalvo.value = 'salvo'
+      alteracoesPendentes.value = true
+      _timerStatus = setTimeout(() => { statusSalvo.value = '' }, 2200)
+    } catch (err) {
+      statusSalvo.value = 'erro'
+      s.notify?.(err?.message || 'Não foi possível salvar. Tente de novo.')
+    }
   }, 250)
 }
 
@@ -1969,7 +2082,7 @@ async function onFotoSelecionada(r, evento) {
   evento.target.value = ''
   if (!arquivo) return
   try {
-    const dataUrl = await redimensionarImagem(arquivo)
+    const dataUrl = await redimensionarImagem(arquivo, { maxLado: 560, quadrado: true })
     itemCfg(r.uuid).foto = dataUrl
     salvar()
   } catch (err) {
@@ -2075,6 +2188,13 @@ const gerandoPdf = ref(false)
 const saidaGerando = ref(null) // 'direta' | 'pdf' — qual botão está trabalhando agora
 // "Imprimir" (diálogo de impressão do celular) e "PDF" (Compartilhar) usam a mesma calibração de
 // Ajustes → Ajuste de impressão que as etiquetas, cada um com o ajuste do seu caminho.
+const folhaImprimirAberta = ref(false)
+useVoltarAndroid(folhaImprimirAberta, () => { folhaImprimirAberta.value = false })
+async function imprimirFolha(saida) {
+  folhaImprimirAberta.value = false
+  await gerarFolhaCardapio(saida)
+}
+
 async function gerarFolhaCardapio(saida) {
   if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
   gerandoPdf.value = true
@@ -2126,6 +2246,69 @@ function abrirCardapioPublicado() {
   if (!url) return
   try { sessionStorage.setItem('chocobete:voltarParaAba', s.tab) } catch { /* sem storage: volta pro Painel */ }
   window.location.href = url
+}
+
+async function enviarAoCliente() {
+  compartilharAberto.value = false
+  await gerarCardapioInterativo()
+}
+
+// Abre a página que o cliente vê, em outra aba (não tira o balcão da tela cheia)
+function abrirCardapioOnline() {
+  compartilharAberto.value = false
+  const url = urlLinkAtual.value || LINK_PEDIDO_PADRAO
+  window.open(url, '_blank', 'noopener')
+}
+
+// ── "O que tenho hoje": marca de uma vez o que vai para o cardápio do Dia a dia ──
+function alternarHoje(uuid) {
+  const c = itemCfg(uuid)
+  c.ativo = !c.ativo
+  salvar()
+}
+function desmarcarTudoHoje() {
+  todosGrupos.value.forEach(g => g.itens.forEach(i => { itemCfg(i.uuid).ativo = false }))
+  salvar()
+}
+async function publicarHoje() {
+  await publicarAlteracoes()
+  await fecharHoje()
+}
+// Veio do cartão do painel: abre a tela e, ao fechar, volta pra lá
+let hojeVeioDoPainel = false
+function pediuHoje() {
+  if (props.standalone) return props.abrirHoje
+  try {
+    const sim = sessionStorage.getItem('cb_admin_abrir_hoje') === '1'
+    sessionStorage.removeItem('cb_admin_abrir_hoje')
+    return sim
+  } catch { return false }
+}
+async function abrirHojeDoPainel() {
+  hojeVeioDoPainel = true
+  if (cardapioAtivo.value !== 'diaadia') await trocarCardapio('diaadia')
+  telaCheiaAberta.value = false
+  hojeAberto.value = true
+}
+async function fecharHoje() {
+  try { await flushSalvar() } catch { /* o aviso já aparece em salvar() */ }
+  hojeAberto.value = false
+  if (!hojeVeioDoPainel) return
+  hojeVeioDoPainel = false
+  if (props.standalone) emit('fechar')
+  else s.setTab('painel')
+}
+useVoltarAndroid(hojeAberto, fecharHoje)
+
+// Botão flutuante: grava o que ainda está pendente na tela e publica Festa + Dia a dia
+async function publicarAlteracoes() {
+  try { await flushSalvar() } catch { /* o aviso de erro já aparece em salvar() */ }
+  await publicarLinkCardapioInterativo()
+}
+
+async function atualizarLinkDaFolha() {
+  await publicarLinkCardapioInterativo()
+  compartilharAberto.value = false
 }
 
 async function copiarLinkPublicado() {
@@ -2298,6 +2481,7 @@ async function publicarLinkCardapioInterativo() {
     configPublicacao.value = cfgPub
     configD1.value = cfgD1
     marcarLinkPublicado(usarServidor)
+    alteracoesPendentes.value = false
     s.notify?.(textoResultadoPublicacao(publicacao), 'success')
   } catch (err) {
     linkStatus.value = 'idle'
@@ -2410,7 +2594,35 @@ async function publicarLinkCardapioInterativo() {
 .cad-empty { text-align: center; padding: 60px 20px; color: var(--muted); }
 .cad-empty-ico { font-size: 40px; margin-bottom: 10px; }
 
-.cp-body { display: flex; flex-direction: column; gap: 14px; }
+.cp-body { display: flex; flex-direction: column; gap: 14px; padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+/* Botões flutuantes (acima da barra de navegação, no canto direito) */
+.cx-fab-grupo { position: fixed; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 105; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.cx-fab-grupo > * { pointer-events: auto; }
+.cp-hoje-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); min-height: 48px; margin: 12px 16px; padding: 0 16px; border-radius: var(--r-lg); border: 1.5px solid var(--gold); background: var(--gold-bg); color: var(--brown); font-weight: 800; }
+.cp-hoje { padding: 16px 16px 24px; }
+.cp-hoje-dica { margin: 0 4px 16px; font-size: .9rem; line-height: 1.5; color: var(--muted); }
+.cp-hoje-grupo { margin-bottom: 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
+.cp-hoje-cab { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; background: var(--cream); border-bottom: 1px solid var(--border); }
+.cp-hoje-cab h3 { margin: 0; font-size: 1rem; color: var(--brown); }
+.cp-hoje-cab span { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cp-hoje-cab button { margin-left: auto; min-height: 40px; padding: 0 10px; border: 0; background: none; color: var(--gold-dark); font-weight: 700; font-size: .85rem; }
+.cp-hoje-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 10px 16px; border: 0; background: none; text-align: left; font-size: 1rem; color: var(--muted); }
+.cp-hoje-item + .cp-hoje-item { border-top: 1px solid var(--border); }
+.cp-hoje-item.on { color: var(--text); font-weight: 700; }
+.cp-hoje-marca { flex-shrink: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--border2); color: transparent; font-size: .8rem; }
+.cp-hoje-item.on .cp-hoje-marca { background: var(--brown); border-color: var(--brown); color: var(--gold-light); }
+.cp-hoje-acao { flex: 1; min-height: 50px; padding: 0 12px; border-radius: var(--r-lg); border: 1.5px solid var(--border2); background: none; color: var(--brown); font-weight: 800; }
+.cp-hoje-acao--publicar { flex: 1.4; background: var(--brown); border-color: var(--brown); color: #fff; }
+.cp-hoje-acao:disabled { opacity: .5; }
+.cx-fab-publicar { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--gold); background: #fff; color: var(--brown-dark); font-family: inherit; font-weight: 800; font-size: .86rem; box-shadow: 0 3px 12px rgba(61, 31, 7, .22); touch-action: manipulation; transition: transform .15s, background .2s; }
+.cx-fab-publicar i { color: var(--gold-dark); font-size: 1rem; }
+.cx-fab-publicar:active { transform: scale(.95); }
+.cx-fab-publicar:disabled { opacity: .7; }
+.cx-fab-publicar--pendente { background: linear-gradient(135deg, #f0c25e, #c8890a); border-color: transparent; color: #fff; }
+.cx-fab-publicar--pendente i { color: #fff; }
+.cx-fab-ponto { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #d93025; border: 2px solid #fff; }
+.cx-fab-tela { width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--brown-dark); color: #fff; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 12px rgba(61, 31, 7, .3); touch-action: manipulation; transition: transform .15s; }
+.cx-fab-tela:active { transform: scale(.92); }
 .cp-conteudo { display: flex; flex-direction: column; gap: 14px; }
 .cp-tabs--sticky { position: sticky; top: -14px; z-index: 3; margin: 0 -16px; flex-shrink: 0; }
 
@@ -2640,6 +2852,19 @@ async function publicarLinkCardapioInterativo() {
   font-size: 12px; font-weight: 700; white-space: nowrap;
 }
 .cp-fs-btn:disabled { opacity: .5; }
+/* Folha de opções do "Enviar pro cliente" */
+.cp-fs-folha-ov { position: fixed; inset: 0; z-index: 2100; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+.cp-fs-folha { width: 100%; max-width: 520px; background: #fff; border-radius: 22px 22px 0 0; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.cp-fs-folha-tit { font-weight: 800; font-size: 1rem; color: var(--text); padding: 2px 4px 6px; }
+.cp-fs-folha-op { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: #fff; text-align: left; font-family: inherit; }
+.cp-fs-folha-op:active { background: var(--gold-bg); }
+.cp-fs-folha-op:disabled { opacity: .5; }
+.cp-fs-folha-ico { width: 40px; height: 40px; border-radius: 50%; background: var(--gold-bg); border: 1px solid var(--gold-light); color: var(--gold-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cp-fs-folha-txt { display: flex; flex-direction: column; min-width: 0; }
+.cp-fs-folha-txt strong { font-size: .92rem; color: var(--text); }
+.cp-fs-folha-txt small { font-size: .76rem; color: var(--muted); margin-top: 1px; }
+.cp-fs-folha-sub { margin: -2px 4px 4px; font-size: .78rem; color: var(--muted); line-height: 1.4; }
+.cp-fs-folha-fechar { margin-top: 2px; padding: 12px; border: none; background: none; color: var(--muted); font-weight: 700; font-family: inherit; }
 /* Botão Voltar único das telas cheias (cardápio e pedidos) — mesmo gesto e
    tamanho do `modal-back` dos modais do sistema: seta à esquerda, 44px. */
 .cp-fs-voltar {
@@ -2856,12 +3081,13 @@ async function publicarLinkCardapioInterativo() {
 .cx-nota--solta { padding-top: 2px; }
 
 /* Atalhos */
-.cx-atalhos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.cx-atalho { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 56px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); color: var(--brown-dark); font-family: var(--font); font-size: .88rem; font-weight: 800; cursor: pointer; }
-.cx-atalho:active { background: var(--cream); }
+.cx-atalhos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* Atalhos em "ladrilho": ícone no topo, texto curto embaixo — os 4 cabem numa linha só, mesmo em telas de 360px */
+.cx-atalho { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 66px; min-width: 0; padding: 10px 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); color: var(--brown-dark); font-family: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; transition: transform .12s, background .15s; }
+.cx-atalho:active { background: var(--cream); transform: scale(.96); }
 .cx-atalho:disabled { opacity: .55; }
-.cx-atalho span { font-size: .86rem; }
-.cx-atalho i { font-size: 1.05rem; color: var(--gold-dark); }
+.cx-atalho span { max-width: 100%; font-size: .74rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-atalho i { font-size: 1.2rem; color: var(--gold-dark); }
 .cx-badge { min-width: 22px; height: 22px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 11px; background: var(--red); color: #fff; font-size: .74rem; font-weight: 800; }
 
 /* Configurações: seções com resumo do estado atual */
@@ -2908,7 +3134,96 @@ async function publicarLinkCardapioInterativo() {
 .cp-item-avatar img { border-radius: 13px; }
 .cx-avatar { position: relative; cursor: pointer; }
 .cx-avatar-cam { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--brown-dark); color: #fff; font-size: .6rem; border: 2px solid var(--surface); }
-.cx-painel { gap: 18px; padding: 14px 14px 16px; }
+/* ── Painel de edição do item ──
+   Escala: título .95rem · corpo .86rem · apoio .78rem · legenda .72rem
+   Raios: 12 (controles) · 16 (cartões) · pílula (etiquetas)  |  Alvos de toque: 44px */
+.cx-painel { --cx-ctl: 12px; --cx-card: 16px; --cx-apoio: #6b5a48; gap: 12px; padding: 12px 12px 14px; animation: cx-abrir .2s ease-out; }
+@keyframes cx-abrir { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.cx-bloco { gap: 8px; }
+.cx-textarea { min-height: 58px; }
+.cx-painel-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 22px; }
+.cx-painel-nome { font-size: .95rem; font-weight: 800; color: var(--brown-dark); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-salvo { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; font-weight: 700; color: var(--cx-apoio); }
+.cx-salvo.salvo { color: #25692e; }
+.cx-salvo.erro { color: var(--red); }
+
+/* Indicador de situação na linha do item */
+.cp-status-btn { width: 36px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 0; }
+.cp-status-dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(0,0,0,.06); }
+.cp-status-dot.ativo { background: #3a9d4a; }
+.cp-status-dot.encomenda { background: #d99a1e; }
+.cp-status-dot.oculto { background: #b5b0a8; }
+.cp-margem { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: .68rem; font-weight: 800; vertical-align: middle; }
+.cp-margem.ok { background: #e7f5e9; color: #25692e; }
+.cp-margem.baixa { background: #fdf0d5; color: #8a5a00; }
+.cp-margem.prejuizo { background: #fde7e5; color: #b3261e; }
+.cx-margem-linha { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: var(--cx-ctl); font-size: .78rem; font-weight: 700; line-height: 1.3; }
+.cx-margem-linha.ok { background: #e7f5e9; color: #25692e; }
+.cx-margem-linha.baixa { background: #fdf0d5; color: #8a5a00; }
+.cx-margem-linha.prejuizo { background: #fde7e5; color: #b3261e; }
+.cx-nota--alerta { color: #b3261e; font-weight: 700; }
+
+/* Seletor de situação (segmentado, com destaque que desliza) */
+.cx-estado { --cx-fundo: #e7f5e9; --cx-borda: #a8d5ae; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: var(--cx-card); background: var(--bg); border: 1px solid var(--border); }
+.cx-estado[data-estado="encomenda"] { --cx-fundo: #fdf0d5; --cx-borda: #e8c179; }
+.cx-estado[data-estado="oculto"] { --cx-fundo: #ececec; --cx-borda: #cfcfcf; }
+.cx-estado::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 16px) / 3); border-radius: var(--cx-ctl); background: var(--cx-fundo); border: 1.5px solid var(--cx-borda); box-shadow: 0 1px 4px rgba(60, 35, 10, .14); transform: translateX(calc(var(--i, 0) * (100% + 4px))); transition: transform .24s cubic-bezier(.3, .7, .2, 1), background .2s, border-color .2s; }
+.cx-estado-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; padding: 8px 4px; border: none; border-radius: var(--cx-ctl); background: transparent; color: var(--cx-apoio); font-family: inherit; font-weight: 700; font-size: .74rem; line-height: 1.15; text-align: center; transition: color .2s; touch-action: manipulation; }
+.cx-estado-btn i { font-size: 1.05rem; }
+.cx-estado-btn.ativo.on { color: #25692e; }
+.cx-estado-btn.encomenda.on { color: #8a5a00; }
+.cx-estado-btn.oculto.on { color: #4a4a4a; }
+.cx-estado-dica { margin: 0; font-size: .78rem; color: var(--cx-apoio); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .cx-painel, .cx-estado::before { animation: none; transition: none; } }
+
+/* "Mais pedido": neutro; só a estrela é dourada. Marcado = contorno e fundo dourado suave */
+.cx-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--border2); background: #fff; color: var(--brown-dark); font-family: inherit; font-weight: 700; font-size: .84rem; touch-action: manipulation; }
+.cx-chip i { color: var(--gold); }
+.cx-chip small { font-weight: 500; font-size: .72rem; color: var(--cx-apoio); }
+.cx-chip.on { background: #fff8e6; border-color: var(--gold); }
+
+/* Prévia: como o cliente vê */
+.cx-previa { display: flex; flex-direction: column; gap: 6px; }
+.cx-previa-rot { font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--cx-apoio); display: flex; align-items: center; gap: 6px; }
+.cx-previa-card { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-radius: var(--cx-card); background: #fffdf9; border: 1px dashed var(--border2); }
+.cx-previa--oculto .cx-previa-card { opacity: .45; }
+.cx-previa-avatar { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
+.cx-previa-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cx-previa-corpo { flex: 1; min-width: 0; }
+.cx-previa-linha1 { display: flex; align-items: baseline; gap: 8px; }
+.cx-previa-nome { font-family: 'Cormorant Garamond', 'Gelasio', Georgia, serif; font-weight: 700; font-size: 1.3rem; line-height: 1.15; color: var(--brown-dark); }
+.cx-previa-pontos { flex: 1 1 14px; min-width: 14px; border-bottom: 1.5px dotted #cdb48c; transform: translateY(-4px); }
+.cx-previa-preco { font-weight: 700; font-size: .9rem; color: var(--brown-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cx-previa-selos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+.cx-previa-selo { font-size: .72rem; font-weight: 700; }
+.cx-previa-selo--d { color: #c8890a; }
+.cx-previa-selo--e { color: #8a5a00; }
+.cx-previa-desc { margin-top: 5px; font-size: .8rem; line-height: 1.45; color: var(--cx-apoio); }
+.cx-previa-aviso { font-size: .76rem; font-weight: 700; color: var(--cx-apoio); display: flex; align-items: center; gap: 6px; }
+
+/* Detalhes recolhíveis */
+.cx-detalhes { border: 1px solid var(--border); border-radius: var(--cx-card); background: var(--surface); }
+.cx-detalhes > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; cursor: pointer; font-weight: 800; font-size: .86rem; color: var(--brown-dark); }
+.cx-detalhes > summary::-webkit-details-marker { display: none; }
+.cx-detalhes > summary > span { display: flex; align-items: center; gap: 7px; }
+.cx-detalhes > summary > span i { color: var(--gold-dark); }
+.cx-detalhes > summary small { flex: 1; font-weight: 500; font-size: .72rem; color: var(--cx-apoio); }
+.cx-detalhes-seta { font-size: .75rem; color: var(--cx-apoio); transition: transform .2s; }
+.cx-detalhes[open] .cx-detalhes-seta { transform: rotate(180deg); }
+.cx-detalhes-corpo { display: flex; flex-direction: column; gap: 12px; padding: 0 12px 12px; }
+
+/* Linhas enxutas: foto/emoji e posição */
+.cx-linha-mini { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--cx-card); background: #fff; }
+.cx-mini-prev { width: 44px; height: 44px; border-radius: var(--cx-ctl); overflow: hidden; flex-shrink: 0; background: var(--gold-bg); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; }
+.cx-mini-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cx-mini-btn { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 12px; border-radius: var(--cx-ctl); border: 1.5px solid var(--border2); background: #fff; color: var(--brown-dark); font-weight: 700; font-size: .84rem; cursor: pointer; }
+.cx-mini-rotulo { flex: 1; font-weight: 700; font-size: .84rem; color: var(--brown-dark); display: flex; align-items: center; gap: 7px; }
+.cx-mini-rotulo i { color: var(--gold-dark); }
+.cx-icon-btn { width: 44px; height: 44px; border-radius: var(--cx-ctl); border: 1.5px solid var(--border2); background: #fff; color: var(--brown-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cx-icon-btn--perigo { color: var(--red); }
+.cx-emojis { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-emoji { width: 44px; height: 44px; border-radius: var(--cx-ctl); border: 1.5px solid var(--border2); background: #fff; font-size: 1.3rem; }
+.cx-emoji.on { border-color: var(--gold); background: #fff8e6; }
 .cx-bloco { display: flex; flex-direction: column; gap: 10px; }
 .cx-bloco--lista { gap: 0; }
 .cx-bloco-tit { font-size: .9rem; font-weight: 800; color: var(--brown-dark); display: flex; align-items: center; gap: 7px; }

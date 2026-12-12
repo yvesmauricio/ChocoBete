@@ -64,7 +64,7 @@ export function montarConfigServidor(config, grupos, cardapioId, pix = null) {
   return {
     sinal_ativo: !!config?.sinal_ativo,
     sinal_percentual: Number(config?.sinal_percentual || 0),
-    taxa_entrega_centavos: cardapioId === 'diaadia' ? Math.round(Number(config?.taxa_entrega || 0) * 100) : 0,
+    taxa_entrega_centavos: 0, // online o frete é sempre "a combinar" no WhatsApp
     minimos,
     // Pix da loja (público por natureza): o servidor gera o código com o valor certo de cada pedido
     pix: pix && pix.chave ? { chave: String(pix.chave), nome: String(pix.nome || ''), cidade: String(pix.cidade || '') } : null,

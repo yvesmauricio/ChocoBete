@@ -259,7 +259,8 @@ export function agruparPorCategoria(itens) {
 }
 
 // ── Utilitário: redimensiona foto enviada pelo usuário para não pesar no banco ──
-export function redimensionarImagem(arquivo, { maxLado = 640, qualidade = 0.82 } = {}) {
+// quadrado: true recorta o centro em 1:1 (fotos de item ficam sempre enquadradas, sem deformar)
+export function redimensionarImagem(arquivo, { maxLado = 640, qualidade = 0.82, quadrado = false } = {}) {
   return new Promise((resolve, reject) => {
     const leitor = new FileReader()
     leitor.onerror = () => reject(new Error('Não foi possível ler a imagem.'))
@@ -268,6 +269,12 @@ export function redimensionarImagem(arquivo, { maxLado = 640, qualidade = 0.82 }
       img.onerror = () => reject(new Error('Arquivo de imagem inválido.'))
       img.onload = () => {
         let { width, height } = img
+        let sx = 0, sy = 0, sw = width, sh = height
+        if (quadrado) {
+          const lado = Math.min(width, height)
+          sx = Math.round((width - lado) / 2); sy = Math.round((height - lado) / 2); sw = sh = lado
+          width = height = lado
+        }
         const escala = Math.min(1, maxLado / Math.max(width, height))
         width = Math.round(width * escala)
         height = Math.round(height * escala)
@@ -275,7 +282,7 @@ export function redimensionarImagem(arquivo, { maxLado = 640, qualidade = 0.82 }
         canvas.width = width
         canvas.height = height
         const ctx = canvas.getContext('2d')
-        ctx.drawImage(img, 0, 0, width, height)
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, width, height)
         resolve(canvas.toDataURL('image/jpeg', qualidade))
       }
       img.src = leitor.result
@@ -1213,6 +1220,25 @@ export function dadosPixDoCardapio({ config, empresa }) {
  * Nada disso depende de internet, servidor ou conta — só do WhatsApp já
  * instalado no celular de quem for pedir.
  */
+// Só no cardápio online (o balcão não muda). O prefixo body.ip-online vence o tema-atelier.css.
+const CSS_MEU_PEDIDO = `
+  body.ip-online .ip-item--compacto .ip-item-desc { display: none; }
+  body.ip-online .ip-item--compacto.desc-aberta .ip-item-desc { display: block; -webkit-line-clamp: unset; }
+  body.ip-online .ip-item.tem-desc .ip-item-info { cursor: pointer; }
+  .ip-item-mais { margin-left: 6px; font-family: system-ui, sans-serif; font-size: 13px; font-weight: 400; opacity: .55; }
+  body.ip-online .ip-item:has(.ip-qtd.tem-qtd) { background: rgba(240,194,94,.2); box-shadow: inset 4px 0 0 #c8890a; }
+  .ip-cat-chip[data-n]::after { content: attr(data-n); display: inline-block; min-width: 19px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: #f0c25e; color: #2a1504; font-size: 11.5px; font-weight: 800; line-height: 19px; text-align: center; }
+  body.ip-online .ip-barra { background: #2a1504; }
+  .ip-meu-topo { display: flex; justify-content: space-between; width: 100%; min-height: 32px; align-items: center; background: none; border: 0; color: #f0c25e; font: 800 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+  .ip-meu-chips { flex-wrap: wrap; gap: 6px; max-height: 66px; overflow-y: auto; margin-bottom: 4px; }
+  .ip-meu-chip { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #fbefd0; font-size: 12.5px; font-weight: 600; }
+  .ip-meu-lista { max-height: 45vh; overflow-y: auto; }
+  .ip-meu-linha { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.12); color: #fbefd0; font-size: 14px; }
+  .ip-meu-nome { flex: 1; min-width: 0; }
+  .ip-meu-linha b { min-width: 22px; text-align: center; }
+  .ip-meu-linha button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(240,194,94,.55); background: none; color: #f0c25e; font-size: 19px; cursor: pointer; }
+`
+
 export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao = false, cardapioId = '', apiPedido = '', kits = [], itensKits = null, capaKits = '' }) {
   const nome = config.nome_cardapio || empresa?.nome || 'Cardápio'
   const numero = numeroWhatsAppFormatado(empresa?.whatsapp_pedidos)
@@ -1245,7 +1271,8 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // Modo balcão continua 100% com o fluxo antigo, sem nenhuma dessas telas. ──
   const novoFluxoAtivo = (cardapioId === 'diaadia' || cardapioId === 'festa') && !modoBalcao && pagamentoAtivo
   const comEscolhaRecebimento = novoFluxoAtivo && cardapioId === 'diaadia'
-  const taxaEntrega = cardapioId === 'diaadia' ? Number(config.taxa_entrega || 0) : 0
+  // Online o frete é sempre "a combinar" no WhatsApp; o valor fixo vale só no balcão.
+  const taxaEntrega = modoBalcao && cardapioId === 'diaadia' ? Number(config.taxa_entrega || 0) : 0
   // Modo rápido: páginas publicadas no servidor (apiPedido) e que não são o balcão.
   const modoRapido = !!apiPedido && !modoBalcao
   const comEscolhaRapido = cardapioId === 'diaadia'
@@ -1367,8 +1394,8 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     }
     function rAtualizar() {
       var t = rTotais(), entrega = RAPIDO.recebimento === 'entrega';
-      rEl('ip-r-linha-entrega').style.display = t.taxa > 0 ? 'flex' : 'none';
-      rEl('ip-r-entrega').textContent = rBRL(t.taxa);
+      rEl('ip-r-linha-entrega').style.display = (R_COM_ESCOLHA && entrega) ? 'flex' : 'none';
+      rEl('ip-r-entrega').textContent = t.taxa > 0 ? rBRL(t.taxa) : 'a combinar';
       rEl('ip-r-total').textContent = rBRL(t.total);
       rEl('ip-r-end-box').style.display = entrega ? 'flex' : 'none';
       if (R_COM_ESCOLHA) {
@@ -1382,7 +1409,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
           ? 'Para reservar a data é preciso um sinal de ' + rBRL(Math.round(t.total * SINAL_FRACAO)) + '. Você recebe o Pix na próxima tela.'
           : 'Depois de enviar, entro em contato pelo WhatsApp para combinar os detalhes.';
       } else {
-        nota = 'Você paga na ' + (entrega ? 'entrega' : 'retirada') + '.' + ((PAGAMENTO_ATIVO && CHAVE_PIX) ? ' Se preferir, dá para adiantar pelo Pix na próxima tela.' : '');
+        nota = (entrega ? 'A entrega é combinada pelo WhatsApp. ' : '') + 'Você paga na ' + (entrega ? 'entrega' : 'retirada') + '.' + ((PAGAMENTO_ATIVO && CHAVE_PIX) ? ' Se preferir, dá para adiantar pelo Pix na próxima tela.' : '');
       }
       rEl('ip-r-nota').textContent = nota;
     }
@@ -1502,7 +1529,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         sub = parcial ? 'Recebi seu pedido! Para reservar a data, envie o sinal pelo Pix abaixo e depois me mande o comprovante.'
                       : 'Recebi seu pedido! Vou entrar em contato pelo WhatsApp para combinar os detalhes.';
       } else {
-        sub = entrega ? 'Recebi seu pedido! Vou levar tudo pronto e a gente acerta o pagamento na entrega.'
+        sub = entrega ? 'Recebi seu pedido e já vou separar. Vamos combinar a entrega pelo WhatsApp.'
                       : 'Recebi seu pedido! Te aviso pelo WhatsApp quando estiver pronto para retirar.';
       }
       rEl('ip-r-ok-sub').textContent = sub;
@@ -1520,8 +1547,10 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       var w = rEl('ip-r-whats');
       if (NUMERO) {
         var msg = sinalObrigatorio ? 'Oi! Segue o comprovante do sinal do pedido nº ' + d.codigo + '.' : 'Oi! Fiz o pedido nº ' + d.codigo + ' pelo site.';
+        var combinar = CARDAPIO_ID === 'diaadia' && entrega;
+        if (combinar) msg += '\\n\\n' + rLinhas().map(function (l) { return '• ' + l.qtd + 'x ' + l.nome; }).join('\\n') + '\\n\\nVamos combinar a entrega?';
         w.href = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(msg);
-        w.textContent = sinalObrigatorio ? 'Enviar comprovante pelo WhatsApp' : 'Falar no WhatsApp (opcional)';
+        w.textContent = sinalObrigatorio ? 'Enviar comprovante pelo WhatsApp' : (combinar ? 'Combinar entrega no WhatsApp' : 'Falar no WhatsApp (opcional)');
         w.style.display = 'block';
       } else {
         w.style.display = 'none';
@@ -1545,7 +1574,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     function rapidoWhatsAppAlternativo() {
       var ls = rLinhas(), t = rTotais(), entrega = RAPIDO.recebimento === 'entrega';
       var linhas = ls.map(function (l) { return '• ' + l.qtd + 'x ' + l.nome + ' — ' + rBRL(rCent(l.preco) * l.qtd); });
-      var msg = 'Olá! Quero fazer um pedido:\\n\\n' + linhas.join('\\n') + '\\n\\nTotal: ' + rBRL(t.total) + (t.taxa ? ' (com entrega de ' + rBRL(t.taxa) + ')' : '');
+      var msg = 'Olá! Quero fazer um pedido:\\n\\n' + linhas.join('\\n') + '\\n\\nTotal: ' + rBRL(t.total) + (entrega && CARDAPIO_ID === 'diaadia' ? ' + entrega a combinar' : '');
       msg += entrega ? '\\n\\nEntrega: ' + rEl('ip-r-endereco').value.trim() : '\\n\\nRetirada';
       msg += '\\nNome: ' + rEl('ip-r-nome').value.trim() + '\\nWhatsApp: ' + rEl('ip-r-telefone').value.trim();
       window.location.href = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(msg);
@@ -1619,39 +1648,44 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   }).filter(k => k.opcoes.length > 0)
   // a foto só vai no HTML do botão — fora do JSON, pra não duplicar a imagem no arquivo
   const kitsJsonSeguro = JSON.stringify(kitsAtivos.map(({ foto, ...resto }) => resto)).replace(/</g, '\\u003c')
-  const kitSubtitulo = (k) => {
+  // Preço curto na linha do nome (igual aos itens); o "a partir de" vai na linha de baixo
+  const kitPrecoTxt = (k) => {
+    if (k.modo === 'fixo') return R$(k.precoFixo)
     const minimo = k.opcoes.reduce((m, o) => Math.min(m, o.preco), Infinity)
-    return `${k.capacidade} unidades · ${k.modo === 'fixo' ? R$(k.precoFixo) : 'a partir de ' + R$(k.adicional + k.capacidade * (isFinite(minimo) ? minimo : 0))}`
+    return R$(k.adicional + k.capacidade * (isFinite(minimo) ? minimo : 0))
   }
+  const kitMeta = (k) => `${k.capacidade} unidades${k.modo === 'fixo' ? '' : ' · a partir de'}`
   // Imagem do banner: a escolhida nos Kits; senão a foto do 1º sabor permitido que tiver foto.
   const catsDosKits = new Set((kits || []).filter(k => k.ativo !== false).flatMap(k => k.categorias || []))
   const capaDosKits = capaKits || (itensKits || itensGlobais).find(i => i.foto && catsDosKits.has(i.categoria))?.foto || ''
   const kitsHtml = !kitsAtivos.length ? '' : `
   <style>
-    .kit-itens { padding: 10px 12px 12px; }
-    .kit-fmt { display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; margin-top: 6px; padding: 10px 14px; border: 1.5px solid var(--borda); border-radius: 12px; background: #fff; color: var(--marrom); text-align: left; font-family: inherit; cursor: pointer; }
-    .kit-fmt:first-child { margin-top: 0; }
-    .kit-fmt-foto { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex-shrink: 0; display: block; }
-    .kit-fmt-txt { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
-    .kit-fmt strong { font-size: 12pt; } .kit-fmt small { color: var(--terracota-escuro); font-weight: 700; }
-    .kit-add { margin-top: 10px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid var(--borda); }
-    .kit-add-linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; color: var(--marrom); }
-    .kit-add-desc { font-size: 10.5pt; font-weight: 500; color: var(--desc, #6b6068); margin-top: 2px; }
-    .kit-rm { border: none; background: none; color: #b3261e; font-weight: 800; font-size: 11pt; cursor: pointer; }
+    /* Cada formato de kit usa as MESMAS classes dos itens das categorias (.ip-item): mesma fonte, tamanhos e cores */
+    .kit-itens { padding: 2px 0 6px; }
+    .kit-linha .ip-item-avatar { width: 52px; height: 52px; font-size: 22px; }
+    .kit-linha .ip-item-preco { white-space: normal; }
+    .kit-montar { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1.5px solid var(--terracota); background: var(--terracota); color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 700; line-height: 1; flex-shrink: 0; touch-action: manipulation; cursor: pointer; }
+    .kit-montar:active { background: #2a1504; }
+    .kit-add { margin: 8px 16px 10px; padding: 10px 12px; border-radius: 12px; background: var(--creme-fundo); border: 1px solid #f1eadf; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .kit-add-linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 11.5pt; color: var(--marrom); }
+    .kit-add-desc { font-size: 10pt; font-weight: 500; color: var(--terracota-desc); margin-top: 3px; line-height: 1.4; }
+    .kit-rm { border: none; background: none; color: #b3261e; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 10pt; cursor: pointer; }
     .kit-ov { position: fixed; inset: 0; z-index: 9999; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.5); }
     .kit-card { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: #fff; border-radius: 22px 22px 0 0; padding: 16px; box-sizing: border-box; }
-    .kit-card h3 { margin: 0; font-size: 14pt; color: var(--marrom); }
-    .kit-prog { margin: 4px 0 8px; font-weight: 800; color: var(--terracota-escuro); }
+    .kit-card { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .kit-card h3 { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13pt; font-weight: 800; color: var(--marrom); }
+    .kit-prog { margin: 4px 0 8px; font-weight: 800; font-size: 10.5pt; color: var(--terracota-escuro); }
     .kit-lista { overflow-y: auto; flex: 1; }
-    .kit-op { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--borda); color: var(--marrom); font-weight: 600; }
+    .kit-op { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 0; border-bottom: 1px solid #f1eadf; color: var(--marrom); font-weight: 700; font-size: 11.5pt; }
     .kit-q { display: flex; align-items: center; gap: 10px; }
-    .kit-q button { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--terracota-escuro); background: #fff; font-size: 16pt; line-height: 1; color: var(--terracota-escuro); cursor: pointer; }
-    .kit-q span { min-width: 18px; text-align: center; font-weight: 800; }
+    .kit-q button { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--terracota-claro); background: transparent; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 700; line-height: 1; color: var(--terracota); cursor: pointer; touch-action: manipulation; }
+    .kit-q button:active { background: var(--creme-fundo); }
+    .kit-q span { min-width: 22px; text-align: center; font-weight: 800; font-size: 16px; }
     .kit-rod { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
-    .kit-rod strong { font-size: 14pt; color: var(--terracota-escuro); }
-    .kit-ok { flex: 1; padding: 13px; border: none; border-radius: 999px; background: var(--terracota-escuro); color: #fff; font-weight: 800; font-size: 11pt; font-family: inherit; cursor: pointer; }
+    .kit-rod strong { font-size: 13pt; font-weight: 800; color: var(--terracota-escuro); }
+    .kit-ok { flex: 1; padding: 13px; border: none; border-radius: 999px; background: var(--terracota); color: #fff; font-weight: 700; font-size: 11pt; font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
     .kit-ok:disabled { opacity: .4; }
-    .kit-cancel { padding: 13px 16px; border: 1.5px solid var(--borda); border-radius: 999px; background: #fff; color: var(--marrom); font-weight: 700; font-family: inherit; cursor: pointer; }
+    .kit-cancel { padding: 13px 16px; border: 1.5px solid var(--borda); border-radius: 999px; background: #fff; color: var(--marrom); font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
   </style>
   <!-- Mesmo visual e comportamento das categorias: banner com imagem de fundo que abre/fecha a lista -->
   <div class="categoria-bloco kit-bloco" id="kit-sec">
@@ -1670,7 +1704,23 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       <span class="categoria-chevron">▾</span>
     </button>
     <div class="categoria-itens kit-itens">
-      ${kitsAtivos.map((k, i) => `<button type="button" class="kit-fmt" onclick="abrirKit(${i})">${k.foto ? `<img class="kit-fmt-foto" src="${k.foto}" alt="">` : ''}<span class="kit-fmt-txt"><strong>${escHtml(k.nome)}</strong><small>${escHtml(kitSubtitulo(k))}</small></span></button>`).join('')}
+      ${kitsAtivos.map((k, i) => `
+      <div class="ip-item ip-item--compacto kit-linha">
+        <div class="ip-item-topo">
+          ${k.foto ? `<div class="ip-item-avatar"><img src="${k.foto}" alt=""></div>` : ''}
+          <div class="ip-item-corpo">
+            <div class="ip-item-info">
+              <div class="ip-item-linha1">
+                <span class="ip-item-nome">${escHtml(k.nome)}</span>
+                <span class="ip-item-pontos" aria-hidden="true"></span>
+                <span class="ip-item-preco">${escHtml(kitPrecoTxt(k))}</span>
+              </div>
+              <div class="ip-item-meta">${escHtml(kitMeta(k))}</div>
+            </div>
+            <div class="ip-qtd"><button type="button" class="kit-montar" title="Montar este kit" aria-label="Montar ${escHtml(k.nome)}" onclick="abrirKit(${i})">+</button></div>
+          </div>
+        </div>
+      </div>`).join('')}
       <div id="kit-lista-pedido"></div>
     </div>
   </div>
@@ -1709,9 +1759,8 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         <span class="categoria-capa-info">
           <span class="categoria-titulo-texto">${escHtml(g.categoria)}</span>
           <span class="categoria-meta">
-            <span class="categoria-contagem">${g.itens.length} ${g.itens.length === 1 ? 'item' : 'itens'}</span>
             <span class="categoria-selecionados" id="ip-cat-selecionados-${catIdx}"></span>
-            ${precoUnico}
+            ${modoBalcao ? precoUnico : ''}
             ${selo}
           </span>
         </span>
@@ -1743,7 +1792,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
             <div class="ip-item-corpo">
               <div class="ip-item-info"${item.descricao ? ' onclick="this.closest(\'.ip-item\').classList.toggle(\'desc-aberta\')"' : ''}>
                 <div class="ip-item-linha1">
-                <span class="ip-item-nome">${escHtml(item.nome)}${item.destaque ? '<span class="item-selo-destaque" title="Mais pedido" aria-label="Mais pedido">★ Mais pedido</span>' : ''}</span>
+                <span class="ip-item-nome">${escHtml(item.nome)}${item.descricao && !modoBalcao ? '<span class="ip-item-mais" aria-hidden="true">ⓘ</span>' : ''}${item.destaque ? '<span class="item-selo-destaque" title="Mais pedido" aria-label="Mais pedido">★ Mais pedido</span>' : ''}</span>
                 <span class="ip-item-pontos" aria-hidden="true"></span>
                 <span class="ip-item-preco">${R$(item.preco)}</span>
                 </div>
@@ -1778,9 +1827,10 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 <style>${CSS_PEDIDO}</style>
+${!modoBalcao ? `<style>${CSS_MEU_PEDIDO}</style>` : ''}
 ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
 </head>
-<body>
+<body${modoBalcao ? '' : ' class="ip-online"'}>
   ${!modoBalcao ? `
   <div class="ip-capa${mostrarNomeCapa ? '' : ' ip-capa--logo-marca'}">
     <div class="selo">${seloMarca(empresa)}</div>
@@ -1789,11 +1839,10 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
         ? `<div class="marca">${escHtml(nome)}</div>`
         : `<h1 class="marca">${escHtml(nome)}</h1><div class="ip-capa-orn" aria-hidden="true"></div>`}
       ${config.subtitulo ? `<div class="subtitulo">${escHtml(config.subtitulo)}</div>` : ''}
-      <ul class="ip-capa-selos">${selosCapaHtml}</ul>
       ${normalizarInstagram(empresa?.instagram) ? `<a class="ip-capa-insta" href="${urlInstagram(empresa.instagram)}" target="_blank" rel="noopener">@${normalizarInstagram(empresa.instagram)}</a>` : ''}
     </div>
   </div>
-  ${(numero || modoRapido) ? passosHtml : ''}` : ''}
+` : ''}
 
   ${chipsNavHtml}
   ${avisoSemNumero}
@@ -1802,6 +1851,11 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
   ${politicaHtml}
 
   <div class="ip-barra">
+    ${!modoBalcao ? `<div id="ip-meu" class="ip-meu">
+      <button type="button" class="ip-meu-topo" id="ip-meu-topo" aria-expanded="false" onclick="alternarMeuPedido()"><span>Meu pedido</span><span id="ip-meu-acao">Alterar ▴</span></button>
+      <div id="ip-meu-chips" class="ip-meu-chips" onclick="alternarMeuPedido()"></div>
+      <div id="ip-meu-lista" class="ip-meu-lista" hidden></div>
+    </div>` : ''}
     <div id="ip-aviso-minimo" class="ip-aviso-minimo" style="display:none;"></div>
     <div class="ip-barra-linha">
       <div class="ip-barra-info">
@@ -2047,10 +2101,10 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     var kitAtual = null;   // { fi: índice do formato, q: [qtd por sabor] }
     function kitTotal() { var n = 0; for (var i = 0; i < kitAtual.q.length; i++) n += kitAtual.q[i]; return n; }
     function kitPreco(f, q) {
-      if (f.modo === 'fixo') return f.precoFixo;
+      if (f.modo === 'fixo') return Math.ceil(f.precoFixo);
       var t = f.adicional;
       for (var i = 0; i < f.opcoes.length; i++) t += f.opcoes[i].preco * (q[i] || 0);
-      return Math.round(t * 100) / 100;
+      return Math.ceil(Math.round(t * 100) / 100);
     }
     function abrirKit(fi) {
       kitAtual = { fi: fi, q: KITS[fi].opcoes.map(function () { return 0; }) };
@@ -2141,6 +2195,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     var CATEGORIA_FESTA = 'FESTA';
     var COM_ESCOLHA_RECEBIMENTO = ${JSON.stringify(comEscolhaRecebimento)};
     var TAXA_ENTREGA = ${JSON.stringify(taxaEntrega)};
+    setTimeout(function () { atualizarMeuPedido(); }, 0);
     var API_PEDIDO = ${JSON.stringify(apiPedido && !modoBalcao ? apiPedido : '')};
 
     // ── "ler mais" só aparece quando a descrição realmente estoura 2 linhas —
@@ -2283,8 +2338,10 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
         var el = document.getElementById('ip-cat-selecionados-' + c);
         if (!el) continue;
         var qtd = porCategoria[CATEGORIAS[c]] || 0;
+        var chip = document.getElementById('ip-chip-' + c);
+        if (chip) { if (qtd > 0) chip.setAttribute('data-n', qtd); else chip.removeAttribute('data-n'); }
         if (qtd > 0) {
-          el.textContent = qtd + (qtd === 1 ? ' selecionado' : ' selecionados');
+          el.textContent = '✓ ' + qtd;
           el.style.display = 'inline-block';
         } else {
           el.style.display = 'none';
@@ -2383,6 +2440,49 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
         avisoEl.style.display = 'none';
       }
       document.getElementById('ip-btn-enviar').disabled = totalItens === 0 || pendencias.length > 0;
+      atualizarMeuPedido();
+    }
+    // ── "Meu pedido": o que foi marcado fica sempre à vista, mesmo rolando a tela. ──
+    function alternarMeuPedido() {
+      var lista = document.getElementById('ip-meu-lista');
+      lista.hidden = !lista.hidden;
+      atualizarMeuPedido();
+    }
+    function atualizarMeuPedido() {
+      var caixa = document.getElementById('ip-meu');
+      if (!caixa) return; // balcão
+      var chips = document.getElementById('ip-meu-chips'), lista = document.getElementById('ip-meu-lista');
+      var barra = caixa.parentNode, tem = false;
+      chips.innerHTML = ''; lista.innerHTML = '';
+      var criar = function (tag, classe, texto) {
+        var el = document.createElement(tag);
+        if (classe) el.className = classe;
+        if (texto !== undefined) el.textContent = texto;
+        return el;
+      };
+      ITENS.forEach(function (item, i) {
+        if (!(qtds[i] > 0)) return;
+        tem = true;
+        chips.appendChild(criar('span', 'ip-meu-chip', qtds[i] + '× ' + item.nome));
+        var linha = criar('div', 'ip-meu-linha');
+        linha.appendChild(criar('span', 'ip-meu-nome', item.nome));
+        var menos = criar('button', '', '−'), mais = criar('button', '', '+');
+        menos.type = mais.type = 'button';
+        menos.setAttribute('aria-label', 'Tirar um: ' + item.nome);
+        mais.setAttribute('aria-label', 'Mais um: ' + item.nome);
+        menos.onclick = function () { alterarQtd(i, -1); };
+        mais.onclick = function () { alterarQtd(i, 1); };
+        linha.appendChild(menos);
+        linha.appendChild(criar('b', '', String(qtds[i])));
+        linha.appendChild(mais);
+        lista.appendChild(linha);
+      });
+      if (!tem) lista.hidden = true;
+      chips.style.display = lista.hidden ? 'flex' : 'none';
+      document.getElementById('ip-meu-acao').textContent = lista.hidden ? 'Alterar ▴' : 'Fechar ▾';
+      document.getElementById('ip-meu-topo').setAttribute('aria-expanded', String(!lista.hidden));
+      barra.style.display = tem ? 'flex' : 'none';
+      document.body.style.paddingBottom = tem ? (barra.offsetHeight + 28) + 'px' : '24px';
     }
     var ultimoResumo = null;
     ${novoFluxoAtivo ? `

@@ -115,6 +115,8 @@
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
       <template v-else>
 
+        <CartaoHoje @abrir="abrirHoje" />
+
         <!-- Período em foco (toque para mudar) -->
         <button class="pn-periodo" :aria-expanded="filtrosAbertos" @click="filtrosAbertos = !filtrosAbertos">
           <span class="pn-periodo-ico"><i class="fas fa-calendar-days"></i></span>
@@ -532,9 +534,14 @@ import { useTabScroll } from '../composables/useTabScroll.js'
 import SwipeRow from '../components/SwipeRow.vue'
 import { useSwipe } from '../composables/useSwipe.js'
 import ModalCompra from '../components/ModalCompra.vue'
+import CartaoHoje from '../components/CartaoHoje.vue'
 import { montarItemLista, useModalCompra } from '../composables/useModalCompra.js'
 
 const s = useStore()
+function abrirHoje() {
+  try { sessionStorage.setItem('cb_admin_abrir_hoje', '1') } catch {}
+  s.setTab('cardapio')
+}
 const { openSwipeId } = useSwipe()
 const aba = ref('painel')
 const mesAtualRef = (() => {

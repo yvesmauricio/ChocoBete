@@ -29,6 +29,7 @@ export const FORMATO_DEFAULT = () => ({
   preco_modo: 'soma',     // 'soma' = soma dos sabores + adicional | 'fixo' = preço fechado
   preco_fixo: 0,
   adicional: 0,           // R$ somado no modo 'soma' (caixa, laço, montagem)
+  margem: 40,             // % de lucro desejado sobre o preço de venda
 })
 
 export function normalizarFormato(f) {
@@ -45,6 +46,7 @@ export function normalizarFormato(f) {
   x.preco_fixo = Math.max(0, Number(x.preco_fixo) || 0)
   x.adicional = Math.max(0, Number(x.adicional) || 0)
   x.ativo = x.ativo !== false
+  x.margem = Math.max(0, Math.min(90, Number(x.margem ?? 40) || 0))
   return x
 }
 
@@ -68,9 +70,9 @@ export function opcoesDoFormato(formato, itensCardapio) {
  * 'fixo' ignora os sabores; 'soma' = Σ preço×qtd + adicional.
  */
 export function precoDoKit(formato, escolhas) {
-  if (formato.preco_modo === 'fixo') return round2(formato.preco_fixo)
+  if (formato.preco_modo === 'fixo') return precoInteiro(formato.preco_fixo)
   const soma = (escolhas || []).reduce((t, e) => t + (Number(e.preco) || 0) * (Number(e.qtd) || 0), 0)
-  return round2(soma + formato.adicional)
+  return precoInteiro(soma + formato.adicional)
 }
 
 export const totalEscolhido = (escolhas) => (escolhas || []).reduce((t, e) => t + (Number(e.qtd) || 0), 0)
@@ -103,6 +105,21 @@ export function custoDoKit(formato, { escolhas = null, opcoes = [], custoSabor, 
 export function descreverKit(formato, escolhas) {
   const partes = (escolhas || []).filter(e => e.qtd > 0).map(e => `${e.qtd}x ${e.nome}`)
   return `${formato.nome}: ${partes.join(', ')}`
+}
+
+/** Preço de venda sempre em reais inteiros, arredondado pra cima (nunca come o lucro). */
+export function precoInteiro(v) { return Math.ceil(round2(v)) }
+
+/**
+ * Valor inteiro que garante a margem em QUALQUER combinação de sabores.
+ * sabores = [{ preco, custo }]. 'fixo' devolve o preço da caixa; 'soma' devolve o adicional.
+ * A conta é linear, então o pior caso é sempre a caixa cheia de um único sabor.
+ */
+export function valorSugerido(formato, sabores, custoFixo) {
+  if (!sabores.length) return 0
+  const n = formato.capacidade, resto = 1 - formato.margem / 100
+  const preciso = sabores.map(s => round2((s.custo * n + custoFixo) / resto) - (formato.preco_modo === 'soma' ? s.preco * n : 0))
+  return Math.max(0, precoInteiro(Math.max(...preciso)))
 }
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100

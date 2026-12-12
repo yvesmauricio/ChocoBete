@@ -124,3 +124,15 @@
   .ip-modal-titulo { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 29px; }
   .ip-modal-total strong, .ip-modal-pix-linha strong { font-family: var(--serif); font-weight: 700; }
   .ip-modal-btn { border-radius: 14px; }
+
+  /* ── Monte seu kit: janela de sabores e kits no pedido com a mesma voz dos itens ── */
+  .kit-card { background: #fffdf9; }
+  .kit-card h3 { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 29px; line-height: 1.1; }
+  .kit-prog { color: var(--ouro-texto); font-size: 12.5px; font-weight: 700; }
+  .kit-op { padding: 13px 0; border-bottom: 1px solid #F0E4D0; font-family: var(--serif); font-weight: 700; font-size: 19px; line-height: 1.15; }
+  .kit-q span { font-family: 'Plus Jakarta Sans', sans-serif; }
+  .kit-rod strong { font-family: var(--serif); font-weight: 700; font-size: 28px; color: var(--marrom); }
+  .kit-ok, .kit-cancel { border-radius: 14px; }
+  .kit-add { border-bottom: 1px solid #F0E4D0; }
+  .kit-add-linha { font-family: var(--serif); font-weight: 700; font-size: 19px; }
+  .kit-add-desc { font-size: 13px; color: var(--terracota-desc); }
