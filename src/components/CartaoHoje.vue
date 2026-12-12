@@ -13,7 +13,6 @@
 import { ref, computed, onMounted, onActivated } from 'vue'
 import { useStore } from '../store.js'
 import { carregarConfigCardapio, montarItensCardapio } from '../composables/useCardapio.js'
-import { normalizar } from '../utils.js'
 
 defineEmits(['abrir'])
 const s = useStore()
@@ -24,8 +23,7 @@ onActivated(carregar)
 
 const resumo = computed(() => {
   if (!config.value) return 'Cardápio do dia a dia'
-  const n = montarItensCardapio(s.receitas, config.value, { cardapioId: 'diaadia' })
-    .filter(i => normalizar(i.categoria) !== 'presentes').length
+  const n = montarItensCardapio(s.receitas, config.value, { cardapioId: 'diaadia' }).length
   if (!n) return 'Nada marcado ainda'
   return n === 1 ? '1 sabor no cardápio' : `${n} sabores no cardápio`
 })

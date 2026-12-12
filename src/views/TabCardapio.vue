@@ -2111,20 +2111,18 @@ const pesoDe = (r) => pesoUnitarioDaReceita(r, s.getPesoTotal)
 // A categoria "Festa" (trufas de festa) é exclusiva do cardápio Festa: no Dia a dia ela não aparece
 // na lista de edição, nem no link, PDF ou tela cheia — mesmo que algum item dela esteja ativo.
 const CATEGORIA_SO_FESTA = 'Festa'
-// "Presentes" (caixas fixas) saiu do cardápio: os presentes agora são montados em "Monte seu kit".
-// As receitas continuam existindo em Receitas/Produzir; só não aparecem aqui (editor, link, PDF, balcão).
+// "Presentes" (caixas fixas) aparece em todos os cardápios e pode ser ocultado item a item.
+// Ele só fica fora das opções de sabor dos kits (um presente não entra dentro de outro).
 // No Dia a dia a 'Festa' já vira 'Trufas 19g' (preço próprio) em montarItensCardapio.
-const CATEGORIAS_FORA_DO_CARDAPIO = ['presentes']
-const itensDoCardapio = (itens) => itens.filter(i => !CATEGORIAS_FORA_DO_CARDAPIO.includes(normalizar(i.categoria)))
-const todosGrupos = computed(() => ordenarGruposCardapio(agruparPorCategoria(itensDoCardapio(montarItensCardapio(s.receitas, config, { apenasAtivos: false, pesoDe, cardapioId: cardapioAtivo.value }), cardapioAtivo.value))))
+const todosGrupos = computed(() => ordenarGruposCardapio(agruparPorCategoria(montarItensCardapio(s.receitas, config, { apenasAtivos: false, pesoDe, cardapioId: cardapioAtivo.value }))))
 // Só as ativas — pra gerar o cardápio de verdade (PDF/tela/imagem)
-const todosItensAtivos = computed(() => itensDoCardapio(montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe, cardapioId: cardapioAtivo.value }), cardapioAtivo.value))
+const todosItensAtivos = computed(() => montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe, cardapioId: cardapioAtivo.value }))
 // Kits montáveis aceitam as trufas de festa (19g) em qualquer aba. No Dia a dia elas não
 // entram no cardápio, então vêm direto da configuração do cardápio Festa (ativas lá).
 const configFesta = ref(null)
 watch([cardapioAtivo, kitsModalAberto, telaCheiaAberta], carregarConfigFesta, { immediate: true })
 const itensParaKits = computed(() => {
-  const daAba = todosItensAtivos.value.filter(i => i.categoria !== CATEGORIA_SO_FESTA && i.categoria !== CATEGORIA_19G_DIAADIA)
+  const daAba = todosItensAtivos.value.filter(i => i.categoria !== CATEGORIA_SO_FESTA && i.categoria !== CATEGORIA_19G_DIAADIA && normalizar(i.categoria) !== 'presentes')
   const cfg = cardapioAtivo.value === 'festa' ? config : configFesta.value
   const deFesta = !cfg ? [] : montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, cardapioId: 'festa' })
     .filter(i => i.categoria === CATEGORIA_SO_FESTA)

@@ -203,6 +203,17 @@ export function formatarPeso(g) {
  * PDF/imagem/tela); passe apenasAtivos: false pra listar tudo (uso no editor,
  * onde itens desativados também precisam aparecer pra poderem ser reativados).
  */
+// Conteúdo de um presente montado ("3x Tradicional, 2x Maracujá"), pra descrição do cardápio
+function conteudoDoPresente(r, receitas) {
+  if (!r.eh_kit) return ''
+  return (r.ingredientes || []).filter(i => i.tipo === 'receita').map(i => {
+    const sabor = receitas.find(x => x.uuid === i.id)
+    if (!sabor) return ''
+    const peso = sabor.unidade_rendimento === 'g' ? Number(sabor.peso_unitario) || 0 : 0
+    return `${peso ? Math.round(i.quantidade / peso) : i.quantidade}x ${sabor.nome}`
+  }).filter(Boolean).join(', ')
+}
+
 export function montarItensCardapio(receitas, config, { apenasAtivos = true, pesoDe = null, cardapioId = '' } = {}) {
   return (receitas || [])
     .filter(r => !r.eh_intermediaria)
@@ -236,7 +247,7 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
         precoPropio: varejo19g,                          // true = o preço é deste cardápio, não o da receita
         precoFesta: Number(r.preco_sugerido || 0),       // referência: preço da Festa (só pra comparar)
         semPreco: varejo19g && precoVarejo <= 0,         // 19g do Dia a dia ainda sem preço de varejo
-        descricao: cfg.descricao || (varejo19g && pesoUnitario > 0 ? `${pesoUnitario}g` : pesoEtiqueta),
+        descricao: cfg.descricao || conteudoDoPresente(r, receitas) || (varejo19g && pesoUnitario > 0 ? `${pesoUnitario}g` : pesoEtiqueta),
         emoji: cfg.emoji || '🍫',
         foto: cfg.foto || null,
         destaque: !!cfg.destaque,

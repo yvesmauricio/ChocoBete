@@ -112,6 +112,16 @@
             </button>
           </template>
 
+          <div v-if="presente?.kit === f.id" class="km-res">
+            <label class="fg"><span class="label">Nome do presente</span><input class="input" v-model="presente.nome" placeholder="Ex.: Caixa de Natal" /></label>
+            <label class="fg"><span class="label">Preço de venda (R$)</span><CampoMoeda class="input" v-model="presente.preco" /></label>
+            <button type="button" class="btn btn-secondary btn-full" :disabled="criando" @click="criarPresente(f)">Criar presente</button>
+          </div>
+          <template v-else>
+            <button type="button" class="btn btn-secondary btn-full" :disabled="analise(f).n !== normalizarFormato(f).capacidade" @click="prepararPresente(f)"><i class="fas fa-gift"></i> Salvar como presente</button>
+            <p v-if="analise(f).n !== normalizarFormato(f).capacidade" class="hint">Para salvar como presente, complete a caixa em "Simular a caixa".</p>
+          </template>
+
           <button type="button" class="km-excluir" @click="lista.splice(i, 1)"><i class="fas fa-trash"></i> Excluir este kit</button>
         </div>
       </div>
@@ -236,6 +246,39 @@ function analise(raw) {
   return { sabores, n, preco, custo, lucro, semCusto, cor, situacao, sugerido: valorSugerido(f, sabores, fixo) }
 }
 function aplicar(f) { f[f.preco_modo === 'fixo' ? 'preco_fixo' : 'adicional'] = analise(f).sugerido }
+
+// Presente fixo: vira uma receita em "Presentes" com a combinação da simulação
+const presente = ref(null)
+const criando = ref(false)
+function prepararPresente(f) {
+  presente.value = { kit: f.id, nome: f.nome, preco: analise(f).preco }
+}
+async function criarPresente(raw) {
+  const f = normalizarFormato(raw)
+  const { nome, preco } = presente.value
+  if (analise(raw).n !== f.capacidade) return s.notify?.('Complete a caixa antes de salvar.', 'error')
+  if (!(preco > 0)) return s.notify?.('Informe o preço de venda.', 'error')
+  const sabores = opcoesDoFormato(f, props.itens).filter(o => qtd(raw, o.uuid)).map(o => {
+    const r = s.receitas.find(x => x.uuid === o.uuid)
+    const peso = r?.unidade_rendimento === 'g' ? Number(r.peso_unitario) || 1 : 1
+    // sem_baixa: a trufa já foi baixada quando foi produzida
+    return { tipo: 'receita', id: o.uuid, quantidade: qtd(raw, o.uuid) * peso, sem_baixa: true }
+  })
+  const embalagem = [...(f.caixa_uuid ? [{ uuid: f.caixa_uuid, qtd: 1 }] : []), ...f.extras]
+    .map(e => ({ tipo: 'produto', id: e.uuid, quantidade: e.qtd }))
+  criando.value = true
+  try {
+    await s.salvarReceita({
+      nome, categoria: 'Presentes', eh_kit: true, eh_intermediaria: 0, usar_em_etiquetas: false,
+      rendimento: 1, unidade_rendimento: 'un', preco_sugerido: preco, ingredientes: [...sabores, ...embalagem],
+    })
+    presente.value = null
+  } catch (err) {
+    s.notify?.(err.message || 'Não deu pra criar o presente.', 'error')
+  } finally {
+    criando.value = false
+  }
+}
 
 async function salvar() {
   const ok = lista.value.map(normalizarFormato).filter(f => f.nome)
