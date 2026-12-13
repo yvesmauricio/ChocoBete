@@ -133,7 +133,7 @@
                 <span class="pz-titulo-ico"><i class="fas fa-scale-balanced"></i></span>
                 <div>
                   <h3>Total para pesar</h3>
-                  <p>Consolidado do lote</p>
+                  <p>{{ resumoPainel }}</p>
                 </div>
               </div>
               <button type="button" class="pz-expandir" @click="painelPesagemAberto = true">
@@ -237,6 +237,7 @@
 <PainelPesagem
   :aberto="painelPesagemAberto"
   :receitas="receitasPainel"
+  :resumo="resumoPainel"
   :ingredientes="ingredientesParaPesar"
   :checklist="s.cozinhaChecklist"
   :timer-display="s.timerDisplay || ''"
@@ -249,6 +250,7 @@
 </template>
 
 <script setup>
+import { resumoDoLote } from '../modules/etiquetasProducao.js'
 import '../assets/checklist.css'
 import { ref, computed, watch, nextTick, onMounted, inject } from 'vue'
 import { useStore } from '../store.js'
@@ -673,6 +675,7 @@ const painelPesagemAberto = ref(false)
 const pesadosCount = computed(() => ingredientesParaPesar.value.filter(i => s.cozinhaChecklist[i.id]).length)
 const pesadosPct = computed(() => ingredientesParaPesar.value.length
   ? Math.round((pesadosCount.value / ingredientesParaPesar.value.length) * 100) : 0)
+const resumoPainel = computed(() => resumoDoLote(s.cozinhaLote, s.receitas))
 const receitasPainel = computed(() => s.cozinhaLote.map(item => ({
   id: item.receita_id,
   nome: item.nome,

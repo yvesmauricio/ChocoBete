@@ -77,3 +77,33 @@ export function montarEtiquetasProducao(itens = [], receitas = []) {
   }
   return { etiquetas, linhas }
 }
+
+/**
+ * Resumo curto do lote para o cabeçalho da pesagem. Ex.: "5 formas · 2 cones".
+ * Trufas contam em formas; os demais, em unidades. Bases/recheios ficam de fora.
+ */
+export function resumoDoLote(itens = [], receitas = []) {
+  const porUuid = new Map(receitas.map(r => [r.uuid, r]))
+  const qtdPorReceita = new Map() // soma antes de arredondar as formas
+  for (const p of itens) {
+    const r = porUuid.get(p.receita_id)
+    if (!r || r.eh_intermediaria || p.eh_intermediaria) continue
+    const qtd = Number(p.qtd_produzir || 0) || qtdDoItem(p)
+    qtdPorReceita.set(r, (qtdPorReceita.get(r) || 0) + qtd)
+  }
+
+  const tipos = [['forma', 'formas'], ['cone', 'cones'], ['barra', 'barras'],
+    ['brownie', 'brownies'], ['bolo', 'bolos'], ['ovo', 'ovos'], ['item', 'itens']]
+  const total = {}
+  for (const [r, qtd] of qtdPorReceita) {
+    const cat = normalizar(r.categoria)
+    const trufa = ehTrufa(r)
+    const tipo = trufa ? 'forma' : (tipos.slice(1, -1).find(([um]) => cat.includes(um))?.[0] || 'item')
+    total[tipo] = (total[tipo] || 0) + (trufa ? Math.ceil(qtd / trufasPorForma(r) - 1e-9) : qtd)
+  }
+
+  return tipos
+    .filter(([um]) => total[um] > 0)
+    .map(([um, varios]) => `${total[um]} ${total[um] === 1 ? um : varios}`)
+    .join(' · ')
+}

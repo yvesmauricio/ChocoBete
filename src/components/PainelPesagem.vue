@@ -14,7 +14,7 @@
             <div class="pp-hdr-ico"><i class="fas fa-scale-balanced"></i></div>
             <div class="pp-hdr-txt">
               <h3>Total para pesar</h3>
-              <p>Consolidado do lote · {{ ingredientes.length }} {{ ingredientes.length === 1 ? 'ingrediente' : 'ingredientes' }}</p>
+              <p v-if="resumo" class="pp-resumo">{{ resumo }}</p>
             </div>
             <div v-if="timerDisplay" class="pp-timer">
               <i class="fas fa-stopwatch" :class="{ 'fa-beat-fade': timerRodando }"></i>
@@ -87,6 +87,8 @@ const props = defineProps({
   ingredientes:  { type: Array,   default: () => [] },
   // { [ingredienteId]: true } — opcional; ativa o progresso e o "feito"
   checklist:     { type: Object,  default: null },
+  // ex.: "5 formas · 2 cones"
+  resumo:        { type: String,  default: '' },
   timerDisplay:  { type: String,  default: '' },
   timerRodando:  { type: Boolean, default: false },
   nota:          { type: String,  default: 'Somente visualização' },
@@ -146,6 +148,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 .pp-hdr-txt { flex: 1; min-width: 0; }
 .pp-hdr-txt h3 { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
 .pp-hdr-txt p  { margin: 2px 0 0; font-size: .74rem; font-weight: 600; color: rgba(255,255,255,.72); }
+.pp-hdr-txt .pp-resumo { font-size: .95rem; font-weight: 800; color: #fff; }
 .pp-timer {
   flex: none; display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.12);

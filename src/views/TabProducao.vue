@@ -396,6 +396,7 @@
     <PainelPesagem
       :aberto="painelPesagemAberto"
       :receitas="receitasPainel"
+      :resumo="resumoPainel"
       :ingredientes="ingredientesPesagemLote"
       :timer-display="timerPainel"
       :timer-rodando="!!s.timer.isRunning"
@@ -407,6 +408,7 @@
 </template>
 
 <script setup>
+import { resumoDoLote } from '../modules/etiquetasProducao.js'
 import '../assets/checklist.css'
 import { ref, computed, reactive, onMounted, watch } from 'vue'
 import { useStore } from '../store.js';
@@ -535,6 +537,7 @@ function fecharPainelPesagem() {
 }
 
 // Dados do painel de pesagem (componente compartilhado)
+const resumoPainel = computed(() => resumoDoLote(loteParaPesar.value?.itens || [], s.receitas))
 const receitasPainel = computed(() => (loteParaPesar.value?.itens || []).map(item => ({
   id: item.uuid || item.receita_id,
   nome: limpar(item.nome_receita || item.receita_nome),
