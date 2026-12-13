@@ -823,10 +823,10 @@
               </div>
 
               <!-- Contato -->
-              <div v-if="pedidoDetalhe.clienteTelefone" class="pd-card pd-contato">
+              <div v-if="telefoneDoCliente(pedidoDetalhe)" class="pd-card pd-contato">
                 <div class="pd-contato-info">
                   <small>WhatsApp</small>
-                  <b>{{ telefoneBonito(pedidoDetalhe.clienteTelefone) }}</b>
+                  <b>{{ telefoneBonito(telefoneDoCliente(pedidoDetalhe)) }}</b>
                 </div>
                 <a class="pd-zap" :href="linkWhatsAppCliente(pedidoDetalhe)" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Conversar</a>
               </div>
@@ -1037,6 +1037,7 @@
 
 <script setup>
 import { planoDeProducao, vespera, eventoDeProducao } from '../modules/producaoPedidos.js'
+import { montarClientes } from '../modules/clientesPedidos.js'
 import { gerarImagemComprovante } from '../modules/comprovante.js'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useStore } from '../store.js'
@@ -1053,7 +1054,7 @@ import { publicarArquivoGitHub, carregarConfigPublicacao, publicacaoConfigurada,
 import { carregarConfigD1, d1Configurado, publicarCardapioD1 } from '../services/d1Publish.js'
 import { carregarPrefsEtiquetas, lerCalibracao } from '../composables/useEtiquetasPdf.js'
 import { importarPedidosDoSite, apagarPedidoNoServidor, atualizarPedidoNoServidor } from '../services/pedidosSite.js'
-import { salvarPedidoCardapio, listarPedidosCardapio, atualizarStatusPedidoCardapio, excluirPedidoCardapio } from '../db.js'
+import { db, salvarPedidoCardapio, listarPedidosCardapio, atualizarStatusPedidoCardapio, excluirPedidoCardapio } from '../db.js'
 import BaseModal from '../components/BaseModal.vue'
 import KitsMontaveisModal from '../components/KitsMontaveisModal.vue'
 import { carregarKits, carregarCapaKits } from '../modules/kitsMontaveis.js'
@@ -1317,9 +1318,30 @@ onMounted(async () => {
 const pedidosPainelAberto = ref(false)
 const pedidosSalvos = ref([])
 
-async function carregarPedidosSalvos() {
-  pedidosSalvos.value = await listarPedidosCardapio()
+// Cadastro de Clientes (nome/telefone corrigidos ou mesclados lá). O pedido guarda o que foi digitado
+// na hora; aqui na tela de Pedidos mostramos o do cadastro, sem alterar o pedido em si.
+const clientesSalvos = ref([])
+async function carregarClientesSalvos() {
+  try { clientesSalvos.value = await db.clientes_pedidos.toArray() } catch { clientesSalvos.value = [] }
 }
+async function carregarPedidosSalvos() {
+  const [lista] = await Promise.all([listarPedidosCardapio(), carregarClientesSalvos()])
+  pedidosSalvos.value = lista
+}
+// uuid do pedido → cadastro do cliente (só quem tem cadastro; o resto cai no que está no pedido)
+const clientePorPedido = computed(() => {
+  const mapa = new Map()
+  if (!clientesSalvos.value.length) return mapa
+  for (const c of montarClientes(pedidosSalvos.value, clientesSalvos.value)) {
+    if (!c.salvo) continue
+    for (const p of c.pedidos) mapa.set(p.uuid, c)
+  }
+  return mapa
+})
+const nomeDoCliente = (p) => clientePorPedido.value.get(p.uuid)?.nome || p.clienteNome || ''
+const telefoneDoCliente = (p) => clientePorPedido.value.get(p.uuid)?.telefone || p.clienteTelefone || ''
+// Voltou de Clientes (ou o sync trouxe dados novos): relê o cadastro sem mexer na lista de pedidos
+watch([() => s.tab, () => s.dadosVersao], () => { if (pedidosPainelAberto.value) carregarClientesSalvos() })
 
 async function onMensagemJanela(event) {
   if (event.data === 'cardapio-recarregar') { telaCheiaRecarga.value++; return }
@@ -1470,7 +1492,7 @@ async function reabrirPedido(pedido) {
 }
 
 async function cancelarPedido(pedido) {
-  if (!confirm(`Cancelar o pedido ${pedido.codigo ? `nº ${pedido.codigo}` : ''} de ${pedido.clienteNome || 'cliente'}?`)) return
+  if (!confirm(`Cancelar o pedido ${pedido.codigo ? `nº ${pedido.codigo}` : ''} de ${nomeDoCliente(pedido) || 'cliente'}?`)) return
   const canceladoEm = new Date().toISOString()
   pedido.status = 'cancelado'
   pedido.canceladoEm = canceladoEm
@@ -1481,7 +1503,7 @@ async function cancelarPedido(pedido) {
 }
 
 async function removerPedido(pedido) {
-  if (!confirm(`Excluir o pedido de ${pedido.clienteNome || (pedido.origem === 'site' ? 'site' : 'balcão')}?`)) return
+  if (!confirm(`Excluir o pedido de ${nomeDoCliente(pedido) || (pedido.origem === 'site' ? 'site' : 'balcão')}?`)) return
   await excluirPedidoCardapio(pedido.uuid)
   if (pedido.origem === 'site') apagarPedidoNoServidor(pedido.uuid) // tira do servidor também (com retentativa se estiver sem internet)
   sincronizarDepois(true)
@@ -1561,7 +1583,7 @@ const kpiPedidos = computed(() => {
 
 const termoPedidos = computed(() => normalizar(buscaPedidos.value.trim()))
 const casaPedido = (p) => !termoPedidos.value || normalizar([
-  p.clienteNome, p.clienteTelefone, p.codigo, p.obs, p.endereco, (p.itens || []).map(i => i.nome).join(' ')
+  p.clienteNome, p.clienteTelefone, nomeDoCliente(p), telefoneDoCliente(p), p.codigo, p.obs, p.endereco, (p.itens || []).map(i => i.nome).join(' ')
 ].join(' ')).includes(termoPedidos.value)
 
 // A entregar: agendados primeiro (data mais próxima/atrasada no topo), depois os sem data (mais recentes primeiro).
@@ -1614,7 +1636,7 @@ function escolherFiltroPedidos(id) {
 }
 watch(abaPedidos, () => { buscaPedidos.value = ''; filtrosPedidosAbertos.value = false })
 
-const nomePedido = (p) => p.clienteNome || (p.origem === 'site' ? 'Pedido do site' : 'Venda de balcão')
+const nomePedido = (p) => nomeDoCliente(p) || (p.origem === 'site' ? 'Pedido do site' : 'Venda de balcão')
 function rotuloStatusPedido(p) {
   if (pedidoAtrasado(p)) return 'Atrasado'
   return p.status === 'agendado' ? 'Agendado' : p.status === 'entregue' ? 'Entregue' : p.status === 'cancelado' ? 'Cancelado' : 'Pendente'
@@ -1713,7 +1735,7 @@ function telefoneBonito(t) {
 // Sem telefone no pedido, o WhatsApp abre pedindo pra escolher o contato.
 function linkNotaPedido(p) {
   const linhas = [
-    `Olá${p.clienteNome ? ', ' + p.clienteNome : ''}! Segue o resumo do seu pedido${s.company.nome ? ' na ' + s.company.nome : ''}:`,
+    `Olá${nomeDoCliente(p) ? ', ' + nomeDoCliente(p) : ''}! Segue o resumo do seu pedido${s.company.nome ? ' na ' + s.company.nome : ''}:`,
     '',
     ...(p.itens || []).map(i => `• ${i.qtd}x ${i.nome}: ${R$(subtotalItem(i))}`),
     '',
@@ -1727,7 +1749,7 @@ function linkNotaPedido(p) {
   if (p.agendadoPara) linhas.push('', `${isEntrega(p) ? 'Entrega' : 'Retirada'}: ${formatarDataAgendada(p.agendadoPara)}${p.horaAgendada ? ' às ' + p.horaAgendada : ''}`)
   if (p.obs) linhas.push(`Observação: ${p.obs}`)
   linhas.push('', 'Está tudo certo? Responda *CONFIRMO* para fecharmos o pedido. 🍫')
-  return `https://wa.me/${numeroWhatsAppFormatado(p.clienteTelefone) || ''}?text=${encodeURIComponent(linhas.join('\n'))}`
+  return `https://wa.me/${numeroWhatsAppFormatado(telefoneDoCliente(p)) || ''}?text=${encodeURIComponent(linhas.join('\n'))}`
 }
 
 async function enviarComprovante(p) {
@@ -1744,7 +1766,7 @@ async function enviarComprovante(p) {
     const blob = await gerarImagemComprovante({
       loja: s.company.nome, logo: s.logoMarca, mostrarNome: s.company.mostrar_nome_logo, cnpj: s.company.cnpj,
       pix: s.company.chave_pix || s.company.whatsapp_pedidos, telefone: s.company.whatsapp_pedidos, data: formatarDataPedido(p.criadoEm),
-      cliente: p.clienteNome, itens, totais, total: R$(p.total), extras, obs: p.obs,
+      cliente: nomeDoCliente(p), itens, totais, total: R$(p.total), extras, obs: p.obs,
     })
     const r = await compartilharArquivo(blob, { nomeArquivo: 'comprovante-pedido.png', tipo: 'image/png', titulo: 'Comprovante do pedido' })
     if (r === 'baixado') s.notify?.('Imagem salva nos downloads. Anexe na conversa do WhatsApp.', 'success')
@@ -1767,7 +1789,7 @@ async function agendarProducao() {
 }
 
 function linkWhatsAppCliente(pedido) {
-  const numero = numeroWhatsAppFormatado(pedido.clienteTelefone)
+  const numero = numeroWhatsAppFormatado(telefoneDoCliente(pedido))
   return numero ? `https://wa.me/${numero}` : '#'
 }
 
