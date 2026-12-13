@@ -3188,6 +3188,33 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       setTimeout(function () { window.scrollTo(0, v.y); acompanharVista(); }, 150);
     })();
   </script>
+<script>
+  // Telefone formatado enquanto digita: (21) 99999-9999 — vale pro site e pro balcão
+  (function () {
+    var IDS = ['ip-r-telefone', 'ip-cliente-telefone'];
+    function formatar(v) {
+      var d = v.replace(/[^0-9]/g, '');
+      if ((d.length === 12 || d.length === 13) && d.slice(0, 2) === '55') d = d.slice(2);
+      d = d.slice(0, 11);
+      if (!d) return '';
+      if (d.length <= 2) return '(' + d;
+      var corte = d.charAt(2) === '9' ? 7 : 6; // celular 5+4, fixo 4+4
+      return '(' + d.slice(0, 2) + ') ' + d.slice(2, corte) + (d.length > corte ? '-' + d.slice(corte) : '');
+    }
+    // fase de captura: formata antes de o pedido ser guardado
+    document.addEventListener('input', function (e) {
+      var el = e.target;
+      if (!el || IDS.indexOf(el.id) < 0) return;
+      var antes = el.value.slice(0, el.selectionStart).replace(/[^0-9]/g, '').length;
+      var noFim = el.selectionStart === el.value.length;
+      el.value = formatar(el.value);
+      if (noFim) return;
+      var pos = 0;
+      while (pos < el.value.length && antes > 0) { if (/[0-9]/.test(el.value.charAt(pos))) antes--; pos++; }
+      el.setSelectionRange(pos, pos);
+    }, true);
+  })();
+</script>
 </body>
 </html>`
 }

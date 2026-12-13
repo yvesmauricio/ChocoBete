@@ -24,7 +24,7 @@
 import { TABELAS_COM_UID, uidLegado } from '../uids.js'
 
 // Tabelas cuja chave primária já é um UUID (iguais em todos os aparelhos).
-const TABELAS_UUID = ['produtos', 'receitas', 'producoes', 'cardapio_pedidos']
+const TABELAS_UUID = ['produtos', 'receitas', 'producoes', 'cardapio_pedidos', 'clientes_pedidos']
 
 // Ligações numéricas: tabela → { campo: tabelaPai }. Pais antes de filhos.
 const FKS = {
@@ -219,6 +219,8 @@ export function mesclar({ base, local, remote, preferirLocal = false }) {
   const B = normalizar(base || {}, tabelas)
   const L = normalizar(local, tabelas)
   const R = normalizar(remote, tabelas)
+  // Arquivo enviado por uma versão antiga do app não tem esta tabela: não é exclusão
+  if (!Array.isArray(remote?.clientes_pedidos)) R.tab.clientes_pedidos = B.tab.clientes_pedidos
   const ctx = { conflitos: 0, preferirLocal }
 
   // 1) merge registro a registro, por uid

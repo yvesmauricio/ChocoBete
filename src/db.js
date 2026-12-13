@@ -168,6 +168,22 @@ db.version(13).stores({
   }
 })
 
+// v14: clientes de pedidos (cadastro do Admin; a Caderneta não é tocada)
+db.version(14).stores({
+  produtos:   'uuid, nome',
+  receitas:   'uuid, nome',
+  producoes:  'uuid, data_producao, origem, gerar_financeiro',
+  financeiro: '++id, data, valor, tipo, categoria, natureza, escopo, tipo_contabil, descricao, mes_ref, &hash_duplicidade',
+  historico_precos: '++id, produto_uuid, data',
+  cad_lojas:    '++id, nome',
+  cad_clientes: '++id, lojaId, nome',
+  cad_fiados:   '++id, clienteId, lojaId, status, dataVenc',
+  cardapio_pedidos: 'uuid, cardapioId, status, criadoEm',
+  historico_precos_venda: '++id, receita_uuid, data',
+  config:     'chave'
+  ,clientes_pedidos: 'uuid, nome'
+})
+
 // Garante `uid` em todo registro novo e não o perde quando o app regrava o
 // registro sem esse campo (muito código monta um objeto novo e faz put()).
 for (const nome of TABELAS_COM_UID) {
@@ -477,6 +493,8 @@ export async function importarDados(backup, { guarda, manterCaderneta = false } 
     }
     // Guarda o estado deste aparelho antes de limpar a tabela config.
     const doAparelho = (await db.config.toArray()).filter(row => ehChaveDoAparelho(row?.chave))
+    // Backup anterior a esta tabela: mantém os clientes de pedidos que já estão aqui
+    const clientesAtuais = Array.isArray(backup?.clientes_pedidos) ? null : await db.clientes_pedidos.toArray()
     // Restauração manual num aparelho Admin: vendas, clientes, lojas e preços
     // ficam como estão aqui (já são os do vendedor, trazidos pelo sync) — o
     // backup antigo não pode voltar por cima deles.
@@ -489,6 +507,7 @@ export async function importarDados(backup, { guarda, manterCaderneta = false } 
       await db[tabela].clear()
       let rows = Array.isArray(backup?.[tabela]) ? backup[tabela] : []
       if (manterCaderneta && TABELAS_CADERNETA.includes(tabela)) rows = catAtual[tabela]
+      if (tabela === 'clientes_pedidos' && clientesAtuais) rows = clientesAtuais
       if (tabela === 'config') {
         rows = rows.filter(row => !ehChaveDoAparelho(row?.chave))
         if (manterCaderneta) rows = [...rows.filter(row => !ehConfigDaCaderneta(row?.chave)), ...catAtual.config]

@@ -148,6 +148,9 @@
               <i class="fas fa-clipboard-list"></i><span>Pedidos</span>
               <span v-if="pedidosBalcaoPendentes" class="cd-badge" :class="{ 'cd-badge--info': !pedidosBalcaoUrgentes }">{{ pedidosBalcaoPendentes }}</span>
             </button>
+            <button class="cd-atalho" @click="irPara('clientes')">
+              <i class="fas fa-address-book"></i><span>Clientes de pedidos</span>
+            </button>
             <button class="cd-atalho" @click="abrirCalculadora">
               <i class="fas fa-calculator"></i><span>Calculadora</span>
             </button>
@@ -175,6 +178,8 @@
          página (mesmo esquema do perfil do Yves), não com scroll interno
          próprio como as outras telas da Bete. -->
     <TabCardapio v-else-if="tela === 'cardapio'" standalone :forcar-edicao="cardapioForcarEdicao" :abrir-pedidos="cardapioAbrirPedidos" @fechar="irPara('dashboard')" />
+
+    <TabClientes v-else-if="tela === 'clientes'" somente-leitura @voltar="irPara('dashboard')" />
 
     <!-- ══ TELA: LOJAS ══════════════════════════════════════ -->
     <div v-else-if="tela === 'lojas'" class="cad-tela">
@@ -1711,6 +1716,7 @@ import { ref, computed, reactive, onMounted, onBeforeUnmount, watch, nextTick } 
 import CadernetaSwipeItem from '../components/CadernetaSwipeItem.vue'
 import DescontoCampo from '../components/DescontoCampo.vue'
 import TabCardapio from './TabCardapio.vue'
+import TabClientes from './TabClientes.vue'
 import EnviarCardapioSheet from '../components/EnviarCardapioSheet.vue'
 import {
   getLojas, salvarLojaValidada, excluirLoja as dbExcluirLoja, resumoLoja, arquivarLoja,

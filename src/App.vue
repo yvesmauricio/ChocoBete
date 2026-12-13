@@ -23,6 +23,7 @@
         <TabFinanceiro   v-if="abasVisitadas.financeiro" v-show="s.tab === 'financeiro'" />
         <TabCozinha      v-if="abasVisitadas.cozinha" v-show="s.tab === 'cozinha'" />
         <TabBriefing     v-if="abasVisitadas.briefing" v-show="s.tab === 'briefing'" />
+        <TabClientes     v-if="abasVisitadas.clientes" v-show="s.tab === 'clientes'" />
         <TabAjustes      v-if="abasVisitadas.ajustes" v-show="s.tab === 'ajustes'" />
         <TabEtiquetas    v-if="abasVisitadas.etiquetas" v-show="s.tab === 'etiquetas'" />
         <TabCardapio
@@ -129,7 +130,7 @@ import AparelhoSheet  from './components/AparelhoSheet.vue'
 import { aparelho, aparelhoCarregado, carregarAparelho } from './store/aparelho.js'
 import {
   TabReceitas, TabProducao, TabPainel, TabInsumos, TabInteligencia, TabFinanceiro,
-  TabCozinha, TabAjustes, TabBriefing, TabEtiquetas, TabCardapio, TabCaderneta, TabVendasConsulta
+  TabCozinha, TabAjustes, TabBriefing, TabEtiquetas, TabCardapio, TabCaderneta, TabVendasConsulta, TabClientes
 } from './views/abasAsync.js'
 
 const s = useStore()

@@ -62,12 +62,13 @@ const navExtra = [
   { id: 'etiquetas',    icon: 'fas fa-tags',               label: 'Etiquetas' },
   { id: 'cardapio',     icon: 'fas fa-book-bookmark',      label: 'Cardápio' },
   { id: 'pedidos',      icon: 'fas fa-clipboard-list',     label: 'Pedidos' },
+  { id: 'clientes',     icon: 'fas fa-address-book',       label: 'Clientes' },
   { id: 'kits',         icon: 'fas fa-gift',               label: 'Montar Kits' },
   { id: 'ajustes',      icon: 'fas fa-cog',                label: 'Ajustes' },
 ]
 
 const navPrincipalVisiveis = computed(() => navPrincipal.filter(n => props.modulos.includes(n.id)))
-const navExtraVisiveis = computed(() => navExtra.filter(n => ['pedidos', 'kits'].includes(n.id) ? props.modulos.includes('cardapio') : props.modulos.includes(n.id)))
+const navExtraVisiveis = computed(() => navExtra.filter(n => ['pedidos', 'kits', 'clientes'].includes(n.id) ? props.modulos.includes('cardapio') : props.modulos.includes(n.id)))
 
 // Celular: só os 5 principais na barra (o resto fica em "Mais").
 // Desktop: menu lateral com todos os módulos do perfil, os extras separados
