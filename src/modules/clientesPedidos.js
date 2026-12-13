@@ -19,6 +19,9 @@ export function montarClientes(pedidos = [], salvos = []) {
     clientes.set(s.uuid, { ...s, pedidos: [], total: 0, salvo: true })
     apelidos.set(s.uuid, s.uuid)
   }
+  for (const s of salvos) { // contatos que foram mesclados neste
+    for (const k of s.chaves || []) if (!apelidos.has(k)) apelidos.set(k, s.uuid)
+  }
   for (const s of salvos) {
     const atual = chaveCliente(s.nome, s.telefone)
     if (atual && !apelidos.has(atual)) apelidos.set(atual, s.uuid)
@@ -47,4 +50,17 @@ export const paraSalvar = (c) => ({
   telefone: String(c.telefone || '').trim(),
   endereco: String(c.endereco || '').trim(),
   obs: String(c.obs || '').trim(),
+  chaves: [...(c.chaves || [])],
 })
+
+/** Junta `outro` em `manter`: os pedidos antigos e futuros dele passam para `manter`. */
+export function mesclarClientes(manter, outro) {
+  const chaves = [...(manter.chaves || []), outro.uuid, ...(outro.chaves || []), chaveCliente('', outro.telefone)]
+  return paraSalvar({
+    ...manter,
+    telefone: manter.telefone || outro.telefone,
+    endereco: manter.endereco || outro.endereco,
+    obs: [...new Set([manter.obs, outro.obs].filter(Boolean))].join(' · '),
+    chaves: [...new Set(chaves.filter(k => k && k !== manter.uuid))],
+  })
+}

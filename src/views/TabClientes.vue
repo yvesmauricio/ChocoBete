@@ -25,6 +25,11 @@
       <p v-if="c.endereco"><i class="fas fa-location-dot"></i> {{ c.endereco }}</p>
       <p v-if="c.obs"><i class="fas fa-note-sticky"></i> {{ c.obs }}</p>
 
+      <div v-for="o in repetidos(c)" :key="o.uuid" class="cl-repetido" role="alert">
+        <span><i class="fas fa-triangle-exclamation"></i> Mesmo telefone de <b>{{ o.nome }}</b></span>
+        <button type="button" class="cl-btn" @click="mesclar(c, o)">Mesclar neste</button>
+      </div>
+
       <ul v-if="abertos(c).length" class="cl-pedidos">
         <li v-for="p in abertos(c)" :key="p.uuid">
           <b>{{ p.agendadoPara ? 'Entregar ' + data(p.agendadoPara) + (p.horaAgendada ? ' às ' + p.horaAgendada : '') : 'Sem data' }}</b>
@@ -53,13 +58,15 @@
 import { ref, computed, watch } from 'vue'
 import { db, listarPedidosCardapio } from '../db.js'
 import { useStore } from '../store.js'
+import { useConfirm } from '../composables/useConfirm.js'
 import { chaveTelefone } from '../composables/useCaderneta.js'
-import { montarClientes, paraSalvar } from '../modules/clientesPedidos.js'
+import { montarClientes, paraSalvar, mesclarClientes } from '../modules/clientesPedidos.js'
 import { telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
 
 const props = defineProps({ somenteLeitura: { type: Boolean, default: false } })
 defineEmits(['voltar'])
 const s = useStore()
+const confirm = useConfirm()
 
 const FILTROS = [{ id: 'pedidos', nome: 'Pedidos' }, { id: 'fiado', nome: 'Fiado' }, { id: 'todos', nome: 'Todos' }]
 const filtro = ref('pedidos')
@@ -98,6 +105,27 @@ async function carregar() {
 function enviar() {
   s.agendarSync?.()
   s.syncImediato?.()
+}
+
+// Outros clientes de pedidos com o mesmo telefone (só o Admin vê e decide)
+function repetidos(c) {
+  const tel = chaveTelefone(c.telefone)
+  if (props.somenteLeitura || c.soFiado || !tel) return []
+  return clientes.value.filter(o => !o.soFiado && o.uuid !== c.uuid && chaveTelefone(o.telefone) === tel)
+}
+
+async function mesclar(manter, outro) {
+  const ok = await confirm.ask(
+    `Os pedidos de "${outro.nome}" passam para "${manter.nome}" e o cadastro repetido é removido. Não dá para desfazer.`,
+    { title: 'Mesclar clientes?', confirmLabel: 'Mesclar', type: 'warning', icon: 'fas fa-code-merge' })
+  if (!ok) return
+  await db.transaction('rw', db.clientes_pedidos, async () => {
+    await db.clientes_pedidos.put(mesclarClientes(manter, outro))
+    await db.clientes_pedidos.delete(outro.uuid)
+  })
+  edicao.value = null
+  enviar()
+  await carregar()
 }
 
 async function salvar() {
@@ -140,6 +168,7 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-campo { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font: 600 .95rem var(--font); color: var(--brown-dark); }
 .cl-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); font-size: .84rem; color: var(--muted); }
 .cl-card strong { font-size: 1rem; color: var(--brown-dark); }
+.cl-repetido { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: var(--brown-dark); font-weight: 700; }
 .cl-fiado { color: var(--gold-dark); font-weight: 700; }
 .cl-pedidos { padding-left: 18px; color: var(--brown-dark); }
 .cl-form { display: flex; flex-direction: column; gap: 8px; }
