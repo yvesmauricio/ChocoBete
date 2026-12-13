@@ -901,6 +901,23 @@
               </div>
 
               <!-- Editor: combinar data -->
+              <!-- Produção: véspera da entrega, somando todos os pedidos do mesmo dia -->
+              <div v-if="pedidoEmAberto(pedidoDetalhe)" class="pd-card">
+                <div class="pd-card-tit"><i class="fas fa-fire-burner"></i> Produção</div>
+                <p v-if="!planoDoDia" class="pd-vazio">Agende a data do pedido pra ver o que produzir.</p>
+                <template v-else>
+                  <div class="pd-linha"><span>Produzir em</span><b>{{ formatarDataAgendada(planoDoDia.dia) }}</b></div>
+                  <p class="pd-vazio">{{ planoDoDia.pedidos === 1 ? 'Só este pedido.' : 'Soma dos ' + planoDoDia.pedidos + ' pedidos desse dia.' }}</p>
+                  <div v-for="l in planoDoDia.linhas" :key="l.uuid" class="pd-linha">
+                    <span>{{ l.nome }}<small v-if="l.sobra"> (pedido {{ l.pedido }}, sobra {{ l.sobra }})</small></span>
+                    <b>{{ l.formas ? l.formas + (l.formas === 1 ? ' forma' : ' formas') : l.produzir + ' un' }}</b>
+                  </div>
+                  <p v-if="planoDoDia.semReceita.length" class="pd-vazio">Sem receita encontrada: {{ planoDoDia.semReceita.join(', ') }}</p>
+                  <button type="button" class="cp-acao pd-acao-principal" @click="atualizarProducaoNaCozinha(pedidoDetalhe.agendadoPara)"><i class="fas fa-fire-burner"></i> Agendar na Cozinha</button>
+                  <button type="button" class="cp-acao pd-acao-principal" @click="agendarProducao"><i class="fas fa-calendar-plus"></i> Colocar no calendário</button>
+                </template>
+              </div>
+
               <div v-if="pedidoAgendando === pedidoDetalhe.uuid" class="pd-card pd-editor">
                 <div class="pd-card-tit"><i class="fas fa-calendar-days"></i> Combinar com o cliente</div>
                 <div class="pd-editor-campos">
@@ -924,23 +941,6 @@
                   <button class="cp-acao cp-acao--entregue" :disabled="!dataEntregaEdicao || !horaEntregaEdicao" @click="confirmarEntrega(pedidoDetalhe)"><i class="fas fa-check"></i> Salvar</button>
                   <button class="cp-acao" @click="cancelarEdicaoEntrega">Cancelar</button>
                 </div>
-              </div>
-
-              <!-- Produção: véspera da entrega, somando todos os pedidos do mesmo dia -->
-              <div v-if="pedidoEmAberto(pedidoDetalhe)" class="pd-card">
-                <div class="pd-card-tit"><i class="fas fa-fire-burner"></i> Produção</div>
-                <p v-if="!planoDoDia" class="pd-vazio">Agende a data do pedido pra ver o que produzir.</p>
-                <template v-else>
-                  <div class="pd-linha"><span>Produzir em</span><b>{{ formatarDataAgendada(planoDoDia.dia) }}</b></div>
-                  <p class="pd-vazio">{{ planoDoDia.pedidos === 1 ? 'Só este pedido.' : 'Soma dos ' + planoDoDia.pedidos + ' pedidos desse dia.' }}</p>
-                  <div v-for="l in planoDoDia.linhas" :key="l.uuid" class="pd-linha">
-                    <span>{{ l.nome }}<small v-if="l.sobra"> (pedido {{ l.pedido }}, sobra {{ l.sobra }})</small></span>
-                    <b>{{ l.formas ? l.formas + (l.formas === 1 ? ' forma' : ' formas') : l.produzir + ' un' }}</b>
-                  </div>
-                  <p v-if="planoDoDia.semReceita.length" class="pd-vazio">Sem receita encontrada: {{ planoDoDia.semReceita.join(', ') }}</p>
-                  <button type="button" class="cp-acao pd-acao-principal" @click="atualizarProducaoNaCozinha(pedidoDetalhe.agendadoPara)"><i class="fas fa-fire-burner"></i> Agendar na Cozinha</button>
-                  <button type="button" class="cp-acao pd-acao-principal" @click="agendarProducao"><i class="fas fa-calendar-plus"></i> Colocar no calendário</button>
-                </template>
               </div>
 
               <!-- Ações -->
