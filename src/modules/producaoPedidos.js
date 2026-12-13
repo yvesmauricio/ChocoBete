@@ -1,0 +1,79 @@
+// O que produzir para os pedidos de um dia. Soma os sabores de TODOS os pedidos
+// antes de arredondar, pra não fazer duas formas quando uma atende.
+// Trufa sai sempre em forma completa (30g ou mais: 8 cavidades; menor: 12, mesma regra da Cozinha).
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+const semFesta = (n) => norm(n).replace(/\s*-\s*festa\s*\d*g$/, '')
+
+export const cavidades = (r) => {
+  if (!norm(r.categoria).includes('trufa')) return 0
+  const peso = Number(r.peso_unitario || 0)
+  return peso >= 30 ? 8 : peso > 0 ? 12 : 0
+}
+
+// Item avulso: pelo uuid (pedidos novos) ou pelo nome (pedidos antigos e do site)
+function acharReceita(item, receitas) {
+  const porId = receitas.find(r => r.uuid === item.uuid)
+  if (porId) return porId
+  const iguais = receitas.filter(r => semFesta(r.nome) === semFesta(item.nome))
+  const festa = /festa|19g/.test(norm(item.categoria))
+  return iguais.find(r => (norm(r.tamanho) === 'festa') === festa) || iguais[0]
+}
+
+export function planoDeProducao(pedidos, receitas) {
+  const total = new Map(), semReceita = new Set()
+  const somar = (r, qtd) => {
+    // Presente montado: produz os sabores que vão dentro dele
+    if (r.eh_kit) {
+      for (const ing of r.ingredientes || []) {
+        const sabor = ing.tipo === 'receita' && receitas.find(x => x.uuid === ing.id)
+        if (!sabor) continue
+        const peso = sabor.unidade_rendimento === 'g' ? Number(sabor.peso_unitario) || 1 : 1
+        somar(sabor, qtd * ing.quantidade / peso)
+      }
+      return
+    }
+    total.set(r.uuid, (total.get(r.uuid) || 0) + qtd)
+  }
+  for (const p of pedidos) {
+    for (const item of p.itens || []) {
+      const partes = item.kit?.componentes
+        ? item.kit.componentes.map(c => ({ ...c, qtd: c.qtd * item.qtd }))
+        : [item]
+      for (const parte of partes) {
+        const r = acharReceita(parte, receitas)
+        if (r) somar(r, Number(parte.qtd) || 0)
+        else semReceita.add(parte.nome)
+      }
+    }
+  }
+  const linhas = [...total].map(([uuid, pedido]) => {
+    const r = receitas.find(x => x.uuid === uuid)
+    const cav = cavidades(r)
+    const formas = cav ? Math.ceil(pedido / cav) : 0
+    const produzir = cav ? formas * cav : pedido
+    return { uuid, nome: r.nome, pedido, formas, cavidades: cav, produzir, sobra: produzir - pedido }
+  }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  return { linhas, semReceita: [...semReceita] }
+}
+
+export function vespera(iso) {
+  const d = new Date(iso + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() - 1)
+  return d.toISOString().slice(0, 10)
+}
+
+export const textoDaLinha = (l) => l.formas
+  ? `${l.nome}: ${l.formas} ${l.formas === 1 ? 'forma' : 'formas'} (${l.produzir} un)`
+  : `${l.nome}: ${l.produzir} un`
+
+// Arquivo de agenda (.ics): o calendário do celular avisa no dia de produzir
+export function eventoDeProducao(dia, linhas) {
+  const limpar = (t) => t.replace(/([\\;,])/g, '\\$1')
+  const d = dia.replace(/-/g, '')
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ChocoBete//Producao//PT', 'BEGIN:VEVENT',
+    `UID:producao-${d}@chocobete`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
+    `DTSTART:${d}T090000`, `DTEND:${d}T110000`, 'SUMMARY:Produzir pedidos',
+    `DESCRIPTION:${linhas.map(l => limpar(textoDaLinha(l))).join('\\n')}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Produzir pedidos', 'TRIGGER:PT0M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+}

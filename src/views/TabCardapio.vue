@@ -926,6 +926,23 @@
                 </div>
               </div>
 
+              <!-- Produção: véspera da entrega, somando todos os pedidos do mesmo dia -->
+              <div v-if="pedidoEmAberto(pedidoDetalhe)" class="pd-card">
+                <div class="pd-card-tit"><i class="fas fa-fire-burner"></i> Produção</div>
+                <p v-if="!planoDoDia" class="pd-vazio">Agende a data do pedido pra ver o que produzir.</p>
+                <template v-else>
+                  <div class="pd-linha"><span>Produzir em</span><b>{{ formatarDataAgendada(planoDoDia.dia) }}</b></div>
+                  <p class="pd-vazio">{{ planoDoDia.pedidos === 1 ? 'Só este pedido.' : 'Soma dos ' + planoDoDia.pedidos + ' pedidos desse dia.' }}</p>
+                  <div v-for="l in planoDoDia.linhas" :key="l.uuid" class="pd-linha">
+                    <span>{{ l.nome }}<small v-if="l.sobra"> (pedido {{ l.pedido }}, sobra {{ l.sobra }})</small></span>
+                    <b>{{ l.formas ? l.formas + (l.formas === 1 ? ' forma' : ' formas') : l.produzir + ' un' }}</b>
+                  </div>
+                  <p v-if="planoDoDia.semReceita.length" class="pd-vazio">Sem receita encontrada: {{ planoDoDia.semReceita.join(', ') }}</p>
+                  <button type="button" class="cp-acao pd-acao-principal" @click="atualizarProducaoNaCozinha(pedidoDetalhe.agendadoPara)"><i class="fas fa-fire-burner"></i> Agendar na Cozinha</button>
+                  <button type="button" class="cp-acao pd-acao-principal" @click="agendarProducao"><i class="fas fa-calendar-plus"></i> Colocar no calendário</button>
+                </template>
+              </div>
+
               <!-- Ações -->
               <div v-else class="pd-acoes">
                 <a v-if="pedidoEmAberto(pedidoDetalhe)" class="cp-acao pd-acao-principal pd-nota" :href="linkNotaPedido(pedidoDetalhe)" target="_blank" rel="noopener">
@@ -1019,6 +1036,7 @@
 </template>
 
 <script setup>
+import { planoDeProducao, vespera, eventoDeProducao } from '../modules/producaoPedidos.js'
 import { gerarImagemComprovante } from '../modules/comprovante.js'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useStore } from '../store.js'
@@ -1407,6 +1425,7 @@ function cancelarEdicaoAgendamento() {
 async function confirmarAgendamento(pedido) {
   if (!dataAgendamentoEdicao.value) return
   const hora = horaAgendamentoEdicao.value || null
+  const dataAnterior = pedido.agendadoPara
   pedido.status = 'agendado' // otimista — atualiza a tela na hora
   pedido.agendadoPara = dataAgendamentoEdicao.value
   pedido.horaAgendada = hora
@@ -1414,15 +1433,18 @@ async function confirmarAgendamento(pedido) {
   if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, 'agendado', { agendadoPara: dataAgendamentoEdicao.value, horaAgendada: hora })
   sincronizarDepois(true)
   cancelarEdicaoAgendamento()
+  await atualizarProducaoNaCozinha(dataAnterior, pedido.agendadoPara)
 }
 
 async function desmarcarAgendamento(pedido) {
+  const dataAnterior = pedido.agendadoPara
   pedido.status = 'pendente' // otimista
   pedido.agendadoPara = null
   pedido.horaAgendada = null
   await atualizarStatusPedidoCardapio(pedido.uuid, 'pendente', { agendadoPara: null, horaAgendada: null })
   if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, 'pendente')
   sincronizarDepois(true)
+  await atualizarProducaoNaCozinha(dataAnterior)
 }
 
 // Marca como entregue/retirado — não mexe na data/hora combinada, só no
@@ -1455,6 +1477,7 @@ async function cancelarPedido(pedido) {
   await atualizarStatusPedidoCardapio(pedido.uuid, 'cancelado', { canceladoEm })
   if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, 'cancelado', pedido)
   sincronizarDepois(true)
+  await atualizarProducaoNaCozinha(pedido.agendadoPara)
 }
 
 async function removerPedido(pedido) {
@@ -1463,6 +1486,42 @@ async function removerPedido(pedido) {
   if (pedido.origem === 'site') apagarPedidoNoServidor(pedido.uuid) // tira do servidor também (com retentativa se estiver sem internet)
   sincronizarDepois(true)
   pedidosSalvos.value = pedidosSalvos.value.filter(p => p.uuid !== pedido.uuid)
+  if (pedidoEmAberto(pedido)) await atualizarProducaoNaCozinha(pedido.agendadoPara)
+}
+
+// Produção AGENDADA na Cozinha (sem baixar estoque) na véspera de cada entrega.
+// O horário fixo identifica o lote criado pelos pedidos, pra atualizar sem duplicar.
+async function atualizarProducaoNaCozinha(...datas) {
+  for (const data of new Set(datas.filter(Boolean))) {
+    const marca = `${vespera(data)}T08:07:07`
+    if ((s.producoes || []).some(p => p.data_producao === marca && !p.agendado)) {
+      s.notify?.(`A produção de ${formatarDataAgendada(vespera(data))} já foi registrada. Confira se falta algo.`, 'warning')
+      continue
+    }
+    const doDia = pedidosSalvos.value.filter(p => pedidoEmAberto(p) && p.agendadoPara === data)
+    const lote = planoDeProducao(doDia, s.receitas).linhas.map(l => {
+      const r = s.receitas.find(x => x.uuid === l.uuid)
+      const porPeso = r.unidade_rendimento === 'g' ? Number(r.peso_unitario) || 1 : 1
+      const qtd = l.produzir * porPeso
+      return {
+        receita_id: r.uuid, receita_nome: r.nome, quantidade_produzida: qtd,
+        rendimento_base: r.rendimento || 1, unidade_rendimento: r.unidade_rendimento,
+        eh_intermediaria: r.eh_intermediaria, agendado: true,
+        data_producao: marca, data_inicio: marca, data_fim: '', tempo_real_min: 0,
+        ingredientes_snapshot: JSON.parse(JSON.stringify(r.ingredientes || [])),
+        custo_unitario_snapshot: s.getCustoProducaoReceita(r, qtd, null) / (qtd || 1),
+        preco_unitario_snapshot: r.preco_sugerido || 0,
+        custo_snapshot_version: 2, gerar_financeiro: true,
+      }
+    })
+    try {
+      await s.estornarLotePorData(marca)
+      if (lote.length) await s.registrarLoteProducao(lote)
+      s.notify?.(lote.length ? `Produção agendada na Cozinha para ${formatarDataAgendada(vespera(data))}.` : 'Produção agendada removida.', 'success')
+    } catch (err) {
+      s.notify?.(err.message || 'Não deu pra agendar a produção.', 'error')
+    }
+  }
 }
 
 // Badge do atalho "Pedidos": conta o que ainda está em aberto (não
@@ -1692,6 +1751,19 @@ async function enviarComprovante(p) {
   } catch (err) {
     s.notify?.(err.message || 'Não deu pra gerar o comprovante.', 'error')
   }
+}
+
+const planoDoDia = computed(() => {
+  const data = pedidoDetalhe.value?.agendadoPara
+  if (!data) return null
+  const doDia = pedidosSalvos.value.filter(p => pedidoEmAberto(p) && p.agendadoPara === data)
+  return { dia: vespera(data), pedidos: doDia.length, ...planoDeProducao(doDia, s.receitas) }
+})
+async function agendarProducao() {
+  const { dia, linhas } = planoDoDia.value
+  const blob = new Blob([eventoDeProducao(dia, linhas)], { type: 'text/calendar' })
+  const r = await compartilharArquivo(blob, { nomeArquivo: `producao-${dia}.ics`, tipo: 'text/calendar', titulo: 'Produção' })
+  if (r === 'baixado') s.notify?.('Arquivo salvo. Abra-o para adicionar ao calendário.', 'success')
 }
 
 function linkWhatsAppCliente(pedido) {

@@ -2563,7 +2563,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
           var subtotal = ITENS[i].preco * qtds[i];
           linhas.push('• ' + qtds[i] + 'x ' + ITENS[i].nome + ' — ' + fmtBRL(subtotal));
           total += subtotal;
-          itensSelecionados.push({ nome: ITENS[i].nome, categoria: ITENS[i].categoria, qtd: qtds[i], subtotal: subtotal });
+          itensSelecionados.push({ uuid: ITENS[i].uuid, nome: ITENS[i].nome, categoria: ITENS[i].categoria, qtd: qtds[i], subtotal: subtotal });
         }
       }
       if (!itensSelecionados.length) return;
@@ -2840,7 +2840,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
           var subtotal = ITENS[i].preco * qtds[i];
           linhas.push('• ' + qtds[i] + 'x ' + ITENS[i].nome + ' — ' + fmtBRL(subtotal));
           itensTotal += subtotal;
-          itensSelecionados.push({ nome: ITENS[i].nome, categoria: ITENS[i].categoria, qtd: qtds[i], subtotal: subtotal });
+          itensSelecionados.push({ uuid: ITENS[i].uuid, nome: ITENS[i].nome, categoria: ITENS[i].categoria, qtd: qtds[i], subtotal: subtotal });
         }
       }
       for (var kk = 0; kk < kitsPedido.length; kk++) {
