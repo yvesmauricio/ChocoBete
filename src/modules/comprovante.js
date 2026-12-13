@@ -44,7 +44,14 @@ export function desenharComprovante(canvas, d) {
     y += 8
   }
 
-  texto(String(d.loja || 'Meu pedido').toUpperCase(), { tam: 36, forte: true, centro: true })
+  if (d.logo) {
+    const escala = Math.min(320 / d.logo.width, 170 / d.logo.height)
+    const w = d.logo.width * escala, h = d.logo.height * escala, py = y - 14
+    passos.push(() => ctx.drawImage(d.logo, (L - w) / 2, py, w, h))
+    y += h
+  }
+  if (d.mostrarNome !== false || !d.logo) texto(String(d.loja || 'Meu pedido').toUpperCase(), { tam: 36, forte: true, centro: true })
+  if (d.cnpj) texto(`CNPJ: ${d.cnpj}`, { centro: true })
   if (d.telefone) texto(d.telefone, { centro: true })
   texto('COMPROVANTE DE PEDIDO', { centro: true, forte: true })
   traco()
@@ -62,6 +69,11 @@ export function desenharComprovante(canvas, d) {
   for (const [a, b] of d.extras || []) par(a, b)
   if (d.obs) { traco(); texto(`Obs.: ${d.obs}`) }
   traco()
+  if (d.pix) {
+    texto('Pague com Pix', { centro: true, forte: true })
+    texto(`Chave: ${d.pix}`, { tam: 30, centro: true })
+    traco()
+  }
   texto('Obrigada pela preferência!', { centro: true })
   texto('Sem valor fiscal', { tam: 22, centro: true })
 
@@ -74,7 +86,17 @@ export function desenharComprovante(canvas, d) {
   return canvas
 }
 
-export function gerarImagemComprovante(dados) {
-  const canvas = desenharComprovante(document.createElement('canvas'), dados)
+// Logo que não carregar só fica de fora: o comprovante sai do mesmo jeito
+const carregarImagem = (src) => new Promise(res => {
+  if (!src) return res(null)
+  const img = new Image()
+  img.onload = () => res(img)
+  img.onerror = () => res(null)
+  img.src = src
+})
+
+export async function gerarImagemComprovante(dados) {
+  const logo = await carregarImagem(dados.logo)
+  const canvas = desenharComprovante(document.createElement('canvas'), { ...dados, logo })
   return new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('Não deu pra gerar a imagem.')), 'image/png'))
 }

@@ -1683,7 +1683,8 @@ async function enviarComprovante(p) {
   if (p.agendadoPara) extras.push([isEntrega(p) ? 'Entrega' : 'Retirada', formatarDataAgendada(p.agendadoPara) + (p.horaAgendada ? ' ' + p.horaAgendada : '')])
   try {
     const blob = await gerarImagemComprovante({
-      loja: s.company.nome, telefone: s.company.whatsapp_pedidos, data: formatarDataPedido(p.criadoEm),
+      loja: s.company.nome, logo: s.logoMarca, mostrarNome: s.company.mostrar_nome_logo, cnpj: s.company.cnpj,
+      pix: s.company.chave_pix || s.company.whatsapp_pedidos, telefone: s.company.whatsapp_pedidos, data: formatarDataPedido(p.criadoEm),
       cliente: p.clienteNome, itens, totais, total: R$(p.total), extras, obs: p.obs,
     })
     const r = await compartilharArquivo(blob, { nomeArquivo: 'comprovante-pedido.png', tipo: 'image/png', titulo: 'Comprovante do pedido' })
