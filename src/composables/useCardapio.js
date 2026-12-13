@@ -1684,6 +1684,13 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     .kit-add { margin: 8px 16px 10px; padding: 10px 12px; border-radius: 12px; background: var(--creme-fundo); border: 1px solid #f8eeec; font-family: 'Plus Jakarta Sans', sans-serif; }
     .kit-add-linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 11.5pt; color: var(--marrom); }
     .kit-add-desc { font-size: 10pt; font-weight: 500; color: var(--terracota-desc); margin-top: 3px; line-height: 1.4; }
+    .kit-add-nome { flex: 1; min-width: 0; }
+    .kit-add-total { white-space: nowrap; }
+    .kit-add-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+    .kit-add-pe .kit-q { gap: 4px; }
+    .kit-add-pe .kit-q button { width: 36px; height: 36px; }
+    .kit-add-cada { font-size: 10pt; color: var(--terracota-desc); white-space: nowrap; }
+    .kit-add-pe .kit-rm { margin-left: auto; min-height: 36px; padding: 0; }
     .kit-rm { border: none; background: none; color: #b3261e; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 10pt; cursor: pointer; }
     .kit-ov { position: fixed; inset: 0; z-index: 9999; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.5); }
     .kit-card { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: #fff; border-radius: 22px 22px 0 0; padding: 16px; box-sizing: border-box; }
@@ -2181,20 +2188,23 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       el.innerHTML = '';
       kitsPedido.forEach(function (k, ki) {
         var box = document.createElement('div'); box.className = 'kit-add';
-        var linha = document.createElement('div'); linha.className = 'kit-add-linha';
-        var t = document.createElement('span'); t.textContent = k.qtd + 'x ' + k.nome + ' — ' + fmtBRL(k.preco * k.qtd);
-        var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'kit-rm'; rm.textContent = 'Remover'; rm.onclick = function () { removerKit(ki); };
-        var passo = document.createElement('span'); passo.className = 'kit-q';
-        [['−', -1], ['+', 1]].forEach(function (p) {
-          var b = document.createElement('button'); b.type = 'button'; b.textContent = p[0];
-          b.setAttribute('aria-label', (p[1] > 0 ? 'Mais um: ' : 'Tirar um: ') + k.nome);
-          b.onclick = function () { qtdKit(ki, p[1]); };
-          passo.appendChild(b);
-        });
-        linha.appendChild(t); linha.appendChild(passo); linha.appendChild(rm);
-        var d = document.createElement('div'); d.className = 'kit-add-desc';
-        d.textContent = k.componentes.map(function (c) { return c.qtd + 'x ' + c.nome; }).join(', ');
-        box.appendChild(linha); box.appendChild(d); el.appendChild(box);
+        var novo = function (tag, classe, texto) { var x = document.createElement(tag); x.className = classe; if (texto !== undefined) x.textContent = texto; return x; };
+        var linha = novo('div', 'kit-add-linha');
+        linha.appendChild(novo('span', 'kit-add-nome', k.nome));
+        linha.appendChild(novo('span', 'kit-add-total', fmtBRL(k.preco * k.qtd)));
+        var itensCaixa = k.componentes.reduce(function (n, c) { return n + c.qtd; }, 0);
+        var d = novo('div', 'kit-add-desc', itensCaixa + ' itens: ' + k.componentes.map(function (c) { return c.qtd + 'x ' + c.nome; }).join(', '));
+        var pe = novo('div', 'kit-add-pe'), passo = novo('span', 'kit-q');
+        var botao = function (sinal, delta) {
+          var b = novo('button', '', sinal); b.type = 'button';
+          b.setAttribute('aria-label', (delta > 0 ? 'Mais uma caixa: ' : 'Tirar uma caixa: ') + k.nome);
+          b.onclick = function () { qtdKit(ki, delta); };
+          return b;
+        };
+        passo.appendChild(botao('−', -1)); passo.appendChild(novo('span', '', k.qtd)); passo.appendChild(botao('+', 1));
+        var rm = novo('button', 'kit-rm', 'Remover'); rm.type = 'button'; rm.onclick = function () { removerKit(ki); };
+        pe.appendChild(passo); pe.appendChild(novo('span', 'kit-add-cada', fmtBRL(k.preco) + ' cada')); pe.appendChild(rm);
+        box.appendChild(linha); box.appendChild(d); box.appendChild(pe); el.appendChild(box);
       });
     }
     var POLITICA_TEXTO = ${JSON.stringify(politicaTextoPlano)};
@@ -3144,6 +3154,31 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       if (el) el.addEventListener('input', salvarCesta);
     });
     restaurarCesta();
+
+    // ── Balcão: lembra a categoria aberta (inclusive "Monte seu kit") e a
+    // rolagem, pra voltar no mesmo lugar depois de recarregar. ──
+    var CHAVE_VISTA = 'cb_vista_balcao_' + CARDAPIO_ID;
+    function salvarVista() {
+      var abertas = [].map.call(document.querySelectorAll('.categoria-bloco.aberta'), function (b) { return b.id; });
+      try { localStorage.setItem(CHAVE_VISTA, JSON.stringify({ em: Date.now(), abertas: abertas, y: window.pageYOffset })); } catch (e) {}
+    }
+    function acompanharVista() {
+      var espera;
+      var agendar = function () { clearTimeout(espera); espera = setTimeout(salvarVista, 250); };
+      window.addEventListener('scroll', agendar, { passive: true });
+      document.addEventListener('click', agendar, true);
+      document.addEventListener('visibilitychange', salvarVista);
+    }
+    (function () {
+      if (!MODO_BALCAO) return;
+      var v = null;
+      try { v = JSON.parse(localStorage.getItem(CHAVE_VISTA)); } catch (e) {}
+      if (!v || Date.now() - v.em > 7200000) return acompanharVista(); // vale por 2h
+      [].forEach.call(document.querySelectorAll('.categoria-bloco'), function (b) {
+        b.classList.toggle('aberta', v.abertas.indexOf(b.id) >= 0);
+      });
+      setTimeout(function () { window.scrollTo(0, v.y); acompanharVista(); }, 150);
+    })();
   </script>
 </body>
 </html>`
