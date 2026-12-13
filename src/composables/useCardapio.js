@@ -933,6 +933,9 @@ const CSS_PEDIDO = `
     border-bottom: 1px solid rgba(238,223,220,.9); -webkit-overflow-scrolling: touch; scrollbar-width: none;
    }
   .ip-cat-nav::-webkit-scrollbar { display: none; }
+  /* Centraliza quando cabe; se não couber, continua rolando desde o primeiro */
+  .ip-cat-nav > :first-child { margin-left: auto; }
+  .ip-cat-nav > :last-child { margin-right: auto; }
   .ip-cat-chip { 
     flex-shrink: 0; display: inline-flex; align-items: center; min-height: 40px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14px;
     color: var(--marrom); background: #fff; border: 1.5px solid var(--borda); border-radius: 999px;
@@ -1669,7 +1672,8 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     const minimo = k.opcoes.reduce((m, o) => Math.min(m, o.preco), Infinity)
     return R$(k.adicional + k.capacidade * (isFinite(minimo) ? minimo : 0))
   }
-  const kitMeta = (k) => `${k.capacidade} unidades${k.modo === 'fixo' ? '' : ' · a partir de'}`
+  const kitMeta = (k) => `${k.capacidade} unidades`
+  const kitAPartir = (k) => k.modo === 'fixo' ? '' : '<small class="kit-apartir">a partir de</small>'
   // Imagem do banner: a escolhida nos Kits; senão a foto do 1º sabor permitido que tiver foto.
   const catsDosKits = new Set((kits || []).filter(k => k.ativo !== false).flatMap(k => k.categorias || []))
   const capaDosKits = capaKits || (itensKits || itensGlobais).find(i => i.foto && catsDosKits.has(i.categoria))?.foto || ''
@@ -1678,7 +1682,8 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     /* Cada formato de kit usa as MESMAS classes dos itens das categorias (.ip-item): mesma fonte, tamanhos e cores */
     .kit-itens { padding: 2px 0 6px; }
     .kit-linha .ip-item-avatar { width: 52px; height: 52px; font-size: 22px; }
-    .kit-linha .ip-item-preco { white-space: normal; }
+    .kit-linha .ip-item-preco { white-space: nowrap; text-align: right; }
+    .kit-apartir { display: block; width: fit-content; margin: 0 0 3px auto; padding: 2px 8px; border-radius: 999px; background: #f4a9bd; color: #5f2d2f; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.5; }
     .kit-montar { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1.5px solid var(--terracota); background: var(--terracota); color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 700; line-height: 1; flex-shrink: 0; touch-action: manipulation; cursor: pointer; }
     .kit-montar:active { background: #3f1c1e; }
     .kit-add { margin: 8px 16px 10px; padding: 10px 12px; border-radius: 12px; background: var(--creme-fundo); border: 1px solid #f8eeec; font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -1735,7 +1740,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
               <div class="ip-item-linha1">
                 <span class="ip-item-nome">${escHtml(k.nome)}</span>
                 <span class="ip-item-pontos" aria-hidden="true"></span>
-                <span class="ip-item-preco">${escHtml(kitPrecoTxt(k))}</span>
+                <span class="ip-item-preco">${kitAPartir(k)}${escHtml(kitPrecoTxt(k))}</span>
               </div>
               <div class="ip-item-meta">${escHtml(kitMeta(k))}</div>
             </div>
@@ -1853,12 +1858,15 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 <style>${CSS_PEDIDO}</style>
-${!modoBalcao ? `<style>${CSS_MEU_PEDIDO}</style>` : ''}
+${!modoBalcao ? `<style>${CSS_MEU_PEDIDO}
+  .ip-voltar { position: absolute; z-index: 2; left: 14px; top: max(12px, env(safe-area-inset-top)); display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: #fff; border: 1px solid #f3c9d5; color: #5f2d2f; font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; text-decoration: none; }
+</style>` : ''}
 ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
 </head>
 <body${modoBalcao ? '' : ' class="ip-online"'}>
   ${!modoBalcao ? `
   <div class="ip-capa${mostrarNomeCapa ? '' : ' ip-capa--logo-marca'}">
+    <a class="ip-voltar" href="/pedido" aria-label="Voltar para a tela principal">← Início</a>
     <div class="selo">${seloMarca(empresa)}</div>
     <div class="ip-capa-texto">
       ${mostrarNomeCapa

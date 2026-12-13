@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3f1c1e">
+<meta name="theme-color" content="#fdf7f4">
 <title>ChocoBete - Faça seu pedido</title>
 <link rel="icon" href="/icon-192-v6.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,12 +16,12 @@
   body { min-height: 100vh; max-width: 520px; margin: 0 auto; background: var(--creme); color: var(--txt); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   @media (min-width: 700px) { body { box-shadow: 0 0 0 1px var(--borda), 0 0 60px rgba(95,45,47,.10); } }
 
-  .capa { position: relative; overflow: hidden; text-align: center; color: #fbe3e9;
-    background: radial-gradient(90% 120% at 50% -10%, rgba(244,169,189,.24) 0%, rgba(244,169,189,0) 55%), linear-gradient(180deg, var(--choc2) 0%, var(--choc) 100%);
+  .capa { position: relative; overflow: hidden; text-align: center; color: var(--choc2);
+    background: radial-gradient(90% 120% at 50% -10%, rgba(244,169,189,.38) 0%, rgba(244,169,189,0) 60%), linear-gradient(180deg, #fdf7f4 0%, #fbe9ec 100%); border-bottom: 1px solid #f3c9d5;
     border-radius: 0 0 40px 40px; padding: max(44px, env(safe-area-inset-top)) 24px 40px; }
-  .capa::after { content: ""; position: absolute; left: 24px; right: 24px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(244,169,189,.75), transparent); }
-  .selo { display: block; width: 168px; height: 168px; max-width: 60vw; max-height: 60vw; margin: 0 auto;  border-radius: 50%; box-shadow: 0 0 0 1px rgba(244,169,189,.55), 0 14px 34px rgba(0,0,0,.38); }
-  h1 { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 52px; line-height: 1; color: #fdeef2; letter-spacing: .01em; }
+  .capa::after { content: ""; position: absolute; left: 24px; right: 24px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, #e58ba3, transparent); }
+  .selo { display: block; width: 168px; height: 168px; max-width: 60vw; max-height: 60vw; margin: 0 auto;  border-radius: 50%; box-shadow: 0 0 0 1px #f3c9d5, 0 10px 26px rgba(95,45,47,.14); }
+  h1 { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 52px; line-height: 1; color: var(--choc2); letter-spacing: .01em; }
   .fio { display: block; width: 120px; height: 10px; margin: 14px auto 12px; }
   .slogan { font-size: 11px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: var(--ouro); }
 
