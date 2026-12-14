@@ -67,9 +67,12 @@
           </div>
           <!-- Mesmo tamanho de fonte em todos os cards; até 2 linhas, sempre com a mesma altura -->
           <span class="qa-name" :title="r.nome">{{ r.nome }}</span>
-          <button v-if="formaDe(r)" type="button" class="qa-forma" :aria-label="'Ver forma de ' + r.nome" @click.stop="formaVista = formaDe(r)">
+          <button v-if="formaDe(r)?.foto" type="button" class="qa-forma" :aria-label="'Ampliar foto da forma de ' + r.nome" @click.stop="formaVista = formaDe(r)">
             <i class="fas fa-shapes"></i> {{ formaDe(r).codigo || formaDe(r).nome }}
           </button>
+          <span v-else-if="formaDe(r)" class="qa-forma qa-forma--sem-foto" :title="'Forma sem foto: ' + (formaDe(r).codigo || formaDe(r).nome)">
+            <i class="fas fa-shapes"></i> {{ formaDe(r).codigo || formaDe(r).nome }}
+          </span>
 
           <!-- Já no lote: ajuste de quantidade no próprio card -->
           <div v-if="qtdItem(r)" class="qa-ctrl" @click.stop>
@@ -250,14 +253,16 @@
   @fechar="painelPesagemAberto = false"
 />
 
-  <BaseModal v-if="formaVista" :title="formaVista.codigo || formaVista.nome" @close="formaVista = null">
-    <div class="qa-forma-ficha">
-      <img v-if="formaVista.foto" :src="formaVista.foto" :alt="formaVista.nome" />
-      <strong>{{ formaVista.nome }}</strong>
-      <p v-if="resumoDoItem(formaVista)" class="hint">{{ resumoDoItem(formaVista) }}</p>
-      <p v-if="formaVista.obs" class="hint">{{ formaVista.obs }}</p>
+  <Teleport to="body">
+    <div v-if="formaVista" class="qa-forma-overlay" @click.self="formaVista = null">
+      <div class="qa-forma-visualizador" role="dialog" aria-modal="true" aria-label="Foto ampliada da forma">
+        <button type="button" class="qa-forma-fechar" aria-label="Fechar imagem" @click="formaVista = null">
+          <i class="fas fa-xmark"></i>
+        </button>
+        <img :src="formaVista.foto" :alt="'Foto da forma ' + formaVista.nome" />
+      </div>
     </div>
-  </BaseModal>
+  </Teleport>
 </div>
 </template>
 
@@ -265,8 +270,7 @@
 import { resumoDoLote } from '../modules/etiquetasProducao.js'
 import '../assets/checklist.css'
 import { ref, computed, watch, nextTick, onMounted, inject } from 'vue'
-import BaseModal from '../components/BaseModal.vue'
-import { carregarCatalogo, resumoDoItem } from '../modules/catalogoFormas.js'
+import { carregarCatalogo } from '../modules/catalogoFormas.js'
 import { useStore } from '../store.js'
 import SubComposicao from '../components/SubComposicao.vue'
 import PainelPesagem from '../components/PainelPesagem.vue'
@@ -816,7 +820,7 @@ watch(catAtiva, () => {
 .cozinha-body   { flex:1; }
 
 /* Reserva espaço para a barra de ações fixa não cobrir o fim do conteúdo */
-.cozinha-body--acao-fixa { padding-bottom: 190px; }
+.cozinha-body--acao-fixa { padding-bottom: calc(220px + env(safe-area-inset-bottom)); }
 
 /* Barra de ações do lote — fixa no rodapé, acima da AppNav inferior,
    sempre visível (mesmo padrão usado na tela de Etiquetas). Evita que
@@ -868,19 +872,19 @@ watch(catAtiva, () => {
 .qa-card.cat-base      { --tint:var(--cream-deep); --cor:var(--brown-mid); }
 .qa-card.cat-presentes { --tint:var(--red-bg);    --cor:var(--red); }
 
-/* Imagem do produto; o passo de produção fica sobreposto no topo. */
-.qa-top  { position:relative; width:100%; aspect-ratio:4 / 3; min-width:0; overflow:hidden; border-radius:var(--r-md); background:var(--tint); }
+/* Imagem do produto em formato panorâmico para manter os cards compactos. */
+.qa-top  { position:relative; width:100%; aspect-ratio:16 / 10; min-width:0; overflow:hidden; border-radius:var(--r-md); background:var(--tint); }
 .qa-ico  { width:100%; height:100%; border-radius:inherit; background:var(--tint); color:var(--cor); display:flex; align-items:center; justify-content:center; font-size:2rem; }
 .qa-card--inlote .qa-ico { background:#fff; }
 .qa-passo { position:absolute; top:8px; left:8px; max-width:calc(100% - 16px); min-width:0; padding:5px 9px; border:1px solid rgba(255,255,255,.8); border-radius:var(--r-full); background:rgba(255,255,255,.94); color:var(--cor); box-shadow:var(--shadow-sm); font-size:.7rem; font-weight:800; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .qa-card--inlote .qa-passo { background:rgba(255,255,255,.96); }
 
-/* Nome: fonte única, até 2 linhas, altura reservada (cards sempre alinhados) */
+/* Nome: até 2 linhas sem reservar espaço quando fica em uma linha. */
 .qa-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;
-  font-size:.9rem; font-weight:800; line-height:1.25; min-height:2.5em; color:var(--brown); overflow-wrap:anywhere; }
+  font-size:.9rem; font-weight:800; line-height:1.25; min-height:1.25em; color:var(--brown); overflow-wrap:anywhere; }
 
 /* Adicionar (ainda fora do lote): mesma altura do controle de quantidade */
-.qa-add  { display:flex; align-items:center; justify-content:center; gap:6px; height:44px; border:1.5px dashed var(--border2); border-radius:var(--r-full); font-size:.8rem; font-weight:800; color:var(--cor); }
+.qa-add  { display:flex; flex:0 0 44px; align-items:center; justify-content:center; gap:6px; height:44px; min-height:44px; box-sizing:border-box; border:1.5px dashed var(--border2); border-radius:var(--r-full); font-size:.8rem; font-weight:800; color:var(--cor); }
 .qa-add i { font-size:.7rem; }
 
 /* Controle de quantidade dentro do card */
@@ -1026,7 +1030,10 @@ watch(catAtiva, () => {
 .pz-item--feito .pz-nome  { text-decoration:line-through; color:var(--muted); }
 
 .qa-foto { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
-.qa-forma { align-self: flex-start; max-width: 100%; min-height: 32px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); color: var(--brown-mid); font-size: .72rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.qa-forma-ficha { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
-.qa-forma-ficha img { width: 100%; max-height: 360px; object-fit: contain; border-radius: var(--r-lg); background: var(--surface); }
+.qa-forma { align-self: flex-start; max-width: 100%; min-height: 32px; margin-top: -4px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); color: var(--brown-mid); font-size: .72rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.qa-forma--sem-foto { cursor: default; opacity: .8; }
+.qa-forma-overlay { position:fixed; inset:0; z-index:var(--z-modal); display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(43,21,22,.58); }
+.qa-forma-visualizador { position:relative; display:flex; align-items:center; justify-content:center; max-width:92vw; max-height:86vh; padding:10px; border-radius:20px; background:var(--surface); box-shadow:var(--shadow-md); }
+.qa-forma-visualizador img { display:block; width:auto; height:auto; max-width:calc(92vw - 20px); max-height:calc(86vh - 20px); object-fit:contain; border-radius:12px; }
+.qa-forma-fechar { position:absolute; top:14px; right:14px; display:flex; align-items:center; justify-content:center; width:38px; height:38px; border:1px solid var(--border); border-radius:50%; background:rgba(255,255,255,.94); color:var(--brown-mid); box-shadow:var(--shadow-sm); font-size:1rem; cursor:pointer; }
 </style>

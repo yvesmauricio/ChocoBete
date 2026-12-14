@@ -328,13 +328,16 @@
       <!-- ── Seção: Forma (uma linha; toque para ver foto e detalhes) ── -->
       <div v-if="formas.length" class="form-section">
         <div class="form-section-label"><i class="fas fa-shapes"></i> Forma</div>
-        <button v-if="formaSelecionada" type="button" class="forma-linha" :aria-expanded="formaAmpliada" @click="formaAmpliada = !formaAmpliada">
-          <img v-if="formaSelecionada.foto" :src="formaSelecionada.foto" alt="" />
-          <span><strong>{{ formaSelecionada.codigo || formaSelecionada.nome }}</strong><small>{{ formaSelecionada.nome }}</small></span>
-          <i class="fas" :class="formaAmpliada ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-        </button>
+        <div v-if="formaSelecionada" class="forma-linha">
+          <button v-if="formaSelecionada.foto" type="button" class="forma-foto-btn" aria-label="Ampliar foto da forma" @click.stop="fotoFormaAmpliada = formaSelecionada">
+            <img :src="formaSelecionada.foto" :alt="'Foto da forma ' + formaSelecionada.nome" />
+          </button>
+          <button type="button" class="forma-linha-info" :aria-expanded="formaAmpliada" @click="formaAmpliada = !formaAmpliada">
+            <span><strong>{{ formaSelecionada.codigo || formaSelecionada.nome }}</strong><small>{{ formaSelecionada.nome }}</small></span>
+            <i class="fas" :class="formaAmpliada ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+          </button>
+        </div>
         <div v-if="formaSelecionada && formaAmpliada" class="forma-aberta">
-          <img v-if="formaSelecionada.foto" :src="formaSelecionada.foto" :alt="formaSelecionada.nome" />
           <p class="hint">{{ resumoDoItem(formaSelecionada) }}<br v-if="formaSelecionada.obs" />{{ formaSelecionada.obs }}</p>
         </div>
         <select v-if="!formaSelecionada || formaAmpliada" v-model="form.forma_id" class="input" aria-label="Forma usada">
@@ -881,6 +884,17 @@
         </div>
       </Transition>
     </Teleport>
+
+    <Teleport to="body">
+      <div v-if="fotoFormaAmpliada" class="forma-foto-overlay" @click.self="fotoFormaAmpliada = null">
+        <div class="forma-foto-visualizador" role="dialog" aria-modal="true" aria-label="Foto ampliada da forma">
+          <button type="button" class="forma-foto-fechar" aria-label="Fechar imagem" @click="fotoFormaAmpliada = null">
+            <i class="fas fa-xmark"></i>
+          </button>
+          <img :src="fotoFormaAmpliada.foto" :alt="'Foto da forma ' + fotoFormaAmpliada.nome" />
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -1291,6 +1305,7 @@ carregarCatalogo().then(lista => { catalogo.value = lista })
 const formas = computed(() => catalogo.value.filter(f => f.tipo === 'forma'))
 const formaSelecionada = computed(() => formas.value.find(f => f.id === form.forma_id))
 const formaAmpliada = ref(false)
+const fotoFormaAmpliada = ref(null)
 
 const fotoEmEdicao = ref('')
 const menuFoto = ref(false)
@@ -2420,11 +2435,17 @@ async function excluirDireto(r) {
 .rec-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); margin: 0; padding: 10px 8px; background: var(--gold-bg); border-bottom: 8px solid var(--bg); text-align: center; }
 .rec-resumo dt { font-size: .7rem; color: var(--muted); }
 .rec-resumo dd { margin: 0; font-size: .85rem; font-weight: 800; color: var(--brown-dark); }
-.forma-linha { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; text-align: left; font: inherit; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); cursor: pointer; }
+.forma-linha { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .forma-linha img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
-.forma-linha span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.forma-linha small { color: var(--muted); }
+.forma-foto-btn { flex: none; width: 48px; height: 48px; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-sm); background: var(--cream-deep); cursor: zoom-in; }
+.forma-foto-btn img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.forma-linha-info { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; text-align: left; font: inherit; border: 0; background: transparent; cursor: pointer; }
+.forma-linha-info span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.forma-linha-info small { color: var(--muted); }
 .forma-aberta { margin: 10px 0; }
-.forma-aberta img { width: 100%; max-height: 260px; object-fit: contain; }
+.forma-foto-overlay { position: fixed; inset: 0; z-index: calc(var(--z-modal) + 10); display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(43,21,22,.58); }
+.forma-foto-visualizador { position: relative; display: flex; align-items: center; justify-content: center; max-width: 92vw; max-height: 86vh; padding: 10px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-md); }
+.forma-foto-visualizador img { display: block; width: auto; height: auto; max-width: calc(92vw - 20px); max-height: calc(86vh - 20px); object-fit: contain; border-radius: 12px; }
+.forma-foto-fechar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--brown-mid); box-shadow: var(--shadow-sm); font-size: 1rem; cursor: pointer; }
 .menu-linha { width: 100%; border-width: 0 0 1px; text-align: left; font: inherit; }
 </style>
