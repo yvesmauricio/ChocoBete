@@ -150,7 +150,11 @@
             <label class="receita-foto">
               <input type="file" accept="image/*" hidden @change="escolherFotoReceita" />
               <img v-if="form.foto" :src="form.foto" alt="Foto da receita" />
-              <span v-else><i class="fas fa-camera"></i> Adicionar foto da receita</span>
+              <span v-else><i class="fas fa-image"></i> Escolher da galeria</span>
+            </label>
+            <label class="btn btn-secondary btn-sm">
+              <input type="file" accept="image/*" capture="environment" hidden @change="escolherFotoReceita" />
+              <i class="fas fa-camera"></i> Tirar foto
             </label>
             <div v-if="form.foto" class="receita-foto-acoes">
               <span class="hint">Toque na foto para trocar</span>

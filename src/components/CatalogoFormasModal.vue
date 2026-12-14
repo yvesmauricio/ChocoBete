@@ -50,8 +50,12 @@
           <label class="cf-foto cf-escolher">
             <input type="file" accept="image/*" hidden @change="escolherFoto" />
             <img v-if="item.foto" :src="item.foto" alt="" />
-            <span v-else><i class="fas fa-camera"></i> Toque para escolher a foto</span>
+            <span v-else><i class="fas fa-image"></i> Escolher da galeria</span>
           </label>
+          <label class="btn btn-secondary btn-sm mb-16">
+              <input type="file" accept="image/*" capture="environment" hidden @change="escolherFoto" />
+              <i class="fas fa-camera"></i> Tirar foto
+            </label>
           <button v-if="item.foto" type="button" class="btn btn-secondary btn-sm mb-16" @click="fotoEmEdicao = item.foto"><i class="fas fa-crop-simple"></i> Recortar e ajustar</button>
           <label class="fg"><span class="label">Nome</span><input v-model="item.nome" class="input" :placeholder="item.tipo === 'forma' ? 'Ex.: Coração 3 partes' : 'Ex.: Caixa coração'" /></label>
           <label class="fg"><span class="label">Código de fábrica</span><input v-model="item.codigo" class="input" /></label>
