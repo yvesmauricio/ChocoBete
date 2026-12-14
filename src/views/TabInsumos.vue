@@ -125,6 +125,43 @@
 
     <!-- Modal Detalhe/Edição -->
     <BaseModal v-if="modal === 'detalhe'" :title="form.uuid ? 'Editar Item' : 'Novo Item'" @close="fecharModal">
+      <!-- ── Topo: foto e nome; resumo para consulta rápida ── -->
+      <div class="item-topo">
+        <button type="button" class="item-foto" aria-label="Foto do item" @click="menuFoto = !menuFoto">
+              <img v-if="fotoPrevia" :src="fotoPrevia" alt="Foto do item" />
+              <FotoInsumo v-else-if="form.uuid && form.foto_v && !fotoRemover" :uuid="form.uuid" :v="form.foto_v" :tamanho="96">
+                <i class="fas fa-camera"></i>
+              </FotoInsumo>
+              <i v-else class="fas fa-camera"></i>
+        </button>
+        <div class="item-nome">
+          <strong>{{ form.nome || 'Novo item' }}</strong>
+          <span>{{ form.tipo === 'embalagem' ? 'Embalagem' : 'Ingrediente' }} · toque na foto para alterar</span>
+        </div>
+      </div>
+            <div v-show="menuFoto" class="foto-campo-acoes item-foto-menu">
+              <!-- capture="environment": no celular abre direto a câmera traseira -->
+              <input ref="inputCamera" type="file" accept="image/*" capture="environment" hidden @change="aoEscolherFoto" />
+              <input ref="inputGaleria" type="file" accept="image/*" hidden @change="aoEscolherFoto" />
+              <button type="button" class="btn btn-secondary btn-sm" :disabled="processandoFoto" @click="inputCamera.click()">
+                <i class="fas fa-camera"></i> Tirar foto
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" :disabled="processandoFoto" @click="inputGaleria.click()">
+                <i class="fas fa-image"></i> Galeria
+              </button>
+              <button v-if="temFotoNaTela" type="button" class="btn btn-secondary btn-sm" @click="removerFotoDoForm">
+                <i class="fas fa-trash"></i> Remover
+              </button>
+            </div>
+      <p v-if="processandoFoto" class="hint item-foto-info">Preparando a foto…</p>
+      <p v-else-if="fotoInfo" class="hint item-foto-info">{{ fotoInfo }}</p>
+      <dl v-if="form.uuid" class="item-resumo">
+        <div :class="{ alerta: Number(form.estoque_minimo) > 0 && Number(form.estoque_atual) <= Number(form.estoque_minimo) }"><dt>Em estoque</dt><dd>{{ fmtQ(form.estoque_atual || 0) }} {{ form.unidade_base }}</dd></div>
+        <div><dt>Mínimo</dt><dd>{{ fmtQ(form.estoque_minimo || 0) }} {{ form.unidade_base }}</dd></div>
+        <div><dt>Custo/{{ form.unidade_base }}</dt><dd>{{ R$(s.getPrecoUnitarioInsumo(form)) }}</dd></div>
+        <div :class="{ alerta: form.validade && form.validade < new Date().toLocaleDateString('sv-SE') }"><dt>Validade</dt><dd>{{ form.validade ? form.validade.split('-').reverse().join('/') : '-' }}</dd></div>
+      </dl>
+
       <div class="form-section">
         <div class="form-section-label"><i class="fas fa-tag"></i> Identificação</div>
         <div class="fg">
@@ -143,34 +180,6 @@
               <span class="option-label">Embalagem</span>
             </button>
           </div>
-        </div>
-        <div class="fg">
-          <label class="label">Foto <span style="font-weight:500;color:var(--muted)">(opcional)</span></label>
-          <div class="foto-campo">
-            <div class="foto-campo-previa" :class="{ 'foto-campo-previa--vazia': !fotoPrevia }">
-              <img v-if="fotoPrevia" :src="fotoPrevia" alt="Foto do item" />
-              <FotoInsumo v-else-if="form.uuid && form.foto_v && !fotoRemover" :uuid="form.uuid" :v="form.foto_v" :tamanho="96">
-                <i class="fas fa-camera"></i>
-              </FotoInsumo>
-              <i v-else class="fas fa-camera"></i>
-            </div>
-            <div class="foto-campo-acoes">
-              <!-- capture="environment": no celular abre direto a câmera traseira -->
-              <input ref="inputCamera" type="file" accept="image/*" capture="environment" hidden @change="aoEscolherFoto" />
-              <input ref="inputGaleria" type="file" accept="image/*" hidden @change="aoEscolherFoto" />
-              <button type="button" class="btn btn-secondary btn-sm" :disabled="processandoFoto" @click="inputCamera.click()">
-                <i class="fas fa-camera"></i> Tirar foto
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" :disabled="processandoFoto" @click="inputGaleria.click()">
-                <i class="fas fa-image"></i> Galeria
-              </button>
-              <button v-if="temFotoNaTela" type="button" class="btn btn-secondary btn-sm" @click="removerFotoDoForm">
-                <i class="fas fa-trash"></i> Remover
-              </button>
-            </div>
-          </div>
-          <p v-if="processandoFoto" class="hint">Preparando a foto…</p>
-          <p v-else-if="fotoInfo" class="hint">{{ fotoInfo }}</p>
         </div>
       </div>
 
@@ -534,6 +543,8 @@ watch(() => s.tab, (tab) => {
   else unregisterFab?.('insumos')
 })
 const { modal, abrirModal, fecharModal } = useModalStack()
+const menuFoto = ref(false)
+watch(() => modal.value, () => { menuFoto.value = false })
 const confirm = useConfirm()
 const {
   modalPreco,
@@ -981,4 +992,17 @@ async function confirmarAjuste() {
 .aj-delta { font-size:.8rem; font-weight:800; font-family:var(--mono); }
 .aj-neg { color:var(--red, #dc2626); }
 .aj-pos { color:var(--green, #2e7d32); }
+
+.item-topo { display: flex; gap: 12px; align-items: center; padding: 14px 16px; background: var(--surface); }
+.item-foto { width: 80px; height: 80px; flex-shrink: 0; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--cream); color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+.item-foto img { width: 100%; height: 100%; object-fit: cover; }
+.item-nome { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.item-nome strong { font-size: 1.1rem; color: var(--brown-dark); }
+.item-nome span { font-size: .8rem; color: var(--muted); }
+.item-foto-menu { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px; background: var(--surface); }
+.item-foto-info { padding: 0 16px 8px; background: var(--surface); margin: 0; }
+.item-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); margin: 0; padding: 10px 8px; background: var(--gold-bg); border-bottom: 8px solid var(--bg); text-align: center; }
+.item-resumo dt { font-size: .7rem; color: var(--muted); }
+.item-resumo dd { margin: 0; font-size: .85rem; font-weight: 800; color: var(--brown-dark); }
+.item-resumo .alerta dd { color: var(--red); }
 </style>

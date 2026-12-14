@@ -61,11 +61,15 @@
           @keydown.enter.self.prevent="onCardClick(r, $event)"
         >
           <div class="qa-top">
-            <div class="qa-ico"><i class="fas" :class="iconeReceita(r)"></i></div>
+            <img v-if="r.foto" :src="r.foto" alt="" class="qa-ico qa-foto" />
+            <div v-else class="qa-ico"><i class="fas" :class="iconeReceita(r)"></i></div>
             <span class="qa-passo">{{ rotuloPasso(r) }}</span>
           </div>
           <!-- Mesmo tamanho de fonte em todos os cards; até 2 linhas, sempre com a mesma altura -->
           <span class="qa-name" :title="r.nome">{{ r.nome }}</span>
+          <button v-if="formaDe(r)" type="button" class="qa-forma" :aria-label="'Ver forma de ' + r.nome" @click.stop="formaVista = formaDe(r)">
+            <i class="fas fa-shapes"></i> {{ formaDe(r).codigo || formaDe(r).nome }}
+          </button>
 
           <!-- Já no lote: ajuste de quantidade no próprio card -->
           <div v-if="qtdItem(r)" class="qa-ctrl" @click.stop>
@@ -247,12 +251,22 @@
 />
 
   </div>
+  <BaseModal v-if="formaVista" :title="formaVista.codigo || formaVista.nome" @close="formaVista = null">
+    <div class="qa-forma-ficha">
+      <img v-if="formaVista.foto" :src="formaVista.foto" :alt="formaVista.nome" />
+      <strong>{{ formaVista.nome }}</strong>
+      <p v-if="resumoDoItem(formaVista)" class="hint">{{ resumoDoItem(formaVista) }}</p>
+      <p v-if="formaVista.obs" class="hint">{{ formaVista.obs }}</p>
+    </div>
+  </BaseModal>
 </template>
 
 <script setup>
 import { resumoDoLote } from '../modules/etiquetasProducao.js'
 import '../assets/checklist.css'
 import { ref, computed, watch, nextTick, onMounted, inject } from 'vue'
+import BaseModal from '../components/BaseModal.vue'
+import { carregarCatalogo, resumoDoItem } from '../modules/catalogoFormas.js'
 import { useStore } from '../store.js'
 import SubComposicao from '../components/SubComposicao.vue'
 import PainelPesagem from '../components/PainelPesagem.vue'
@@ -324,6 +338,12 @@ function ehFesta(r) {
 // Busca (ícone de lupa no cabeçalho)
 const busca = ref('')
 const buscaAberta = ref(false)
+
+// Forma de cada receita (do catálogo); recarrega ao voltar para esta tela
+const catalogo = ref([])
+const formaVista = ref(null)
+watch(() => s.tab, async () => { catalogo.value = await carregarCatalogo() }, { immediate: true })
+const formaDe = (r) => r.forma_id ? catalogo.value.find(f => f.id === r.forma_id) : null
 const buscaEl = ref(null)
 function alternarBusca() {
   buscaAberta.value = !buscaAberta.value
@@ -1004,4 +1024,9 @@ watch(catAtiva, () => {
 .pz-item--feito { opacity:.55; background:#fff; }
 .pz-item--feito .pz-check { background:var(--green); border-color:var(--green); color:#fff; }
 .pz-item--feito .pz-nome  { text-decoration:line-through; color:var(--muted); }
+
+.qa-foto { object-fit: cover; width: 44px; height: 44px; border-radius: 10px; }
+.qa-forma { align-self: flex-start; max-width: 100%; min-height: 32px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); color: var(--brown-mid); font-size: .72rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.qa-forma-ficha { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.qa-forma-ficha img { width: 100%; max-height: 360px; object-fit: contain; border-radius: var(--r-lg); background: var(--surface); }
 </style>
