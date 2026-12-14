@@ -2,7 +2,7 @@ import { montarEtiquetasProducao } from '../modules/etiquetasProducao.js'
 import { imprimirEtiquetas, gerarPdfEtiquetas, lerMetodo, carregarPrefsEtiquetas } from './useEtiquetasPdf.js'
 import { modeloAtual, lerPosicao, patchPosicao } from './etiquetasModelos.js'
 import { templateDoUso, globaisDaLoja } from './etiquetasTemplate.js'
-import { camposDaReceita, camposUsadosPeloTemplate, proximoLote } from './etiquetasCampos.js'
+import { camposDaReceita, camposUsadosPeloTemplate, proximoLote, dataISO, lerDataISO } from './etiquetasCampos.js'
 
 /**
  * Imprime as etiquetas de controle da produção (trufa = 1 por forma, só o sabor;
@@ -22,9 +22,14 @@ export async function imprimirEtiquetasProducao(s, confirm, itens) {
 
   const resumo = linhas.map(l => `${l.sabor}: ${l.rotuloQtd}${l.tipo === 'forma' ? ' → ' + l.etiquetas + ' etiqueta' + (l.etiquetas > 1 ? 's' : '') : ''}`).join(' · ')
   const total = etiquetas.length
+  // Template de "Produção" (se a loja escolheu um). Se ele imprime a validade, o prazo conta do preparo do recheio.
+  const template = templateDoUso(s.company, 'producao')
+  const campoRecheio = template && camposUsadosPeloTemplate(template).has('validade')
+    ? { rotulo: 'Data em que o recheio foi feito', valor: dataISO(new Date()), max: dataISO(new Date()) }
+    : null
   const okResumo = await confirm.ask(
     `${total} etiqueta${total > 1 ? 's' : ''} de produção. ${resumo}`,
-    { title: 'Etiquetas da produção', icon: 'fas fa-tags', type: 'primary', confirmLabel: 'Imprimir' }
+    { title: 'Etiquetas da produção', icon: 'fas fa-tags', type: 'primary', confirmLabel: 'Imprimir', campoData: campoRecheio }
   )
   if (!okResumo) return { ok: false, cancelado: true }
 
@@ -39,8 +44,7 @@ export async function imprimirEtiquetasProducao(s, confirm, itens) {
     if (!continuar) startPos = 0
   }
 
-  // Template de "Produção" (se a loja escolheu um): fabricação = hoje, lote automático do dia, quantidade da linha
-  const template = templateDoUso(s.company, 'producao')
+  // Com template: fabricação = hoje, lote automático do dia, quantidade da linha
   let cells = etiquetas
   let opcoes = null
   let loteUsado = null
@@ -52,7 +56,7 @@ export async function imprimirEtiquetasProducao(s, confirm, itens) {
       sabor: e.sabor,
       contato: '',
       campos: {
-        ...camposDaReceita(porUuid.get(e.receitaId), { fabricacao: hoje, lote: loteUsado.lote, responsavel: s.company.etiqueta_responsavel }),
+        ...camposDaReceita(porUuid.get(e.receitaId), { fabricacao: hoje, dataRecheio: campoRecheio?.valor ? lerDataISO(campoRecheio.valor) : null, lote: loteUsado.lote, responsavel: s.company.etiqueta_responsavel }),
         quantidade: e.destaque ? e.contato : ''
       }
     }))

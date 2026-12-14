@@ -6,6 +6,7 @@
  * DASN-SIMEI   — IN RFB nº 2.110/2022 / LC nº 123/2006 art. 18-A § 15
  */
 
+import { saveAs } from 'file-saver'
 import { rotuloTipo } from '../modules/propostaInvestimento.js'
 
 // ── Helpers (local para o composable) ────────────────────────────────────────────────────────
@@ -808,21 +809,12 @@ export function gerarRelatorioReceitas({ empresa, receitas, produtos, todasRecei
   const nomeEmpresa = empresa?.razao_social || empresa?.nome || 'Minha confeitaria'
   
   const receitasHtml = receitas.map(r => {
-    const ingredientesHtml = (r.ingredientes || []).map(ing => {
-      const alvo = ing.tipo === 'receita' 
-        ? (todasReceitas || receitas).find(x => x.uuid === ing.id) 
-        : produtos.find(x => x.uuid === ing.id)
-      const nome = alvo?.nome || 'Item removido'
-      const unidade = ing.tipo === 'receita' ? alvo?.unidade_rendimento : alvo?.unidade_base
-      const qtd = Number(ing.quantidade || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 })
-      
-      return `
+    const ingredientesHtml = linhasIngredientes(r, produtos, todasReceitas || receitas).map(i => `
         <tr>
-          <td>${escHtml(nome)}</td>
-          <td class="cen">${qtd}</td>
-          <td class="cen">${escHtml(unidade || '')}</td>
-        </tr>`
-    }).join('')
+          <td>${escHtml(i.nome)}</td>
+          <td class="cen">${i.qtd}</td>
+          <td class="cen">${escHtml(i.unidade)}</td>
+        </tr>`).join('')
 
     return `
       <div style="page-break-inside: avoid; margin-bottom: 25pt; border: 1px solid #003580; border-radius: 4pt; overflow: hidden;">
@@ -882,6 +874,78 @@ export function gerarRelatorioReceitas({ empresa, receitas, produtos, todasRecei
 </html>`
 
   abrirJanela(html, `Relatório de Receitas`)
+}
+
+// Ingredientes já com nome e unidade resolvidos (usado no PDF e no Markdown)
+function linhasIngredientes(receita, produtos, todasReceitas) {
+  return (receita.ingredientes || []).map(ing => {
+    const alvo = ing.tipo === 'receita'
+      ? todasReceitas.find(x => x.uuid === ing.id)
+      : produtos.find(x => x.uuid === ing.id)
+    return {
+      nome: alvo?.nome || 'Item removido',
+      unidade: (ing.tipo === 'receita' ? alvo?.unidade_rendimento : alvo?.unidade_base) || '',
+      qtd: Number(ing.quantidade || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 })
+    }
+  })
+}
+
+// Impede que nomes com |, * ou quebras de linha desmontem o Markdown
+const escMd = (v) =>
+  String(v ?? '').replace(/\s+/g, ' ').trim().replace(/[\\`*_[\]<>|#]/g, '\\$&')
+
+export function montarMarkdownReceitas({ empresa, receitas, produtos, todasReceitas }) {
+  const nomeEmpresa = empresa?.razao_social || empresa?.nome || 'Minha confeitaria'
+
+  const blocos = receitas.map(r => {
+    const ingredientes = linhasIngredientes(r, produtos, todasReceitas || receitas)
+    const tabela = ingredientes.length
+      ? [
+          '| Ingrediente / Base | Qtd | Unidade |',
+          '| --- | ---: | --- |',
+          ...ingredientes.map(i => `| ${escMd(i.nome)} | ${i.qtd} | ${escMd(i.unidade)} |`)
+        ].join('\n')
+      : '_Nenhum ingrediente cadastrado._'
+
+    return [
+      `## ${escMd(r.nome)}`,
+      '',
+      `- **Categoria:** ${escMd(r.categoria || 'Sem categoria')}`,
+      `- **Rendimento:** ${escMd(`${r.rendimento || '-'} ${r.unidade_rendimento || ''}`)}`,
+      `- **Peso unitário:** ${r.peso_unitario ? `${r.peso_unitario} g` : '-'}`,
+      `- **Preço de venda:** R$ ${BRL(r.preco_sugerido)}`,
+      '',
+      tabela
+    ].join('\n')
+  })
+
+  return [
+    '# Relatório Técnico de Receitas',
+    '',
+    `**${escMd(nomeEmpresa)}** · Gerado em ${hoje()}`,
+    '',
+    blocos.join('\n\n') || '_Nenhuma receita na lista._',
+    ''
+  ].join('\n')
+}
+
+/** No celular abre o "Compartilhar"; se não der (ou no computador), baixa o arquivo .md. */
+export async function gerarRelatorioReceitasMd(dados) {
+  const nomeArquivo = `receitas-${new Date().toLocaleDateString('sv-SE')}.md`
+  const blob = new Blob([montarMarkdownReceitas(dados)], { type: 'text/markdown;charset=utf-8' })
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+  if (mobile && navigator.canShare && navigator.share) {
+    try {
+      const arquivo = new File([blob], nomeArquivo, { type: 'text/markdown' })
+      if (navigator.canShare({ files: [arquivo] })) {
+        await navigator.share({ files: [arquivo], title: 'Relatório de Receitas' })
+        return
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return
+    }
+  }
+  saveAs(blob, nomeArquivo)
 }
 
 // ══════════════════════════════════════════════════════════════════

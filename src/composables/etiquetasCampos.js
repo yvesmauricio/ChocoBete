@@ -77,7 +77,7 @@ export function camposDaReceita(r, ctx) {
     preco: precoTexto(r?.preco_sugerido),
     conservacao: String(r?.conservacao || '').trim(),
     fabricacao: fab ? dataBR(fab) : '',
-    validade: fab && vd ? dataBR(somarDias(fab, vd)) : '',
+    validade: fab && vd ? dataBR(somarDias(ctx.dataRecheio || fab, vd)) : '',
     lote: String(ctx.lote || '').trim(),
     responsavel: String(ctx.responsavel || '').trim()
   }

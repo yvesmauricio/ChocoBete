@@ -9,6 +9,7 @@ const state = reactive({
   type: 'danger',          // 'danger' | 'warning' | 'primary'
   confirmLabel: 'Confirmar',
   cancelLabel: 'Cancelar',
+  campoData: null,         // { rotulo, valor, max }: campo de data opcional
   resolve: null,
   historyToken: null
 })
@@ -23,6 +24,7 @@ export function useConfirm() {
       state.type        = opts.type         || 'danger'
       state.confirmLabel = opts.confirmLabel || 'Confirmar'
       state.cancelLabel  = opts.cancelLabel  || 'Cancelar'
+      state.campoData   = opts.campoData    || null
       state.resolve     = resolve
       state.historyToken = pushOverlayHistory(() => {
         state.historyToken = null

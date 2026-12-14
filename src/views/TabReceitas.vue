@@ -13,12 +13,12 @@
             <i class="fas fa-filter"></i>
             <span v-if="filtrosAtivos" class="filtro-toggle-dot"></span>
           </button>
-          <button class="btn-icon" @click="s.setTab('insumos')" title="Ver Estoque"><i class="fas fa-boxes"></i></button>
           <button class="btn-icon" @click="rodarAnaliseReceitas" title="Analisar discrepâncias entre receitas">
             <i class="fas fa-magnifying-glass-chart"></i>
             <span v-if="alertasAnalise.length" class="badge-alerta">{{ alertasAnalise.length }}</span>
           </button>
-          <button class="btn-icon" @click="gerarRelatorio" title="Gerar Relatório de Receitas"><i class="fas fa-file-pdf"></i></button>
+          <button class="btn-icon" @click="abrirModal('catalogo-formas')" title="Formas e Embalagens" aria-label="Formas e Embalagens"><i class="fas fa-shapes"></i></button>
+          <button class="btn-icon" @click="abrirModal('relatorio')" title="Gerar Relatório de Receitas" aria-label="Gerar relatório de receitas"><i class="fas fa-file-lines"></i></button>
         </div>
       </div>
       <Transition name="slide-down">
@@ -415,10 +415,33 @@
       <div class="form-section">
         <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('mais') }" @click="toggleSec('mais')">
           <span><i class="fas fa-sliders"></i> Mais opções <span class="label-opt">(opcional)</span></span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('mais') && (form.modo_preparo || form.tamanho || form.peso_unitario || form.nome_etiqueta)">Preenchido</span>
+          <span class="sec-summary" v-if="!secoesAbertas.has('mais') && (form.modo_preparo || form.tamanho || form.peso_unitario || form.nome_etiqueta || form.validade_dias || form.conservacao)">Preenchido</span>
           <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('mais') }"></i>
         </div>
         <div v-show="secoesAbertas.has('mais')" class="sec-body">
+          <div v-if="formas.length" class="fg">
+            <label class="label">Forma usada</label>
+            <select v-model="form.forma_id" class="input">
+              <option value="">Nenhuma</option>
+              <option v-for="f in formas" :key="f.id" :value="f.id">{{ f.codigo ? f.codigo + ' · ' : '' }}{{ f.nome }}</option>
+            </select>
+            <template v-if="formaSelecionada">
+              <img v-if="formaSelecionada.foto" :src="formaSelecionada.foto" alt="" style="width:100%;max-height:220px;object-fit:contain;margin-top:8px" />
+              <p class="hint">{{ resumoDoItem(formaSelecionada) }}<br v-if="formaSelecionada.obs" />{{ formaSelecionada.obs }}</p>
+            </template>
+          </div>
+          <div class="fg">
+            <label class="label">Validade (dias)</label>
+            <input v-model.number="form.validade_dias" class="input" type="number" inputmode="numeric" min="1" step="1" placeholder="Ex: 5" />
+            <template v-if="sugestaoForm">
+              <button type="button" class="btn btn-secondary btn-sm mt-8" @click="usarSugestao">Usar sugestão: {{ sugestaoForm }} dias</button>
+              <button type="button" class="btn btn-ghost btn-sm mt-8" @click="preencherValidades">Preencher todas as trufas sem validade</button>
+            </template>
+          </div>
+          <div class="fg">
+            <label class="label">Conservação</label>
+            <input v-model="form.conservacao" class="input" type="text" :placeholder="'Ex: ' + CONSERVACAO_PADRAO" />
+          </div>
           <div class="fg">
             <label class="label">Modo de preparo</label>
             <textarea v-model="form.modo_preparo" class="input textarea-preparo" rows="4" placeholder="Descreva o passo a passo da receita…"></textarea>
@@ -614,6 +637,15 @@
       </div>
     </BaseModal>
 
+    <BaseModal v-if="modal === 'relatorio'" title="Relatório de Receitas" @close="fecharModal">
+      <div style="display:flex;flex-direction:column;gap:10px;padding:16px">
+        <button type="button" class="btn btn-primary" @click="gerarRelatorio(); fecharModal()"><i class="fas fa-file-pdf"></i> PDF (para imprimir ou enviar)</button>
+        <button type="button" class="btn btn-secondary" @click="gerarRelatorioMd(); fecharModal()"><i class="fab fa-markdown"></i> Markdown (para editar ou analisar)</button>
+      </div>
+    </BaseModal>
+
+    <CatalogoFormasModal v-if="modal === 'catalogo-formas'" @close="fecharModal" @salvo="lista => catalogo = lista" />
+
     <BaseModal v-if="modal === 'analise-receitas'" title="Análise de Receitas por Categoria" @close="fecharModal">
       <div class="lc-modal-body analise-receitas">
         <template v-if="!alertasAnalise.length && !alertasOcultos.length">
@@ -778,6 +810,8 @@ import { ref, computed, reactive, watch, nextTick, onMounted, onUnmounted, injec
 import { useStore } from '../store.js';
 import { R$, normalizar, getNowLocal, maskMoney, parseMoney, isProdutoEmbalagem, fmtQtd } from '../utils.js';
 import BaseModal from '../components/BaseModal.vue'
+import CatalogoFormasModal from '../components/CatalogoFormasModal.vue'
+import { carregarCatalogo, resumoDoItem } from '../modules/catalogoFormas.js'
 import AppListRow from '../components/AppListRow.vue'
 import CategoryFilter from '../components/CategoryFilter.vue'
 import { useModalStack } from '../composables/useModalStack.js'
@@ -785,7 +819,7 @@ import { useConfirm } from '../composables/useConfirm.js'
 import { useDeleteConfirm } from '../composables/useDeleteConfirm.js'
 import { useSwipe } from '../composables/useSwipe.js'
 import { useListFilter } from '../composables/useListFilter.js'
-import { gerarRelatorioReceitas } from '../composables/useGerarDocumento.js'
+import { gerarRelatorioReceitas, gerarRelatorioReceitasMd } from '../composables/useGerarDocumento.js'
 import { analisarReceitas } from '../composables/useAnaliseReceitas.js'
 
 const s = useStore()
@@ -942,6 +976,9 @@ const getEmptyForm = () => ({
   unidade_rendimento: 'un',
   peso_unitario: null,
   preco_sugerido: null,
+  validade_dias: null,
+  conservacao: '',
+  forma_id: '',
   modo_preparo: '',
   ingredientes: []
 })
@@ -1167,6 +1204,10 @@ const custoMaoDeObraTotal = computed(() => {
 })
 
 const form = reactive(getEmptyForm())
+const catalogo = ref([])
+carregarCatalogo().then(lista => { catalogo.value = lista })
+const formas = computed(() => catalogo.value.filter(f => f.tipo === 'forma'))
+const formaSelecionada = computed(() => formas.value.find(f => f.id === form.forma_id))
 
 const pickerBases = computed(() => {
   const q = normalizar(pickerSearch.value)
@@ -1555,6 +1596,7 @@ function abrir(r) {
     categoria: r.categoria, tamanho: r.tamanho || '', eh_intermediaria: r.eh_intermediaria, eh_kit: !!r.eh_kit,
     rendimento: r.rendimento, unidade_rendimento: r.unidade_rendimento, peso_unitario: r.peso_unitario,
     preco_sugerido: r.preco_sugerido, modo_preparo: r.modo_preparo, tempo_preparo_min: r.tempo_preparo_min,
+    validade_dias: r.validade_dias ?? null, conservacao: r.conservacao || '', forma_id: r.forma_id || '',
     ingredientes: (r.ingredientes || []).map(i => ({ ...i, _key: i.id + Math.random() }))
   })
   // Automaticamente calibra o tempo de preparo se houver uma média real e o tempo atual for 0 ou null
@@ -1622,13 +1664,21 @@ function abrirReceitaDaAnalise(receitaId) {
   abrir(receita)
 }
 
-function gerarRelatorio() {
-  gerarRelatorioReceitas({
+function dadosRelatorio() {
+  return {
     empresa: s.company,
     receitas: listaFiltrada.value,
     produtos: s.produtos,
     todasReceitas: s.receitas
-  })
+  }
+}
+
+function gerarRelatorio() {
+  gerarRelatorioReceitas(dadosRelatorio())
+}
+
+function gerarRelatorioMd() {
+  gerarRelatorioReceitasMd(dadosRelatorio())
 }
 
 async function desconsiderarAviso(a) {
@@ -1654,6 +1704,64 @@ async function restaurarAviso(a) {
 }
 
 /* ── Salvar / Excluir ─────────────────────────────────────────── */
+// Teto provisório para planejar a produção (não é validade testada em laboratório).
+// 3 dias: coco, morango ou maracujá em qualquer nível da composição; 5 dias: demais trufas.
+const CONSERVACAO_PADRAO = 'Manter refrigerado até 4 °C'
+function nomesDaComposicao(r, vistos = new Set()) {
+  return (r.ingredientes || []).flatMap(ing => {
+    if (ing.tipo !== 'receita') return [s.produtos.find(x => x.uuid === ing.id)?.nome || '']
+    const sub = s.receitas.find(x => x.uuid === ing.id)
+    if (!sub || vistos.has(sub.uuid)) return []
+    vistos.add(sub.uuid)
+    return [sub.nome, ...nomesDaComposicao(sub, vistos)]
+  })
+}
+function validadeSugerida(r) {
+  if (Number(r.eh_intermediaria) || r.eh_kit || !ehTrufa(r)) return null
+  const nomes = normalizar([r.nome, ...nomesDaComposicao(r)].join(' '))
+  return /coco|prestigio|morango|maracuja/.test(nomes) ? 3 : 5
+}
+const sugestaoForm = computed(() => validadeSugerida(form))
+
+function usarSugestao() {
+  form.validade_dias = sugestaoForm.value
+  form.conservacao = form.conservacao || CONSERVACAO_PADRAO
+}
+
+async function preencherValidades() {
+  const pendentes = s.receitas
+    .filter(r => !Number(r.validade_dias))
+    .map(r => ({ r, dias: validadeSugerida(r) }))
+    .filter(p => p.dias)
+  if (!pendentes.length) return s.notify('Todas as trufas salvas já têm validade.')
+
+  const grupos = [3, 5]
+    .map(d => [d, pendentes.filter(p => p.dias === d).map(p => p.r.nome)])
+    .filter(([, nomes]) => nomes.length)
+    .map(([d, nomes]) => `${d} dias: ${nomes.join(', ')}`)
+  const ok = await confirm.ask(
+    `Prazos provisórios, ainda sem teste. ${grupos.join(' | ')}`,
+    { title: 'Preencher validades?', type: 'warning', confirmLabel: 'Preencher' }
+  )
+  if (!ok) return
+
+  let falhas = 0
+  for (const { r, dias } of pendentes) {
+    try {
+      await s.salvarReceita({ ...r, validade_dias: dias, conservacao: r.conservacao || CONSERVACAO_PADRAO })
+      // a receita aberta no formulário não pode sobrescrever o que acabou de ser gravado
+      if (r.uuid === form.uuid) {
+        form.validade_dias = dias
+        form.conservacao = form.conservacao || CONSERVACAO_PADRAO
+      }
+    } catch (error) {
+      falhas++
+      if (!error?.validation) console.error(error)
+    }
+  }
+  s.notify(falhas ? `${falhas} receita(s) não foram atualizadas.` : 'Validades preenchidas.', falhas ? 'error' : 'success')
+}
+
 async function salvar() {
   if (!form.eh_intermediaria && pesoEsperado.value && Math.abs(diferencaPeso.value) > 5) {
     const ok = await confirm.ask(

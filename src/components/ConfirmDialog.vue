@@ -8,6 +8,10 @@
           </div>
           <h3 class="confirm-title">{{ state.title }}</h3>
           <p class="confirm-msg">{{ state.message }}</p>
+          <label v-if="state.campoData" class="confirm-data">
+            <span class="label">{{ state.campoData.rotulo }}</span>
+            <input v-model="state.campoData.valor" class="input" type="date" :max="state.campoData.max" />
+          </label>
           <div class="confirm-actions">
             <button class="btn btn-secondary" @click="respond(false)">{{ state.cancelLabel }}</button>
             <button class="btn" :class="btnClass" @click="respond(true)">{{ state.confirmLabel }}</button>
@@ -32,6 +36,8 @@ const btnClass = computed(() => ({
 </script>
 
 <style scoped>
+.confirm-data { display: block; margin-bottom: 14px; text-align: left; }
+
 .confirm-overlay {
   position: fixed;
   inset: 0;
