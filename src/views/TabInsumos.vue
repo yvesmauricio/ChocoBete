@@ -50,7 +50,19 @@
           :titulo="p.nome"
         >
           <template #icon>
-            <FotoInsumo :uuid="p.uuid" :v="p.foto_v || 0">
+            <FotoInsumo
+              :uuid="p.uuid"
+              :v="p.foto_v || 0"
+              :class="{ 'estoque-foto-preview': p.foto_v }"
+              :role="p.foto_v ? 'button' : undefined"
+              :tabindex="p.foto_v ? 0 : undefined"
+              :aria-label="p.foto_v ? 'Ampliar foto de ' + p.nome : undefined"
+              @click="abrirFotoProduto(p, $event)"
+              @keydown.enter="abrirFotoProduto(p, $event)"
+              @keydown.space="abrirFotoProduto(p, $event)"
+              @mousedown="pararGestosFotoProduto(p, $event)"
+              @touchstart="pararGestosFotoProduto(p, $event)"
+            >
               <div class="ing-icon" :class="p.tipo === 'embalagem' ? 'badge-orange' : 'badge-muted'">
                 <i :class="p.tipo === 'embalagem' ? 'fas fa-box' : 'fas fa-mortar-pestle'"></i>
               </div>
@@ -512,6 +524,17 @@
       v-model:frac-resultado="fracResultado"
       v-model:qtd-entrada-input="qtdEntradaInput"
     />
+
+    <Teleport to="body">
+      <div v-if="fotoAmpliada" class="estoque-foto-overlay" @click.self="fotoAmpliada = null">
+        <div class="estoque-foto-visualizador" role="dialog" aria-modal="true" aria-label="Foto ampliada do item">
+          <button type="button" class="estoque-foto-fechar" aria-label="Fechar imagem" @click="fotoAmpliada = null">
+            <i class="fas fa-xmark"></i>
+          </button>
+          <img :src="fotoAmpliada.src" :alt="fotoAmpliada.alt" />
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -526,7 +549,7 @@ import { useModalStack } from '../composables/useModalStack.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import ModalCompra from '../components/ModalCompra.vue'
 import FotoInsumo from '../components/FotoInsumo.vue'
-import { comprimirFoto, salvarFoto, removerFoto, enviarFotosPendentes } from '../services/fotosInsumos.js'
+import { comprimirFoto, salvarFoto, removerFoto, enviarFotosPendentes, urlDaFoto } from '../services/fotosInsumos.js'
 import { useModalCompra } from '../composables/useModalCompra.js'
 import { statusValidade, formatarDataBR } from '../modules/validade.js'
 import { TIPOS_AJUSTE, MOTIVOS_RETIRADA, calcularAjuste, lerAjustes, registrarAjuste, totalPerdasMes } from '../composables/useAjusteEstoque.js'
@@ -596,7 +619,28 @@ const fotoPrevia = ref('')        // URL de prévia da foto nova
 const fotoRemover = ref(false)    // true = tirar a foto que o item já tinha
 const processandoFoto = ref(false)
 const fotoInfo = ref('')
+const fotoAmpliada = ref(null)
 const temFotoNaTela = computed(() => !!fotoPrevia.value || (!!form.foto_v && !fotoRemover.value))
+
+function pararGestosFotoProduto(produto, event) {
+  if (produto.foto_v) event.stopPropagation()
+}
+
+async function abrirFotoProduto(produto, event) {
+  if (!produto.foto_v) return
+  event.stopPropagation()
+  if (event.type === 'keydown') event.preventDefault()
+  try {
+    const src = await urlDaFoto(produto.uuid, produto.foto_v || 0)
+    if (!src) {
+      s.notify(`A foto de ${produto.nome} não está disponível.`, 'error')
+      return
+    }
+    fotoAmpliada.value = { src, alt: `Foto de ${produto.nome}` }
+  } catch (err) {
+    s.notify(err?.message || 'Não foi possível abrir a foto do item.', 'error')
+  }
+}
 
 function limparFotoPendente() {
   if (fotoPrevia.value) URL.revokeObjectURL(fotoPrevia.value)
@@ -996,6 +1040,11 @@ async function confirmarAjuste() {
 .item-topo { display: flex; gap: 12px; align-items: center; padding: 14px 16px; background: var(--surface); }
 .item-foto { width: 80px; height: 80px; flex-shrink: 0; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--cream); color: var(--muted); font-size: 1.3rem; cursor: pointer; }
 .item-foto img { width: 100%; height: 100%; object-fit: cover; }
+.estoque-foto-preview { cursor: zoom-in; }
+.estoque-foto-overlay { position: fixed; inset: 0; z-index: calc(var(--z-modal) + 10); display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(43,21,22,.58); }
+.estoque-foto-visualizador { position: relative; display: flex; align-items: center; justify-content: center; max-width: 92vw; max-height: 86vh; padding: 10px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-md); }
+.estoque-foto-visualizador img { display: block; width: auto; height: auto; max-width: calc(92vw - 20px); max-height: calc(86vh - 20px); object-fit: contain; border-radius: 12px; }
+.estoque-foto-fechar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--brown-mid); box-shadow: var(--shadow-sm); font-size: 1rem; cursor: pointer; }
 .item-nome { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .item-nome strong { font-size: 1.1rem; color: var(--brown-dark); }
 .item-nome span { font-size: .8rem; color: var(--muted); }

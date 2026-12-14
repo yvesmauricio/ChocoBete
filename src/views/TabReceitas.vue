@@ -63,7 +63,15 @@
           :titulo="r.nome"
         >
           <template #icon>
-            <img v-if="r.foto" :src="r.foto" alt="" class="recipe-icon receita-mini" />
+            <button
+              v-if="r.foto"
+              type="button"
+              class="receita-mini-preview"
+              :aria-label="'Ampliar foto de ' + r.nome"
+              @click.stop="fotoAmpliada = { src: r.foto, alt: 'Foto da receita ' + r.nome }"
+            >
+              <img :src="r.foto" alt="" class="recipe-icon receita-mini" />
+            </button>
             <div v-else class="recipe-icon" :class="r.eh_intermediaria ? 'badge-blue' : 'badge-gold'">
               <i :class="r.eh_intermediaria ? 'fas fa-blender' : (r.eh_kit ? 'fas fa-gift' : 'fas fa-cookie-bite')"></i>
             </div>
@@ -329,7 +337,7 @@
       <div v-if="formas.length" class="form-section">
         <div class="form-section-label"><i class="fas fa-shapes"></i> Forma</div>
         <div v-if="formaSelecionada" class="forma-linha">
-          <button v-if="formaSelecionada.foto" type="button" class="forma-foto-btn" aria-label="Ampliar foto da forma" @click.stop="fotoFormaAmpliada = formaSelecionada">
+          <button v-if="formaSelecionada.foto" type="button" class="forma-foto-btn" aria-label="Ampliar foto da forma" @click.stop="fotoAmpliada = { src: formaSelecionada.foto, alt: 'Foto da forma ' + formaSelecionada.nome }">
             <img :src="formaSelecionada.foto" :alt="'Foto da forma ' + formaSelecionada.nome" />
           </button>
           <button type="button" class="forma-linha-info" :aria-expanded="formaAmpliada" @click="formaAmpliada = !formaAmpliada">
@@ -886,12 +894,12 @@
     </Teleport>
 
     <Teleport to="body">
-      <div v-if="fotoFormaAmpliada" class="forma-foto-overlay" @click.self="fotoFormaAmpliada = null">
-        <div class="forma-foto-visualizador" role="dialog" aria-modal="true" aria-label="Foto ampliada da forma">
-          <button type="button" class="forma-foto-fechar" aria-label="Fechar imagem" @click="fotoFormaAmpliada = null">
+      <div v-if="fotoAmpliada" class="forma-foto-overlay" @click.self="fotoAmpliada = null">
+        <div class="forma-foto-visualizador" role="dialog" aria-modal="true" aria-label="Foto ampliada">
+          <button type="button" class="forma-foto-fechar" aria-label="Fechar imagem" @click="fotoAmpliada = null">
             <i class="fas fa-xmark"></i>
           </button>
-          <img :src="fotoFormaAmpliada.foto" :alt="'Foto da forma ' + fotoFormaAmpliada.nome" />
+          <img :src="fotoAmpliada.src" :alt="fotoAmpliada.alt" />
         </div>
       </div>
     </Teleport>
@@ -1305,7 +1313,7 @@ carregarCatalogo().then(lista => { catalogo.value = lista })
 const formas = computed(() => catalogo.value.filter(f => f.tipo === 'forma'))
 const formaSelecionada = computed(() => formas.value.find(f => f.id === form.forma_id))
 const formaAmpliada = ref(false)
-const fotoFormaAmpliada = ref(null)
+const fotoAmpliada = ref(null)
 
 const fotoEmEdicao = ref('')
 const menuFoto = ref(false)
@@ -2437,6 +2445,8 @@ async function excluirDireto(r) {
 .rec-resumo dd { margin: 0; font-size: .85rem; font-weight: 800; color: var(--brown-dark); }
 .forma-linha { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .forma-linha img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
+.receita-mini-preview { display: block; flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--r-md); background: transparent; cursor: zoom-in; }
+.receita-mini-preview .receita-mini { display: block; width: 100%; height: 100%; }
 .forma-foto-btn { flex: none; width: 48px; height: 48px; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-sm); background: var(--cream-deep); cursor: zoom-in; }
 .forma-foto-btn img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .forma-linha-info { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; text-align: left; font: inherit; border: 0; background: transparent; cursor: pointer; }
