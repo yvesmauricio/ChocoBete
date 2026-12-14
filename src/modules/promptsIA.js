@@ -5,6 +5,7 @@
 
 import { ROTULO_STATUS, ROTULO_GRUPO, produtosDoCliente } from './guiaNegocio.js'
 import { ROTULO_PRECO } from './precoCerto.js'
+import { ROTULO_STATUS_PEDIDOS } from './analisePedidosClientes.js'
 
 export const PROMPTS = [
   { id: 'precos', titulo: 'Revisão de preços', sub: 'Quais preços ajustar, em que ordem e quanto', icon: 'fas fa-tag', bg: '#E6F1FB', cor: '#185FA5' },
@@ -21,11 +22,14 @@ const pct = (n) => (n === null || n === undefined ? 'n/d' : `${n}%`)
 const iniciaisAnon = (nome) => String(nome || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase() + '.').join('')
 
 /** Texto de contexto com os números do negócio. */
-export function montarContexto({ empresa, hoje, mes, base, risco, precos, produtos, clientes, sumiram, combosJuntos, lojas, metaRetirada, tetoMei, faturadoAno, canais = null, saude = null }) {
+export function montarContexto({ empresa, hoje, mes, base, risco, precos, produtos, clientes, sumiram, combosJuntos, lojas, metaRetirada, tetoMei, faturadoAno, canais = null, saude = null, pedidosClientes = null }) {
   const L = []
   L.push(`CONTEXTO DO NEGÓCIO${empresa ? ` (${empresa})` : ''} — dados de ${hoje}`)
   L.push('- Sou MEI, confeiteira(o) artesanal. Eu produzo; minha esposa vende de porta em porta. Vendemos principalmente FIADO, anotado numa caderneta digital.')
   L.push('- ATENÇÃO: parte da produção e das vendas acontece fora do sistema. Os números abaixo são o que está registrado — não trate como o total do negócio e não conclua que "faltou dinheiro" só por diferença entre produção e caixa.')
+  if (pedidosClientes && (pedidosClientes.clientes.length || pedidosClientes.resumo.pedidos)) {
+    L.push('- Também recebo PEDIDOS/ENCOMENDAS pelo cardápio online (site) e no balcão. Esses clientes e vendas estão na seção CLIENTES DE PEDIDOS, separados do fiado: pagam na hora do pedido (ou com sinal), então não têm atraso de cobrança.')
+  }
   L.push(`- Quero crescer e ter renda estável. Minha meta de retirada mensal: ${metaRetirada > 0 ? R(metaRetirada) : 'não definida'}.`)
   L.push('')
 
@@ -104,6 +108,24 @@ export function montarContexto({ empresa, hoje, mes, base, risco, precos, produt
     L.push(`- Total de clientes por perfil: ${resumo}. Pararam de comprar: ${sumiram.length}.`)
     L.push('')
   }
+  if (pedidosClientes && (pedidosClientes.clientes.length || pedidosClientes.resumo.pedidos)) {
+    const { resumo: r, clientes: lc } = pedidosClientes
+    L.push('CLIENTES DE PEDIDOS (cardápio online e balcão, anonimizados)')
+    L.push(`- Últimos ${r.janela} dias: ${plural(r.pedidos, 'pedido', 'pedidos')}, ${R(r.vendido)} no total (ticket médio ${R(r.ticket)}), de ${plural(r.clientesAtivos, 'cliente', 'clientes')}; ` +
+      `${r.novos} ${r.novos === 1 ? 'novo' : 'novos'} e ${r.recorrentes} ${r.recorrentes === 1 ? 'que já pediu' : 'que já pediram'} mais de uma vez` +
+      `${r.pctSite !== null ? `; ${r.pctSite}% vieram pelo site` : ''}${r.cancelados ? `; ${plural(r.cancelados, 'cancelado', 'cancelados')}` : ''}.`)
+    if (r.semIdentificacao) L.push(`- ${plural(r.semIdentificacao, 'pedido de balcão', 'pedidos de balcão')} sem nome nem telefone (não entram na lista abaixo).`)
+    const selP = [...lc].sort((a, b) => b.totalComprado - a.totalComprado).slice(0, 12)
+    selP.forEach((c, i) => {
+      const leva = c.produtos.map(p => `${p.qtd} ${p.nome}`).join(', ')
+      L.push(`- Cliente de pedidos ${i + 1} (${iniciaisAnon(c.nome)}): ${ROTULO_STATUS_PEDIDOS[c.status]}; ${plural(c.pedidos, 'pedido', 'pedidos')}, ${R(c.totalComprado)} no total, ticket ${R(c.ticket)}; ` +
+        `último pedido há ${c.diasSemPedir}d${c.freqDias ? `, costuma pedir a cada ~${c.freqDias}d` : ''}` +
+        `${c.emAberto ? `; ${plural(c.emAberto, 'pedido em aberto', 'pedidos em aberto')}` : ''}${leva ? `; mais pede: ${leva}` : ''}`)
+    })
+    const resumoP = ['fiel', 'recorrente', 'novo', 'unico', 'sumiu'].map(s => `${lc.filter(c => c.status === s).length} ${ROTULO_STATUS_PEDIDOS[s].toLowerCase()}`).join(', ')
+    L.push(`- Total de clientes de pedidos por perfil: ${resumoP}.`)
+    L.push('')
+  }
   if (combosJuntos.length) {
     L.push('CATEGORIAS QUE COSTUMAM SER COMPRADAS JUNTAS')
     combosJuntos.forEach(c => L.push(`- ${c.a} + ${c.b}: ${plural(c.vezes, 'venda', 'vendas')}`))
@@ -144,7 +166,8 @@ const TAREFAS = {
 2. Defina uma regra simples de fiado para mim: limite por perfil de cliente, prazo e o que fazer quando atrasa.
 3. Diga quais clientes merecem mais atenção (compram bastante e pagam bem) e como valorizá-los sem dar desconto à toa.
 4. Sugira uma mensagem para reativar quem parou de comprar.
-5. Sugira combos para os melhores clientes com base no que cada um costuma levar.`,
+5. Sugira combos para os melhores clientes com base no que cada um costuma levar.
+6. Se houver a seção CLIENTES DE PEDIDOS: diga quem convidar para pedir de novo e quando (considerando de quanto em quanto tempo cada um costuma pedir), quem valorizar e uma mensagem curta de WhatsApp para recompra. Lembre que esses clientes não têm cobrança atrasada.`,
 
   diagnostico: `TAREFA: DIAGNÓSTICO GERAL
 1. Pontos fortes e fracos do meu negócio hoje, com base nos números.

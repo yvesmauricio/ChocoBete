@@ -86,7 +86,7 @@
 import { nextTick, ref, watch } from 'vue'
 import { useStore } from '../store.js'
 import { useTabScroll } from '../composables/useTabScroll.js'
-import { db } from '../db.js'
+import { db, listarPedidosCardapio } from '../db.js'
 import BaseModal from '../components/BaseModal.vue'
 import GuiaNegocio from '../components/GuiaNegocio.vue'
 import PrecoCerto from '../components/PrecoCerto.vue'
@@ -103,6 +103,7 @@ import { carregarAtribuicoesDas } from '../composables/useDasAtribuicoes.js'
 import { analisarProducao } from '../modules/producaoSemanal.js'
 import { analisarRealidade } from '../modules/realidadeExtrato.js'
 import { PROMPTS, montarContexto, gerarPrompt } from '../modules/promptsIA.js'
+import { analisarClientesPedidos } from '../modules/analisePedidosClientes.js'
 
 const s = useStore()
 
@@ -136,8 +137,9 @@ const listaAIs = [
 
 // Junta os mesmos números do Guia e do Preço certo (usado pelos prompts e pela proposta do Pix MEI)
 async function coletarDados() {
-  const [fiados, clientes, lojasBase, historicoPrecos, financeiro, producoes] = await Promise.all([
+  const [fiados, clientes, lojasBase, historicoPrecos, financeiro, producoes, pedidosCardapio, clientesPedidos] = await Promise.all([
     db.cad_fiados.toArray(), db.cad_clientes.toArray(), getLojas({ incluirArquivadas: true }), db.historico_precos_venda.toArray(), db.financeiro.toArray(), db.producoes.toArray(),
+    listarPedidosCardapio(), db.clientes_pedidos.toArray().catch(() => []),
   ])
   const entradas = financeiro.filter(e => e.categoria === 'Receita de Vendas' && Number(e.valor) > 0)
   const conc = conciliar({ entradas, fiados, clientes, hoje: hoje() })
@@ -176,6 +178,8 @@ async function coletarDados() {
       receitas: s.receitas.map(r => ({ uuid: r.uuid, intermediaria: !!r.eh_intermediaria, custoUnit: s.getCustoTotal(r) / (r.rendimento || 1), preco: Number(r.preco_sugerido || 0) })),
     }),
     metaRetirada, tetoMei, faturadoAno,
+    // Clientes de pedidos (site + balcão), juntados pelo mesmo cadastro da tela de Clientes
+    pedidosClientes: analisarClientesPedidos({ pedidos: pedidosCardapio, salvos: clientesPedidos, hoje: hj }),
   })
   return { hj, base, mes, produtos, tetoMei, faturadoAno, contexto, producao, realidade }
 }
