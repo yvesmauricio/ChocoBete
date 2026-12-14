@@ -903,19 +903,27 @@
               <!-- Editor: combinar data -->
               <!-- Produção: véspera da entrega, somando todos os pedidos do mesmo dia -->
               <div v-if="pedidoEmAberto(pedidoDetalhe)" class="pd-card">
-                <div class="pd-card-tit"><i class="fas fa-fire-burner"></i> Produção</div>
-                <p v-if="!planoDoDia" class="pd-vazio">Agende a data do pedido pra ver o que produzir.</p>
-                <template v-else>
-                  <div class="pd-linha"><span>Produzir em</span><b>{{ formatarDataAgendada(planoDoDia.dia) }}</b></div>
-                  <p class="pd-vazio">{{ planoDoDia.pedidos === 1 ? 'Só este pedido.' : 'Soma dos ' + planoDoDia.pedidos + ' pedidos desse dia.' }}</p>
-                  <div v-for="l in planoDoDia.linhas" :key="l.uuid" class="pd-linha">
-                    <span>{{ l.nome }}<small v-if="l.sobra"> (pedido {{ l.pedido }}, sobra {{ l.sobra }})</small></span>
-                    <b>{{ l.formas ? l.formas + (l.formas === 1 ? ' forma' : ' formas') : l.produzir + ' un' }}</b>
-                  </div>
-                  <p v-if="planoDoDia.semReceita.length" class="pd-vazio">Sem receita encontrada: {{ planoDoDia.semReceita.join(', ') }}</p>
-                  <button type="button" class="cp-acao pd-acao-principal" @click="atualizarProducaoNaCozinha(pedidoDetalhe.agendadoPara)"><i class="fas fa-fire-burner"></i> Agendar na Cozinha</button>
-                  <button type="button" class="cp-acao pd-acao-principal" @click="agendarProducao"><i class="fas fa-calendar-plus"></i> Colocar no calendário</button>
-                </template>
+                <button type="button" class="pd-prod-cab" :aria-expanded="producaoAberta" @click="producaoAberta = !producaoAberta">
+                  <i class="fas fa-fire-burner"></i> <span>Produção</span>
+                  <em>{{ resumoProducao }}</em>
+                  <i class="fas pd-prod-seta" :class="producaoAberta ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                </button>
+                <div v-if="producaoAberta" class="pd-prod-corpo">
+                  <p v-if="!planoDoDia" class="pd-vazio">Agende a data do pedido pra ver o que produzir.</p>
+                  <template v-else>
+                    <div class="pd-linha"><span>Produzir em</span><b>{{ formatarDataAgendada(planoDoDia.dia) }}</b></div>
+                    <p class="pd-vazio pd-prod-nota">{{ planoDoDia.pedidos === 1 ? 'Só este pedido.' : 'Soma dos ' + planoDoDia.pedidos + ' pedidos desse dia.' }}</p>
+                    <div v-for="l in planoDoDia.linhas" :key="l.uuid" class="pd-linha">
+                      <span>{{ l.nome }}<small v-if="l.sobra"> (pedido {{ l.pedido }}, sobra {{ l.sobra }})</small></span>
+                      <b>{{ l.formas ? l.formas + (l.formas === 1 ? ' forma' : ' formas') : l.produzir + ' un' }}</b>
+                    </div>
+                    <p v-if="planoDoDia.semReceita.length" class="pd-vazio pd-prod-nota">Sem receita encontrada: {{ planoDoDia.semReceita.join(', ') }}</p>
+                    <div class="pd-prod-acoes">
+                      <button type="button" class="cp-acao cp-acao--principal" @click="atualizarProducaoNaCozinha(pedidoDetalhe.agendadoPara)"><i class="fas fa-fire-burner"></i> Agendar na Cozinha</button>
+                      <button type="button" class="cp-acao" aria-label="Colocar no calendário" @click="agendarProducao"><i class="fas fa-calendar-plus"></i> Calendário</button>
+                    </div>
+                  </template>
+                </div>
               </div>
 
               <div v-if="pedidoAgendando === pedidoDetalhe.uuid" class="pd-card pd-editor">
@@ -1775,6 +1783,14 @@ async function enviarComprovante(p) {
   }
 }
 
+// Card "Produção" do detalhe do pedido: começa fechado (a folha é longa); a barra já mostra o resumo.
+const producaoAberta = ref(false)
+const resumoProducao = computed(() => {
+  const pl = planoDoDia.value
+  if (!pl) return 'sem data'
+  const n = pl.linhas.length
+  return `${formatarDataAgendada(pl.dia)} · ${n} ${n === 1 ? 'item' : 'itens'}`
+})
 const planoDoDia = computed(() => {
   const data = pedidoDetalhe.value?.agendadoPara
   if (!data) return null
@@ -3466,6 +3482,14 @@ async function publicarLinkCardapioInterativo() {
 .pd-acoes { display: flex; flex-direction: column; gap: 8px; }
 .pd-acao-principal { width: 100%; justify-content: center; min-height: 48px; font-size: 15px; }
 .pd-acoes-linha { display: flex; gap: 8px; }
+.pd-prod-cab { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--brown-mid); }
+.pd-prod-cab em { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.pd-prod-seta { flex: 0 0 auto; font-size: 11px; color: var(--muted); }
+.pd-prod-corpo { margin-top: 10px; }
+.pd-prod-nota { margin: 0 0 4px; font-size: 12.5px; }
+.pd-prod-acoes { display: flex; gap: 8px; margin-top: 12px; }
+.pd-prod-acoes .cp-acao { min-height: 46px; min-width: 0; font-size: 13.5px; white-space: nowrap; }
+.pd-prod-acoes .cp-acao--principal { flex: 1.5; }
 .pd-acoes-linha .cp-acao { flex: 1; justify-content: center; min-height: 44px; }
 .pd-acoes-linha--perigo { margin-top: 4px; }
 </style>
