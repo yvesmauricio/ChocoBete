@@ -90,7 +90,8 @@
         </div>
         <div class="pd-resumo-duo">
           <div class="pd-resumo-item"><span>Gasto para produzir</span><strong>{{ R$(resumoMesProducao.custo) }}</strong></div>
-          <div class="pd-resumo-item"><span>Valor de venda</span><strong>{{ R$(resumoMesProducao.venda) }}</strong></div>
+          <div class="pd-resumo-item"><span>Valor total produzido</span><strong>{{ R$(resumoMesProducao.venda) }}</strong></div>
+          <div v-if="resumoMesProducao.encomendas > 0" class="pd-resumo-item"><span>Valor das encomendas</span><strong>{{ R$(resumoMesProducao.encomendas) }}</strong></div>
         </div>
         <div class="pd-resumo-lucro" :class="resumoMesProducao.lucro >= 0 ? 'pd-resumo-lucro--ok' : 'pd-resumo-lucro--neg'">
           <div>
@@ -105,7 +106,7 @@
         <!-- Cabeçalho de colunas (só aparece no layout de desktop) -->
         <div class="tbl-head tbl-head--lotes" aria-hidden="true">
           <span class="th-main">Lote</span>
-          <span class="th-cols"><span>Quantidade</span><span>Custo</span><span>Venda</span><span>Lucro</span></span>
+          <span class="th-cols"><span>Quantidade</span><span>Custo</span><span>Valor total</span><span>Lucro</span></span>
           <span class="th-acts"></span>
         </div>
         <div v-for="grupo in gruposProducao" :key="grupo.id" class="production-card"
@@ -120,6 +121,8 @@
                 </div>
                 <div class="lote-info">
                   <div class="lote-titulo">{{ dataHoraBR(grupo.data) }}</div>
+                  <div v-if="grupo.descricao_lote" class="pd-lote-desc">{{ grupo.descricao_lote }}</div>
+                  <div v-if="grupo.valor_encomenda" class="pd-lote-enc">Encomenda: <b>{{ R$(grupo.valor_encomenda) }}</b></div>
                   <div class="lote-meta">
                     <!-- Status / tempo -->
                     <!-- Só o contador: o estado (produzindo/pausado) fica no ícone, na cor e na bolinha -->
@@ -177,6 +180,9 @@
                     <i class="fas fa-stop"></i>
                   </button>
                 </template>
+                <button class="lote-act-btn" @click="abrirModalInfoLote(grupo)" title="Descrição e valor da encomenda" aria-label="Editar a descrição e o valor da encomenda">
+                  <i class="fas fa-pen-to-square"></i>
+                </button>
                 <!-- Retomar em Produzir -->
                 <button class="lote-act-btn act-retomar" @click="handleRetomar(grupo)" title="Editar em Produzir" aria-label="Editar este lote na tela Produzir">
                   <i class="fas fa-utensils"></i>
@@ -212,7 +218,7 @@
           <!-- Números do lote no celular (no computador já aparecem nas colunas) -->
           <div v-if="s.loteOriginalEmEdicao !== grupo.id" class="pd-lote-nums" @click="toggleGrupo(grupo.id)">
             <span><small>Custo</small><b>{{ R$(grupo.custoTotal) }}</b></span>
-            <span><small>Venda</small><b>{{ R$(grupo.vendaTotal) }}</b></span>
+            <span><small>Valor total</small><b>{{ R$(grupo.vendaTotal) }}</b></span>
             <span><small>Lucro</small><b :class="grupo.vendaTotal - grupo.custoTotal < 0 ? 'c-red' : 'c-green'">{{ R$(grupo.vendaTotal - grupo.custoTotal) }}</b></span>
           </div>
 
@@ -349,6 +355,22 @@
       </template>
     </BaseModal>
 
+    <BaseModal v-if="currentModal === 'info-lote'" title="Identificar lote" @close="fecharModal">
+      <div class="fg">
+        <label class="label" for="pd-desc">Descrição (para quem ou o que é)</label>
+        <input id="pd-desc" v-model="formInfo.descricao_lote" type="text" class="input" maxlength="120" placeholder="Ex.: Encomenda da Maria, aniversário" />
+      </div>
+      <div class="fg">
+        <label class="label" for="pd-valor">Valor da encomenda</label>
+        <CampoMoeda id="pd-valor" v-model="formInfo.valor_encomenda" class="input" placeholder="0,00" />
+      </div>
+      <template #foot>
+        <div class="spacer"></div>
+        <button class="btn btn-secondary" @click="fecharModal">Cancelar</button>
+        <button class="btn btn-primary" @click="salvarInfo">Salvar</button>
+      </template>
+    </BaseModal>
+
     <!-- Modal: Detalhamento de Custo por Item -->
     <BaseModal v-if="currentModal === 'detalhe-custo'" title="Detalhamento de Custo" @close="fecharModal">
       <div class="form-section">
@@ -420,6 +442,8 @@ import AppListRow from '../components/AppListRow.vue'
 import SwipeRow from '../components/SwipeRow.vue'
 import { useSwipe } from '../composables/useSwipe.js'
 import { useModalStack } from '../composables/useModalStack.js'
+import { infoDoLote } from '../modules/loteInfo.js'
+import CampoMoeda from '../components/CampoMoeda.vue'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useListFilter } from '../composables/useListFilter.js'
 import { gerarRelatorioProducao } from '../composables/useGerarDocumento.js'
@@ -616,7 +640,8 @@ const buscaAberta = ref(false)
 const { busca, listaFiltrada } = useListFilter(
   computed(() => s.producoes.map(p => ({
     ...p,
-    nome: p.nome_receita || p.receita_nome
+    // a busca acha pelo sabor ou pela descrição do lote
+    nome: `${p.nome_receita || p.receita_nome} ${p.descricao_lote || ''}`
   }))),
   {},
   'Todas'
@@ -727,6 +752,7 @@ const gruposProducao = computed(() => {
 
   return Array.from(mapa.values()).map(grupo => ({
     ...grupo,
+    ...infoDoLote(grupo.itens),
     lucroTotal: grupo.vendaTotal - grupo.custoTotal,
     quantidadeTotal: `${fmtQ(grupo.quantidadeTotalNum, grupo.unidadeResumo)} total`
   }))
@@ -756,7 +782,8 @@ const resumoMesProducao = computed(() => {
   const custo = g.reduce((a, x) => a + (x.custoTotal || 0), 0)
   const venda = g.reduce((a, x) => a + (x.vendaTotal || 0), 0)
   const minutos = g.reduce((a, x) => a + (x.duracaoMinutos || 0), 0)
-  return { lotes: g.length, custo, venda, lucro: venda - custo, minutos }
+  const encomendas = g.reduce((a, x) => a + (x.valor_encomenda || 0), 0)
+  return { lotes: g.length, custo, venda, encomendas, lucro: venda - custo, minutos }
 })
 
 // ── Insumos usados no período ─────────────────────────────────
@@ -1000,6 +1027,22 @@ function abrirModalEdicaoLote(grupo) {
   abrirModal('edicao-lote')
 }
 
+const formInfo = reactive({ data: '', descricao_lote: '', valor_encomenda: 0 })
+
+function abrirModalInfoLote(grupo) {
+  // lê do lote inteiro: a busca pode estar mostrando só parte dos itens
+  Object.assign(formInfo, { data: grupo.data, ...infoDoLote(s.producoes.filter(p => p.data_producao === grupo.data)) })
+  abrirModal('info-lote')
+}
+
+async function salvarInfo() {
+  await s.salvarInfoLote(formInfo.data, {
+    descricao_lote: formInfo.descricao_lote.trim(),
+    valor_encomenda: Number(formInfo.valor_encomenda) || 0,
+  })
+  fecharModal()
+}
+
 function gerarRelatorio() {
   const periodo = labelMesAtivo.value + (busca.value.trim() ? ' · Busca: ' + busca.value : '')
   
@@ -1069,6 +1112,10 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* Identificação do lote */
+.pd-lote-desc { font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
+.pd-lote-enc { font-size: .82rem; }
+
 /* ── Navegação mensal (mesmo padrão do cal-header em TabPainel) ── */
 .cal-header {
   display: flex; align-items: center; justify-content: space-between;

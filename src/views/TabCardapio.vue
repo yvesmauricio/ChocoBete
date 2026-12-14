@@ -1079,6 +1079,7 @@
 
 <script setup>
 import { planoDeProducao, vespera, eventoDeProducao } from '../modules/producaoPedidos.js'
+import { infoDosPedidos } from '../modules/loteInfo.js'
 import { montarClientes } from '../modules/clientesPedidos.js'
 import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
 import { gerarImagemComprovante } from '../modules/comprovante.js'
@@ -1564,6 +1565,7 @@ async function atualizarProducaoNaCozinha(...datas) {
       continue
     }
     const doDia = pedidosSalvos.value.filter(p => pedidoEmAberto(p) && p.agendadoPara === data)
+    const info = infoDosPedidos(doDia, nomeDoCliente, (s.producoes || []).filter(p => p.data_producao === marca))
     const lote = planoDeProducao(doDia, s.receitas).linhas.map(l => {
       const r = s.receitas.find(x => x.uuid === l.uuid)
       const porPeso = r.unidade_rendimento === 'g' ? Number(r.peso_unitario) || 1 : 1
@@ -1577,6 +1579,7 @@ async function atualizarProducaoNaCozinha(...datas) {
         custo_unitario_snapshot: s.getCustoProducaoReceita(r, qtd, null) / (qtd || 1),
         preco_unitario_snapshot: r.preco_sugerido || 0,
         custo_snapshot_version: 2, gerar_financeiro: true,
+        ...info,
       }
     })
     try {

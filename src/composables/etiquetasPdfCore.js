@@ -560,7 +560,7 @@ function desenharTeste(pg) {
 }
 
 // ── Montagem do arquivo PDF ─────────────────────────────────────────────────
-// `imagens` = [{ nome, jpeg (string latin1 com os bytes do JPEG), w, h }] — vão como XObjects depois das páginas.
+// Imagens transparentes usam uma máscara de opacidade (SMask), comprimida sem perda quando disponível.
 function montarPdf(conteudos, papel = PAGE, imagens = []) {
   const n = conteudos.length
   const nFontes = FONTES_PDF.length            // objetos 3 … 2+nFontes são as fontes
@@ -581,9 +581,17 @@ function montarPdf(conteudos, papel = PAGE, imagens = []) {
     objs[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /Font << ${recursos} >>${xobj} >> /Contents ${pageId + 1} 0 R >>`
     objs[pageId + 1] = `<< /Length ${c.length} >>\nstream\n${c}\nendstream`
   })
+  let mascaraIndex = 0
+  const mascaras = imagens.map(im => im.alphaData ? primeiraImagem + imagens.length + mascaraIndex++ : 0)
   imagens.forEach((im, k) => {
+    const mascara = mascaras[k] ? ` /SMask ${mascaras[k]} 0 R` : ''
     objs[primeiraImagem + k] =
-      `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.jpeg.length} >>\nstream\n${im.jpeg}\nendstream`
+      `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode${mascara} /Length ${im.jpeg.length} >>\nstream\n${im.jpeg}\nendstream`
+  })
+  imagens.forEach((im, k) => {
+    if (!mascaras[k]) return
+    objs[mascaras[k]] =
+      `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /${im.alphaFilter || 'DCTDecode'} /Length ${im.alphaData.length} >>\nstream\n${im.alphaData}\nendstream`
   })
 
   let pdf = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'
@@ -608,7 +616,7 @@ function imagensDoTemplate(opcoes, comJpeg) {
   const usadas = new Set((opcoes.template?.blocos || []).filter(b => b.tipo === 'imagem' && b.visivel !== false).map(b => b.fonte))
   for (const [chave, im] of Object.entries(opcoes.imagens || {})) {
     if (!usadas.has(chave) || !im) continue
-    const reg = { nome: `Im${lista.length + 1}`, w: im.w, h: im.h, dataUrl: im.dataUrl, jpeg: im.jpeg }
+    const reg = { nome: `Im${lista.length + 1}`, w: im.w, h: im.h, dataUrl: im.dataUrl, jpeg: im.jpeg, alphaData: im.alphaData, alphaFilter: im.alphaFilter }
     if (comJpeg && !reg.jpeg) continue
     mapa[chave] = reg
     lista.push(reg)
@@ -619,7 +627,7 @@ function imagensDoTemplate(opcoes, comJpeg) {
 /**
  * PDF das etiquetas. `cal` = { sx, sy, ox, oy } (calibração do celular/impressora); `estilo` = estilo da etiqueta.
  * A geometria vem do `plano` (planejarFolhas leva o modelo de folha junto).
- * `opcoes` = { template, globais, imagens: {chave:{w,h,jpeg,dataUrl}}, qr } — ver desenharFolha.
+ * `opcoes` = { template, globais, imagens: {chave:{w,h,jpeg,dataUrl,alphaData,alphaFilter}}, qr } — ver desenharFolha.
  */
 export function montarPdfEtiquetas(plano, cal = CALIBRACAO_PADRAO, estilo = ESTILO_PADRAO, opcoes = {}) {
   const grade = plano.grade || GRADE_PADRAO

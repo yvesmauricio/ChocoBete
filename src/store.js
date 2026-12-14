@@ -1608,6 +1608,14 @@ async function registrarProducaoFantasma(dados) {
     }
   }
 
+  async function salvarInfoLote(dataProducao, info) {
+    const itens = producoes.value.filter(p => p.data_producao === dataProducao)
+    if (!itens.length) return
+    await db.producoes.bulkPut(itens.map(p => clean({ ...p, ...info })))
+    await carregarProducoes(0)
+    agendarSync()
+  }
+
   async function registrarLoteProducao(itens) {
     for (const item of itens) {
       try {
@@ -1992,7 +2000,7 @@ async function registrarProducaoFantasma(dados) {
 
     // Ações
     init, carregarProducoes, registrarProducao, atualizarLoteProducao, atualizarLoteFinanceiro, editarItemProducao,
-    registrarLoteProducao, estornarProducao, salvarProduto, excluirProduto, retomarLoteNaCozinha,
+    registrarLoteProducao, salvarInfoLote, estornarProducao, salvarProduto, excluirProduto, retomarLoteNaCozinha,
     cancelarEdicaoLote,
     salvarReceita, excluirReceita, getCustoTotal, getLucroInfo, getPesoTotal,
     baixarEstoqueInsumos, cozinhaLote, cozinhaChecklist, salvarCozinhaLocal,

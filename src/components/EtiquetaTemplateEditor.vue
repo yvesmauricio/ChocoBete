@@ -144,10 +144,22 @@
 
         <template v-if="sel.tipo === 'imagem'">
           <p class="hint te-logo-dica">
-            <i :class="temLogo ? 'fas fa-circle-check' : 'fas fa-triangle-exclamation'" aria-hidden="true"></i>
-            <span v-if="temLogo">Usa o logo cadastrado em Ajustes (cabe na caixa sem distorcer).</span>
-            <span v-else>Nenhum logo cadastrado: cadastre em Ajustes › Empresa. Até lá, este bloco não aparece.</span>
+            <i :class="imagemAtual ? 'fas fa-circle-check' : 'fas fa-triangle-exclamation'" aria-hidden="true"></i>
+            <span v-if="sel.imagem">Usa uma imagem exclusiva deste template. A transparência de PNG é preservada.</span>
+            <span v-else-if="temLogo">Usa o logo cadastrado em Ajustes. A transparência de PNG é preservada.</span>
+            <span v-else>Nenhum logo cadastrado. Escolha uma imagem ou cadastre o logo em Ajustes › Empresa.</span>
           </p>
+          <div class="te-imagem-acoes">
+            <button type="button" class="btn btn-secondary btn-sm" @click="entradaImagem?.click()">
+              <i class="far fa-image" aria-hidden="true"></i> Escolher outra imagem
+            </button>
+            <button v-if="sel.imagem" type="button" class="btn btn-secondary btn-sm" @click="usarLogoCadastrado">
+              Usar logo cadastrado
+            </button>
+            <input ref="entradaImagem" class="te-arquivo" type="file" accept="image/*" @change="escolherImagem" />
+          </div>
+          <img v-if="imagemAtual" class="te-imagem-preview" :src="imagemAtual" alt="Prévia da imagem do bloco" />
+          <p v-if="erroImagem" class="te-erro" role="alert">{{ erroImagem }}</p>
           <div class="te-campo">
             <span class="label">Posição do logo na caixa</span>
             <div class="te-seg" role="group" aria-label="Posição do logo">
@@ -224,14 +236,15 @@
 </template>
 
 <script setup>
-import { reactive, computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { reactive, computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { useConfirm as useAppConfirm } from '../composables/useConfirm.js'
 import { CAMPOS, MAX_BLOCOS, normalizarTemplate } from '../composables/etiquetasTemplate.js'
 import { ALINHAMENTOS, FONTES } from '../composables/etiquetasEstilo.js'
 import { montarSvgEtiqueta } from '../composables/etiquetasPdfCore.js'
-import { prepararImagem } from '../composables/etiquetasImagens.js'
+import { prepararImagensTemplate } from '../composables/etiquetasImagens.js'
 import { gerarQrMatriz } from '../services/qrCodeService.js'
+import { processarLogo } from '../utils.js'
 
 const props = defineProps({
   template: { type: Object, default: null },   // template a editar; null = novo (em branco)
@@ -284,11 +297,49 @@ const titulo = computed(() => (props.template && props.template.id ? 'Editar tem
 // ── Prévia: o MESMO motor da impressão ──────────────────────────────────────
 const saborTeste = ref('Brigadeiro')
 const amostra = ref('completo')
-const logoImg = ref(null)
+const imagens = ref({})
+const entradaImagem = ref(null)
+const erroImagem = ref('')
 const temLogo = computed(() => !!props.logo)
-onMounted(async () => {
-  if (props.logo) { try { logoImg.value = await prepararImagem(props.logo) } catch { logoImg.value = null } }
-})
+const imagemAtual = computed(() => sel.value?.fonte === 'logo' ? props.logo : sel.value?.imagem || '')
+const fontesImagem = computed(() => draft.blocos
+  .filter(b => b.tipo === 'imagem')
+  .map(b => `${b.fonte || 'logo'}|${b.imagem || ''}`))
+watch([() => props.logo, fontesImagem], async ([logo], _, onCleanup) => {
+  let vigente = true
+  onCleanup(() => { vigente = false })
+  try {
+    const prontas = await prepararImagensTemplate(draft, logo)
+    if (vigente) imagens.value = prontas
+  } catch (err) {
+    if (vigente) {
+      imagens.value = {}
+      erroImagem.value = err?.message || 'Não foi possível carregar a imagem.'
+    }
+  }
+}, { immediate: true })
+async function escolherImagem(ev) {
+  const arquivo = ev.target.files?.[0]
+  ev.target.value = ''
+  if (!arquivo || !sel.value) return
+  erroImagem.value = ''
+  const blocoId = sel.value.id
+  try {
+    const imagem = await processarLogo(arquivo, { maxLado: 480 })
+    const bloco = draft.blocos.find(b => b.id === blocoId)
+    if (!bloco) return
+    bloco.fonte = `imagem-${bloco.id}`
+    bloco.imagem = imagem
+  } catch (err) {
+    erroImagem.value = err?.message || 'Não foi possível carregar a imagem.'
+  }
+}
+function usarLogoCadastrado() {
+  if (!sel.value) return
+  sel.value.fonte = 'logo'
+  sel.value.imagem = ''
+  erroImagem.value = ''
+}
 
 const campos = computed(() => {
   const c = {}
@@ -315,7 +366,7 @@ const blocosVisiveis = computed(() => (livre.value ? tpl.value.blocos.filter(b =
 
 const render = computed(() => montarSvgEtiqueta(
   tpl.value, campos.value, undefined, props.modelo,
-  { imagens: logoImg.value ? { logo: logoImg.value } : {}, qr: gerarQrMatriz, globais: {} }
+  { imagens: imagens.value, qr: gerarQrMatriz, globais: {} }
 ))
 const caixa = computed(() => render.value.caixa)
 const viewBox = computed(() => `${caixa.value.x} ${caixa.value.y} ${caixa.value.w} ${caixa.value.h}`)
@@ -501,6 +552,9 @@ async function sair() {
 .te-seg-btn.is-ativo { background: var(--gold-bg); border-color: var(--gold-dark); color: var(--gold-dark); }
 .te-seg-sep { width: 1px; height: 28px; background: var(--border2); margin: 0 4px; }
 .te-logo-dica i { margin-right: 4px; color: var(--gold-dark); }
+.te-imagem-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.te-arquivo { display: none; }
+.te-imagem-preview { display: block; width: 64px; height: 64px; object-fit: contain; margin: 0 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background-color: var(--surface); background-image: linear-gradient(45deg, var(--bg) 25%, transparent 25%), linear-gradient(-45deg, var(--bg) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--bg) 75%), linear-gradient(-45deg, transparent 75%, var(--bg) 75%); background-size: 12px 12px; background-position: 0 0, 0 6px, 6px -6px, -6px 0; }
 .te-vazio { margin: 0 0 16px; }
 .te-salvar { flex: 1; }
 code { background: var(--gold-bg); padding: 0 4px; border-radius: 4px; }

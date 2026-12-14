@@ -30,7 +30,7 @@
         <span class="label">Começar de um modelo pronto</span>
         <p class="hint">Já vem montado para o tamanho da folha em uso; depois você ajusta no editor.</p>
         <div class="tm-prontos-grade">
-          <button v-for="t in TIPOS_ETIQUETA" :key="t.id" type="button" class="tm-pronto" @click="emit('preset', t.id)">
+          <button v-for="t in TIPOS_PRESET" :key="t.id" type="button" class="tm-pronto" @click="emit('preset', t.id)">
             <i :class="t.icone" aria-hidden="true"></i>
             <span class="tm-pronto-nome">{{ t.nome }}</span>
             <span class="tm-pronto-desc">{{ t.descricao }}</span>
@@ -63,7 +63,7 @@ import { useConfirm as useAppConfirm } from '../composables/useConfirm.js'
 import {
   templatesPersonalizados, modelosDaLoja, ehModeloInicial, patchEscolherTemplate, patchRemoverTemplate, patchSalvarTemplate, descreverTemplate, idDoUso
 } from '../composables/etiquetasTemplate.js'
-import { TIPOS_ETIQUETA } from '../composables/etiquetasPresets.js'
+import { TIPOS_PRESET } from '../composables/etiquetasPresets.js'
 
 const props = defineProps({
   atualId: { type: String, default: '' },

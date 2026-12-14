@@ -15,6 +15,11 @@ export const TIPOS_ETIQUETA = Object.freeze([
   { id: 'marca', nome: 'Marca', icone: 'fas fa-store', descricao: 'Logo, nome da loja, contato e redes sociais' }
 ])
 
+export const TIPOS_PRESET = Object.freeze([
+  ...TIPOS_ETIQUETA,
+  { id: 'cacau-premium', nome: 'Cacau Premium', icone: 'fas fa-gem', descricao: 'Logo, nome elegante, detalhe dourado, peso e validade' }
+])
+
 const PT_POR_MM = 2.2 // pt de fonte que cabem por mm de altura de linha (já com folga de entrelinha)
 const meio = (v) => Math.round(v * 2) / 2
 
@@ -50,16 +55,104 @@ const LINHAS = {
   ]
 }
 
+function presetCacauPremium(modelo, estilo) {
+  const { w: W } = modelo.etiqueta
+  const redonda = modelo.forma === 'circulo'
+  const H = redonda ? W : modelo.etiqueta.h
+  const m = redonda ? W * 0.15 : Math.max(1, Math.min(W, H) * 0.08)
+  const area = { x: m, y: m, w: W - 2 * m, h: H - 2 * m }
+  const ouro = '#b78a45'
+  const secundaria = '#725e50'
+  const blocos = []
+
+  if (!redonda && W / H >= 1.6) {
+    const logoW = Math.min(area.h * 0.68, area.w * 0.25)
+    const gap = Math.max(0.6, Math.min(1.1, area.w * 0.05))
+    const tx = area.x + logoW + gap
+    const tw = area.w - logoW - gap
+    const tituloH = area.h * 0.52
+    const linhaY = area.y + area.h * 0.58
+    const metaY = linhaY + Math.max(0.5, area.h * 0.08)
+    const metaH = area.y + area.h - metaY
+    const detalhe = {
+      tipo: 'texto', fonte: 'sans', tam: Math.min(5.2, area.h * 0.52), tamMin: 3.8,
+      cor: secundaria, maxLinhas: 1, valign: 'middle', maiusculas: false, negrito: false
+    }
+    blocos.push(
+      { id: 'logo-premium', tipo: 'imagem', fonte: 'logo', x: area.x, y: area.y, w: logoW, h: area.h, alinha: 'center', valign: 'middle' },
+      {
+        id: 'nome-premium', tipo: 'texto', texto: '{sabor}', x: tx, y: area.y, w: tw, h: tituloH,
+        fonte: 'serif', tam: Math.min(12, area.h * 1.1), tamMin: 5, negrito: true,
+        cor: estilo.corSabor, maxLinhas: 2, alinha: 'center', valign: 'middle'
+      },
+      { id: 'filete-premium', tipo: 'linha', x: tx + tw * 0.12, y: linhaY, w: tw * 0.76, h: 0, espessura: 0.25, cor: ouro },
+      { ...detalhe, id: 'peso-premium', texto: 'Peso: {peso}', x: tx, y: metaY, w: tw, h: metaH / 2, alinha: 'center' },
+      { ...detalhe, id: 'validade-premium', texto: 'Validade: {validade}', x: tx, y: metaY + metaH / 2, w: tw, h: metaH / 2, alinha: 'center' }
+    )
+  } else {
+    const mostrarAssinatura = Math.min(W, H) >= 32
+    const logoH = Math.min(area.h * 0.24, area.w * 0.55)
+    const tituloH = area.h * 0.31
+    const assinaturaH = mostrarAssinatura ? area.h * 0.09 : 0
+    const metaH = area.h * 0.2
+    const gap = Math.max(0.5, Math.min(1.1, area.h * 0.035))
+    const linhaH = 0.3
+    const total = logoH + gap + tituloH + (mostrarAssinatura ? gap + assinaturaH : 0) + gap + linhaH + gap + metaH
+    let y = area.y + (area.h - total) / 2
+    const logoW = Math.min(area.w * 0.48, logoH * 1.15)
+    const detalhe = {
+      tipo: 'texto', fonte: 'sans', tam: Math.min(5.5, metaH * 1.1), tamMin: 4,
+      cor: secundaria, maxLinhas: 1, valign: 'middle', maiusculas: false, negrito: false
+    }
+    blocos.push({
+      id: 'logo-premium', tipo: 'imagem', fonte: 'logo',
+      x: area.x + (area.w - logoW) / 2, y, w: logoW, h: logoH, alinha: 'center', valign: 'middle'
+    })
+    y += logoH + gap
+    blocos.push({
+      id: 'nome-premium', tipo: 'texto', texto: '{sabor}', x: area.x, y, w: area.w, h: tituloH,
+      fonte: 'serif', tam: Math.min(13, tituloH * PT_POR_MM), tamMin: 5.5, negrito: true,
+      cor: estilo.corSabor, maxLinhas: 2, alinha: 'center', valign: 'middle'
+    })
+    y += tituloH
+    if (mostrarAssinatura) {
+      y += gap
+      blocos.push({
+        id: 'assinatura-premium', tipo: 'texto', texto: 'FEITO ARTESANALMENTE',
+        x: area.x, y, w: area.w, h: assinaturaH, fonte: 'sans',
+        tam: Math.min(6.5, assinaturaH * PT_POR_MM), tamMin: 3.5,
+        negrito: true, cor: ouro, maxLinhas: 1, alinha: 'center', valign: 'middle'
+      })
+      y += assinaturaH
+    }
+    y += gap
+    blocos.push(
+      { id: 'filete-premium', tipo: 'linha', x: area.x + area.w * 0.28, y: y + linhaH / 2, w: area.w * 0.44, h: 0, espessura: 0.25, cor: ouro }
+    )
+    y += linhaH + gap
+    const detalheH = metaH / 2
+    blocos.push(
+      { ...detalhe, id: 'peso-premium', texto: 'Peso: {peso}', x: area.x, y, w: area.w, h: detalheH, alinha: 'center' },
+      { ...detalhe, id: 'validade-premium', texto: 'Validade: {validade}', x: area.x, y: y + detalheH, w: area.w, h: detalheH, alinha: 'center' }
+    )
+  }
+
+  const r = normalizarTemplate({ id: 'preset', nome: 'Cacau Premium', layout: 'livre', blocos })
+  if (r.erro) throw new Error(r.erro)
+  return { ...r.template, id: '' }
+}
+
 /**
- * @param {'produto'|'producao'|'armazenamento'|'marca'} tipo
+ * @param {'produto'|'producao'|'armazenamento'|'marca'|'cacau-premium'} tipo
  * @param {object} modelo  modelo de folha normalizado (etiqueta.w/h, forma)
  * @param {object} [estiloBruto] estilo da loja: fonte e cores acompanham
  * @returns {object} template livre normalizado (id vazio: o salvamento dá o id)
  */
 export function presetTemplate(tipo, modelo, estiloBruto) {
-  const info = TIPOS_ETIQUETA.find(t => t.id === tipo)
+  const info = TIPOS_PRESET.find(t => t.id === tipo)
   if (!info) throw new Error(`Tipo de etiqueta desconhecido: ${tipo}`)
   const e = normalizarEstilo(estiloBruto)
+  if (tipo === 'cacau-premium') return presetCacauPremium(modelo, e)
   const redonda = modelo.forma === 'circulo'
   const W = modelo.etiqueta.w
   const H = redonda ? W : modelo.etiqueta.h

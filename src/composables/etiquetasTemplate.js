@@ -115,8 +115,14 @@ function normalizarBloco(b, i, layout) {
         valign: ['top', 'middle', 'bottom'].includes(b.valign) ? b.valign : 'middle'
       }
     }
-    case 'imagem':
-      return { ...base, ...caixa, fonte: String(b.fonte || 'logo').slice(0, 30), alinha: ['left', 'center', 'right'].includes(b.alinha) ? b.alinha : 'center', valign: ['top', 'middle', 'bottom'].includes(b.valign) ? b.valign : 'middle' }
+    case 'imagem': {
+      const fonte = String(b.fonte || 'logo').slice(0, 64)
+      const imagem = fonte !== 'logo' && typeof b.imagem === 'string' &&
+        b.imagem.length <= 1_500_000 && /^data:image\/png;base64,/i.test(b.imagem)
+        ? b.imagem
+        : ''
+      return { ...base, ...caixa, fonte, imagem, alinha: ['left', 'center', 'right'].includes(b.alinha) ? b.alinha : 'center', valign: ['top', 'middle', 'bottom'].includes(b.valign) ? b.valign : 'middle' }
+    }
     case 'qr':
       return { ...base, ...caixa, texto: String(b.texto ?? '').slice(0, 300), cor: cor(b.cor, '#000000') }
     default: // retangulo | circulo

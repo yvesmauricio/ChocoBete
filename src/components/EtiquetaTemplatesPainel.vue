@@ -72,7 +72,7 @@ import { useConfirm as useAppConfirm } from '../composables/useConfirm.js'
 import {
   templatesPersonalizados, patchEscolherTemplate, patchRemoverTemplate, patchSalvarTemplate, descreverTemplate, idDoUso
 } from '../composables/etiquetasTemplate.js'
-import { TIPOS_ETIQUETA } from '../composables/etiquetasPresets.js'
+import { TIPOS_PRESET } from '../composables/etiquetasPresets.js'
 
 // Seleção do template (e criação/edição) dentro do passo "Modelo" da tela de Etiquetas.
 const props = defineProps({
@@ -86,7 +86,7 @@ const s = useStore()
 const confirmar = useAppConfirm()
 const templates = computed(() => templatesPersonalizados(s.company))
 // o modelo pronto do tipo em uso vai primeiro
-const prontos = computed(() => [...TIPOS_ETIQUETA].sort((a, b) => (b.id === props.uso) - (a.id === props.uso)))
+const prontos = computed(() => [...TIPOS_PRESET].sort((a, b) => (b.id === props.uso) - (a.id === props.uso)))
 
 function escolher(id) {
   s.saveCompany(patchEscolherTemplate(id, props.uso, s.company))

@@ -9,7 +9,7 @@ import {
   montarSvgGabarito
 } from './etiquetasPdfCore.js'
 import { ESTILO_PADRAO } from './etiquetasEstilo.js'
-import { prepararImagem } from './etiquetasImagens.js'
+import { prepararImagensTemplate } from './etiquetasImagens.js'
 import { gerarQrMatriz } from '../services/qrCodeService.js'
 
 // Preferências de impressão (forma de gerar + calibração) ficam em etiquetasPrefs.js.
@@ -65,12 +65,7 @@ export function abrirImpressao(svgs, pagina = { w: 210, h: 297 }) {
  */
 export async function prepararOpcoes(opcoes) {
   if (!opcoes || !opcoes.template) return {}
-  const imagens = {}
-  const usaLogo = opcoes.template.blocos.some(b => b.tipo === 'imagem' && b.visivel !== false && b.fonte === 'logo')
-  if (usaLogo && opcoes.logo) {
-    const img = await prepararImagem(opcoes.logo)
-    if (img) imagens.logo = img
-  }
+  const imagens = await prepararImagensTemplate(opcoes.template, opcoes.logo)
   return { template: opcoes.template, globais: opcoes.globais || {}, imagens, qr: gerarQrMatriz }
 }
 

@@ -6,7 +6,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { montarSvgPreview } from '../composables/etiquetasPdfCore.js'
-import { prepararImagem } from '../composables/etiquetasImagens.js'
+import { prepararImagensTemplate } from '../composables/etiquetasImagens.js'
 import { gerarQrMatriz } from '../services/qrCodeService.js'
 
 const props = defineProps({
@@ -19,14 +19,22 @@ const props = defineProps({
   logo: { type: String, default: '' }         // data URL do logo da loja
 })
 
-const logoImg = ref(null)
-watch(() => props.logo, async (l) => {
-  try { logoImg.value = l ? await prepararImagem(l) : null } catch { logoImg.value = null }
-}, { immediate: true })
+const imagens = ref({})
+watch(() => [props.logo, props.template], async ([logo, template], _, onCleanup) => {
+  let vigente = true
+  onCleanup(() => { vigente = false })
+  try {
+    const prontas = await prepararImagensTemplate(template, logo)
+    if (vigente) imagens.value = prontas
+  } catch (err) {
+    console.error(err)
+    if (vigente) imagens.value = {}
+  }
+}, { immediate: true, deep: true })
 
 const svg = computed(() => montarSvgPreview(
   props.sabores, props.contato, props.estilo || undefined, props.modelo,
-  props.template ? { template: props.template, globais: props.globais, imagens: logoImg.value ? { logo: logoImg.value } : {}, qr: gerarQrMatriz } : {}
+  props.template ? { template: props.template, globais: props.globais, imagens: imagens.value, qr: gerarQrMatriz } : {}
 ))
 const descricao = computed(() => `Pré-visualização de etiquetas: ${props.sabores.slice(0, 3).join(', ')}`)
 </script>

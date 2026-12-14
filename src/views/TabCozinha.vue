@@ -194,6 +194,14 @@
           <div class="teb-valor">{{ fmtTime(tempoEstimadoLote) }}</div>
         </div>
 
+        <div class="fg mt-16">
+          <label class="label" for="cz-desc">Descrição (para quem ou o que é)</label>
+          <input id="cz-desc" v-model="descricaoLote" type="text" class="input" maxlength="120" placeholder="Ex.: Encomenda da Maria, aniversário">
+        </div>
+        <div class="fg">
+          <label class="label" for="cz-valor">Valor da encomenda (opcional)</label>
+          <CampoMoeda id="cz-valor" v-model="valorEncomenda" class="input" placeholder="0,00" />
+        </div>
         <!-- Ação rara: fora da barra fixa para não competir com Produzir/Agendar -->
         <button v-if="!s.loteOriginalEmEdicao" class="btn btn-secondary btn-full mt-16 cozinha-presente-btn" @click="finalizarLote(false, true)">
           <i class="fas fa-gift"></i> Registrar como presente
@@ -275,11 +283,29 @@ import { useStore } from '../store.js'
 import SubComposicao from '../components/SubComposicao.vue'
 import PainelPesagem from '../components/PainelPesagem.vue'
 import { ordenarParaPesagem } from '../modules/ordemPesagem.js'
+import { infoDoLote } from '../modules/loteInfo.js'
+import CampoMoeda from '../components/CampoMoeda.vue'
 import { fmtQtd as fmtQ, getNowLocal, normalizar, dataHoraBR } from '../utils.js' // Corrected import
 import { useConfirm } from '../composables/useConfirm.js'
 
 const s = useStore()
 const confirm = useConfirm()
+
+// Descrição e valor da encomenda do lote que está sendo montado (rascunho fica no aparelho)
+const CHAVE_INFO = 'cozinha_info_lote'
+const lerInfo = () => { try { return JSON.parse(localStorage.getItem(CHAVE_INFO)) || {} } catch { return {} } }
+const descricaoLote = ref(lerInfo().descricao_lote || '')
+const valorEncomenda = ref(lerInfo().valor_encomenda || 0)
+watch([descricaoLote, valorEncomenda], () => {
+  try { localStorage.setItem(CHAVE_INFO, JSON.stringify({ descricao_lote: descricaoLote.value, valor_encomenda: valorEncomenda.value })) } catch { /* sem espaço: segue sem rascunho */ }
+})
+// Ao abrir um lote para corrigir, traz o que ele já tinha
+watch(() => s.loteOriginalEmEdicao, (data, antes) => {
+  if (!data && !antes) return
+  const info = infoDoLote(s.producoes.filter(p => p.data_producao === data))
+  descricaoLote.value = info.descricao_lote
+  valorEncomenda.value = info.valor_encomenda
+}, { immediate: true })
 
 // ── FAB ─────────────────────────────────────────────────────
 const registerFab   = inject('registerFab', null)
@@ -739,6 +765,8 @@ async function finalizarLote(apenasAgendar = false, isPresente = false) {
   )
   if (!ok) return
 
+  const infoPedidos = s.producoes.find(p => p.data_producao === s.loteOriginalEmEdicao && p.info_pedidos)?.info_pedidos
+
   // Se estamos editando um lote que já existia, removemos a versão antiga
   // (incluindo devolução de estoque se não era agendado) para evitar duplicidade
   if (s.loteOriginalEmEdicao) {
@@ -788,7 +816,10 @@ async function finalizarLote(apenasAgendar = false, isPresente = false) {
     preco_unitario_snapshot: s.receitas.find(rec => rec.uuid === item.receita_id)?.preco_sugerido || 0,
     custo_snapshot_version: 2,
     gerar_financeiro: isPresente ? false : true,
-    origem: isPresente ? 'bete' : undefined
+    origem: isPresente ? 'bete' : undefined,
+    descricao_lote: descricaoLote.value.trim(),
+    valor_encomenda: isPresente ? 0 : Number(valorEncomenda.value) || 0,
+    ...(infoPedidos ? { info_pedidos: { ...infoPedidos } } : {}),
   }))
   await s.registrarLoteProducao(producoes)
   
@@ -806,6 +837,8 @@ function limparLote() {
   s.cozinhaLote = []
   s.cozinhaChecklist = {}
   s.loteOriginalEmEdicao = null
+  descricaoLote.value = ''
+  valorEncomenda.value = 0
   s.salvarCozinhaLocal()
 }
 
