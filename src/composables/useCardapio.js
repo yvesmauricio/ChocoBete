@@ -256,15 +256,21 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
         ? nomeBase.replace(/\s*-\s*Festa\s*\d*g$/i, '').trim() || nomeBase
         : nomeBase
       const pesoUnitario = Number(r.peso_unitario || 0)
-      const pesoEtiqueta = tamanho === 'festa' && /trufa/i.test(categoriaBase) && pesoUnitario > 0
-        ? `Festa • ${pesoUnitario}g`
+      const peso = pesoDe ? Number(pesoDe(r) || 0) : pesoUnitario
+      const descricaoTipo = tamanho === 'festa' && /trufa/i.test(categoriaBase) && peso > 0
+        ? `Trufa • ${formatarPeso(peso)}`
         : ''
       // 19g no Dia a dia: outra categoria, preço próprio (varejo), sem a etiqueta "Festa"
       const varejo19g = cardapioId === 'diaadia' && categoriaExibicao === CATEGORIA_FESTA
       const precoVarejo = Number(cfg.preco_cardapio) || 0
       const categoriaFinal = varejo19g ? CATEGORIA_19G_DIAADIA : categoriaExibicao
-      const nomeSemCategoria = removerPrefixoCategoria(nomeExibicao, categoriaFinal)
-      const nomeCardapio = String(cfg.nome_exibicao || '').trim() || nomeSemCategoria
+      const nomeSemCategoriaVisivel = removerPrefixoCategoria(nomeExibicao, categoriaFinal)
+      const nomeSemCategoriaReceita = tamanho === 'festa'
+        && categoriaExibicao === 'Festa'
+        && /trufa/i.test(categoriaBase)
+        ? removerPrefixoCategoria(nomeExibicao, categoriaBase)
+        : nomeSemCategoriaVisivel
+      const nomeCardapio = String(cfg.nome_exibicao || '').trim() || nomeSemCategoriaReceita
       return {
         uuid: r.uuid,
         nome: nomeExibicao,
@@ -276,12 +282,13 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
         precoPropio: varejo19g,                          // true = o preço é deste cardápio, não o da receita
         precoFesta: Number(r.preco_sugerido || 0),       // referência: preço da Festa (só pra comparar)
         semPreco: varejo19g && precoVarejo <= 0,         // 19g do Dia a dia ainda sem preço de varejo
-        descricao: cfg.descricao || conteudoDoPresente(r, receitas) || (varejo19g && pesoUnitario > 0 ? `${pesoUnitario}g` : pesoEtiqueta),
+        descricao: cfg.descricao || conteudoDoPresente(r, receitas) || descricaoTipo || (varejo19g && pesoUnitario > 0 ? `${pesoUnitario}g` : ''),
+        descricaoTipo,
         emoji: cfg.emoji || '🍫',
         foto: cfg.foto || r.foto || null,
         destaque: !!cfg.destaque,
         sobEncomenda: !!cfg.sob_encomenda,
-        peso: pesoDe ? Number(pesoDe(r) || 0) : 0, // g por unidade (0 = sem peso); só aparece se config.mostrar_peso
+        peso, // g por unidade (0 = sem peso); só aparece se config.mostrar_peso
         ativo: cfg.ativo !== false,
         ordem: Number(cfg.ordem || 0),
       }
@@ -405,6 +412,7 @@ const CSS_CARDAPIO_COMPACTO = `
     background: var(--rose-claro); border: .25mm solid var(--rose); color: var(--vinho);
     font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: .62em; line-height: 1; letter-spacing: .02em; white-space: nowrap;
   }
+  .cc-item-selo--encomenda { margin: 1mm 0 0; background: #fdf0d5; border-color: #e8c179; color: #8a5a00; }
 
   /* Rodapé: QR do cardápio online (ou mensagem + contato) */
   .cc-rodape { margin: 5mm 8mm 0; padding: 3.2mm 4mm; border: .3mm solid var(--rose); border-radius: 3mm; background: #fff; display: flex; align-items: center; gap: 4mm; }
@@ -433,15 +441,17 @@ const CANTO_ARABESCO_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fil
 const CANTOS_HTML = ['tl', 'tr', 'bl', 'br'].map(c => `<div class="cc-canto cc-canto--${c}">${CANTO_ARABESCO_SVG}</div>`).join('')
 
 function renderItemCompacto(item, mostrarPeso = false, mostrarDescricao = true) {
-  const pesoTxt = mostrarPeso ? formatarPeso(item.peso) : ''
+  const pesoTxt = item.descricaoTipo || (mostrarPeso ? formatarPeso(item.peso) : '')
   const nome = item.nomeCardapio || item.nome
+  const descricao = item.descricao === item.descricaoTipo ? '' : item.descricao
   return `
     <div class="cc-item">
       <div class="cc-item-linha1">
         <span class="cc-item-nome">${escHtml(nome)}${pesoTxt ? `<span class="cc-item-peso">${pesoTxt}</span>` : ''}${item.destaque ? '<span class="cc-item-selo">★ Mais pedido</span>' : ''}</span>
         <span class="cc-item-preco">${R$(item.preco)}</span>
       </div>
-      ${mostrarDescricao && item.descricao ? `<div class="cc-item-desc">${escHtml(item.descricao)}</div>` : ''}
+      ${mostrarDescricao && descricao ? `<div class="cc-item-desc">${escHtml(descricao)}</div>` : ''}
+      ${item.sobEncomenda ? '<span class="cc-item-selo cc-item-selo--encomenda">Sob encomenda</span>' : ''}
     </div>`
 }
 
@@ -1125,6 +1135,7 @@ const CSS_PEDIDO = `
     position: relative; width: 100%; max-width: 420px;
     background: var(--creme); border-radius: 16px; overflow: hidden;
   }
+  .ip-foto-imagem { position: relative; }
   .ip-foto-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
   .ip-foto-fechar {
     position: absolute; top: 10px; right: 10px; z-index: 1; width: 32px; height: 32px;
@@ -1135,6 +1146,11 @@ const CSS_PEDIDO = `
   .ip-foto-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14pt; color: var(--marrom); }
   .ip-foto-desc { margin-top: 6px; font-size: 11pt; line-height: 1.45; color: var(--marrom-medio); white-space: pre-line; }
   .ip-foto-preco { font-weight: 800; font-size: 12pt; color: var(--terracota-escuro); margin-top: 4px; }
+  .ip-foto-tags { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+  .ip-foto-tag { display: none; border: 1px solid rgba(255,255,255,.82); border-radius: 999px; padding: 6px 10px; background: rgba(255,251,250,.94); box-shadow: 0 2px 8px rgba(48,22,23,.18); backdrop-filter: blur(6px); color: var(--marrom); font-size: 10.5pt; line-height: 1; font-weight: 700; }
+  .ip-foto-tag--peso { color: var(--marrom); }
+  .ip-foto-tag--destaque { background: rgba(251,219,227,.96); color: #8c2f4c; }
+  .ip-foto-tag--encomenda { background: rgba(253,240,213,.96); color: #8a5a00; }
   .ip-modal-itens { border-top: 1px solid var(--borda); }
   .ip-modal-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14.5px; color: var(--marrom); padding: 9px 0; border-bottom: 1px dashed var(--borda); }
   .ip-modal-total { display: flex; align-items: baseline; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borda); }
@@ -1842,7 +1858,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         // A foto por sabor respeita a opção de Exibição e abre no lightbox com
         // nome, descrição e preço. O preço continua visível também na lista.
         const fotoHtml = config?.mostrar_foto_itens !== false && item.foto
-          ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto" data-nome="${escHtml(nomeNaLista)}" data-preco="${escHtml(R$(item.preco))}" data-descricao="${escHtml(item.descricao || '')}" aria-label="Ampliar foto de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><img src="${escHtml(item.foto)}" alt=""></button>`
+          ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto" data-nome="${escHtml(nomeNaLista)}" data-preco="${escHtml(R$(item.preco))}" data-descricao="${escHtml(item.descricao || '')}" data-peso="${escHtml(item.descricaoTipo || formatarPeso(item.peso))}" data-destaque="${item.destaque ? 'true' : 'false'}" data-sob-encomenda="${item.sobEncomenda ? 'true' : 'false'}" aria-label="Ampliar foto de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><img src="${escHtml(item.foto)}" alt=""></button>`
           : ''
         const descricaoVisivel = config?.mostrar_descricao_itens !== false && !!item.descricao
         const pesoTxt = config?.mostrar_peso ? formatarPeso(item.peso) : ''
@@ -2152,8 +2168,15 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
   ${blocoHtmlRapido}
   <div id="ip-foto-overlay" class="ip-foto-overlay" style="display:none;" onclick="if (event.target === this) fecharFotoItem()">
     <div class="ip-foto-card">
-      <button type="button" class="ip-foto-fechar" onclick="fecharFotoItem()">✕</button>
-      <img id="ip-foto-img" src="" alt="">
+      <div class="ip-foto-imagem">
+        <img id="ip-foto-img" src="" alt="">
+        <div class="ip-foto-tags">
+          <span id="ip-foto-peso" class="ip-foto-tag ip-foto-tag--peso"></span>
+          <span id="ip-foto-destaque" class="ip-foto-tag ip-foto-tag--destaque">★ Mais pedido</span>
+          <span id="ip-foto-encomenda" class="ip-foto-tag ip-foto-tag--encomenda">🕒 Sob encomenda</span>
+        </div>
+        <button type="button" class="ip-foto-fechar" onclick="fecharFotoItem()">✕</button>
+      </div>
       <div class="ip-foto-legenda">
         <div id="ip-foto-nome" class="ip-foto-nome"></div>
         <div id="ip-foto-desc" class="ip-foto-desc"></div>
@@ -2306,6 +2329,12 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       var descricaoEl = document.getElementById('ip-foto-desc');
       descricaoEl.textContent = descricao;
       descricaoEl.style.display = descricao ? 'block' : 'none';
+      var peso = el.getAttribute('data-peso') || '';
+      var pesoEl = document.getElementById('ip-foto-peso');
+      pesoEl.textContent = peso;
+      pesoEl.style.display = peso ? 'block' : 'none';
+      document.getElementById('ip-foto-destaque').style.display = el.getAttribute('data-destaque') === 'true' ? 'inline-flex' : 'none';
+      document.getElementById('ip-foto-encomenda').style.display = el.getAttribute('data-sob-encomenda') === 'true' ? 'inline-flex' : 'none';
       document.getElementById('ip-foto-preco').textContent = el.getAttribute('data-preco') || '';
       document.getElementById('ip-foto-overlay').style.display = 'flex';
     }
