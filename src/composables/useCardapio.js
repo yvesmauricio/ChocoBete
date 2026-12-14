@@ -1828,7 +1828,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       ${(modoBalcao ? g.itens : [...g.itens].sort((a, b) => Number(b.destaque) - Number(a.destaque))).map(item => {
         // Online, dentro de "Cone" o sabor aparece sem repetir "Cone" (o pedido leva o nome completo)
         const nomeAutomatico = removerPrefixoCategoria(item.nome, g.categoria)
-        const nomeNaLista = !modoBalcao ? (item.nomeCardapio || nomeAutomatico) : item.nome
+        const nomeNaLista = item.nomeCardapio || nomeAutomatico
         const idx = itensGlobais.indexOf(item)
         const qtdHtml = `
                 <div class="ip-qtd">
