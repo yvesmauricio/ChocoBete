@@ -96,6 +96,7 @@ const CONFIG_DEFAULT = (id = 'festa') => ({
   aviso_pedidos: '',   // linha no topo do cardápio online do Dia a dia (ex.: horário limite); vazio = não mostra
   mostrar_peso: false, // true = mostra o peso de cada unidade (ex.: "30 g") ao lado do sabor — online, balcão e PDF
   mostrar_foto_itens: true, // false = esconde a foto/emoji de cada sabor no cardápio digital (só o banner da categoria aparece)
+  mostrar_descricao_itens: true, // false = oculta descrições nas listas; a descrição continua na ampliação da foto
   categorias_img: {}, // { [categoria]: dataURL } — imagem do banner da categoria no cardápio digital (vazio = usa a foto do 1º item)
   categorias_min: {}, // { [categoria]: { valor, unidades } } — ex: { Festa: { valor: 80, unidades: 20 } } — 0/ausente = sem exigência nesse critério
   itens: {}, // { [receitaUuid]: { ativo, ordem, categoria, descricao, emoji, foto, destaque, preco_exibido } }
@@ -249,7 +250,7 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
         semPreco: varejo19g && precoVarejo <= 0,         // 19g do Dia a dia ainda sem preço de varejo
         descricao: cfg.descricao || conteudoDoPresente(r, receitas) || (varejo19g && pesoUnitario > 0 ? `${pesoUnitario}g` : pesoEtiqueta),
         emoji: cfg.emoji || '🍫',
-        foto: cfg.foto || null,
+        foto: cfg.foto || r.foto || null,
         destaque: !!cfg.destaque,
         sobEncomenda: !!cfg.sob_encomenda,
         peso: pesoDe ? Number(pesoDe(r) || 0) : 0, // g por unidade (0 = sem peso); só aparece se config.mostrar_peso
@@ -403,7 +404,7 @@ const CANTO_ARABESCO_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fil
   </g><g fill="#e39bad"><circle cx="4" cy="4" r="2.4"/><circle cx="82" cy="6" r="1.6"/><circle cx="6" cy="82" r="1.6"/><circle cx="50" cy="50" r="1.4"/></g></svg>`
 const CANTOS_HTML = ['tl', 'tr', 'bl', 'br'].map(c => `<div class="cc-canto cc-canto--${c}">${CANTO_ARABESCO_SVG}</div>`).join('')
 
-function renderItemCompacto(item, mostrarPeso = false) {
+function renderItemCompacto(item, mostrarPeso = false, mostrarDescricao = true) {
   const pesoTxt = mostrarPeso ? formatarPeso(item.peso) : ''
   return `
     <div class="cc-item">
@@ -411,7 +412,7 @@ function renderItemCompacto(item, mostrarPeso = false) {
         <span class="cc-item-nome">${escHtml(item.nome)}${pesoTxt ? `<span class="cc-item-peso">${pesoTxt}</span>` : ''}${item.destaque ? '<span class="cc-item-selo">★ Mais pedido</span>' : ''}</span>
         <span class="cc-item-preco">${R$(item.preco)}</span>
       </div>
-      ${item.descricao ? `<div class="cc-item-desc">${escHtml(item.descricao)}</div>` : ''}
+      ${mostrarDescricao && item.descricao ? `<div class="cc-item-desc">${escHtml(item.descricao)}</div>` : ''}
     </div>`
 }
 
@@ -444,13 +445,13 @@ export function separarDescricaoComum(itens) {
   }
 }
 
-function renderCategoriaCompacta(grupo, mostrarPeso = false) {
+function renderCategoriaCompacta(grupo, mostrarPeso = false, mostrarDescricao = true) {
   const { descricaoCategoria, itens } = separarDescricaoComum(grupo.itens)
   // Cada categoria é um bloco que não se parte entre colunas (o título nunca fica sem os itens)
   return `
     <div class="cc-grupo">
-      <div class="cc-categoria">${escHtml(grupo.categoria)}${descricaoCategoria ? `<div class="cc-categoria-desc">${escHtml(descricaoCategoria)}</div>` : ''}</div>
-      ${itens.map(i => renderItemCompacto(i, mostrarPeso)).join('')}
+      <div class="cc-categoria">${escHtml(grupo.categoria)}${mostrarDescricao && descricaoCategoria ? `<div class="cc-categoria-desc">${escHtml(descricaoCategoria)}</div>` : ''}</div>
+      ${itens.map(i => renderItemCompacto(i, mostrarPeso, mostrarDescricao)).join('')}
     </div>`
 }
 
@@ -489,7 +490,7 @@ function cardapioCompactoDocHtml({ config, grupos, empresa, linkOnline, comRodap
     </div>` : ''}
     <div class="cc-area">
       <div class="cc-itens">
-        ${grupos.map(gr => renderCategoriaCompacta(gr, !!config?.mostrar_peso)).join('')}
+        ${grupos.map(gr => renderCategoriaCompacta(gr, !!config?.mostrar_peso, config?.mostrar_descricao_itens !== false)).join('')}
       </div>
     </div>
     ${comRodape ? rodape : ''}
@@ -977,7 +978,7 @@ const CSS_PEDIDO = `
   .ip-item-topo { display: flex; align-items: flex-start; gap: 12px; }
   .ip-item-avatar { width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0; background: var(--creme-fundo); display: flex; align-items: center; justify-content: center; font-size: 22px; }
   .ip-item-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
-  .ip-item-avatar--foto { cursor: pointer; position: relative; }
+  .ip-item-avatar--foto { cursor: pointer; position: relative; border: 0; padding: 0; }
   .ip-item-avatar--foto::after {
     content: '⤢'; position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px;
     border-radius: 50%; background: var(--terracota); color: #fff; font-size: 11px; font-weight: 700;
@@ -1103,6 +1104,7 @@ const CSS_PEDIDO = `
   }
   .ip-foto-legenda { padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); text-align: center; }
   .ip-foto-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14pt; color: var(--marrom); }
+  .ip-foto-desc { margin-top: 6px; font-size: 11pt; line-height: 1.45; color: var(--marrom-medio); white-space: pre-line; }
   .ip-foto-preco { font-weight: 800; font-size: 12pt; color: var(--terracota-escuro); margin-top: 4px; }
   .ip-modal-itens { border-top: 1px solid var(--borda); }
   .ip-modal-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14.5px; color: var(--marrom); padding: 9px 0; border-bottom: 1px dashed var(--borda); }
@@ -1808,9 +1810,12 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
                   <button type="button" class="ip-qtd-btn" onclick="alterarQtd(${idx}, 1)">+<span class="ip-qtd-add-txt">Adicionar</span></button>
                 </div>
         `
-        // Todos os itens seguem o mesmo layout enxuto: sem imagem por unidade (a categoria
-        // já tem a capa). O preço aparece SEMPRE na linha do nome (quem decide compra olhando o
-        // valor ao lado do sabor), a descrição fica visível e o aviso de encomenda vai embaixo.
+        // A foto por sabor respeita a opção de Exibição e abre no lightbox com
+        // nome, descrição e preço. O preço continua visível também na lista.
+        const fotoHtml = config?.mostrar_foto_itens !== false && item.foto
+          ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto" data-nome="${escHtml(item.nome)}" data-preco="${escHtml(R$(item.preco))}" data-descricao="${escHtml(item.descricao || '')}" aria-label="Ampliar foto de ${escHtml(item.nome)}" onclick="abrirFotoItem(this)"><img src="${escHtml(item.foto)}" alt=""></button>`
+          : ''
+        const descricaoVisivel = config?.mostrar_descricao_itens !== false && !!item.descricao
         const pesoTxt = config?.mostrar_peso ? formatarPeso(item.peso) : ''
         const detalhes = [
           item.destaque ? '<span class="item-selo-destaque">★ Mais pedido</span>' : '',
@@ -1818,17 +1823,18 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
           item.sobEncomenda ? '<span class="ip-item-encomenda">🕒 sob encomenda</span>' : ''
         ].filter(Boolean)
         return `
-        <div class="ip-item ip-item--compacto${item.descricao ? ' tem-desc' : ''}">
+        <div class="ip-item ip-item--compacto${descricaoVisivel ? ' tem-desc' : ''}">
           <div class="ip-item-topo">
+            ${fotoHtml}
             <div class="ip-item-corpo">
-              <div class="ip-item-info"${item.descricao ? ' onclick="this.closest(\'.ip-item\').classList.toggle(\'desc-aberta\')"' : ''}>
+              <div class="ip-item-info"${descricaoVisivel ? ' onclick="this.closest(\'.ip-item\').classList.toggle(\'desc-aberta\')"' : ''}>
                 <div class="ip-item-linha1">
-                <span class="ip-item-nome">${escHtml(nomeNaLista)}${item.descricao && !modoBalcao ? '<span class="ip-item-mais" aria-hidden="true">ⓘ</span>' : ''}</span>
+                <span class="ip-item-nome">${escHtml(nomeNaLista)}${descricaoVisivel && !modoBalcao ? '<span class="ip-item-mais" aria-hidden="true">ⓘ</span>' : ''}</span>
                 <span class="ip-item-pontos" aria-hidden="true"></span>
                 <span class="ip-item-preco">${R$(item.preco)}</span>
                 </div>
                 ${detalhes.length ? `<div class="ip-item-meta">${detalhes.join('')}</div>` : ''}
-                ${item.descricao ? `<div class="ip-item-desc">${escHtml(item.descricao)}</div>` : ''}
+                ${descricaoVisivel ? `<div class="ip-item-desc">${escHtml(item.descricao)}</div>` : ''}
               </div>
               ${qtdHtml}
             </div>
@@ -2121,6 +2127,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       <img id="ip-foto-img" src="" alt="">
       <div class="ip-foto-legenda">
         <div id="ip-foto-nome" class="ip-foto-nome"></div>
+        <div id="ip-foto-desc" class="ip-foto-desc"></div>
         <div id="ip-foto-preco" class="ip-foto-preco"></div>
       </div>
     </div>
@@ -2266,6 +2273,10 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
       if (!img) return;
       document.getElementById('ip-foto-img').src = img.src;
       document.getElementById('ip-foto-nome').textContent = el.getAttribute('data-nome') || '';
+      var descricao = el.getAttribute('data-descricao') || '';
+      var descricaoEl = document.getElementById('ip-foto-desc');
+      descricaoEl.textContent = descricao;
+      descricaoEl.style.display = descricao ? 'block' : 'none';
       document.getElementById('ip-foto-preco').textContent = el.getAttribute('data-preco') || '';
       document.getElementById('ip-foto-overlay').style.display = 'flex';
     }

@@ -182,9 +182,9 @@
               </button>
 
               <!-- Tocar na foto já abre a escolha de imagem: o caminho mais curto pra trocar a foto -->
-              <label class="cp-item-avatar cx-avatar" :title="itemCfg(r.uuid).foto ? 'Trocar foto' : 'Adicionar foto'">
+              <label class="cp-item-avatar cx-avatar" :title="itemCfg(r.uuid).foto ? 'Trocar foto' : r.foto ? 'Personalizar foto' : 'Adicionar foto'">
                 <input type="file" accept="image/*" hidden @change="e => onFotoSelecionada(r, e)">
-                <img v-if="itemCfg(r.uuid).foto" :src="itemCfg(r.uuid).foto" alt="">
+                <img v-if="fotoItem(r)" :src="fotoItem(r)" alt="">
                 <span v-else>{{ itemCfg(r.uuid).emoji || '🍫' }}</span>
                 <span class="cx-avatar-cam"><i class="fas fa-camera"></i></span>
               </label>
@@ -273,7 +273,7 @@
               <div class="cx-previa" :class="{ 'cx-previa--oculto': estadoItem(r.uuid) === 'oculto' }">
                 <span class="cx-previa-rot"><i class="fas fa-mobile-screen"></i> Como o cliente vê</span>
                 <div class="cx-previa-card">
-                  <div v-if="itemCfg(r.uuid).foto" class="cx-previa-avatar"><img :src="itemCfg(r.uuid).foto" alt=""></div>
+                  <div v-if="fotoItem(r)" class="cx-previa-avatar"><img :src="fotoItem(r)" alt=""></div>
                   <div class="cx-previa-corpo">
                     <div class="cx-previa-linha1">
                       <span class="cx-previa-nome">{{ r.nome }}</span>
@@ -284,7 +284,7 @@
                       <span v-if="itemCfg(r.uuid).destaque" class="cx-previa-selo cx-previa-selo--d">★ Mais pedido</span>
                       <span v-if="estadoItem(r.uuid) === 'encomenda'" class="cx-previa-selo cx-previa-selo--e">🕒 sob encomenda</span>
                     </div>
-                    <div v-if="itemCfg(r.uuid).descricao" class="cx-previa-desc">{{ itemCfg(r.uuid).descricao }}</div>
+                    <div v-if="config.mostrar_descricao_itens !== false && itemCfg(r.uuid).descricao" class="cx-previa-desc">{{ itemCfg(r.uuid).descricao }}</div>
                   </div>
                 </div>
                 <span v-if="estadoItem(r.uuid) === 'oculto'" class="cx-previa-aviso"><i class="fas fa-eye-slash"></i> Oculto: o cliente não vê este item.</span>
@@ -316,12 +316,12 @@
 
                   <div class="cx-linha-mini">
                     <div class="cx-mini-prev">
-                      <img v-if="itemCfg(r.uuid).foto" :src="itemCfg(r.uuid).foto" alt="">
+                      <img v-if="fotoItem(r)" :src="fotoItem(r)" alt="">
                       <span v-else>{{ itemCfg(r.uuid).emoji || '🍫' }}</span>
                     </div>
                     <label class="cx-mini-btn" title="JPG, PNG ou WEBP. A foto é recortada em quadrado e reduzida sozinha. Foto HEIC do iPhone pode falhar: exporte como JPG.">
                       <input type="file" accept="image/*" hidden @change="e => onFotoSelecionada(r, e)">
-                      <i class="fas fa-camera"></i> {{ itemCfg(r.uuid).foto ? 'Trocar foto' : 'Adicionar foto' }}
+                      <i class="fas fa-camera"></i> {{ itemCfg(r.uuid).foto ? 'Trocar foto' : r.foto ? 'Personalizar foto' : 'Adicionar foto' }}
                     </label>
                     <button v-if="itemCfg(r.uuid).foto" type="button" class="cx-icon-btn cx-icon-btn--perigo" title="Remover foto" aria-label="Remover foto" @click="itemCfg(r.uuid).foto = null; salvar()"><i class="fas fa-trash"></i></button>
                   </div>
@@ -457,6 +457,10 @@
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="config.mostrar_foto_itens !== false" @click="config.mostrar_foto_itens = config.mostrar_foto_itens === false; salvar()">
                 <span class="cx-linha-txt"><strong><i class="fas fa-image"></i> Mostrar foto em cada sabor</strong><small>Desligado, só o banner da categoria aparece. As fotos continuam guardadas.</small></span>
                 <span class="cp-switch" :class="{ on: config.mostrar_foto_itens !== false }"><span class="cp-switch-bola"></span></span>
+              </button>
+              <button type="button" class="cx-linha-switch" role="switch" :aria-checked="config.mostrar_descricao_itens !== false" @click="config.mostrar_descricao_itens = config.mostrar_descricao_itens === false; salvar()">
+                <span class="cx-linha-txt"><strong><i class="fas fa-align-left"></i> Mostrar descrição dos sabores</strong><small>Desligado, a lista fica mais compacta. A descrição continua na ampliação da foto.</small></span>
+                <span class="cp-switch" :class="{ on: config.mostrar_descricao_itens !== false }"><span class="cp-switch-bola"></span></span>
               </button>
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="!!config.mostrar_peso" @click="config.mostrar_peso = !config.mostrar_peso; salvar()">
                 <span class="cx-linha-txt"><strong><i class="fas fa-scale-balanced"></i> Mostrar peso de cada sabor</strong><small>Ex.: "30 g" ao lado do nome — no cardápio online, no balcão e no PDF. Vem do "Peso por unidade" da receita (ou do total dos ingredientes ÷ rendimento).<template v-if="config.mostrar_peso && itensSemPeso.length"> {{ itensSemPeso.length }} {{ itensSemPeso.length === 1 ? 'item ainda está' : 'itens ainda estão' }} sem peso e {{ itensSemPeso.length === 1 ? 'não mostra' : 'não mostram' }} nada: {{ itensSemPeso.slice(0, 4).map(i => i.nome).join(', ') }}{{ itensSemPeso.length > 4 ? '…' : '' }}.</template></small></span>
@@ -1092,7 +1096,7 @@ const emit = defineEmits(['fechar'])
 
 const R$ = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-const config = reactive({ nome_cardapio: '', subtitulo: 'Chocolates Artesanais', mensagem_rodape: 'Peça já e encomende o seu! 🍫', abrir_tela_cheia_padrao: false, pagamento_ativo: true, antecedencia_dias: 2, sinal_ativo: true, sinal_texto: 'Encomendas confirmadas mediante pagamento de um sinal. Após a confirmação, o sinal não é reembolsável, pois é usado para a compra dos insumos da sua encomenda.', taxa_entrega: 0, categorias_min: {}, categorias_img: {}, mostrar_foto_itens: true, mostrar_peso: false, itens: {} })
+const config = reactive({ nome_cardapio: '', subtitulo: 'Chocolates Artesanais', mensagem_rodape: 'Peça já e encomende o seu! 🍫', abrir_tela_cheia_padrao: false, pagamento_ativo: true, antecedencia_dias: 2, sinal_ativo: true, sinal_texto: 'Encomendas confirmadas mediante pagamento de um sinal. Após a confirmação, o sinal não é reembolsável, pois é usado para a compra dos insumos da sua encomenda.', taxa_entrega: 0, categorias_min: {}, categorias_img: {}, mostrar_foto_itens: true, mostrar_descricao_itens: true, mostrar_peso: false, itens: {} })
 const cardapioAtivo = ref('festa') // 'festa' | 'diaadia' — cada um é um cardápio 100% independente (itens, capa, regras, link)
 const abaPadrao = ref('festa') // qual dos dois abre por padrão ao entrar aqui (configurável em "Mais opções")
 const cardapioAtivoIndex = computed(() => Math.max(0, CARDAPIOS.findIndex(c => c.id === cardapioAtivo.value)))
@@ -1962,6 +1966,10 @@ function itemCfg(uuid) {
   return config.itens[uuid]
 }
 
+function fotoItem(r) {
+  return itemCfg(r.uuid).foto || r.foto || null
+}
+
 function precoExibido(r) {
   // O preço mostrado no Cardápio é sempre o preco_sugerido atual da receita
   // (fonte única de verdade) — se estiver digitando neste item agora, mostra
@@ -2219,7 +2227,7 @@ function removerCategoriaMinimo(nomeCategoria) {
 function imagemDaCategoria(grupo) {
   if (!grupo) return ''
   return config.categorias_img?.[grupo.categoria]
-    || grupo.itens.map(r => itemCfg(r.uuid).foto).find(Boolean)
+    || grupo.itens.map(fotoItem).find(Boolean)
     || ''
 }
 async function onImagemCategoria(grupo, evento) {
