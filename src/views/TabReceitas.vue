@@ -215,6 +215,21 @@
               >{{ c }}</button>
             </div>
           </div>
+
+          <div class="fg">
+            <label class="label">Descrição comercial curta <span class="label-opt">(opcional)</span></label>
+            <input
+              v-model="form.descricao_comercial"
+              class="input"
+              maxlength="80"
+              placeholder="Ex: Amarula: o sabor que faz a diferença"
+            />
+            <div class="hint">Máximo de 80 caracteres; o Cardápio exibe em uma linha. Vazio, usa este texto; uma descrição específica no Cardápio tem prioridade.</div>
+            <button type="button" class="btn btn-secondary btn-sm mt-8" @click="copiarPromptDescricaoComercial">
+              <i class="fas fa-wand-magic-sparkles"></i> Pedir ideia à IA
+            </button>
+            <div class="hint">Copia um pedido pronto para uma IA; depois, cole a sugestão neste campo.</div>
+          </div>
         </div>
       </div>
 
@@ -1030,12 +1045,12 @@ const tamanhoOpcoes = [
   { value: 'padrao', label: 'Padrão', icon: 'fas fa-cookie-bite' },
   { value: 'festa',  label: 'Festa',  icon: 'fas fa-champagne-glasses' },
 ]
-const tamanhoAtivo = ref('todos')
+const tamanhoAtivo = ref('padrao')
 
 // ── Cabeçalho colapsável: busca/categoria/tamanho ocultos por padrão ──
 const filtrosAbertos = ref(false)
 const filtrosAtivos = computed(() =>
-  !!busca.value.trim() || categoriaAtiva.value !== 'Trufa' || tamanhoAtivo.value !== 'todos'
+  !!busca.value.trim() || categoriaAtiva.value !== 'Trufa' || tamanhoAtivo.value !== 'padrao'
 )
 watch(filtrosAtivos, ativo => { if (ativo) filtrosAbertos.value = true }, { immediate: true })
 
@@ -1084,6 +1099,7 @@ const getEmptyForm = () => ({
   forma_id: '',
   foto: '',
   modo_preparo: '',
+  descricao_comercial: '',
   ingredientes: []
 })
 
@@ -1442,6 +1458,50 @@ function getNomeIng(ing) {
   const alvo = ing.tipo === 'receita' ? s.receitas.find(r => r.uuid === ing.id) : s.produtos.find(p => p.uuid === ing.id)
   return alvo?.nome || 'Removido'
 }
+function gerarPromptDescricaoComercial() {
+  const ingredientes = form.ingredientes
+    .map(ing => {
+      const nome = getNomeIng(ing)
+      if (!nome || nome === 'Removido') return null
+      if (ing.papel === 'recheio') return `${nome} (recheio)`
+      if (ing.papel === 'casca') return `${nome} (casca/base)`
+      return nome
+    })
+    .filter(Boolean)
+  const contexto = [
+    'Você é redator de um cardápio de confeitaria. Crie uma descrição comercial curta, natural e convidativa para o produto informado.',
+    '',
+    'Regras obrigatórias:',
+    '- Máximo de 80 caracteres, preferencialmente uma única linha.',
+    '- Valorize o sabor do recheio ou a característica principal do produto.',
+    '- Não mencione chocolate ao leite, chocolate branco ou outros chocolates usados apenas como cobertura ou base.',
+    '- Não repita o nome, categoria ou peso do produto.',
+    '- Não liste ingredientes como ficha técnica.',
+    '- Não mencione embalagem, etiqueta, armazenamento ou modo de preparo.',
+    '- Utilize exclusivamente os sabores e ingredientes cadastrados.',
+    '- Não invente textura, origem, benefícios ou características não informadas.',
+    '- Evite clichês, exageros e expressões genéricas.',
+    '- Priorize uma frase objetiva, comercial e específica para despertar vontade de provar.',
+    '- Quando houver um recheio identificado, dê preferência a destacá-lo na descrição.',
+    '',
+    'Formato de resposta:',
+    'Responda somente com a descrição, sem aspas, emojis ou explicações.',
+    '',
+    'Dados do produto:',
+    `Produto: ${form.nome || '[NOME]'}`,
+    `Sabores e ingredientes cadastrados: ${ingredientes.length ? ingredientes.join(', ') : '[INGREDIENTES]'}`,
+  ]
+  return contexto.join('\n')
+}
+async function copiarPromptDescricaoComercial() {
+  const prompt = gerarPromptDescricaoComercial()
+  try {
+    await navigator.clipboard.writeText(prompt)
+    s.notify?.('Prompt copiado! Cole numa IA e depois traga a sugestão para este campo.')
+  } catch {
+    window.prompt('Copie o prompt abaixo e cole numa IA:', prompt)
+  }
+}
 function getUnidade(ing) {
   if (ing.tipo === 'receita') return s.receitas.find(r => r.uuid === ing.id)?.unidade_rendimento || 'g'
   return s.produtos.find(p => p.uuid === ing.id)?.unidade_base || 'g'
@@ -1714,7 +1774,7 @@ function abrir(r) {
     usar_em_etiquetas: r.usar_em_etiquetas ?? !Number(r.eh_intermediaria),
     categoria: r.categoria, tamanho: r.tamanho || '', eh_intermediaria: r.eh_intermediaria, eh_kit: !!r.eh_kit,
     rendimento: r.rendimento, unidade_rendimento: r.unidade_rendimento, peso_unitario: r.peso_unitario,
-    preco_sugerido: r.preco_sugerido, modo_preparo: r.modo_preparo, tempo_preparo_min: r.tempo_preparo_min,
+    preco_sugerido: r.preco_sugerido, modo_preparo: r.modo_preparo, descricao_comercial: r.descricao_comercial || '', tempo_preparo_min: r.tempo_preparo_min,
     validade_dias: r.validade_dias ?? null, conservacao: r.conservacao || '', forma_id: r.forma_id || '', foto: r.foto || '',
     ingredientes: (r.ingredientes || []).map(i => ({ ...i, _key: i.id + Math.random() }))
   })
@@ -1903,6 +1963,7 @@ async function salvar() {
   try {
     const payload = { ...form }
     if (!payload.uuid) payload.uuid = crypto.randomUUID()
+    payload.descricao_comercial = String(payload.descricao_comercial || '').trim()
     payload.ingredientes = payload.ingredientes.map(({ _key, ...rest }) => rest)
     await s.salvarReceita(payload)
     fecharModal()

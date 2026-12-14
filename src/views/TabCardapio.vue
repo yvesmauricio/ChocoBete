@@ -198,7 +198,7 @@
                   <span v-if="itemCfg(r.uuid).destaque" class="cp-item-selo-destaque"><i class="fas fa-star"></i> Mais pedido</span>
                   <span v-if="itemCfg(r.uuid).sob_encomenda" class="cp-item-selo-encomenda"><i class="fas fa-clock"></i> Sob encomenda</span>
                 </div>
-                <div v-if="itemCfg(r.uuid).descricao" class="cp-item-desc">{{ itemCfg(r.uuid).descricao }}</div>
+                <div v-if="r.descricao" class="cp-item-desc">{{ r.descricao }}</div>
               </button>
 
               <button class="cp-item-expand" @click="alternarItem(r.uuid, $event)">
@@ -284,7 +284,7 @@
                       <span v-if="itemCfg(r.uuid).destaque" class="cx-previa-selo cx-previa-selo--d">★ Mais pedido</span>
                       <span v-if="estadoItem(r.uuid) === 'encomenda'" class="cx-previa-selo cx-previa-selo--e">🕒 sob encomenda</span>
                     </div>
-                    <div v-if="config.mostrar_descricao_itens !== false && itemCfg(r.uuid).descricao" class="cx-previa-desc">{{ itemCfg(r.uuid).descricao }}</div>
+                    <div v-if="config.mostrar_descricao_itens !== false && r.descricao" class="cx-previa-desc">{{ r.descricao }}</div>
                   </div>
                 </div>
                 <span v-if="estadoItem(r.uuid) === 'oculto'" class="cx-previa-aviso"><i class="fas fa-eye-slash"></i> Oculto: o cliente não vê este item.</span>
@@ -304,11 +304,31 @@
               <div class="cx-bloco">
                 <div class="cp-field-cabecalho">
                   <div class="cx-bloco-tit"><i class="fas fa-align-left"></i> Descrição curta</div>
-                  <span class="cx-contador">{{ (itemCfg(r.uuid).descricao || '').length }}/120</span>
+                  <span class="cx-contador">{{ (itemCfg(r.uuid).descricao || '').length }}/80</span>
                 </div>
-                <textarea v-model="itemCfg(r.uuid).descricao" maxlength="120" rows="2" class="cx-textarea"
-                  placeholder="Ex: trufa de chocolate belga com recheio de doce de leite"
+                <textarea v-model="itemCfg(r.uuid).descricao" maxlength="80" rows="2" class="cx-textarea"
+                  placeholder="Ex: um sabor marcante de Amarula"
                   @change="salvar"></textarea>
+                <p class="cx-nota">Escolha abaixo se cada formato usa a descrição da receita ou a personalizada acima. As escolhas do Cardápio Digital e do PDF são independentes.</p>
+                <div class="cx-origem-descricoes">
+                  <label class="cp-field">
+                    <span class="cx-bloco-tit"><i class="fas fa-mobile-screen"></i> Cardápio Digital</span>
+                    <select class="input" :value="origemDescricao(r.uuid, 'digital')"
+                      @change="alterarOrigemDescricao(r.uuid, 'digital', $event.target.value)">
+                      <option value="receita">Descrição de Receitas</option>
+                      <option value="cardapio">Personalizada neste cardápio</option>
+                    </select>
+                  </label>
+                  <label class="cp-field">
+                    <span class="cx-bloco-tit"><i class="fas fa-file-pdf"></i> PDF impresso</span>
+                    <select class="input" :value="origemDescricao(r.uuid, 'pdf')"
+                      @change="alterarOrigemDescricao(r.uuid, 'pdf', $event.target.value)">
+                      <option value="receita">Descrição de Receitas</option>
+                      <option value="cardapio">Personalizada neste cardápio</option>
+                    </select>
+                  </label>
+                </div>
+                <p class="cx-nota">Descrição selecionada para o PDF: {{ r.descricaoPdf || 'nenhuma' }}</p>
                 <div class="cp-field-cabecalho-btns">
                   <button type="button" class="cp-copiar-btn" @click="abrirCopiarDeOutroItem(r)">
                     <i class="fas fa-copy"></i> Copiar de outro item
@@ -1877,14 +1897,38 @@ function resolverNomeIngrediente(ing) {
 function gerarPromptDescricao(r) {
   const receitaCompleta = s.receitas?.find(rec => rec.uuid === r.uuid)
   const ingredientes = (receitaCompleta?.ingredientes || [])
-    .map(resolverNomeIngrediente)
+    .map(ing => {
+      const nome = resolverNomeIngrediente(ing)
+      if (!nome) return null
+      if (ing.papel === 'recheio') return `${nome} (recheio)`
+      if (ing.papel === 'casca') return `${nome} (casca/base)`
+      return nome
+    })
     .filter(Boolean)
   const partes = [
-    `Crie uma descrição de venda curta (máximo 120 caracteres) para um doce artesanal chamado "${r.nome}", categoria "${r.categoria || 'doces'}".`,
-    ingredientes.length ? `Principais ingredientes: ${ingredientes.join(', ')}.` : null,
-    'A descrição vai aparecer num cardápio digital pro cliente final: use um tom convidativo e apetitoso, sem exageros e sem emojis. Responda só com o texto da descrição, sem aspas.',
+    'Você é redator de um cardápio de confeitaria. Crie uma descrição comercial curta, natural e convidativa para o produto informado.',
+    '',
+    'Regras obrigatórias:',
+    '- Máximo de 80 caracteres, preferencialmente uma única linha.',
+    '- Valorize o sabor do recheio ou a característica principal do produto.',
+    '- Não mencione chocolate ao leite, chocolate branco ou outros chocolates usados apenas como cobertura ou base.',
+    '- Não repita o nome, categoria ou peso do produto.',
+    '- Não liste ingredientes como ficha técnica.',
+    '- Não mencione embalagem, etiqueta, armazenamento ou modo de preparo.',
+    '- Utilize exclusivamente os sabores e ingredientes cadastrados.',
+    '- Não invente textura, origem, benefícios ou características não informadas.',
+    '- Evite clichês, exageros e expressões genéricas.',
+    '- Priorize uma frase objetiva, comercial e específica para despertar vontade de provar.',
+    '- Quando houver um recheio identificado, dê preferência a destacá-lo na descrição.',
+    '',
+    'Formato de resposta:',
+    'Responda somente com a descrição, sem aspas, emojis ou explicações.',
+    '',
+    'Dados do produto:',
+    `Produto: ${r.nome || '[NOME]'}`,
+    `Sabores e ingredientes cadastrados: ${ingredientes.length ? ingredientes.join(', ') : '[INGREDIENTES]'}`,
   ]
-  return partes.filter(Boolean).join(' ')
+  return partes.join('\n')
 }
 
 async function copiarPromptDescricao(r) {
@@ -1944,6 +1988,8 @@ const candidatosCopia = computed(() => {
         mesmoItem: receita.uuid === copiarDeAberto.value.uuid,
         nome: receita.nome,
         descricao: cfg.descricao || '',
+        descricaoOrigemDigital: cfg.descricao_origem_digital || (String(cfg.descricao || '').trim() ? 'cardapio' : 'receita'),
+        descricaoOrigemPdf: cfg.descricao_origem_pdf || (String(cfg.descricao || '').trim() ? 'cardapio' : 'receita'),
         emoji: cfg.emoji || '',
         foto: cfg.foto || null,
       })
@@ -1960,7 +2006,11 @@ const candidatosCopia = computed(() => {
 
 function aplicarCopiaDeOutroItem(c) {
   const alvo = itemCfg(copiarDeAberto.value.uuid)
-  if (copiarCampos.descricao) alvo.descricao = c.descricao
+  if (copiarCampos.descricao) {
+    alvo.descricao = c.descricao
+    alvo.descricao_origem_digital = c.descricaoOrigemDigital
+    alvo.descricao_origem_pdf = c.descricaoOrigemPdf
+  }
   if (copiarCampos.emoji && c.emoji) alvo.emoji = c.emoji
   if (copiarCampos.foto) alvo.foto = c.foto
   salvar()
@@ -1971,6 +2021,19 @@ function aplicarCopiaDeOutroItem(c) {
 function itemCfg(uuid) {
   if (!config.itens[uuid]) config.itens[uuid] = ITEM_DEFAULT()
   return config.itens[uuid]
+}
+
+function origemDescricao(uuid, formato) {
+  const cfg = itemCfg(uuid)
+  const campo = formato === 'pdf' ? 'descricao_origem_pdf' : 'descricao_origem_digital'
+  return cfg[campo] || (String(cfg.descricao || '').trim() ? 'cardapio' : 'receita')
+}
+
+function alterarOrigemDescricao(uuid, formato, origem) {
+  const cfg = itemCfg(uuid)
+  const campo = formato === 'pdf' ? 'descricao_origem_pdf' : 'descricao_origem_digital'
+  cfg[campo] = origem
+  salvar()
 }
 
 async function alternarItem(uuid, evento, abrirSempre = false) {
@@ -3388,7 +3451,7 @@ async function publicarLinkCardapioInterativo() {
 .cx-previa-selo { font-size: .72rem; font-weight: 700; }
 .cx-previa-selo--d { color: #d46484; }
 .cx-previa-selo--e { color: #8a5a00; }
-.cx-previa-desc { margin-top: 5px; font-size: .8rem; line-height: 1.45; color: var(--cx-apoio); }
+.cx-previa-desc { margin-top: 5px; font-size: .8rem; line-height: 1.45; color: var(--cx-apoio); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cx-previa-aviso { font-size: .76rem; font-weight: 700; color: var(--cx-apoio); display: flex; align-items: center; gap: 6px; }
 
 /* Detalhes recolhíveis */
@@ -3418,6 +3481,8 @@ async function publicarLinkCardapioInterativo() {
 .cx-bloco--lista { gap: 0; }
 .cx-bloco-tit { font-size: .9rem; font-weight: 800; color: var(--brown-dark); display: flex; align-items: center; gap: 7px; }
 .cx-bloco-tit > i { color: var(--gold-dark); font-size: .85rem; }
+.cx-origem-descricoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.cx-origem-descricoes select { width: 100%; min-width: 0; min-height: 40px; }
 .cx-foto { display: flex; align-items: center; gap: 14px; }
 .cx-foto-prev { width: 92px; height: 92px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 18px; background: var(--gold-bg); border: 1px solid var(--gold-light); font-size: 2.3rem; }
 .cx-foto-prev img { width: 100%; height: 100%; object-fit: cover; }
@@ -3444,7 +3509,7 @@ async function publicarLinkCardapioInterativo() {
 .cp-switch.on .cp-switch-bola { transform: translateX(18px); }
 .cp-item-nome { font-size: .97rem; max-width: 100%; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
 .cp-item-preco { font-size: .92rem; }
-.cp-item-desc { font-size: .82rem; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+.cp-item-desc { font-size: .82rem; white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; }
 .cp-item-expand { width: 40px; height: 40px; }
 .cp-tab { padding: 14px 6px; font-size: .92rem; }
 .cp-aba-padrao-btn { min-height: 40px; font-size: .84rem; padding: 0 14px; }

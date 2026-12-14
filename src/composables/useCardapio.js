@@ -99,7 +99,7 @@ const CONFIG_DEFAULT = (id = 'festa') => ({
   mostrar_descricao_itens: true, // false = oculta descrições nas listas; a descrição continua na ampliação da foto
   categorias_img: {}, // { [categoria]: dataURL } — imagem do banner da categoria no cardápio digital (vazio = usa a foto do 1º item)
   categorias_min: {}, // { [categoria]: { valor, unidades } } — ex: { Festa: { valor: 80, unidades: 20 } } — 0/ausente = sem exigência nesse critério
-  itens: {}, // { [receitaUuid]: { ativo, ordem, categoria, nome_exibicao, descricao, emoji, foto, destaque, preco_exibido } }
+  itens: {}, // { [receitaUuid]: { ativo, ordem, categoria, nome_exibicao, descricao, descricao_origem_digital, descricao_origem_pdf, emoji, foto, destaque, preco_exibido } }
 })
 
 export const ITEM_DEFAULT = () => ({
@@ -108,6 +108,8 @@ export const ITEM_DEFAULT = () => ({
   categoria: '',        // vazio = usa a categoria da própria receita
   nome_exibicao: '',    // vazio = nome da receita sem prefixo repetido da categoria
   descricao: '',
+  descricao_origem_digital: '',
+  descricao_origem_pdf: '',
   emoji: '🍫',
   foto: null,            // dataURL (base64) já redimensionada
   destaque: false,
@@ -271,6 +273,18 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
         ? removerPrefixoCategoria(nomeExibicao, categoriaBase)
         : nomeSemCategoriaVisivel
       const nomeCardapio = String(cfg.nome_exibicao || '').trim() || nomeSemCategoriaReceita
+      const descricaoPersonalizada = String(cfg.descricao || '').trim()
+      const origemPadrao = descricaoPersonalizada ? 'cardapio' : 'receita'
+      const descricaoReceita = String(r.descricao_comercial || '').trim()
+        || conteudoDoPresente(r, receitas)
+        || descricaoTipo
+        || (varejo19g && pesoUnitario > 0 ? `${pesoUnitario}g` : '')
+      const descricaoDigital = (cfg.descricao_origem_digital || origemPadrao) === 'cardapio'
+        ? descricaoPersonalizada
+        : descricaoReceita
+      const descricaoPdf = (cfg.descricao_origem_pdf || origemPadrao) === 'cardapio'
+        ? descricaoPersonalizada
+        : descricaoReceita
       return {
         uuid: r.uuid,
         nome: nomeExibicao,
@@ -282,7 +296,8 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
         precoPropio: varejo19g,                          // true = o preço é deste cardápio, não o da receita
         precoFesta: Number(r.preco_sugerido || 0),       // referência: preço da Festa (só pra comparar)
         semPreco: varejo19g && precoVarejo <= 0,         // 19g do Dia a dia ainda sem preço de varejo
-        descricao: cfg.descricao || conteudoDoPresente(r, receitas) || descricaoTipo || (varejo19g && pesoUnitario > 0 ? `${pesoUnitario}g` : ''),
+        descricao: descricaoDigital,
+        descricaoPdf,
         descricaoTipo,
         emoji: cfg.emoji || '🍫',
         foto: cfg.foto || r.foto || null,
@@ -405,7 +420,7 @@ const CSS_CARDAPIO_COMPACTO = `
   .cc-item-nome { font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: .98em; line-height: 1.25; color: var(--vinho); }
   .cc-item-peso { margin-left: 1.8mm; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: .72em; color: var(--desc); white-space: nowrap; }
   .cc-item-preco { font-weight: 600; font-size: .92em; color: var(--vinho); white-space: nowrap; }
-  .cc-item-desc { font-size: .78em; color: var(--desc); line-height: 1.35; margin-top: .6mm; }
+  .cc-item-desc { font-size: .78em; color: var(--desc); line-height: 1.35; margin-top: .6mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cc-item-selo {
     display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
     margin-left: 1.5mm; height: 2em; padding: 0 1.8mm .1em; border-radius: 999px; vertical-align: middle;
@@ -443,7 +458,7 @@ const CANTOS_HTML = ['tl', 'tr', 'bl', 'br'].map(c => `<div class="cc-canto cc-c
 function renderItemCompacto(item, mostrarPeso = false, mostrarDescricao = true) {
   const pesoTxt = item.descricaoTipo || (mostrarPeso ? formatarPeso(item.peso) : '')
   const nome = item.nomeCardapio || item.nome
-  const descricao = item.descricao === item.descricaoTipo ? '' : item.descricao
+  const descricao = item.descricaoPdf === item.descricaoTipo ? '' : item.descricaoPdf
   return `
     <div class="cc-item">
       <div class="cc-item-linha1">
@@ -463,10 +478,11 @@ const CONECTORES_DESC = new Set(['com', 'de', 'do', 'da', 'dos', 'das', 'e', 'ao
 const normPalavra = (w) => String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,;:!?]+$/g, '')
 const maiuscula1 = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s
 
-export function separarDescricaoComum(itens) {
-  const descritos = itens.filter(i => String(i.descricao || '').trim())
+export function separarDescricaoComum(itens, campoDescricao = 'descricao') {
+  const textoDescricao = item => String(item[campoDescricao] || '').trim()
+  const descritos = itens.filter(i => textoDescricao(i))
   if (descritos.length < 2 || descritos.length < itens.length / 2) return { descricaoCategoria: '', itens }
-  const listas = descritos.map(i => String(i.descricao).trim().split(/\s+/))
+  const listas = descritos.map(i => textoDescricao(i).split(/\s+/))
   let comum = 0
   const minLen = Math.min(...listas.map(l => l.length))
   while (comum < minLen && listas.every(l => normPalavra(l[comum]) === normPalavra(listas[0][comum]))) comum++
@@ -476,16 +492,16 @@ export function separarDescricaoComum(itens) {
   return {
     descricaoCategoria: maiuscula1(prefixo),
     itens: itens.map(i => {
-      const palavras = String(i.descricao || '').trim().split(/\s+/).filter(Boolean)
+      const palavras = textoDescricao(i).split(/\s+/).filter(Boolean)
       if (!palavras.length) return i
       const resto = palavras.slice(comum).join(' ').replace(/^[,;:\-–]+\s*/, '')
-      return { ...i, descricao: maiuscula1(resto) }
+      return { ...i, [campoDescricao]: maiuscula1(resto) }
     }),
   }
 }
 
 function renderCategoriaCompacta(grupo, mostrarPeso = false, mostrarDescricao = true) {
-  const { descricaoCategoria, itens } = separarDescricaoComum(grupo.itens)
+  const { descricaoCategoria, itens } = separarDescricaoComum(grupo.itens, 'descricaoPdf')
   // Cada categoria é um bloco que não se parte entre colunas (o título nunca fica sem os itens)
   return `
     <div class="cc-grupo">
@@ -657,7 +673,7 @@ export async function gerarPdfCardapioCompacto({ config, grupos, empresa, linkOn
     const sl = l.coube ? l.u : -1
     const sr = r.coube ? r.u : -1
     // "peso" aproximado de cada metade (categorias + itens; cabeçalho ≈ 4 itens, rodapé/QR ≈ 5)
-    const peso = (gs) => gs.reduce((n, g) => n + 1.5 + g.itens.reduce((m, i) => m + 1 + (i.descricao ? 0.5 : 0), 0), 0)
+    const peso = (gs) => gs.reduce((n, g) => n + 1.5 + g.itens.reduce((m, i) => m + 1 + (i.descricaoPdf ? 0.5 : 0), 0), 0)
     return { nota: Math.min(sl, sr), dif: Math.abs((peso(esq) + 4) - (peso(dir) + 5)) }
   }
   // Maior letra primeiro (em passos de 0,05, pra diferenças mínimas não decidirem); empate = metades equilibradas
@@ -1030,9 +1046,9 @@ const CSS_PEDIDO = `
   .ip-item-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 13pt; color: var(--marrom); }
   .ip-item-desc {
     font-size: 10pt; color: var(--terracota-desc); font-style: normal; margin-top: 3px; line-height: 1.4;
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden;
   }
-  .ip-item-desc.expandido { -webkit-line-clamp: unset; overflow: visible; }
+  .ip-item-desc.expandido { -webkit-line-clamp: 1; overflow: hidden; }
   .ip-item-ler-mais { display: none; font-size: 10pt; font-weight: 600; color: var(--terracota); margin-top: 2px; cursor: pointer; }
   .ip-item-preco-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
   .ip-item-preco { font-weight: 800; font-size: 12pt; color: var(--terracota-escuro); white-space: nowrap; }
@@ -1089,7 +1105,7 @@ const CSS_PEDIDO = `
     color: #d46484; font-size: 12pt; line-height: 1;
   }
   .ip-item--compacto .ip-item-desc { display: none; }
-  .ip-item--compacto.desc-aberta .ip-item-desc { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  .ip-item--compacto.desc-aberta .ip-item-desc { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .ip-politica { margin: 8px 14px 0; border: 1px solid var(--borda); border-radius: 20px; padding: 16px; background: #fff; box-shadow: 0 6px 20px rgba(95,45,47,.06); }
   .ip-politica--alerta { border-color: #c0463a; background: #fbe7e3; }
@@ -1144,7 +1160,7 @@ const CSS_PEDIDO = `
   }
   .ip-foto-legenda { padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); text-align: center; }
   .ip-foto-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14pt; color: var(--marrom); }
-  .ip-foto-desc { margin-top: 6px; font-size: 11pt; line-height: 1.45; color: var(--marrom-medio); white-space: pre-line; }
+  .ip-foto-desc { margin-top: 6px; font-size: 11pt; line-height: 1.45; color: var(--marrom-medio); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ip-foto-preco { font-weight: 800; font-size: 12pt; color: var(--terracota-escuro); margin-top: 4px; }
   .ip-foto-tags { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
   .ip-foto-tag { display: none; border: 1px solid rgba(255,255,255,.82); border-radius: 999px; padding: 6px 10px; background: rgba(255,251,250,.94); box-shadow: 0 2px 8px rgba(48,22,23,.18); backdrop-filter: blur(6px); color: var(--marrom); font-size: 10.5pt; line-height: 1; font-weight: 700; }
@@ -1285,7 +1301,7 @@ export function dadosPixDoCardapio({ config, empresa }) {
 // Só no cardápio online (o balcão não muda). O prefixo body.ip-online vence o tema-atelier.css.
 const CSS_MEU_PEDIDO = `
   body.ip-online .ip-item--compacto .ip-item-desc { display: none; }
-  body.ip-online .ip-item--compacto.desc-aberta .ip-item-desc { display: block; -webkit-line-clamp: unset; }
+  body.ip-online .ip-item--compacto.desc-aberta .ip-item-desc { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.ip-online .ip-item.tem-desc .ip-item-info { cursor: pointer; }
   .ip-item-mais { margin-left: 6px; font-family: system-ui, sans-serif; font-size: 13px; font-weight: 400; opacity: .55; }
   body.ip-online .ip-item:has(.ip-qtd.tem-qtd) { background: rgba(244,169,189,.2); box-shadow: inset 4px 0 0 #d46484; }
@@ -2306,8 +2322,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     setTimeout(function () { atualizarMeuPedido(); }, 0);
     var API_PEDIDO = ${JSON.stringify(apiPedido && !modoBalcao ? apiPedido : '')};
 
-    // ── "ler mais" só aparece quando a descrição realmente estoura 2 linhas —
-    // uma descrição curta (1 linha) não ganha esse link à toa. ──
+    // ── "ler mais" só aparece quando a descrição realmente estoura uma linha. ──
     Array.prototype.forEach.call(document.querySelectorAll('.ip-item-desc'), function (desc) {
       if (desc.scrollHeight <= desc.clientHeight + 1) return;
       var link = desc.nextElementSibling;
