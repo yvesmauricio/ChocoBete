@@ -13,12 +13,10 @@
             <i class="fas fa-filter"></i>
             <span v-if="filtrosAtivos" class="filtro-toggle-dot"></span>
           </button>
-          <button class="btn-icon" @click="rodarAnaliseReceitas" title="Analisar discrepâncias entre receitas">
-            <i class="fas fa-magnifying-glass-chart"></i>
+          <button class="btn-icon" @click="abrirModal('menu-receitas')" title="Mais ações" aria-label="Mais ações">
+            <i class="fas fa-ellipsis-vertical"></i>
             <span v-if="alertasAnalise.length" class="badge-alerta">{{ alertasAnalise.length }}</span>
           </button>
-          <button class="btn-icon" @click="abrirModal('catalogo-formas')" title="Formas e Embalagens" aria-label="Formas e Embalagens"><i class="fas fa-shapes"></i></button>
-          <button class="btn-icon" @click="abrirModal('relatorio')" title="Gerar Relatório de Receitas" aria-label="Gerar relatório de receitas"><i class="fas fa-file-lines"></i></button>
         </div>
       </div>
       <Transition name="slide-down">
@@ -138,6 +136,31 @@
     <!-- ─── Modal Receita ──────────────────────────────────────── -->
     <BaseModal v-if="modal === 'receita'" :title="form.uuid ? 'Editar Receita' : 'Nova Receita'" @close="fecharModal">
 
+      <!-- ── Topo: foto e identificação, depois o resumo de consulta ── -->
+      <div class="rec-topo">
+        <button type="button" class="rec-foto" aria-label="Foto da receita" @click="menuFoto = !menuFoto">
+          <img v-if="form.foto" :src="form.foto" alt="" />
+          <i v-else class="fas fa-camera"></i>
+        </button>
+        <div class="rec-nome">
+          <strong>{{ form.nome || 'Nova receita' }}</strong>
+          <span>{{ [form.categoria, form.tamanho, form.peso_unitario && form.peso_unitario + ' g'].filter(Boolean).join(' · ') }}</span>
+        </div>
+      </div>
+      <div v-if="menuFoto" class="rec-foto-menu">
+        <label class="btn btn-secondary btn-sm"><input type="file" accept="image/*" capture="environment" hidden @change="escolherFotoReceita" /><i class="fas fa-camera"></i> Câmera</label>
+        <label class="btn btn-secondary btn-sm"><input type="file" accept="image/*" hidden @change="escolherFotoReceita" /><i class="fas fa-image"></i> Galeria</label>
+        <button v-if="form.foto" type="button" class="btn btn-secondary btn-sm" @click="fotoEmEdicao = form.foto"><i class="fas fa-crop-simple"></i> Editar</button>
+        <button v-if="form.foto" type="button" class="btn btn-ghost btn-sm" @click="form.foto = ''">Remover</button>
+      </div>
+      <dl class="rec-resumo">
+        <div><dt>Rende</dt><dd>{{ form.rendimento ? form.rendimento + ' ' + (form.unidade_rendimento || '') : '-' }}</dd></div>
+        <div><dt>Custo/un</dt><dd>{{ s.getCustoTotal(form) > 0 ? R$(s.getCustoTotal(form) / (form.rendimento || 1)) : '-' }}</dd></div>
+        <div><dt>Venda</dt><dd>{{ form.preco_sugerido ? R$(form.preco_sugerido) : '-' }}</dd></div>
+        <div><dt>Margem</dt><dd>{{ form.preco_sugerido && s.getCustoTotal(form) > 0 ? lucro.percentual.toFixed(0) + '%' : '-' }}</dd></div>
+        <div><dt>Validade</dt><dd>{{ form.validade_dias ? form.validade_dias + ' d' : '-' }}</dd></div>
+      </dl>
+
       <!-- ── Seção: O que é ── -->
       <div class="form-section">
         <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('identidade') }" @click="toggleSec('identidade')">
@@ -146,22 +169,6 @@
           <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('identidade') }"></i>
         </div>
         <div v-show="secoesAbertas.has('identidade')" class="sec-body">
-          <div class="fg">
-            <label class="receita-foto">
-              <input type="file" accept="image/*" hidden @change="escolherFotoReceita" />
-              <img v-if="form.foto" :src="form.foto" alt="Foto da receita" />
-              <span v-else><i class="fas fa-image"></i> Escolher da galeria</span>
-            </label>
-            <label class="btn btn-secondary btn-sm">
-              <input type="file" accept="image/*" capture="environment" hidden @change="escolherFotoReceita" />
-              <i class="fas fa-camera"></i> Tirar foto
-            </label>
-            <div v-if="form.foto" class="receita-foto-acoes">
-              <span class="hint">Toque na foto para trocar</span>
-              <button type="button" class="btn btn-ghost btn-sm" @click="fotoEmEdicao = form.foto">Editar</button>
-              <button type="button" class="btn btn-ghost btn-sm" @click="form.foto = ''">Remover foto</button>
-            </div>
-          </div>
           <div class="fg">
             <label class="label label-req">Nome da receita</label>
             <input v-model="form.nome" class="input" placeholder="Ex: Trufa Tradicional" autocomplete="off" />
@@ -201,27 +208,6 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- ── Seção: Forma (sempre à vista, para consultar na produção) ── -->
-      <div v-if="formas.length" class="form-section">
-        <div class="form-section-label"><i class="fas fa-shapes"></i> Forma</div>
-        <div v-if="formaSelecionada" class="forma-card" :class="{ ampliada: formaAmpliada }">
-          <button v-if="formaSelecionada.foto" type="button" class="forma-foto" :aria-label="formaAmpliada ? 'Reduzir foto' : 'Ampliar foto'" @click="formaAmpliada = !formaAmpliada">
-            <img :src="formaSelecionada.foto" :alt="formaSelecionada.nome" />
-            <i class="fas" :class="formaAmpliada ? 'fa-compress' : 'fa-expand'"></i>
-          </button>
-          <div class="forma-info">
-            <strong v-if="formaSelecionada.codigo" class="forma-codigo">{{ formaSelecionada.codigo }}</strong>
-            <span class="forma-nome">{{ formaSelecionada.nome }}</span>
-            <span v-if="resumoDoItem(formaSelecionada)" class="forma-detalhe">{{ resumoDoItem(formaSelecionada) }}</span>
-            <span v-if="formaSelecionada.obs" class="forma-detalhe">{{ formaSelecionada.obs }}</span>
-          </div>
-        </div>
-        <select v-model="form.forma_id" class="input" aria-label="Forma usada" @change="formaAmpliada = false">
-          <option value="">{{ formaSelecionada ? 'Nenhuma' : 'Escolher a forma desta receita' }}</option>
-          <option v-for="f in formas" :key="f.id" :value="f.id">{{ f.codigo ? f.codigo + ' · ' : '' }}{{ f.nome }}</option>
-        </select>
       </div>
 
       <!-- ── Seção: Ingredientes ── -->
@@ -324,6 +310,37 @@
             <i class="fas fa-table"></i> Ver custo detalhado
           </button>
         </div><!-- /sec-body ingredientes -->
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('preparo') }" @click="toggleSec('preparo')">
+          <span><i class="fas fa-book-open"></i> Modo de preparo</span>
+          <span class="sec-summary" v-if="!secoesAbertas.has('preparo')">{{ form.modo_preparo ? 'Preenchido' : 'Vazio' }}</span>
+          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('preparo') }"></i>
+        </div>
+        <div v-show="secoesAbertas.has('preparo')" class="sec-body">
+          <div class="fg">
+            <textarea v-model="form.modo_preparo" class="input textarea-preparo" rows="7" aria-label="Modo de preparo" placeholder="Descreva o passo a passo da receita…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Seção: Forma (uma linha; toque para ver foto e detalhes) ── -->
+      <div v-if="formas.length" class="form-section">
+        <div class="form-section-label"><i class="fas fa-shapes"></i> Forma</div>
+        <button v-if="formaSelecionada" type="button" class="forma-linha" :aria-expanded="formaAmpliada" @click="formaAmpliada = !formaAmpliada">
+          <img v-if="formaSelecionada.foto" :src="formaSelecionada.foto" alt="" />
+          <span><strong>{{ formaSelecionada.codigo || formaSelecionada.nome }}</strong><small>{{ formaSelecionada.nome }}</small></span>
+          <i class="fas" :class="formaAmpliada ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+        </button>
+        <div v-if="formaSelecionada && formaAmpliada" class="forma-aberta">
+          <img v-if="formaSelecionada.foto" :src="formaSelecionada.foto" :alt="formaSelecionada.nome" />
+          <p class="hint">{{ resumoDoItem(formaSelecionada) }}<br v-if="formaSelecionada.obs" />{{ formaSelecionada.obs }}</p>
+        </div>
+        <select v-if="!formaSelecionada || formaAmpliada" v-model="form.forma_id" class="input" aria-label="Forma usada">
+          <option value="">{{ formaSelecionada ? 'Nenhuma' : 'Escolher a forma desta receita' }}</option>
+          <option v-for="f in formas" :key="f.id" :value="f.id">{{ f.codigo ? f.codigo + ' · ' : '' }}{{ f.nome }}</option>
+        </select>
       </div>
 
       <!-- ── Seção: Rendimento e tempo ── -->
@@ -449,31 +466,35 @@
         </div>
       </div>
 
-      <!-- ── Seção: Mais opções (tudo opcional) ── -->
       <div class="form-section">
-        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('mais') }" @click="toggleSec('mais')">
-          <span><i class="fas fa-sliders"></i> Mais opções <span class="label-opt">(opcional)</span></span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('mais') && (form.modo_preparo || form.tamanho || form.peso_unitario || form.nome_etiqueta || form.validade_dias || form.conservacao)">Preenchido</span>
-          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('mais') }"></i>
+        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('validade') }" @click="toggleSec('validade')">
+          <span><i class="fas fa-calendar-check"></i> Validade e conservação</span>
+          <span class="sec-summary" v-if="!secoesAbertas.has('validade')">{{ form.validade_dias ? form.validade_dias + ' dias' : 'Sem validade' }}</span>
+          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('validade') }"></i>
         </div>
-        <div v-show="secoesAbertas.has('mais')" class="sec-body">
+        <div v-show="secoesAbertas.has('validade')" class="sec-body">
           <div class="fg">
             <label class="label">Validade (dias)</label>
             <input v-model.number="form.validade_dias" class="input" type="number" inputmode="numeric" min="1" step="1" placeholder="Ex: 5" />
             <template v-if="sugestaoForm">
               <button type="button" class="btn btn-secondary btn-sm mt-8" @click="usarSugestao">Usar sugestão: {{ sugestaoForm }} dias</button>
-              <button type="button" class="btn btn-ghost btn-sm mt-8" @click="preencherValidades">Preencher todas as trufas sem validade</button>
             </template>
           </div>
           <div class="fg">
             <label class="label">Conservação</label>
             <input v-model="form.conservacao" class="input" type="text" :placeholder="'Ex: ' + CONSERVACAO_PADRAO" />
           </div>
-          <div class="fg">
-            <label class="label">Modo de preparo</label>
-            <textarea v-model="form.modo_preparo" class="input textarea-preparo" rows="4" placeholder="Descreva o passo a passo da receita…"></textarea>
-          </div>
+        </div>
+      </div>
 
+      <!-- ── Seção: Mais opções (tudo opcional) ── -->
+      <div class="form-section">
+        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('mais') }" @click="toggleSec('mais')">
+          <span><i class="fas fa-sliders"></i> Mais opções <span class="label-opt">(opcional)</span></span>
+          <span class="sec-summary" v-if="!secoesAbertas.has('mais') && (form.tamanho || form.peso_unitario || form.nome_etiqueta)">Preenchido</span>
+          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('mais') }"></i>
+        </div>
+        <div v-show="secoesAbertas.has('mais')" class="sec-body">
           <div class="fg">
             <label class="label">Peso de cada unidade <span class="label-opt">(em gramas)</span></label>
             <input v-model.number="form.peso_unitario" class="input" type="number" inputmode="decimal" placeholder="Ex: 30" />
@@ -661,6 +682,27 @@
           Nenhum item encontrado
         </div>
       </div>
+      </div>
+    </BaseModal>
+
+    <BaseModal v-if="modal === 'menu-receitas'" title="Mais ações" @close="fecharModal">
+      <div class="sheet-card" style="margin:16px">
+        <button type="button" class="list-row menu-linha" @click="rodarAnaliseReceitas">
+          <span class="recipe-icon badge-gold"><i class="fas fa-magnifying-glass-chart"></i></span>
+          <span class="row-info"><span class="row-name">Analisar receitas</span><span class="row-sub">{{ alertasAnalise.length ? alertasAnalise.length + ' alerta(s)' : 'Comparar discrepâncias' }}</span></span>
+        </button>
+        <button type="button" class="list-row menu-linha" @click="abrirModal('catalogo-formas')">
+          <span class="recipe-icon badge-gold"><i class="fas fa-shapes"></i></span>
+          <span class="row-info"><span class="row-name">Formas e embalagens</span><span class="row-sub">Catálogo com fotos</span></span>
+        </button>
+        <button type="button" class="list-row menu-linha" @click="abrirModal('relatorio')">
+          <span class="recipe-icon badge-gold"><i class="fas fa-file-lines"></i></span>
+          <span class="row-info"><span class="row-name">Relatório</span><span class="row-sub">PDF ou Markdown</span></span>
+        </button>
+        <button type="button" class="list-row menu-linha" @click="preencherValidades">
+          <span class="recipe-icon badge-gold"><i class="fas fa-calendar-check"></i></span>
+          <span class="row-info"><span class="row-name">Preencher validades</span><span class="row-sub">Trufas sem validade</span></span>
+        </button>
       </div>
     </BaseModal>
 
@@ -903,7 +945,7 @@ async function abrirHistorico(item) {
 
 // ── Seções colapsáveis ──────────────────────────────────────────
 // Abre só "O que é" + "Ingredientes" (fluxo mais comum); as demais mostram um resumo no cabeçalho
-const secoesAbertas = reactive(new Set(['identidade', 'ingredientes']))
+const secoesAbertas = reactive(new Set(['identidade', 'ingredientes', 'preparo']))
 const abrirSecoesPadrao = () => { secoesAbertas.clear(); secoesAbertas.add('identidade'); secoesAbertas.add('ingredientes') }
 
 function toggleSec(nome) {
@@ -1251,7 +1293,8 @@ const formaSelecionada = computed(() => formas.value.find(f => f.id === form.for
 const formaAmpliada = ref(false)
 
 const fotoEmEdicao = ref('')
-watch(modal, () => { fotoEmEdicao.value = '' })
+const menuFoto = ref(false)
+watch(modal, () => { fotoEmEdicao.value = ''; menuFoto.value = false })
 async function escolherFotoReceita(e) {
   const arquivo = e.target.files?.[0]
   e.target.value = ''
@@ -2366,4 +2409,22 @@ async function excluirDireto(r) {
 .forma-codigo { font-size: 1.35rem; line-height: 1.2; color: var(--brown-dark); }
 .forma-nome { font-weight: 700; color: var(--text); }
 .forma-detalhe { font-size: .8rem; color: var(--muted); }
+
+.rec-topo { display: flex; gap: 12px; align-items: center; padding: 14px 16px; background: var(--surface); }
+.rec-foto { width: 80px; height: 80px; flex-shrink: 0; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--cream); color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+.rec-foto img { width: 100%; height: 100%; object-fit: cover; }
+.rec-nome { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.rec-nome strong { font-size: 1.1rem; color: var(--brown-dark); }
+.rec-nome span { font-size: .8rem; color: var(--muted); }
+.rec-foto-menu { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px; background: var(--surface); }
+.rec-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); margin: 0; padding: 10px 8px; background: var(--gold-bg); border-bottom: 8px solid var(--bg); text-align: center; }
+.rec-resumo dt { font-size: .7rem; color: var(--muted); }
+.rec-resumo dd { margin: 0; font-size: .85rem; font-weight: 800; color: var(--brown-dark); }
+.forma-linha { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; text-align: left; font: inherit; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); cursor: pointer; }
+.forma-linha img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
+.forma-linha span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.forma-linha small { color: var(--muted); }
+.forma-aberta { margin: 10px 0; }
+.forma-aberta img { width: 100%; max-height: 260px; object-fit: contain; }
+.menu-linha { width: 100%; border-width: 0 0 1px; text-align: left; font: inherit; }
 </style>
