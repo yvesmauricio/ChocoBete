@@ -65,7 +65,7 @@
           :titulo="r.nome"
         >
           <template #icon>
-            <img v-if="fotoDaForma(r)" :src="fotoDaForma(r)" alt="" class="recipe-icon forma-mini" />
+            <img v-if="r.foto" :src="r.foto" alt="" class="recipe-icon receita-mini" />
             <div v-else class="recipe-icon" :class="r.eh_intermediaria ? 'badge-blue' : 'badge-gold'">
               <i :class="r.eh_intermediaria ? 'fas fa-blender' : (r.eh_kit ? 'fas fa-gift' : 'fas fa-cookie-bite')"></i>
             </div>
@@ -146,6 +146,18 @@
           <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('identidade') }"></i>
         </div>
         <div v-show="secoesAbertas.has('identidade')" class="sec-body">
+          <div class="fg">
+            <label class="receita-foto">
+              <input type="file" accept="image/*" hidden @change="escolherFotoReceita" />
+              <img v-if="form.foto" :src="form.foto" alt="Foto da receita" />
+              <span v-else><i class="fas fa-camera"></i> Adicionar foto da receita</span>
+            </label>
+            <div v-if="form.foto" class="receita-foto-acoes">
+              <span class="hint">Toque na foto para trocar</span>
+              <button type="button" class="btn btn-ghost btn-sm" @click="fotoEmEdicao = form.foto">Editar</button>
+              <button type="button" class="btn btn-ghost btn-sm" @click="form.foto = ''">Remover foto</button>
+            </div>
+          </div>
           <div class="fg">
             <label class="label label-req">Nome da receita</label>
             <input v-model="form.nome" class="input" placeholder="Ex: Trufa Tradicional" autocomplete="off" />
@@ -663,6 +675,8 @@
       </div>
     </BaseModal>
 
+    <EditorFoto v-if="fotoEmEdicao && modal" :src="fotoEmEdicao" :saida="480" @cancelar="fotoEmEdicao = ''" @aplicar="foto => { form.foto = foto; fotoEmEdicao = '' }" />
+
     <CatalogoFormasModal v-if="modal === 'catalogo-formas'" @close="fecharModal" @salvo="lista => catalogo = lista" />
 
     <BaseModal v-if="modal === 'analise-receitas'" title="Análise de Receitas por Categoria" @close="fecharModal">
@@ -829,6 +843,8 @@ import { ref, computed, reactive, watch, nextTick, onMounted, onUnmounted, injec
 import { useStore } from '../store.js';
 import { R$, normalizar, getNowLocal, maskMoney, parseMoney, isProdutoEmbalagem, fmtQtd } from '../utils.js';
 import BaseModal from '../components/BaseModal.vue'
+import { redimensionarImagem } from '../composables/useCardapio.js'
+import EditorFoto from '../components/EditorFoto.vue'
 import CatalogoFormasModal from '../components/CatalogoFormasModal.vue'
 import { carregarCatalogo, resumoDoItem } from '../modules/catalogoFormas.js'
 import AppListRow from '../components/AppListRow.vue'
@@ -998,6 +1014,7 @@ const getEmptyForm = () => ({
   validade_dias: null,
   conservacao: '',
   forma_id: '',
+  foto: '',
   modo_preparo: '',
   ingredientes: []
 })
@@ -1228,8 +1245,16 @@ carregarCatalogo().then(lista => { catalogo.value = lista })
 const formas = computed(() => catalogo.value.filter(f => f.tipo === 'forma'))
 const formaSelecionada = computed(() => formas.value.find(f => f.id === form.forma_id))
 const formaAmpliada = ref(false)
-const fotosPorForma = computed(() => new Map(formas.value.map(f => [f.id, f.foto])))
-const fotoDaForma = (r) => fotosPorForma.value.get(r.forma_id)
+
+const fotoEmEdicao = ref('')
+watch(modal, () => { fotoEmEdicao.value = '' })
+async function escolherFotoReceita(e) {
+  const arquivo = e.target.files?.[0]
+  e.target.value = ''
+  if (!arquivo) return
+  try { fotoEmEdicao.value = await redimensionarImagem(arquivo, { maxLado: 1600, qualidade: 0.9 }) }
+  catch (err) { s.notify(err.message || 'Não foi possível usar essa foto.', 'error') }
+}
 
 const pickerBases = computed(() => {
   const q = normalizar(pickerSearch.value)
@@ -1609,6 +1634,7 @@ function restoreAndFocusIngrediente(idx) {
 
 /* ── Modal ────────────────────────────────────────────────────── */
 function abrir(r) {
+  fotoEmEdicao.value = ''
   formaAmpliada.value = false
   Object.assign(form, getEmptyForm())
   abrirSecoesPadrao()   // o resto fica recolhido, com resumo no cabeçalho
@@ -1619,7 +1645,7 @@ function abrir(r) {
     categoria: r.categoria, tamanho: r.tamanho || '', eh_intermediaria: r.eh_intermediaria, eh_kit: !!r.eh_kit,
     rendimento: r.rendimento, unidade_rendimento: r.unidade_rendimento, peso_unitario: r.peso_unitario,
     preco_sugerido: r.preco_sugerido, modo_preparo: r.modo_preparo, tempo_preparo_min: r.tempo_preparo_min,
-    validade_dias: r.validade_dias ?? null, conservacao: r.conservacao || '', forma_id: r.forma_id || '',
+    validade_dias: r.validade_dias ?? null, conservacao: r.conservacao || '', forma_id: r.forma_id || '', foto: r.foto || '',
     ingredientes: (r.ingredientes || []).map(i => ({ ...i, _key: i.id + Math.random() }))
   })
   // Automaticamente calibra o tempo de preparo se houver uma média real e o tempo atual for 0 ou null
@@ -2322,7 +2348,10 @@ async function excluirDireto(r) {
 .ing-op-remover { align-self: center; border: 0; background: none; padding: 8px 12px; font-family: var(--font); font-size: 13.5px; font-weight: 700; color: var(--red, #dc2626); cursor: pointer; }
 
 /* Forma da receita: a foto é o destaque, o código vem logo ao lado */
-.forma-mini { width: 48px; height: 48px; object-fit: cover; background: var(--cream); border: 1px solid var(--border); }
+.receita-mini { width: 48px; height: 48px; object-fit: cover; background: var(--cream); border: 1px solid var(--border); }
+.receita-foto { display: flex; align-items: center; justify-content: center; height: 180px; overflow: hidden; cursor: pointer; border: 1.5px dashed var(--border2); border-radius: var(--r-lg); background: var(--cream); color: var(--muted); font-size: .9rem; }
+.receita-foto img { width: 100%; height: 100%; object-fit: cover; }
+.receita-foto-acoes { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .forma-card { display: flex; gap: 14px; align-items: center; padding: 12px; margin-bottom: 12px; background: var(--gold-bg); border-radius: var(--r-lg); }
 .forma-card.ampliada { flex-direction: column; align-items: stretch; }
 .forma-foto { position: relative; width: 104px; height: 104px; flex-shrink: 0; padding: 0; border: none; border-radius: var(--r-md); overflow: hidden; background: var(--surface); cursor: pointer; }

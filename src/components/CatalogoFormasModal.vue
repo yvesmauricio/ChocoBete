@@ -52,6 +52,7 @@
             <img v-if="item.foto" :src="item.foto" alt="" />
             <span v-else><i class="fas fa-camera"></i> Toque para escolher a foto</span>
           </label>
+          <button v-if="item.foto" type="button" class="btn btn-secondary btn-sm mb-16" @click="fotoEmEdicao = item.foto"><i class="fas fa-crop-simple"></i> Recortar e ajustar</button>
           <label class="fg"><span class="label">Nome</span><input v-model="item.nome" class="input" :placeholder="item.tipo === 'forma' ? 'Ex.: Coração 3 partes' : 'Ex.: Caixa coração'" /></label>
           <label class="fg"><span class="label">Código de fábrica</span><input v-model="item.codigo" class="input" /></label>
           <label v-if="item.tipo === 'embalagem' && embalagens.length" class="fg">
@@ -79,11 +80,13 @@
       </template>
     </template>
   </BaseModal>
+  <EditorFoto v-if="fotoEmEdicao && item" :src="fotoEmEdicao" @cancelar="fotoEmEdicao = ''" @aplicar="foto => { item.foto = foto; fotoEmEdicao = '' }" />
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import BaseModal from './BaseModal.vue'
+import EditorFoto from './EditorFoto.vue'
 import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { redimensionarImagem } from '../composables/useCardapio.js'
@@ -148,11 +151,13 @@ function voltar() {
   else item.value = null
 }
 
+const fotoEmEdicao = ref('')
+watch(() => item.value?.id, () => { fotoEmEdicao.value = '' })
 async function escolherFoto(e) {
   const arquivo = e.target.files?.[0]
   e.target.value = ''
   if (!arquivo) return
-  try { item.value.foto = await redimensionarImagem(arquivo, { maxLado: 640, qualidade: 0.75 }) }
+  try { fotoEmEdicao.value = await redimensionarImagem(arquivo, { maxLado: 1600, qualidade: 0.9 }) }
   catch (err) { s.notify(err.message || 'Não foi possível usar essa foto.', 'error') }
 }
 
