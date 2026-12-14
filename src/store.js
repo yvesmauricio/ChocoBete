@@ -41,6 +41,7 @@ export const useStore = defineStore('choco', () => {
     if (salva) { abaInicial = salva; sessionStorage.removeItem('chocobete:voltarParaAba') }
   } catch { /* ignora */ }
   const tab = ref(abaInicial)
+  const abaAnterior = ref(null) // de onde a pessoa veio (para telas que "voltam" ao ponto de origem)
   const loading = ref(false)
   const toast = ref(null)
   // Ponte para abrir a tela de Etiquetas com sabores pré-selecionados (vindo de Produção)
@@ -778,7 +779,10 @@ export const useStore = defineStore('choco', () => {
   }
 
   // ── UI Actions ────────────────────────────
-  function setTab(t) { tab.value = t }
+  function setTab(t) {
+    if (t !== tab.value) abaAnterior.value = tab.value
+    tab.value = t
+  }
 
   let _toastTimer = null
   function notify(msg, tipo = 'success', ms = 3000) {
@@ -2010,7 +2014,7 @@ async function registrarProducaoFantasma(dados) {
   return {
     // UI
     tab, loading, toast, etiquetasPreSelecao,
-    setTab, notify,
+    setTab, notify, abaAnterior,
     activeLoteName,
 
     // Dados

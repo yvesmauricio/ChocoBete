@@ -1137,10 +1137,14 @@ const cardapioAtivoIndex = computed(() => Math.max(0, CARDAPIOS.findIndex(c => c
 // editado (cada um tem capa/prazo/sinal/link totalmente independentes).
 const cardapioAtivoObj = computed(() => CARDAPIOS.find(c => c.id === cardapioAtivo.value))
 const kitsModalAberto = ref(false)
-// Admin: o item "Kits" do menu abre este mesmo cadastro direto. Ao fechar, cai no Cardápio.
+// Admin: o item "Kits" do menu abre este mesmo cadastro direto. Ao fechar, volta para onde a pessoa estava
+// (Painel, Cardápio...). Sem origem conhecida (app aberto direto em Kits), cai no Painel.
 function fecharKits() {
   kitsModalAberto.value = false
-  if (!props.standalone && s.tab === 'kits') s.setTab('cardapio')
+  if (!props.standalone && s.tab === 'kits') {
+    const origem = s.abaAnterior
+    s.setTab(origem && origem !== 'kits' ? origem : 'painel')
+  }
 }
 watch(() => s.tab, (aba) => { if (!props.standalone && aba === 'kits') kitsModalAberto.value = true })
 onMounted(() => { if (!props.standalone && s.tab === 'kits') kitsModalAberto.value = true })

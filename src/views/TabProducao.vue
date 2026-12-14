@@ -961,7 +961,7 @@ async function irParaEtiquetas(lista) {
   )
   if (!ok) return
   s.etiquetasPreSelecao = lista
-  s.tab = 'etiquetas'
+  s.setTab('etiquetas')
 }
 
 // Etiqueta de CONTROLE da produção: trufa = 1 por forma (só o sabor); demais = sabor + quantidade.
