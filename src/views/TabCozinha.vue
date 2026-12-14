@@ -197,11 +197,11 @@
         <div class="cz-identificar">
         <div class="fg">
           <label class="label" for="cz-desc">Descrição (para quem ou o que é)</label>
-          <input id="cz-desc" v-model="descricaoLote" type="text" class="input" maxlength="120" placeholder="Ex.: Encomenda da Maria, aniversário">
+          <input id="cz-desc" v-model="descricaoLote" type="text" class="input" maxlength="120" placeholder="Automática se ficar em branco">
         </div>
         <div class="fg">
-          <label class="label" for="cz-valor">Valor da encomenda (opcional)</label>
-          <CampoMoeda id="cz-valor" v-model="valorEncomenda" class="input" placeholder="0,00" />
+          <label class="label" for="cz-valor">Valor da venda</label>
+          <CampoMoeda id="cz-valor" v-model="valorEncomenda" class="input" placeholder="Automático se ficar em branco" />
         </div>
         </div>
         <!-- Ação rara: fora da barra fixa para não competir com Produzir/Agendar -->

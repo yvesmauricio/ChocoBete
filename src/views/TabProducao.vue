@@ -91,7 +91,7 @@
         <div class="pd-resumo-duo">
           <div class="pd-resumo-item"><span>Gasto para produzir</span><strong>{{ R$(resumoMesProducao.custo) }}</strong></div>
           <div class="pd-resumo-item"><span>Valor total produzido</span><strong>{{ R$(resumoMesProducao.venda) }}</strong></div>
-          <div v-if="resumoMesProducao.encomendas > 0" class="pd-resumo-item"><span>Valor das encomendas</span><strong>{{ R$(resumoMesProducao.encomendas) }}</strong></div>
+          <div v-if="resumoMesProducao.encomendas > 0" class="pd-resumo-item"><span>Valor das vendas</span><strong>{{ R$(resumoMesProducao.encomendas) }}</strong></div>
         </div>
         <div class="pd-resumo-lucro" :class="resumoMesProducao.lucro >= 0 ? 'pd-resumo-lucro--ok' : 'pd-resumo-lucro--neg'">
           <div>
@@ -120,9 +120,8 @@
                   :class="s.timer.activeLoteId === grupo.id ? 'dot-running' : grupo.duracaoMinutos > 0 ? 'dot-done' : grupo.agendado ? 'dot-scheduled' : 'dot-pending'">
                 </div>
                 <div class="lote-info">
-                  <div class="lote-titulo">{{ dataHoraBR(grupo.data) }}</div>
-                  <div v-if="grupo.descricao_lote" class="pd-lote-desc">{{ grupo.descricao_lote }}</div>
-                  <div v-if="grupo.valor_encomenda" class="pd-lote-enc">Encomenda: <b>{{ R$(grupo.valor_encomenda) }}</b></div>
+                  <div class="lote-titulo">{{ dataHoraBR(grupo.data) }}<span class="pd-lote-desc"> · {{ grupo.descricao_lote }}</span></div>
+                  <div v-if="grupo.valor_encomenda" class="pd-lote-enc">Venda: <b>{{ R$(grupo.valor_encomenda) }}</b></div>
                   <div class="lote-meta">
                     <!-- Status / tempo -->
                     <!-- Só o contador: o estado (produzindo/pausado) fica no ícone, na cor e na bolinha -->
@@ -227,7 +226,7 @@
             <div class="lote-hdr" @click="toggleGrupo(grupo.id)">
               <div class="lote-dot" :class="s.timer.activeLoteId === grupo.id ? 'dot-running' : grupo.duracaoMinutos > 0 ? 'dot-done' : grupo.agendado ? 'dot-scheduled' : 'dot-pending'"></div>
               <div class="lote-info">
-                <div class="lote-titulo">{{ dataHoraBR(grupo.data) }}</div>
+                <div class="lote-titulo">{{ dataHoraBR(grupo.data) }}<span class="pd-lote-desc"> · {{ grupo.descricao_lote }}</span></div>
                 <div class="lote-meta">
                   <span class="lbadge lbadge-scheduled"><i class="fas fa-pencil"></i> Editando em Produzir...</span>
                   <span class="lbadge-sep" v-if="grupo.itens.length">·</span>
@@ -363,7 +362,7 @@
           <input id="pd-desc" v-model="formInfo.descricao_lote" type="text" class="input" maxlength="120" placeholder="Ex.: Encomenda da Maria, aniversário" />
         </div>
         <div class="fg">
-          <label class="label" for="pd-valor">Valor da encomenda</label>
+          <label class="label" for="pd-valor">Valor da venda</label>
           <CampoMoeda id="pd-valor" v-model="formInfo.valor_encomenda" class="input" placeholder="0,00" />
         </div>
       </div>
@@ -445,7 +444,7 @@ import AppListRow from '../components/AppListRow.vue'
 import SwipeRow from '../components/SwipeRow.vue'
 import { useSwipe } from '../composables/useSwipe.js'
 import { useModalStack } from '../composables/useModalStack.js'
-import { infoDoLote } from '../modules/loteInfo.js'
+import { infoDoLote, descricaoAutomatica } from '../modules/loteInfo.js'
 import CampoMoeda from '../components/CampoMoeda.vue'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useListFilter } from '../composables/useListFilter.js'
@@ -708,6 +707,22 @@ const listaPeriodo = computed(() => {
     .sort((a, b) => (b.data_producao || '').localeCompare(a.data_producao || ''))
 })
 
+// Descrição e valor do lote: o que foi digitado vale; o que ficou vazio é calculado sozinho
+function automatico(itens) {
+  const presente = itens.every(i => i.gerar_financeiro === false)
+  return {
+    descricao_lote: descricaoAutomatica(itens, s.receitas),
+    valor_encomenda: presente ? 0 : Math.round(itens.reduce((t, i) => t + getVendaProducao(i), 0) * 100) / 100,
+  }
+}
+function identificacao(itens) {
+  const digitado = infoDoLote(itens), auto = automatico(itens)
+  return {
+    descricao_lote: digitado.descricao_lote || auto.descricao_lote,
+    valor_encomenda: digitado.valor_encomenda || auto.valor_encomenda,
+  }
+}
+
 const gruposProducao = computed(() => {
   const mapa = new Map()
 
@@ -755,7 +770,7 @@ const gruposProducao = computed(() => {
 
   return Array.from(mapa.values()).map(grupo => ({
     ...grupo,
-    ...infoDoLote(grupo.itens),
+    ...identificacao(grupo.itens),
     lucroTotal: grupo.vendaTotal - grupo.custoTotal,
     quantidadeTotal: `${fmtQ(grupo.quantidadeTotalNum, grupo.unidadeResumo)} total`
   }))
@@ -1034,14 +1049,18 @@ const formInfo = reactive({ data: '', descricao_lote: '', valor_encomenda: 0 })
 
 function abrirModalInfoLote(grupo) {
   // lê do lote inteiro: a busca pode estar mostrando só parte dos itens
-  Object.assign(formInfo, { data: grupo.data, ...infoDoLote(s.producoes.filter(p => p.data_producao === grupo.data)) })
+  Object.assign(formInfo, { data: grupo.data, ...identificacao(s.producoes.filter(p => p.data_producao === grupo.data)) })
   abrirModal('info-lote')
 }
 
 async function salvarInfo() {
+  const auto = automatico(s.producoes.filter(p => p.data_producao === formInfo.data))
+  const descricao = formInfo.descricao_lote.trim()
+  const valor = Number(formInfo.valor_encomenda) || 0
+  // igual ao automático não é gravado, para continuar acompanhando as quantidades do lote
   await s.salvarInfoLote(formInfo.data, {
-    descricao_lote: formInfo.descricao_lote.trim(),
-    valor_encomenda: Number(formInfo.valor_encomenda) || 0,
+    descricao_lote: descricao === auto.descricao_lote ? '' : descricao,
+    valor_encomenda: valor === auto.valor_encomenda ? 0 : valor,
   })
   fecharModal()
 }
@@ -1116,7 +1135,7 @@ onMounted(() => {
 
 <style scoped>
 /* Identificação do lote */
-.pd-lote-desc { font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
+.pd-lote-desc { font-weight: 600; overflow-wrap: anywhere; white-space: normal; }
 .pd-lote-enc { font-size: .82rem; }
 
 /* ── Navegação mensal (mesmo padrão do cal-header em TabPainel) ── */

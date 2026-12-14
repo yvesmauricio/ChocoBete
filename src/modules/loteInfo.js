@@ -25,3 +25,19 @@ export function infoDosPedidos(pedidos, nomeDe, anteriores = []) {
     info_pedidos: auto,
   }
 }
+
+// Lote sem descrição digitada: resume o que foi feito, ex. "24 Trufas, 5 Barrinhas".
+export function descricaoAutomatica(itens = [], receitas = []) {
+  const porCategoria = new Map()
+  for (const i of itens) {
+    const r = receitas.find(x => x.uuid === i.receita_id)
+    const nome = String(r?.categoria || i.receita_nome || i.nome_receita || 'Produção').trim()
+    const unidade = String(i.unidade_rendimento || r?.unidade_rendimento || 'un').toLowerCase()
+    // receita que rende em peso ou volume: mostra só o nome, sem contar gramas como unidades
+    const qtd = ['g', 'kg', 'ml', 'l'].includes(unidade) ? 0 : Number(i.quantidade_produzida || i.quantidade) || 0
+    porCategoria.set(nome, (porCategoria.get(nome) || 0) + qtd)
+  }
+  return [...porCategoria]
+    .map(([nome, qtd]) => qtd ? `${qtd} ${qtd > 1 && !/s$/i.test(nome) ? nome + 's' : nome}` : nome)
+    .join(', ')
+}
