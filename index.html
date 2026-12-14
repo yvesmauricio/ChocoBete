@@ -11,6 +11,14 @@
   <meta name="apple-mobile-web-app-title" content="ChocoBete">
   <link rel="icon" href="/icon-192-v6.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <style>
+    /* Keep the 512px splash icon from being enlarged on high-density screens. */
+    .splash-logo { display: block; width: 220px; height: 220px; object-fit: contain; }
+    @media (min-resolution: 2.5dppx) { .splash-logo { width: 200px; height: 200px; } }
+    @media (min-resolution: 3dppx) { .splash-logo { width: 170px; height: 170px; } }
+    @media (min-resolution: 3.5dppx) { .splash-logo { width: 146px; height: 146px; } }
+    @media (min-resolution: 4dppx) { .splash-logo { width: 128px; height: 128px; } }
+  </style>
   <!-- Font Awesome já vem embutido no build via import no main.js (pacote
        npm @fortawesome/fontawesome-free) — funciona 100% offline, sem
        depender de rede. O link pro cdnjs.cloudflare.com que existia aqui
@@ -32,7 +40,7 @@
   <div id="app">
     <!-- Abertura: aparece até o app montar (o Vue substitui este conteúdo) -->
     <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fdf7f4">
-      <img src="/icon-512-v6.png" alt="ChocoBete" width="220" height="220">
+      <img class="splash-logo" src="/icon-512-v6.png" alt="ChocoBete" width="220" height="220">
     </div>
   </div>
   <script type="module" src="/src/main.js"></script>

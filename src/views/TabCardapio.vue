@@ -905,8 +905,11 @@
                 <div v-for="(item, idx) in pedidoDetalhe.itens" :key="item.nome + idx" class="pd-item">
                   <span class="pd-item-qtd">{{ item.qtd }}×</span>
                   <span class="pd-item-nome">
-                    {{ item.nome }}
+                    {{ nomeExibicaoItemPedido(item) }}
                     <small v-if="precoUnitItem(item) !== null">{{ R$(precoUnitItem(item)) }} cada</small>
+                    <span v-if="componentesKitPedido(item).length" class="pd-item-subitens">
+                      <span v-for="(sub, subIdx) in componentesKitPedido(item)" :key="sub.nome + subIdx"><b>{{ sub.qtd }}×</b> {{ sub.nome }}</span>
+                    </span>
                   </span>
                   <b class="pd-item-val">{{ R$(subtotalItem(item)) }}</b>
                 </div>
@@ -1077,6 +1080,7 @@
 <script setup>
 import { planoDeProducao, vespera, eventoDeProducao } from '../modules/producaoPedidos.js'
 import { montarClientes } from '../modules/clientesPedidos.js'
+import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
 import { gerarImagemComprovante } from '../modules/comprovante.js'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useStore } from '../store.js'
@@ -1773,10 +1777,15 @@ function telefoneBonito(t) {
 // Resumo do pedido (itens e valores de venda) pra cliente conferir e confirmar.
 // Sem telefone no pedido, o WhatsApp abre pedindo pra escolher o contato.
 function linkNotaPedido(p) {
+  const linhasItens = (p.itens || []).flatMap(i => [
+    `• ${i.qtd}× ${nomeExibicaoItemPedido(i)} — ${R$(subtotalItem(i))}`,
+    ...componentesKitPedido(i).map(c => `   ↳ ${c.qtd}× ${c.nome}`),
+  ])
   const linhas = [
     `Olá${nomeDoCliente(p) ? ', ' + nomeDoCliente(p) : ''}! Segue o resumo do seu pedido${s.company.nome ? ' na ' + s.company.nome : ''}:`,
     '',
-    ...(p.itens || []).map(i => `• ${i.qtd}x ${i.nome}: ${R$(subtotalItem(i))}`),
+    '*Itens do pedido:*',
+    ...linhasItens,
     '',
     `Itens: ${R$(subtotalPedido(p))}`,
   ]
@@ -1793,7 +1802,7 @@ function linkNotaPedido(p) {
 
 async function enviarComprovante(p) {
   const itens = (p.itens || []).map(i => ({
-    qtd: i.qtd, nome: i.nome, total: R$(subtotalItem(i)),
+    qtd: i.qtd, nome: nomeExibicaoItemPedido(i), subitens: componentesKitPedido(i), total: R$(subtotalItem(i)),
     unit: R$(precoUnitItem(i) ?? 0),
   }))
   const totais = [['Itens', R$(subtotalPedido(p))]]
@@ -3558,11 +3567,13 @@ async function publicarLinkCardapioInterativo() {
 .pd-prazo.atraso { background: var(--red-bg); color: var(--red); }
 .pd-bloco { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; font-size: 14px; color: var(--text); }
 .pd-bloco small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
-.pd-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+.pd-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
 .pd-item:last-child { border-bottom: 0; padding-bottom: 2px; }
 .pd-item-qtd { min-width: 30px; font-family: var(--mono); font-size: 14px; font-weight: 800; color: var(--brown); }
 .pd-item-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 14.5px; font-weight: 800; color: var(--text); }
 .pd-item-nome small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.pd-item-subitens { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.pd-item-subitens b { margin-right: 4px; }
 .pd-item-val { font-family: var(--mono); font-size: 14px; font-weight: 800; color: var(--brown-dark); white-space: nowrap; }
 .pd-obs { font-size: 14px; line-height: 1.45; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pd-editor-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }

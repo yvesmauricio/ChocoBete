@@ -21,17 +21,17 @@ function quebrar(ctx, texto, largura) {
   return linhas
 }
 
-// dados: { loja, telefone, data, cliente, itens: [{ qtd, nome, unit, total }],
+// dados: { loja, telefone, data, cliente, itens: [{ qtd, nome, unit, total, subitens? }],
 //          totais: [[rotulo, valor]], total, extras: [[rotulo, valor]], obs }
 export function desenharComprovante(canvas, d) {
   const ctx = canvas.getContext('2d')
   const passos = []
   let y = 44
-  const texto = (t, { tam = 26, forte = false, centro = false } = {}) => {
+  const texto = (t, { tam = 26, forte = false, centro = false, recuo = 0, cor = '#111' } = {}) => {
     ctx.font = fonte(tam, forte)
-    for (const linha of quebrar(ctx, t, L - M * 2)) {
+    for (const linha of quebrar(ctx, t, L - M * 2 - recuo)) {
       const py = y += tam * 1.35
-      passos.push(() => { ctx.font = fonte(tam, forte); ctx.textAlign = centro ? 'center' : 'left'; ctx.fillText(linha, centro ? L / 2 : M, py) })
+      passos.push(() => { ctx.font = fonte(tam, forte); ctx.fillStyle = cor; ctx.textAlign = centro ? 'center' : 'left'; ctx.fillText(linha, centro ? L / 2 : M + recuo, py) })
     }
   }
   const par = (a, b, { tam = 26, forte = false } = {}) => {
@@ -40,7 +40,7 @@ export function desenharComprovante(canvas, d) {
   }
   const traco = () => {
     const py = y += 28
-    passos.push(() => { ctx.fillRect(M, py, L - M * 2, 2) })
+    passos.push(() => { ctx.fillStyle = '#111'; ctx.fillRect(M, py, L - M * 2, 2) })
     y += 8
   }
 
@@ -61,6 +61,7 @@ export function desenharComprovante(canvas, d) {
   for (const i of d.itens) {
     texto(i.nome, { forte: true })
     par(`  ${i.qtd} x ${i.unit}`, i.total)
+    for (const sub of i.subitens || []) texto(`• ${sub.qtd}× ${sub.nome}`, { tam: 22, recuo: 20, cor: '#555' })
     y += 8
   }
   traco()

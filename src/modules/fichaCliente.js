@@ -4,6 +4,7 @@
 // Lógica pura, sem banco: quem chama entrega os dados já carregados.
 import { categoriaDoItem, baseNomeItem, produtosDoCliente, comboParaCliente, diasEntre, somaDias } from './guiaNegocio.js'
 import { diaLocal } from './analisePedidosClientes.js'
+import { componentesOriginaisKitPedido } from './pedidoItens.js'
 
 const c2 = (n) => Math.round((Number(n) || 0) * 100) / 100
 const qtdItem = (it) => Number(it.qty ?? it.qtd ?? 1) || 0
@@ -132,7 +133,14 @@ export function fichaDoCliente({ nome = '', pedidos = [], fiados = [], todasComp
 
   const historico = [...historicoBruto].sort((a, b) => b.dataVenda.localeCompare(a.dataVenda)).map(c => ({
     origem: c.origem, id: c.id, data: c.dataVenda, total: c2(c.total), saldo: c2(c.saldo), status: c.status, cancelada: c.cancelada,
-    itens: c.itens.filter(i => qtdItem(i) > 0).map(i => ({ qtd: qtdItem(i), nome: baseNomeItem(i.nome) })),
+    itens: c.itens.filter(i => qtdItem(i) > 0).map(i => {
+      const componentes = componentesOriginaisKitPedido(i)
+      return {
+        qtd: qtdItem(i),
+        nome: componentes.length ? String(i.nome || '') : baseNomeItem(i.nome),
+        ...(componentes.length ? { kit: { componentes } } : {}),
+      }
+    }),
   }))
 
   return { totais, produtos, sugestoes: sugestoes.slice(0, 4), reposicao, combo, historico }

@@ -30,12 +30,27 @@
         <button type="button" class="cl-btn" @click="mesclar(c, o)">Mesclar neste</button>
       </div>
 
-      <ul v-if="abertos(c).length" class="cl-pedidos">
-        <li v-for="p in abertos(c)" :key="p.uuid">
-          <b>{{ p.agendadoPara ? 'Entregar ' + data(p.agendadoPara) + (p.horaAgendada ? ' às ' + p.horaAgendada : '') : 'Sem data' }}</b>
-          — {{ (p.itens || []).map(i => `${i.qtd}× ${i.nome}`).join(', ') }}
-        </li>
-      </ul>
+      <div v-if="abertos(c).length" class="cl-pedidos">
+        <details v-for="p in abertos(c)" :key="p.uuid" class="cl-pedido cl-painel">
+          <summary>
+            <b>{{ p.agendadoPara ? 'Entregar ' + data(p.agendadoPara) + (p.horaAgendada ? ' às ' + p.horaAgendada : '') : 'Sem data' }}</b>
+            <span>{{ pl((p.itens || []).length, 'item', 'itens') }} · {{ reais(p.total) }}</span>
+          </summary>
+          <div class="cl-painel-corpo">
+            <ul v-if="p.itens?.length" class="cl-itens">
+              <li v-for="(i, idx) in p.itens" :key="i.nome + idx" class="cl-item">
+                <div><b>{{ i.qtd }}×</b> {{ nomeDoItemPedido(i) }}</div>
+                <ul v-if="componentesKitPedido(i).length" class="cl-subitens">
+                  <li v-for="(sub, subIdx) in componentesKitPedido(i)" :key="sub.nome + subIdx">
+                    <b>{{ sub.qtd }}×</b> {{ sub.nome }}
+                  </li>
+                </ul>
+              </li>
+            </ul>
+            <p v-else class="cl-sem-itens">Nenhum item registrado.</p>
+          </div>
+        </details>
+      </div>
 
       <button type="button" class="cl-btn sel" @click="abrirFicha(c)"><i class="fas fa-address-card"></i> Ver ficha e histórico</button>
 
@@ -74,11 +89,26 @@
 
         <section v-if="ficha.produtos.length">
           <h3>O que compra</h3>
-          <div v-for="p in ficha.produtos" :key="p.fam" class="fc-prod">
-            <div class="fc-prod-topo"><b>{{ p.nome }}</b><span>{{ reais(p.gasto) }} · {{ p.pct }}%</span></div>
-            <div class="fc-barra"><i :style="{ width: p.pct + '%' }"></i></div>
-            <small>{{ p.qtd }} un em {{ pl(p.compras, 'compra', 'compras') }} · costuma levar {{ p.qtdUsual }} por vez<template v-if="p.detalhes.length"> · {{ p.detalhes.map(d => d.qtd + ' ' + d.nome).join(', ') }}</template></small>
-          </div>
+          <details v-for="p in ficha.produtos" :key="p.fam" class="fc-prod cl-painel">
+            <summary class="fc-prod-cab">
+              <b>{{ p.nome }}</b>
+              <span>{{ reais(p.gasto) }} · {{ p.pct }}%</span>
+            </summary>
+            <div class="fc-prod-corpo">
+              <div class="fc-barra"><i :style="{ width: p.pct + '%' }"></i></div>
+              <small>{{ p.qtd }} un em {{ pl(p.compras, 'compra', 'compras') }} · costuma levar {{ p.qtdUsual }} por vez</small>
+              <ul v-if="p.detalhes.length" class="fc-prod-detalhes">
+                <li v-for="(d, idx) in p.detalhes" :key="d.nome + idx">
+                  <div><b>{{ d.qtd }}×</b> {{ nomeDoItemPedido(d) }}</div>
+                  <ul v-if="componentesKitPedido(d).length" class="cl-subitens">
+                    <li v-for="(sub, subIdx) in componentesKitPedido(d)" :key="sub.nome + subIdx">
+                      <b>{{ sub.qtd }}×</b> {{ sub.nome }}
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </details>
         </section>
 
         <section>
@@ -110,15 +140,28 @@
         <section>
           <h3>Histórico</h3>
           <p v-if="!ficha.historico.length" class="fc-nota">Nenhuma compra registrada.</p>
-          <article v-for="h in historicoVisivel" :key="h.id" class="fc-hist" :class="{ cancelada: h.cancelada }">
-            <div class="fc-hist-topo">
-              <span class="fc-tag" :class="h.origem">{{ h.origem === 'pedido' ? 'Pedido' : 'Fiado' }}</span>
-              <span>{{ data(h.data) }}</span>
+          <details v-for="h in historicoVisivel" :key="h.id" class="fc-hist cl-painel" :class="{ cancelada: h.cancelada }">
+            <summary class="fc-hist-cab">
+              <span class="fc-hist-ident">
+                <span class="fc-tag" :class="h.origem">{{ h.origem === 'pedido' ? 'Pedido' : 'Fiado' }}</span>
+                <span>{{ data(h.data) }}</span>
+              </span>
               <b>{{ reais(h.total) }}</b>
+            </summary>
+            <div class="fc-hist-corpo">
+              <ul v-if="h.itens.length" class="fc-hist-itens">
+                <li v-for="(i, idx) in h.itens" :key="i.nome + idx">
+                  <div><b>{{ i.qtd }}×</b> {{ nomeDoItemPedido(i) }}</div>
+                  <ul v-if="componentesKitPedido(i).length" class="cl-subitens">
+                    <li v-for="(sub, subIdx) in componentesKitPedido(i)" :key="sub.nome + subIdx">
+                      <b>{{ sub.qtd }}×</b> {{ sub.nome }}
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+              <small>{{ rotuloHistorico(h) }}</small>
             </div>
-            <p v-if="h.itens.length">{{ h.itens.map(i => i.qtd + '× ' + i.nome).join(', ') }}</p>
-            <small>{{ rotuloHistorico(h) }}</small>
-          </article>
+          </details>
           <button v-if="!verTudo && ficha.historico.length > 10" type="button" class="cl-btn" @click="verTudo = true">Ver tudo ({{ ficha.historico.length }})</button>
         </section>
       </div>
@@ -137,6 +180,7 @@ import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { chaveTelefone, hoje } from '../composables/useCaderneta.js'
 import { montarClientes, paraSalvar, mesclarClientes } from '../modules/clientesPedidos.js'
+import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
 import { telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
 
 const props = defineProps({ somenteLeitura: { type: Boolean, default: false } })
@@ -228,6 +272,7 @@ const lista = computed(() => {
 })
 
 const abertos = (c) => c.pedidos.filter(p => !['entregue', 'cancelado'].includes(p.status))
+const nomeDoItemPedido = nomeExibicaoItemPedido
 const reais = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const data = (v) => new Date(String(v).length === 10 ? v + 'T12:00:00' : v).toLocaleDateString('pt-BR')
 
@@ -283,7 +328,28 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-card strong { font-size: 1rem; color: var(--brown-dark); }
 .cl-repetido { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: var(--brown-dark); font-weight: 700; }
 .cl-fiado { color: var(--gold-dark); font-weight: 700; }
-.cl-pedidos { padding-left: 18px; color: var(--brown-dark); }
+.cl-pedidos { display: flex; flex-direction: column; gap: 8px; }
+.cl-painel { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--brown-dark); overflow: hidden; }
+.cl-painel > summary { min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; font-family: var(--font); }
+.cl-painel > summary::-webkit-details-marker { display: none; }
+.cl-painel > summary::after {
+  content: ''; width: 8px; height: 8px; flex-shrink: 0; margin: 0 4px 3px auto;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg); transition: transform .2s ease;
+}
+.cl-painel[open] > summary { border-bottom: 1px solid var(--border); }
+.cl-painel[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.cl-painel > summary:focus-visible { outline: 3px solid rgba(138,72,76,.4); outline-offset: -3px; }
+.cl-painel-corpo { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; }
+.cl-pedido > summary b { flex: 1; min-width: 0; font-size: .88rem; font-weight: 800; }
+.cl-pedido > summary span { flex-shrink: 0; font-size: .76rem; font-weight: 600; color: var(--muted); }
+.cl-itens { margin: 0; padding: 0; list-style: none; }
+.cl-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.cl-itens li:last-child { border-bottom: 0; }
+.cl-item > div b, .cl-subitens b { margin-right: 5px; }
+.cl-subitens { margin: 6px 0 0 14px; padding: 0; list-style: none; color: var(--muted); font-size: .78rem; }
+.cl-subitens li { padding: 4px 0; }
+.cl-sem-itens { margin: 0; font-size: .78rem; color: var(--muted); }
 .cl-form { display: flex; flex-direction: column; gap: 8px; }
 .cl-vazio { text-align: center; color: var(--muted); padding: 24px; }
 .fc { padding: 14px 14px 40px; display: flex; flex-direction: column; gap: 18px; color: var(--muted); font-size: .86rem; }
@@ -297,10 +363,15 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-duplo em { display: block; font-style: normal; font-weight: 800; color: var(--red); }
 .fc-total p { margin-top: 8px; }
 .fc-nota { color: var(--muted); font-weight: 600; }
-.fc-prod { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
-.fc-prod:last-child { border-bottom: 0; }
-.fc-prod-topo { display: flex; justify-content: space-between; gap: 10px; color: var(--brown-dark); }
-.fc-prod-topo span { font-family: var(--mono); font-weight: 700; }
+.fc-prod { margin-bottom: 8px; }
+.fc-prod-cab > b { flex: 1; min-width: 0; font-size: .9rem; font-weight: 800; }
+.fc-prod-cab > span { flex-shrink: 0; font: 700 .76rem var(--mono); color: var(--brown-mid); }
+.fc-prod-corpo { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; }
+.fc-prod-corpo > small { color: var(--muted); }
+.fc-prod-detalhes { margin: 0; padding: 0; list-style: none; color: var(--brown-dark); font-size: .82rem; }
+.fc-prod-detalhes > li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.fc-prod-detalhes > li:last-child { border-bottom: 0; }
+.fc-prod-detalhes > li > div b { margin-right: 5px; }
 .fc-barra { height: 6px; border-radius: 99px; background: var(--cream-deep); overflow: hidden; }
 .fc-barra i { display: block; height: 100%; border-radius: 99px; background: var(--brown-light); }
 .fc-linha { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; color: var(--brown-dark); font-weight: 600; }
@@ -312,10 +383,17 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-sug { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .fc-sug li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
 .fc-sug b { color: var(--brown-dark); }
-.fc-hist { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+.fc-hist { margin-bottom: 8px; }
 .fc-hist.cancelada { opacity: .55; }
-.fc-hist-topo { display: flex; align-items: center; gap: 10px; color: var(--brown-dark); }
-.fc-hist-topo b { margin-left: auto; font-family: var(--mono); }
+.fc-hist-cab { justify-content: space-between; }
+.fc-hist-ident { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-size: .8rem; font-weight: 600; }
+.fc-hist-cab > b { margin-left: auto; font: 800 .85rem var(--mono); color: var(--brown-dark); white-space: nowrap; }
+.fc-hist-corpo { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; }
+.fc-hist-corpo > small { color: var(--muted); font-size: .76rem; font-weight: 700; }
+.fc-hist-itens { margin: 0; padding: 0; list-style: none; color: var(--brown-dark); }
+.fc-hist-itens > li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.fc-hist-itens > li:last-child { border-bottom: 0; }
+.fc-hist-itens > li > div b { margin-right: 5px; }
 .fc-tag { padding: 2px 9px; border-radius: 99px; font-size: .7rem; font-weight: 800; background: var(--blue-bg); color: var(--blue); }
 .fc-tag.fiado { background: var(--orange-bg); color: var(--orange); }
 </style>

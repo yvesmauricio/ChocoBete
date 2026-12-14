@@ -5876,7 +5876,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 }
 
 /* Listas */
-.vc-lista { display: flex; flex-direction: column; gap: 8px; }
+.vc-lista { display: flex; flex-direction: column; gap: 12px; }
 .vc-linha {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
   background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow);
