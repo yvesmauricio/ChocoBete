@@ -847,11 +847,11 @@ watch(catAtiva, () => {
 
 
 /* ── Grid de adição rápida ── */
-.quick-add-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:14px 16px 18px; border-bottom:1px solid var(--border); }
+.quick-add-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:14px 14px 18px; border-bottom:1px solid var(--border); }
 @media (min-width: 520px) { .quick-add-grid { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); } }
 
 .qa-card { --tint:var(--gold-bg); --cor:var(--gold-dark);
-  position:relative; display:flex; flex-direction:column; gap:8px; padding:12px;
+  position:relative; display:flex; flex-direction:column; gap:8px; padding:10px;
   background:#fff; border:1.5px solid var(--border); border-radius:var(--r-md); box-shadow:var(--shadow-sm);
   cursor:pointer; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
   transition:border-color var(--t), background var(--t), transform var(--t); }
@@ -868,12 +868,12 @@ watch(catAtiva, () => {
 .qa-card.cat-base      { --tint:var(--cream-deep); --cor:var(--brown-mid); }
 .qa-card.cat-presentes { --tint:var(--red-bg);    --cor:var(--red); }
 
-/* Linha de cima: ícone da categoria + quanto cada toque soma */
-.qa-top  { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
-.qa-ico  { flex:none; width:36px; height:36px; border-radius:11px; background:var(--tint); color:var(--cor); display:flex; align-items:center; justify-content:center; font-size:1rem; }
+/* Imagem do produto; o passo de produção fica sobreposto no topo. */
+.qa-top  { position:relative; width:100%; aspect-ratio:4 / 3; min-width:0; overflow:hidden; border-radius:var(--r-md); background:var(--tint); }
+.qa-ico  { width:100%; height:100%; border-radius:inherit; background:var(--tint); color:var(--cor); display:flex; align-items:center; justify-content:center; font-size:2rem; }
 .qa-card--inlote .qa-ico { background:#fff; }
-.qa-passo { min-width:0; padding:3px 9px; border-radius:var(--r-full); background:var(--tint); color:var(--cor); font-size:.68rem; font-weight:800; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.qa-card--inlote .qa-passo { background:#fff; }
+.qa-passo { position:absolute; top:8px; left:8px; max-width:calc(100% - 16px); min-width:0; padding:5px 9px; border:1px solid rgba(255,255,255,.8); border-radius:var(--r-full); background:rgba(255,255,255,.94); color:var(--cor); box-shadow:var(--shadow-sm); font-size:.7rem; font-weight:800; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.qa-card--inlote .qa-passo { background:rgba(255,255,255,.96); }
 
 /* Nome: fonte única, até 2 linhas, altura reservada (cards sempre alinhados) */
 .qa-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;
@@ -1025,7 +1025,7 @@ watch(catAtiva, () => {
 .pz-item--feito .pz-check { background:var(--green); border-color:var(--green); color:#fff; }
 .pz-item--feito .pz-nome  { text-decoration:line-through; color:var(--muted); }
 
-.qa-foto { object-fit: cover; width: 44px; height: 44px; border-radius: 10px; }
+.qa-foto { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
 .qa-forma { align-self: flex-start; max-width: 100%; min-height: 32px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); color: var(--brown-mid); font-size: .72rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .qa-forma-ficha { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
 .qa-forma-ficha img { width: 100%; max-height: 360px; object-fit: contain; border-radius: var(--r-lg); background: var(--surface); }
