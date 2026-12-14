@@ -356,13 +356,16 @@
     </BaseModal>
 
     <BaseModal v-if="currentModal === 'info-lote'" title="Identificar lote" @close="fecharModal">
-      <div class="fg">
-        <label class="label" for="pd-desc">Descrição (para quem ou o que é)</label>
-        <input id="pd-desc" v-model="formInfo.descricao_lote" type="text" class="input" maxlength="120" placeholder="Ex.: Encomenda da Maria, aniversário" />
-      </div>
-      <div class="fg">
-        <label class="label" for="pd-valor">Valor da encomenda</label>
-        <CampoMoeda id="pd-valor" v-model="formInfo.valor_encomenda" class="input" placeholder="0,00" />
+      <div class="form-section">
+        <div class="form-section-label"><i class="fas fa-pen-to-square"></i> Identificação</div>
+        <div class="fg">
+          <label class="label" for="pd-desc">Descrição (para quem ou o que é)</label>
+          <input id="pd-desc" v-model="formInfo.descricao_lote" type="text" class="input" maxlength="120" placeholder="Ex.: Encomenda da Maria, aniversário" />
+        </div>
+        <div class="fg">
+          <label class="label" for="pd-valor">Valor da encomenda</label>
+          <CampoMoeda id="pd-valor" v-model="formInfo.valor_encomenda" class="input" placeholder="0,00" />
+        </div>
       </div>
       <template #foot>
         <div class="spacer"></div>

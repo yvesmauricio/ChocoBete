@@ -194,13 +194,15 @@
           <div class="teb-valor">{{ fmtTime(tempoEstimadoLote) }}</div>
         </div>
 
-        <div class="fg mt-16">
+        <div class="cz-identificar">
+        <div class="fg">
           <label class="label" for="cz-desc">Descrição (para quem ou o que é)</label>
           <input id="cz-desc" v-model="descricaoLote" type="text" class="input" maxlength="120" placeholder="Ex.: Encomenda da Maria, aniversário">
         </div>
         <div class="fg">
           <label class="label" for="cz-valor">Valor da encomenda (opcional)</label>
           <CampoMoeda id="cz-valor" v-model="valorEncomenda" class="input" placeholder="0,00" />
+        </div>
         </div>
         <!-- Ação rara: fora da barra fixa para não competir com Produzir/Agendar -->
         <button v-if="!s.loteOriginalEmEdicao" class="btn btn-secondary btn-full mt-16 cozinha-presente-btn" @click="finalizarLote(false, true)">
@@ -1005,6 +1007,7 @@ watch(catAtiva, () => {
 .btn-discard-banner:active { background: var(--red); color: #fff; transform: scale(0.95); }
 
 /* ── Estimativa de tempo ── */
+.cz-identificar { margin-top: 16px; padding: 16px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); }
 .tempo-estimado-bar {
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; margin-top: 16px;

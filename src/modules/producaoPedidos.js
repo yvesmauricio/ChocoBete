@@ -40,7 +40,8 @@ export function planoDeProducao(pedidos, receitas) {
         ? item.kit.componentes.map(c => ({ ...c, qtd: c.qtd * item.qtd }))
         : [item]
       for (const parte of partes) {
-        const r = acharReceita(parte, receitas)
+        const antigoDaFesta = p.cardapioId === 'festa' && !parte.uuid && !parte.categoria
+        const r = acharReceita(antigoDaFesta ? { ...parte, categoria: 'Festa' } : parte, receitas)
         if (r) somar(r, Number(parte.qtd) || 0)
         else semReceita.add(parte.nome)
       }

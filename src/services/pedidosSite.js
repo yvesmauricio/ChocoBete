@@ -29,7 +29,7 @@ export function pedidoSiteParaApp(p, itens) {
     recebimento: p.recebimento || 'retirada',
     endereco: extra.endereco || '',
     obs: extra.obs || '',
-    itens: itens.map(i => ({ nome: i.nome, qtd: i.qtd, preco: reais(i.preco_centavos) })),
+    itens: itens.map(i => ({ uuid: i.item_uuid, categoria: i.categoria, nome: i.nome, qtd: i.qtd, preco: reais(i.preco_centavos) })),
     itensTotal: reais(p.subtotal_centavos),
     entregaValor: reais(p.taxa_centavos),
     total: reais(p.total_centavos),

@@ -13,7 +13,7 @@ export function infoDoLote(itens = []) {
 export function infoDosPedidos(pedidos, nomeDe, anteriores = []) {
   const auto = {
     descricao: pedidos.map(p => nomeDe(p) || 'Balcão').join(', '),
-    valor: Math.round(pedidos.reduce((t, p) => t + (Number(p.total) || 0), 0) * 100) / 100,
+    valor: Math.round(pedidos.reduce((t, p) => t + (Number(p.total) || 0) - (Number(p.entregaValor) || 0), 0) * 100) / 100,
   }
   const atual = infoDoLote(anteriores)
   const antes = anteriores.find(i => i.info_pedidos)?.info_pedidos
