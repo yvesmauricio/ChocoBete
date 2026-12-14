@@ -1,56 +1,71 @@
 <template>
   <BaseModal :title="item ? (item.nome || (item.tipo === 'forma' ? 'Nova forma' : 'Nova embalagem')) : 'Formas e Embalagens'" @close="voltar">
-    <div class="cf-corpo">
-      <!-- Galeria -->
+    <div>
+      <!-- Lista (mesmo padrão das listas do sistema) -->
       <template v-if="!item">
-        <div class="cf-abas">
-          <button v-for="a in ABAS" :key="a.id" type="button" class="chip" :class="{ active: aba === a.id }" @click="aba = a.id">{{ a.nome }} ({{ lista.filter(f => f.tipo === a.id).length }})</button>
+        <div class="cf-topo">
+          <div class="search-wrap">
+            <i class="fas fa-search search-icon"></i>
+            <input v-model="busca" class="search-input" type="search" placeholder="Buscar por código ou nome…" />
+          </div>
+          <div class="chips">
+            <button v-for="a in ABAS" :key="a.id" type="button" class="chip" :class="{ active: aba === a.id }" @click="aba = a.id">{{ a.nome }} ({{ lista.filter(f => f.tipo === a.id).length }})</button>
+          </div>
         </div>
-        <input v-model="busca" class="input" type="search" placeholder="Buscar por código ou nome…" />
-        <div v-if="filtrados.length" class="cf-grade">
-          <button v-for="f in filtrados" :key="f.id" type="button" class="sheet-card cf-card" @click="abrirItem(f)">
-            <span class="cf-quadro"><img v-if="f.foto" :src="f.foto" alt="" /><i v-else class="fas" :class="icone(f.tipo)"></i></span>
-            <b v-if="f.codigo">{{ f.codigo }}</b>
-            <span>{{ f.nome }}</span>
+        <div v-if="filtrados.length" class="sheet-card cf-cartao">
+          <button v-for="f in filtrados" :key="f.id" type="button" class="list-row cf-linha" @click="abrirItem(f)">
+            <img v-if="f.foto" :src="f.foto" alt="" class="cf-mini" />
+            <span v-else class="recipe-icon badge-gold cf-mini"><i class="fas" :class="icone(f.tipo)"></i></span>
+            <span class="row-info">
+              <span class="row-name">{{ f.nome }}</span>
+              <span v-if="f.codigo" class="row-sub">Código {{ f.codigo }}</span>
+              <span v-if="resumo(f)" class="row-sub">{{ resumo(f) }}</span>
+            </span>
+            <i class="fas fa-chevron-right row-chevron"></i>
           </button>
         </div>
-        <div v-else class="cf-vazio">
+        <div v-else class="empty-mini">
           <i class="fas" :class="icone(aba)"></i>
-          <p>{{ busca ? 'Nada encontrado.' : aba === 'forma' ? 'Cadastre sua primeira forma' : 'Cadastre sua primeira embalagem' }}</p>
+          <span>{{ busca ? 'Nada encontrado.' : aba === 'forma' ? 'Cadastre sua primeira forma' : 'Cadastre sua primeira embalagem' }}</span>
         </div>
       </template>
 
-      <!-- Consulta -->
-      <template v-else-if="!editando">
-        <div class="cf-quadro cf-grande"><img v-if="item.foto" :src="item.foto" alt="" /><i v-else class="fas" :class="icone(item.tipo)"></i></div>
-        <strong v-if="item.codigo" class="cf-codigo">{{ item.codigo }}</strong>
-        <dl class="sheet-card cf-ficha">
-          <template v-for="l in ficha" :key="l.r"><dt>{{ l.r }}</dt><dd>{{ l.v }}</dd></template>
-          <p v-if="!ficha.length" class="hint">Ficha ainda sem informações.</p>
-        </dl>
-      </template>
+      <!-- Consulta: cartões com respiro, um para a foto e outro para a ficha -->
+      <div v-else-if="!editando" class="cf-detalhe">
+        <div v-if="item.foto" class="sheet-card cf-foto"><img :src="item.foto" alt="" /></div>
+        <div class="sheet-card cf-bloco">
+          <div class="form-section-label"><i class="fas" :class="icone(item.tipo)"></i> Ficha técnica</div>
+          <dl class="cf-ficha">
+            <div v-if="item.codigo"><dt>Código de fábrica</dt><dd>{{ item.codigo }}</dd></div>
+            <div v-for="l in ficha" :key="l.r"><dt>{{ l.r }}</dt><dd>{{ l.v }}</dd></div>
+          </dl>
+          <p v-if="!ficha.length && !item.codigo" class="hint">Ficha ainda sem informações.</p>
+        </div>
+      </div>
 
-      <!-- Edição -->
+      <!-- Edição (mesmas seções do cadastro de receitas) -->
       <template v-else>
-        <label class="cf-quadro cf-grande cf-escolher">
-          <input type="file" accept="image/*" hidden @change="escolherFoto" />
-          <img v-if="item.foto" :src="item.foto" alt="" />
-          <span v-else><i class="fas fa-camera"></i> Toque para escolher a foto</span>
-        </label>
-        <h4 class="cf-bloco">Identificação</h4>
-        <label class="fg"><span class="label">Código de fábrica</span><input v-model="item.codigo" class="input" /></label>
-        <label class="fg"><span class="label">Nome</span><input v-model="item.nome" class="input" :placeholder="item.tipo === 'forma' ? 'Ex.: Coração 3 partes' : 'Ex.: Caixa coração'" /></label>
-        <label v-if="item.tipo === 'embalagem' && embalagens.length" class="fg">
-          <span class="label">Item do estoque (opcional)</span>
-          <select v-model="item.produto_uuid" class="input">
-            <option value="">Nenhum</option>
-            <option v-for="p in embalagens" :key="p.uuid" :value="p.uuid">{{ p.nome }}</option>
-          </select>
-        </label>
-        <template v-for="g in blocos" :key="g.titulo">
-          <h4 class="cf-bloco">{{ g.titulo }}</h4>
+        <div class="form-section cf-sec">
+          <div class="form-section-label"><i class="fas fa-tag"></i> Identificação</div>
+          <label class="cf-foto cf-escolher">
+            <input type="file" accept="image/*" hidden @change="escolherFoto" />
+            <img v-if="item.foto" :src="item.foto" alt="" />
+            <span v-else><i class="fas fa-camera"></i> Toque para escolher a foto</span>
+          </label>
+          <label class="fg"><span class="label">Nome</span><input v-model="item.nome" class="input" :placeholder="item.tipo === 'forma' ? 'Ex.: Coração 3 partes' : 'Ex.: Caixa coração'" /></label>
+          <label class="fg"><span class="label">Código de fábrica</span><input v-model="item.codigo" class="input" /></label>
+          <label v-if="item.tipo === 'embalagem' && embalagens.length" class="fg">
+            <span class="label">Item do estoque <span class="label-opt">(opcional)</span></span>
+            <select v-model="item.produto_uuid" class="input">
+              <option value="">Nenhum</option>
+              <option v-for="p in embalagens" :key="p.uuid" :value="p.uuid">{{ p.nome }}</option>
+            </select>
+          </label>
+        </div>
+        <div v-for="g in blocos" :key="g.titulo" class="form-section cf-sec">
+          <div class="form-section-label"><i class="fas" :class="g.titulo === 'Medidas' ? 'fa-ruler-combined' : 'fa-screwdriver-wrench'"></i> {{ g.titulo }}</div>
           <label v-for="c in g.campos" :key="c.k" class="fg"><span class="label">{{ c.r }}</span><input v-model="item[c.k]" class="input" :placeholder="c.ex" /></label>
-        </template>
+        </div>
       </template>
     </div>
 
@@ -156,21 +171,21 @@ async function excluir() {
 </script>
 
 <style scoped>
-.cf-corpo { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 24px; }
-.cf-corpo > * { flex-shrink: 0; }
-.cf-abas { display: flex; gap: 8px; }
-.cf-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.cf-card { display: flex; flex-direction: column; gap: 4px; padding: 8px; text-align: left; min-width: 0; overflow-wrap: anywhere; }
-.cf-quadro { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--gold-bg); color: var(--muted); font-size: 2rem; }
-.cf-quadro img { width: 100%; height: 100%; object-fit: contain; }
-.cf-grande { aspect-ratio: 4 / 3; }
-.cf-escolher { cursor: pointer; }
-.cf-escolher span { font-size: .9rem; }
-.cf-codigo { font-size: 1.5rem; text-align: center; }
-.cf-ficha { margin: 0; padding: 14px; }
-.cf-ficha dt { font-size: .75rem; color: var(--muted); text-transform: uppercase; }
-.cf-ficha dd { margin: 0 0 10px; overflow-wrap: anywhere; }
-.cf-bloco { margin: 6px 0 0; }
-.cf-vazio { text-align: center; color: var(--muted); padding: 40px 0; }
-.cf-vazio i { font-size: 2.4rem; }
+.cf-topo { padding: 12px 16px 8px; }
+.cf-cartao { margin: 4px 16px 24px; }
+.cf-linha { width: 100%; border-width: 0 0 1px; text-align: left; font: inherit; cursor: pointer; }
+.cf-mini { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+.cf-sec { background: var(--surface); }
+.cf-sec:last-of-type { margin-bottom: 0; }
+.cf-foto { display: flex; align-items: center; justify-content: center; height: 220px; background: var(--surface); overflow: hidden; flex-shrink: 0; }
+.cf-foto img { width: 100%; height: 100%; object-fit: contain; }
+.cf-escolher { height: 170px; margin-bottom: 16px; border: 1.5px dashed var(--border2); border-radius: var(--r-md); background: var(--cream); color: var(--muted); cursor: pointer; }
+.cf-detalhe { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 24px; }
+.cf-detalhe > * { flex-shrink: 0; }
+.cf-detalhe .cf-foto { padding: 12px; }
+.cf-bloco { padding: 18px 18px 6px; }
+.cf-ficha { margin: 0; }
+.cf-ficha > div { padding: 10px 0; border-top: 1px solid var(--border); }
+.cf-ficha dt { font-size: .78rem; color: var(--muted); }
+.cf-ficha dd { margin: 2px 0 0; font-size: .95rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
 </style>

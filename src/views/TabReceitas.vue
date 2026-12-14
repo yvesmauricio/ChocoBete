@@ -65,7 +65,8 @@
           :titulo="r.nome"
         >
           <template #icon>
-            <div class="recipe-icon" :class="r.eh_intermediaria ? 'badge-blue' : 'badge-gold'">
+            <img v-if="fotoDaForma(r)" :src="fotoDaForma(r)" alt="" class="recipe-icon forma-mini" />
+            <div v-else class="recipe-icon" :class="r.eh_intermediaria ? 'badge-blue' : 'badge-gold'">
               <i :class="r.eh_intermediaria ? 'fas fa-blender' : (r.eh_kit ? 'fas fa-gift' : 'fas fa-cookie-bite')"></i>
             </div>
           </template>
@@ -184,6 +185,27 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- ── Seção: Forma (sempre à vista, para consultar na produção) ── -->
+      <div v-if="formas.length" class="form-section">
+        <div class="form-section-label"><i class="fas fa-shapes"></i> Forma</div>
+        <div v-if="formaSelecionada" class="forma-card" :class="{ ampliada: formaAmpliada }">
+          <button v-if="formaSelecionada.foto" type="button" class="forma-foto" :aria-label="formaAmpliada ? 'Reduzir foto' : 'Ampliar foto'" @click="formaAmpliada = !formaAmpliada">
+            <img :src="formaSelecionada.foto" :alt="formaSelecionada.nome" />
+            <i class="fas" :class="formaAmpliada ? 'fa-compress' : 'fa-expand'"></i>
+          </button>
+          <div class="forma-info">
+            <strong v-if="formaSelecionada.codigo" class="forma-codigo">{{ formaSelecionada.codigo }}</strong>
+            <span class="forma-nome">{{ formaSelecionada.nome }}</span>
+            <span v-if="resumoDoItem(formaSelecionada)" class="forma-detalhe">{{ resumoDoItem(formaSelecionada) }}</span>
+            <span v-if="formaSelecionada.obs" class="forma-detalhe">{{ formaSelecionada.obs }}</span>
+          </div>
+        </div>
+        <select v-model="form.forma_id" class="input" aria-label="Forma usada" @change="formaAmpliada = false">
+          <option value="">{{ formaSelecionada ? 'Nenhuma' : 'Escolher a forma desta receita' }}</option>
+          <option v-for="f in formas" :key="f.id" :value="f.id">{{ f.codigo ? f.codigo + ' · ' : '' }}{{ f.nome }}</option>
+        </select>
       </div>
 
       <!-- ── Seção: Ingredientes ── -->
@@ -419,17 +441,6 @@
           <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('mais') }"></i>
         </div>
         <div v-show="secoesAbertas.has('mais')" class="sec-body">
-          <div v-if="formas.length" class="fg">
-            <label class="label">Forma usada</label>
-            <select v-model="form.forma_id" class="input">
-              <option value="">Nenhuma</option>
-              <option v-for="f in formas" :key="f.id" :value="f.id">{{ f.codigo ? f.codigo + ' · ' : '' }}{{ f.nome }}</option>
-            </select>
-            <template v-if="formaSelecionada">
-              <img v-if="formaSelecionada.foto" :src="formaSelecionada.foto" alt="" style="width:100%;max-height:220px;object-fit:contain;margin-top:8px" />
-              <p class="hint">{{ resumoDoItem(formaSelecionada) }}<br v-if="formaSelecionada.obs" />{{ formaSelecionada.obs }}</p>
-            </template>
-          </div>
           <div class="fg">
             <label class="label">Validade (dias)</label>
             <input v-model.number="form.validade_dias" class="input" type="number" inputmode="numeric" min="1" step="1" placeholder="Ex: 5" />
@@ -638,9 +649,17 @@
     </BaseModal>
 
     <BaseModal v-if="modal === 'relatorio'" title="Relatório de Receitas" @close="fecharModal">
-      <div style="display:flex;flex-direction:column;gap:10px;padding:16px">
-        <button type="button" class="btn btn-primary" @click="gerarRelatorio(); fecharModal()"><i class="fas fa-file-pdf"></i> PDF (para imprimir ou enviar)</button>
-        <button type="button" class="btn btn-secondary" @click="gerarRelatorioMd(); fecharModal()"><i class="fab fa-markdown"></i> Markdown (para editar ou analisar)</button>
+      <div class="sheet-card" style="margin:16px">
+        <button type="button" class="list-row" style="width:100%;border-width:0 0 1px;text-align:left;font:inherit" @click="gerarRelatorio(); fecharModal()">
+          <span class="recipe-icon badge-gold"><i class="fas fa-file-pdf"></i></span>
+          <span class="row-info"><span class="row-name">PDF</span><span class="row-sub">Para imprimir ou enviar</span></span>
+          <i class="fas fa-chevron-right row-chevron"></i>
+        </button>
+        <button type="button" class="list-row" style="width:100%;border-width:0 0 1px;text-align:left;font:inherit" @click="gerarRelatorioMd(); fecharModal()">
+          <span class="recipe-icon badge-gold"><i class="fab fa-markdown"></i></span>
+          <span class="row-info"><span class="row-name">Markdown</span><span class="row-sub">Para editar ou analisar</span></span>
+          <i class="fas fa-chevron-right row-chevron"></i>
+        </button>
       </div>
     </BaseModal>
 
@@ -1208,6 +1227,9 @@ const catalogo = ref([])
 carregarCatalogo().then(lista => { catalogo.value = lista })
 const formas = computed(() => catalogo.value.filter(f => f.tipo === 'forma'))
 const formaSelecionada = computed(() => formas.value.find(f => f.id === form.forma_id))
+const formaAmpliada = ref(false)
+const fotosPorForma = computed(() => new Map(formas.value.map(f => [f.id, f.foto])))
+const fotoDaForma = (r) => fotosPorForma.value.get(r.forma_id)
 
 const pickerBases = computed(() => {
   const q = normalizar(pickerSearch.value)
@@ -1587,6 +1609,7 @@ function restoreAndFocusIngrediente(idx) {
 
 /* ── Modal ────────────────────────────────────────────────────── */
 function abrir(r) {
+  formaAmpliada.value = false
   Object.assign(form, getEmptyForm())
   abrirSecoesPadrao()   // o resto fica recolhido, com resumo no cabeçalho
   ingOpcoesKey.value = null
@@ -2297,4 +2320,17 @@ async function excluirDireto(r) {
 .ing-op-seg button.sel { background: var(--brown); border-color: var(--brown); color: #fff; }
 .ing-op-pronto { width: 100%; min-height: 48px; justify-content: center; margin-top: 4px; }
 .ing-op-remover { align-self: center; border: 0; background: none; padding: 8px 12px; font-family: var(--font); font-size: 13.5px; font-weight: 700; color: var(--red, #dc2626); cursor: pointer; }
+
+/* Forma da receita: a foto é o destaque, o código vem logo ao lado */
+.forma-mini { width: 48px; height: 48px; object-fit: cover; background: var(--cream); border: 1px solid var(--border); }
+.forma-card { display: flex; gap: 14px; align-items: center; padding: 12px; margin-bottom: 12px; background: var(--gold-bg); border-radius: var(--r-lg); }
+.forma-card.ampliada { flex-direction: column; align-items: stretch; }
+.forma-foto { position: relative; width: 104px; height: 104px; flex-shrink: 0; padding: 0; border: none; border-radius: var(--r-md); overflow: hidden; background: var(--surface); cursor: pointer; }
+.forma-card.ampliada .forma-foto { width: 100%; height: 280px; }
+.forma-foto img { width: 100%; height: 100%; object-fit: contain; }
+.forma-foto i { position: absolute; right: 6px; bottom: 6px; padding: 6px; border-radius: 8px; font-size: .7rem; background: var(--surface); color: var(--brown-mid); }
+.forma-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.forma-codigo { font-size: 1.35rem; line-height: 1.2; color: var(--brown-dark); }
+.forma-nome { font-weight: 700; color: var(--text); }
+.forma-detalhe { font-size: .8rem; color: var(--muted); }
 </style>
