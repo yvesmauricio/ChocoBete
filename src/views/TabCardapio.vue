@@ -1079,7 +1079,7 @@
 
 <script setup>
 import { planoDeProducao, vespera, eventoDeProducao } from '../modules/producaoPedidos.js'
-import { infoDosPedidos } from '../modules/loteInfo.js'
+import { sincronizarProducaoAgendada } from '../services/producaoAgendada.js'
 import { montarClientes } from '../modules/clientesPedidos.js'
 import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
 import { gerarImagemComprovante } from '../modules/comprovante.js'
@@ -1533,6 +1533,7 @@ async function reabrirPedido(pedido) {
   await atualizarStatusPedidoCardapio(pedido.uuid, novoStatus, { entregueEm: null, canceladoEm: null })
   if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, novoStatus, pedido)
   sincronizarDepois(true)
+  await atualizarProducaoNaCozinha(pedido.agendadoPara) // pedido reaberto volta para o lote do dia
 }
 
 async function cancelarPedido(pedido) {
@@ -1558,38 +1559,7 @@ async function removerPedido(pedido) {
 // Produção AGENDADA na Cozinha (sem baixar estoque) na véspera de cada entrega.
 // O horário fixo identifica o lote criado pelos pedidos, pra atualizar sem duplicar.
 async function atualizarProducaoNaCozinha(...datas) {
-  for (const data of new Set(datas.filter(Boolean))) {
-    const marca = `${vespera(data)}T08:07:07`
-    if ((s.producoes || []).some(p => p.data_producao === marca && !p.agendado)) {
-      s.notify?.(`A produção de ${formatarDataAgendada(vespera(data))} já foi registrada. Confira se falta algo.`, 'warning')
-      continue
-    }
-    const doDia = pedidosSalvos.value.filter(p => pedidoEmAberto(p) && p.agendadoPara === data)
-    const info = infoDosPedidos(doDia, nomeDoCliente, (s.producoes || []).filter(p => p.data_producao === marca))
-    const lote = planoDeProducao(doDia, s.receitas).linhas.map(l => {
-      const r = s.receitas.find(x => x.uuid === l.uuid)
-      const porPeso = r.unidade_rendimento === 'g' ? Number(r.peso_unitario) || 1 : 1
-      const qtd = l.produzir * porPeso
-      return {
-        receita_id: r.uuid, receita_nome: r.nome, quantidade_produzida: qtd,
-        rendimento_base: r.rendimento || 1, unidade_rendimento: r.unidade_rendimento,
-        eh_intermediaria: r.eh_intermediaria, agendado: true,
-        data_producao: marca, data_inicio: marca, data_fim: '', tempo_real_min: 0,
-        ingredientes_snapshot: JSON.parse(JSON.stringify(r.ingredientes || [])),
-        custo_unitario_snapshot: s.getCustoProducaoReceita(r, qtd, null) / (qtd || 1),
-        preco_unitario_snapshot: r.preco_sugerido || 0,
-        custo_snapshot_version: 2, gerar_financeiro: true,
-        ...info,
-      }
-    })
-    try {
-      await s.estornarLotePorData(marca)
-      if (lote.length) await s.registrarLoteProducao(lote)
-      s.notify?.(lote.length ? `Produção agendada na Cozinha para ${formatarDataAgendada(vespera(data))}.` : 'Produção agendada removida.', 'success')
-    } catch (err) {
-      s.notify?.(err.message || 'Não deu pra agendar a produção.', 'error')
-    }
-  }
+  await sincronizarProducaoAgendada(s, datas, { pedidos: pedidosSalvos.value, nomeDe: nomeDoCliente })
 }
 
 // Badge do atalho "Pedidos": conta o que ainda está em aberto (não

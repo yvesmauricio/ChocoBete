@@ -74,6 +74,9 @@ export async function onRequestPost({ request, env }) {
   const extra = { obs: texto(b.obs, 500), endereco }
   // Pedido e itens entram JUNTOS (uma transação): o app do dono nunca lê um pedido sem itens.
   // OR IGNORE: se dois envios do mesmo pedido_id chegarem ao mesmo tempo, o segundo não duplica nem falha.
+  // Carimbo tirado AGORA (não no início da requisição): o app busca por atualizado_em > cursor, e um
+  // carimbo antigo demais poderia ficar atrás do cursor e o pedido nunca chegar.
+  const carimbo = Date.now()
   await env.DB.batch([
     env.DB.prepare(
       `INSERT OR IGNORE INTO pedidos
@@ -81,7 +84,7 @@ export async function onRequestPost({ request, env }) {
           subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos, ip_hash, dados, criado_em, atualizado_em)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
       .bind(b.pedido_id, cardapioId, 'site', texto(b.cliente_nome, 80), telefone, recebimento,
-            r.subtotal, r.taxa, r.total, r.sinal, ipHash, JSON.stringify(extra), agora, agora),
+            r.subtotal, r.taxa, r.total, r.sinal, ipHash, JSON.stringify(extra), carimbo, carimbo),
     ...r.linhas.map(l => env.DB.prepare(
       `INSERT OR IGNORE INTO pedido_itens (pedido_uuid, item_uuid, nome, categoria, preco_centavos, qtd) VALUES (?,?,?,?,?,?)`)
       .bind(b.pedido_id, l.uuid, l.nome, l.categoria, l.preco_centavos, l.qtd)),

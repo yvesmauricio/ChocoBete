@@ -121,6 +121,7 @@ import { useStore } from './store.js'
 import { useAndroidBackGuard } from './composables/useAndroidBackGuard.js'
 import { tentarReconectarSilenciosamente, iniciarRenovacaoPorToque } from './services/googleDriveBackup.js'
 import { iniciarMonitorPedidosSite } from './services/pedidosSite.js'
+import { sincronizarProducaoAgendada } from './services/producaoAgendada.js'
 import AppHeader      from './components/AppHeader.vue'
 import AppNav         from './components/AppNav.vue'
 import ConfirmDialog  from './components/ConfirmDialog.vue'
@@ -331,6 +332,27 @@ let pararMonitorPedidosSite = null
 // Acesso ao Google Drive: renova no toque quando vence e sincroniza o que ficou esperando.
 let pararRenovacaoDrive = null
 function aoTokenDriveRenovado() { s.agendarSync?.(); s.syncImediato?.() }
+// Pedido mudou em OUTRO aparelho (reagendado, cancelado, entregue): recalcula o lote agendado dessas datas.
+// Primeiro sincroniza o Drive, para este aparelho já ter os pedidos de balcão antes de calcular.
+async function aoMudarDatasDePedidos(e) {
+  const datas = e?.detail?.datas || []
+  if (!datas.length) return
+  try {
+    if (s.googleDriveConfigured) await s.syncImediato?.()
+    await sincronizarProducaoAgendada(s, datas, { silencioso: true })
+    if (s.googleDriveConfigured) s.syncImediato?.()
+  } catch { /* a próxima mudança tenta de novo */ }
+}
+// Drive: confere de tempos em tempos (só quando o app está visível) se outro aparelho salvou algo
+let timerDrive = null
+const INTERVALO_DRIVE_MS = 30_000
+function iniciarConsultaDrive() {
+  timerDrive = setInterval(() => {
+    if (document.visibilityState !== 'visible') return
+    const tipo = perfilInfo.value?.tipo
+    if (tipo === 'admin' || tipo === 'caderneta') s.verificarDriveMudou?.()
+  }, INTERVALO_DRIVE_MS)
+}
 function aoChegarPedidosDoSite(qtd, atualizados = 0) {
   if (qtd > 0) s.notify?.(qtd === 1 ? 'Novo pedido do site!' : `${qtd} novos pedidos do site!`, 'success')
   window.dispatchEvent(new CustomEvent('pedidos-site:novos'))
@@ -346,6 +368,8 @@ onMounted(async () => {
   window.addEventListener('online', onOnline)
   pararMonitorPedidosSite = iniciarMonitorPedidosSite({ aoChegar: aoChegarPedidosDoSite, intervaloMs: 15000 })
   pararRenovacaoDrive = iniciarRenovacaoPorToque()
+  window.addEventListener('pedidos-site:datas', aoMudarDatasDePedidos)
+  iniciarConsultaDrive()
   window.addEventListener('google-drive:token-renovado', aoTokenDriveRenovado)
 })
 
@@ -356,6 +380,8 @@ onUnmounted(() => {
   window.removeEventListener('online', onOnline)
   pararMonitorPedidosSite?.()
   pararRenovacaoDrive?.()
+  window.removeEventListener('pedidos-site:datas', aoMudarDatasDePedidos)
+  clearInterval(timerDrive)
   window.removeEventListener('google-drive:token-renovado', aoTokenDriveRenovado)
 })
 </script>

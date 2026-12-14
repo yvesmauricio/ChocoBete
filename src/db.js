@@ -394,29 +394,32 @@ export async function excluirPedidoCardapio(uuid) {
 }
 
 /** Remove daqui os pedidos do SITE que foram apagados no servidor (por outro aparelho). Devolve quantos saíram. */
-export async function removerPedidosApagadosNoServidor(uuids) {
+export async function removerPedidosApagadosNoServidor(uuids, datas = null) {
   let removidos = 0
   await db.transaction('rw', db.cardapio_pedidos, async () => {
     for (const uuid of uuids) {
       const atual = await db.cardapio_pedidos.get(uuid)
-      if (atual && atual.origem === 'site') { await db.cardapio_pedidos.delete(uuid); removidos++ }
+      if (atual && atual.origem === 'site') { await db.cardapio_pedidos.delete(uuid); removidos++; if (datas && atual.agendadoPara) datas.add(atual.agendadoPara) }
     }
   })
   return removidos
 }
 
 /** Importa pedidos do servidor e aplica alterações de status recebidas de outros aparelhos. */
-export async function importarPedidosSite(pedidos) {
+export async function importarPedidosSite(pedidos, datas = null) {
   let novos = 0
   let atualizados = 0
   await db.transaction('rw', db.cardapio_pedidos, async () => {
     for (const p of pedidos) {
       if (!p?.uuid) continue
       const atual = await db.cardapio_pedidos.get(p.uuid)
-      if (!atual) { await db.cardapio_pedidos.add(p); novos++; continue }
+      if (!atual) { await db.cardapio_pedidos.add(p); novos++; if (datas && p.agendadoPara) datas.add(p.agendadoPara); continue }
       if (atual.origem === 'site' && Number(p.atualizadoServidorEm) > Number(atual.atualizadoServidorEm || 0)) {
-        await db.cardapio_pedidos.update(p.uuid, { status: p.status, agendadoPara: p.agendadoPara, horaAgendada: p.horaAgendada, atualizadoServidorEm: p.atualizadoServidorEm })
+        await db.cardapio_pedidos.update(p.uuid, { status: p.status, agendadoPara: p.agendadoPara, horaAgendada: p.horaAgendada, entregueEm: p.status === 'entregue' ? (p.entregueEm || atual.entregueEm || null) : null,
+          canceladoEm: p.status === 'cancelado' ? (p.canceladoEm || atual.canceladoEm || null) : null, atualizadoServidorEm: p.atualizadoServidorEm })
         atualizados++
+        // Datas de entrega afetadas (a antiga e a nova): o lote agendado delas precisa ser recalculado
+        if (datas) for (const x of [atual.agendadoPara, p.agendadoPara]) if (x) datas.add(x)
       }
     }
   })
@@ -439,6 +442,7 @@ export const CONFIG_CHAVES_DO_APARELHO = [
   'aparelho_perfil',  // nome e tipo (Vendedor/Admin) DESTE aparelho — nunca viaja entre aparelhos
   'd1_pedidos_cursor', // até onde este aparelho já buscou pedidos do site (servidor D1)
   'd1_pedidos_apagar', // pedidos do site apagados aqui que o servidor ainda precisa saber
+  'd1_pedidos_status', // mudanças de status deste aparelho que o servidor ainda não recebeu
   'etq_impressao_aparelho', // forma de imprimir etiquetas + ajuste de impressão (A/B/C/D) DESTE aparelho
 ]
 

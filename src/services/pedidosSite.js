@@ -12,6 +12,9 @@ import { carregarConfigD1, d1Configurado, buscarPedidosD1, apagarPedidoD1, atual
 export const CHAVE_CURSOR = 'd1_pedidos_cursor'
 export const CHAVE_FILA_APAGAR = 'd1_pedidos_apagar'
 export const CHAVE_FILA_STATUS = 'd1_pedidos_status'
+// Relê um pouco antes do cursor: pedido gravado por último com carimbo um pouco mais antigo não se perde.
+// Seguro: importarPedidosSite ignora o que já está igual aqui.
+const FOLGA_CURSOR_MS = 60_000
 const reais = (centavos) => Math.round(Number(centavos) || 0) / 100
 
 /** Converte um pedido do servidor (centavos) para o formato que a tela de pedidos já entende. */
@@ -41,6 +44,8 @@ export function pedidoSiteParaApp(p, itens) {
     status: p.status || 'pendente',
     agendadoPara: extra.agendadoPara || null,
     horaAgendada: extra.horaAgendada || null,
+    entregueEm: extra.entregueEm || null,
+    canceladoEm: extra.canceladoEm || null,
     atualizadoServidorEm: Number(p.atualizado_em) || 0,
     criadoEm: new Date(Number(p.criado_em)).toISOString(),
   }
@@ -74,7 +79,8 @@ async function descarregarFilaApagar(cfg) {
 export async function atualizarPedidoNoServidor(uuid, status, campos = {}) {
   try {
     const fila = (await configGet(CHAVE_FILA_STATUS, [])) || []
-    const item = { uuid, status, agendadoPara: campos.agendadoPara || null, horaAgendada: campos.horaAgendada || null }
+    const item = { uuid, status, agendadoPara: campos.agendadoPara || null, horaAgendada: campos.horaAgendada || null,
+                  entregueEm: campos.entregueEm || null, canceladoEm: campos.canceladoEm || null }
     await configSet(CHAVE_FILA_STATUS, [...fila.filter(x => x.uuid !== uuid), item])
     const cfg = await carregarConfigD1()
     if (d1Configurado(cfg)) await descarregarFilaStatus(cfg)
@@ -105,8 +111,9 @@ export function importarPedidosDoSite() {
     let novos = 0
     let atualizados = 0
     let removidos = 0
+    const datas = new Set()
     for (let volta = 0; volta < 10; volta++) {
-      const { pedidos, itens } = await buscarPedidosD1(cursor, cfg)
+      const { pedidos, itens } = await buscarPedidosD1(Math.max(0, cursor - FOLGA_CURSOR_MS), cfg)
       if (!pedidos.length) break
       const itensPorPedido = new Map()
       for (const i of itens) {
@@ -116,8 +123,8 @@ export function importarPedidosDoSite() {
       // Apagado em outro aparelho: o servidor avisa aqui (apagado_em) para tirarmos a cópia local.
       const apagados = pedidos.filter(p => p.apagado_em != null)
       const vivos = pedidos.filter(p => p.apagado_em == null)
-      if (apagados.length) removidos += await removerPedidosApagadosNoServidor(apagados.map(p => p.uuid))
-      const resultado = await importarPedidosSite(vivos.map(p => pedidoSiteParaApp(p, itensPorPedido.get(p.uuid) || [])))
+      if (apagados.length) removidos += await removerPedidosApagadosNoServidor(apagados.map(p => p.uuid), datas)
+      const resultado = await importarPedidosSite(vivos.map(p => pedidoSiteParaApp(p, itensPorPedido.get(p.uuid) || [])), datas)
       novos += resultado.novos
       atualizados += resultado.atualizados
       // O cursor só avança DEPOIS de gravar: se algo falhar no meio, busca de novo na próxima.
@@ -125,6 +132,8 @@ export function importarPedidosDoSite() {
       await configSet(CHAVE_CURSOR, cursor)
       if (pedidos.length < 200) break
     }
+    // Mudança em pedido que veio de outro aparelho: avisa o app para recalcular a produção dessas datas
+    if (datas.size && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('pedidos-site:datas', { detail: { datas: [...datas] } }))
     return { ativo: true, novos, atualizados, removidos }
   })()
     .catch(err => ({ ativo: true, novos: 0, erro: err?.message || 'Falha ao buscar pedidos do site.' }))

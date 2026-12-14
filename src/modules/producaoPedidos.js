@@ -1,6 +1,8 @@
 // O que produzir para os pedidos de um dia. Soma os sabores de TODOS os pedidos
 // antes de arredondar, pra não fazer duas formas quando uma atende.
 // Trufa sai sempre em forma completa (30g ou mais: 8 cavidades; menor: 12, mesma regra da Cozinha).
+import { componentesKitPedido } from './pedidoItens.js'
+
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
 const semFesta = (n) => norm(n).replace(/\s*-\s*festa\s*\d*g$/, '')
 
@@ -36,9 +38,9 @@ export function planoDeProducao(pedidos, receitas) {
   }
   for (const p of pedidos) {
     for (const item of p.itens || []) {
-      const partes = item.kit?.componentes
-        ? item.kit.componentes.map(c => ({ ...c, qtd: c.qtd * item.qtd }))
-        : [item]
+      // Mesma leitura da tela: kit guardado em item.kit ou só descrito no nome (pedidos antigos)
+      const comps = componentesKitPedido(item)
+      const partes = comps.length ? comps : [item]
       for (const parte of partes) {
         const antigoDaFesta = p.cardapioId === 'festa' && !parte.uuid && !parte.categoria
         const r = acharReceita(antigoDaFesta ? { ...parte, categoria: 'Festa' } : parte, receitas)
@@ -51,8 +53,8 @@ export function planoDeProducao(pedidos, receitas) {
     const r = receitas.find(x => x.uuid === uuid)
     const cav = cavidades(r)
     const formas = cav ? Math.ceil(pedido / cav) : 0
-    const produzir = cav ? formas * cav : pedido
-    return { uuid, nome: r.nome, pedido, formas, cavidades: cav, produzir, sobra: produzir - pedido }
+    const produzir = cav ? formas * cav : Math.ceil(pedido - 1e-9)
+    return { uuid, nome: r.nome, pedido: Math.round(pedido * 1000) / 1000, formas, cavidades: cav, produzir, sobra: produzir - pedido }
   }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   return { linhas, semReceita: [...semReceita] }
 }

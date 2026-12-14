@@ -1,4 +1,4 @@
-// DELETE /api/admin/pedidos/:uuid — o app avisa que o dono apagou o pedido.
+// PUT (status/agendamento/entrega) e DELETE /api/admin/pedidos/:uuid — o app avisa o que o dono fez.
 // Exclusão lógica (some das listagens e é removido de vez depois de 30 dias). Repetir a chamada é seguro.
 import { json, tokenValido, uuidOk, lerJson } from '../../../_lib/util.js'
 
@@ -11,8 +11,9 @@ export async function onRequestPut({ request, env, params }) {
   try { dados = await lerJson(request, 4096) } catch { return json({ erro: 'Dados inválidos' }, 400) }
   if (!STATUS_VALIDOS.has(dados?.status)) return json({ erro: 'Status inválido' }, 400)
   const agora = Date.now()
-  const resultado = await env.DB.prepare('UPDATE pedidos SET status = ?, dados = json_set(COALESCE(dados, \'{}\'), \'$.agendadoPara\', ?, \'$.horaAgendada\', ?), atualizado_em = ? WHERE uuid = ? AND apagado_em IS NULL')
-    .bind(dados.status, dados.agendadoPara || null, dados.horaAgendada || null, agora, params.uuid).run()
+  const resultado = await env.DB.prepare('UPDATE pedidos SET status = ?, dados = json_set(COALESCE(dados, \'{}\'), \'$.agendadoPara\', ?, \'$.horaAgendada\', ?, \'$.entregueEm\', ?, \'$.canceladoEm\', ?), atualizado_em = ? WHERE uuid = ? AND apagado_em IS NULL')
+    .bind(dados.status, dados.agendadoPara || null, dados.horaAgendada || null,
+          dados.entregueEm || null, dados.canceladoEm || null, agora, params.uuid).run()
   if (!resultado.meta?.changes) return json({ erro: 'Pedido não encontrado' }, 404)
   return json({ ok: true, atualizado_em: agora })
 }

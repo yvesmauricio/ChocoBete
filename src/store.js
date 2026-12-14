@@ -685,6 +685,20 @@ export const useStore = defineStore('choco', () => {
     await _executarSync()
   }
 
+  /** Consulta leve (só a data do arquivo no Drive): se outro aparelho salvou, faz a sincronização.
+   *  Chamada de tempos em tempos pelo App enquanto está aberto, para mudanças de outros aparelhos
+   *  (ex.: pedido de balcão cancelado) aparecerem sem precisar sair e voltar ao app. */
+  async function verificarDriveMudou() {
+    if (!googleDriveConfigured.value || _syncRodando || !navigator.onLine) return false
+    if (syncStatus.value === 'conflict') return false
+    try {
+      const remoto = await lerEstadoRemoto()
+      if (!remoto || !(await _remotoMudou(remoto))) return false
+    } catch { return false }
+    await _executarSync()
+    return true
+  }
+
   /**
    * Envio imediato (sem debounce). Marca as alterações como pendentes antes
    * de enviar — assim, se o envio falhar (offline, token), a marca fica e o
@@ -1653,15 +1667,20 @@ async function registrarProducaoFantasma(dados) {
 
     async function baixarEstoqueInsumos(listaUso) {
     const updates = []
+    const deficit = (await configGet('estoque_deficit', {})) || {}
     for (const item of listaUso) {
       const prod = produtos.value.find(p => p.uuid === item.id)
       if (prod) {
         // Trava em zero: estoque negativo impediria salvar/editar o insumo depois
-        const novoEstoque = Math.max(0, (prod.estoque_atual || 0) - item.total)
+        const desejado = (prod.estoque_atual || 0) - item.total
+        const novoEstoque = Math.max(0, desejado)
+        // O que a trava em zero deixou de baixar é lembrado: ao estornar, volta só o que de fato saiu
+        if (desejado < 0) deficit[prod.uuid] = (deficit[prod.uuid] || 0) + (novoEstoque - desejado)
         prod.estoque_atual = novoEstoque
         updates.push(db.produtos.update(prod.uuid, { estoque_atual: novoEstoque }))
       }
     }
+    await configSet('estoque_deficit', deficit)
     if (updates.length) {
       await Promise.all(updates)
       agendarSync()
@@ -1680,15 +1699,21 @@ async function registrarProducaoFantasma(dados) {
     const fator = (producao.quantidade_produzida || producao.quantidade || 0) / rendimentoBase
     const mapaResgate = {}
     expandirIngredientes(producao.ingredientes_snapshot, fator, mapaResgate)
+    const deficit = (await configGet('estoque_deficit', {})) || {}
 
     for (const id in mapaResgate) {
       const prod = produtos.value.find(p => p.uuid === id)
       if (prod) {
-        const novoEstoque = (prod.estoque_atual || 0) + mapaResgate[id].total
+        // Primeiro abate o que nunca chegou a ser baixado (estoque travado em zero na baixa)
+        const pendente = deficit[id] || 0
+        const devolver = Math.max(0, mapaResgate[id].total - pendente)
+        if (pendente) { deficit[id] = Math.max(0, pendente - mapaResgate[id].total); if (!deficit[id]) delete deficit[id] }
+        const novoEstoque = (prod.estoque_atual || 0) + devolver
         prod.estoque_atual = novoEstoque
         updates.push(db.produtos.update(prod.uuid, { estoque_atual: novoEstoque }))
       }
     }
+    await configSet('estoque_deficit', deficit)
     if (updates.length) {
       await Promise.all(updates)
       agendarSync()
@@ -2023,7 +2048,7 @@ async function registrarProducaoFantasma(dados) {
     bancoVazio, recuperandoDados, suportaPastaBackupLocal,
     recuperarDeGoogleDrive, recuperarDaPastaLocal, recuperarDeArquivoLocal,
     conectarGoogleDrive, desconectarGoogleDrive, contaGoogle, carregarContaGoogle,
-    syncStatus, iniciarSync, syncImediato, agendarSync,
+    syncStatus, iniciarSync, syncImediato, agendarSync, verificarDriveMudou,
 
     // Analytics e Resumos
     resumoFinanceiroPorMes, totalRecebidoAnoAtual, relatorioMensalMei,
