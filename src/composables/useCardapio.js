@@ -99,13 +99,14 @@ const CONFIG_DEFAULT = (id = 'festa') => ({
   mostrar_descricao_itens: true, // false = oculta descrições nas listas; a descrição continua na ampliação da foto
   categorias_img: {}, // { [categoria]: dataURL } — imagem do banner da categoria no cardápio digital (vazio = usa a foto do 1º item)
   categorias_min: {}, // { [categoria]: { valor, unidades } } — ex: { Festa: { valor: 80, unidades: 20 } } — 0/ausente = sem exigência nesse critério
-  itens: {}, // { [receitaUuid]: { ativo, ordem, categoria, descricao, emoji, foto, destaque, preco_exibido } }
+  itens: {}, // { [receitaUuid]: { ativo, ordem, categoria, nome_exibicao, descricao, emoji, foto, destaque, preco_exibido } }
 })
 
 export const ITEM_DEFAULT = () => ({
   ativo: true,
   ordem: 0,
   categoria: '',        // vazio = usa a categoria da própria receita
+  nome_exibicao: '',    // vazio = nome da receita sem prefixo repetido da categoria
   descricao: '',
   emoji: '🍫',
   foto: null,            // dataURL (base64) já redimensionada
@@ -215,6 +216,29 @@ function conteudoDoPresente(r, receitas) {
   }).filter(Boolean).join(', ')
 }
 
+function removerPrefixoCategoria(nome, categoria) {
+  const nomeOriginal = String(nome || '').trim()
+  const categoriaOriginal = String(categoria || '').trim()
+  if (!nomeOriginal || !categoriaOriginal) return nomeOriginal
+
+  const partes = categoriaOriginal.split(/\s+/)
+  const primeira = partes[0]
+  const alternativas = [categoriaOriginal]
+  if (primeira.length > 1 && primeira.endsWith('s')) {
+    alternativas.push([primeira.slice(0, -1), ...partes.slice(1)].join(' '))
+  } else {
+    alternativas.push([`${primeira}s`, ...partes.slice(1)].join(' '))
+  }
+
+  for (const prefixo of alternativas.sort((a, b) => b.length - a.length)) {
+    const prefixoComEspaco = `${prefixo} `
+    if (nomeOriginal.toLocaleLowerCase('pt-BR').startsWith(prefixoComEspaco.toLocaleLowerCase('pt-BR'))) {
+      return nomeOriginal.slice(prefixoComEspaco.length).trim().replace(/^[\s:–—-]+/, '')
+    }
+  }
+  return nomeOriginal
+}
+
 export function montarItensCardapio(receitas, config, { apenasAtivos = true, pesoDe = null, cardapioId = '' } = {}) {
   return (receitas || [])
     .filter(r => !r.eh_intermediaria)
@@ -238,10 +262,14 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
       // 19g no Dia a dia: outra categoria, preço próprio (varejo), sem a etiqueta "Festa"
       const varejo19g = cardapioId === 'diaadia' && categoriaExibicao === CATEGORIA_FESTA
       const precoVarejo = Number(cfg.preco_cardapio) || 0
+      const categoriaFinal = varejo19g ? CATEGORIA_19G_DIAADIA : categoriaExibicao
+      const nomeSemCategoria = removerPrefixoCategoria(nomeExibicao, categoriaFinal)
+      const nomeCardapio = String(cfg.nome_exibicao || '').trim() || nomeSemCategoria
       return {
         uuid: r.uuid,
         nome: nomeExibicao,
-        categoria: varejo19g ? CATEGORIA_19G_DIAADIA : categoriaExibicao,
+        nomeCardapio,
+        categoria: categoriaFinal,
         preco: varejo19g
           ? precoVarejo
           : (cfg.preco_exibido != null ? Number(cfg.preco_exibido) : Number(r.preco_sugerido || 0)),
@@ -406,10 +434,11 @@ const CANTOS_HTML = ['tl', 'tr', 'bl', 'br'].map(c => `<div class="cc-canto cc-c
 
 function renderItemCompacto(item, mostrarPeso = false, mostrarDescricao = true) {
   const pesoTxt = mostrarPeso ? formatarPeso(item.peso) : ''
+  const nome = item.nomeCardapio || item.nome
   return `
     <div class="cc-item">
       <div class="cc-item-linha1">
-        <span class="cc-item-nome">${escHtml(item.nome)}${pesoTxt ? `<span class="cc-item-peso">${pesoTxt}</span>` : ''}${item.destaque ? '<span class="cc-item-selo">★ Mais pedido</span>' : ''}</span>
+        <span class="cc-item-nome">${escHtml(nome)}${pesoTxt ? `<span class="cc-item-peso">${pesoTxt}</span>` : ''}${item.destaque ? '<span class="cc-item-selo">★ Mais pedido</span>' : ''}</span>
         <span class="cc-item-preco">${R$(item.preco)}</span>
       </div>
       ${mostrarDescricao && item.descricao ? `<div class="cc-item-desc">${escHtml(item.descricao)}</div>` : ''}
@@ -1798,8 +1827,8 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       <div class="categoria-itens" id="ip-cat-itens-${catIdx}">
       ${(modoBalcao ? g.itens : [...g.itens].sort((a, b) => Number(b.destaque) - Number(a.destaque))).map(item => {
         // Online, dentro de "Cone" o sabor aparece sem repetir "Cone" (o pedido leva o nome completo)
-        const prefixo = g.categoria + ' '
-        const nomeNaLista = !modoBalcao && item.nome.toLowerCase().startsWith(prefixo.toLowerCase()) ? item.nome.slice(prefixo.length) : item.nome
+        const nomeAutomatico = removerPrefixoCategoria(item.nome, g.categoria)
+        const nomeNaLista = !modoBalcao ? (item.nomeCardapio || nomeAutomatico) : item.nome
         const idx = itensGlobais.indexOf(item)
         const qtdHtml = `
                 <div class="ip-qtd">
@@ -1813,7 +1842,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         // A foto por sabor respeita a opção de Exibição e abre no lightbox com
         // nome, descrição e preço. O preço continua visível também na lista.
         const fotoHtml = config?.mostrar_foto_itens !== false && item.foto
-          ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto" data-nome="${escHtml(item.nome)}" data-preco="${escHtml(R$(item.preco))}" data-descricao="${escHtml(item.descricao || '')}" aria-label="Ampliar foto de ${escHtml(item.nome)}" onclick="abrirFotoItem(this)"><img src="${escHtml(item.foto)}" alt=""></button>`
+          ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto" data-nome="${escHtml(nomeNaLista)}" data-preco="${escHtml(R$(item.preco))}" data-descricao="${escHtml(item.descricao || '')}" aria-label="Ampliar foto de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><img src="${escHtml(item.foto)}" alt=""></button>`
           : ''
         const descricaoVisivel = config?.mostrar_descricao_itens !== false && !!item.descricao
         const pesoTxt = config?.mostrar_peso ? formatarPeso(item.peso) : ''

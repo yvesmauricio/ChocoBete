@@ -177,7 +177,7 @@
             <div class="cp-item-topo">
               <!-- Indicador de situação (o controle fica no painel, um só): toque abre o painel -->
               <button class="cp-status-btn" :title="OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).label + ' — toque para editar'" :aria-label="'Situação: ' + OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).label"
-                @click="expandido = r.uuid">
+                @click="alternarItem(r.uuid, $event, true)">
                 <span class="cp-status-dot" :class="estadoItem(r.uuid)"></span>
               </button>
 
@@ -189,9 +189,9 @@
                 <span class="cx-avatar-cam"><i class="fas fa-camera"></i></span>
               </label>
 
-              <button class="cp-item-corpo" @click="expandido = expandido === r.uuid ? null : r.uuid">
+              <button class="cp-item-corpo" @click="alternarItem(r.uuid, $event)">
                 <div class="cp-item-linha1">
-                  <span class="cp-item-nome">{{ r.nome }}</span>
+                  <span class="cp-item-nome">{{ r.nomeCardapio || r.nome }}</span>
                   <span class="cp-item-preco">{{ R$(precoExibido(r)) }}<span v-if="infoMargem(r)" class="cp-margem" :class="infoMargem(r).nivel" :title="infoMargem(r).titulo">{{ infoMargem(r).texto }}</span></span>
                 </div>
                 <div v-if="itemCfg(r.uuid).destaque || itemCfg(r.uuid).sob_encomenda" class="cp-item-selos">
@@ -201,7 +201,7 @@
                 <div v-if="itemCfg(r.uuid).descricao" class="cp-item-desc">{{ itemCfg(r.uuid).descricao }}</div>
               </button>
 
-              <button class="cp-item-expand" @click="expandido = expandido === r.uuid ? null : r.uuid">
+              <button class="cp-item-expand" @click="alternarItem(r.uuid, $event)">
                 <i class="fas" :class="expandido === r.uuid ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
               </button>
             </div>
@@ -276,7 +276,7 @@
                   <div v-if="fotoItem(r)" class="cx-previa-avatar"><img :src="fotoItem(r)" alt=""></div>
                   <div class="cx-previa-corpo">
                     <div class="cx-previa-linha1">
-                      <span class="cx-previa-nome">{{ r.nome }}</span>
+                      <span class="cx-previa-nome">{{ r.nomeCardapio || r.nome }}</span>
                       <span class="cx-previa-pontos"></span>
                       <span class="cx-previa-preco">{{ R$(precoExibido(r)) }}</span>
                     </div>
@@ -294,6 +294,13 @@
               <details class="cx-detalhes">
                 <summary><span><i class="fas fa-sliders"></i> Detalhes</span><small>descrição · foto · posição</small><i class="fas fa-chevron-down cx-detalhes-seta"></i></summary>
                 <div class="cx-detalhes-corpo">
+              <div class="cx-bloco">
+                <label class="cp-field">
+                  <span class="cx-bloco-tit"><i class="fas fa-signature"></i> Nome exibido no cardápio</span>
+                  <input v-model="itemCfg(r.uuid).nome_exibicao" class="input" placeholder="Automático conforme a categoria" maxlength="70" @change="salvar">
+                  <div class="cx-nota">Em branco, mostra “{{ r.nomeCardapio }}”. Esse nome curto vale só neste cardápio; pedidos e relatórios usam “{{ r.nome }}”.</div>
+                </label>
+              </div>
               <div class="cx-bloco">
                 <div class="cp-field-cabecalho">
                   <div class="cx-bloco-tit"><i class="fas fa-align-left"></i> Descrição curta</div>
@@ -1966,6 +1973,17 @@ function itemCfg(uuid) {
   return config.itens[uuid]
 }
 
+async function alternarItem(uuid, evento, abrirSempre = false) {
+  const card = evento?.currentTarget?.closest('.cp-item')
+  if (!abrirSempre && expandido.value === uuid) {
+    expandido.value = null
+    return
+  }
+  expandido.value = uuid
+  await nextTick()
+  card?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 function fotoItem(r) {
   return itemCfg(r.uuid).foto || r.foto || null
 }
@@ -2957,7 +2975,7 @@ async function publicarLinkCardapioInterativo() {
 .cp-copiar-item-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
 .cp-copiar-vazio { font-size: 12.5px; color: var(--muted); text-align: center; padding: 20px 0; }
 
-.cp-item { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); margin-bottom: 8px; overflow: hidden; }
+.cp-item { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); margin-bottom: 8px; overflow: hidden; scroll-margin-top: calc(80px + env(safe-area-inset-top)); }
 .cp-item--inativo { opacity: .5; }
 .cp-item-topo { display: flex; align-items: center; gap: 8px; padding: 10px; }
 
