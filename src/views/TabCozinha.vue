@@ -250,7 +250,6 @@
   @fechar="painelPesagemAberto = false"
 />
 
-  </div>
   <BaseModal v-if="formaVista" :title="formaVista.codigo || formaVista.nome" @close="formaVista = null">
     <div class="qa-forma-ficha">
       <img v-if="formaVista.foto" :src="formaVista.foto" :alt="formaVista.nome" />
@@ -259,6 +258,7 @@
       <p v-if="formaVista.obs" class="hint">{{ formaVista.obs }}</p>
     </div>
   </BaseModal>
+</div>
 </template>
 
 <script setup>
