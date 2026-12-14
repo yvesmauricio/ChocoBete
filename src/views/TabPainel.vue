@@ -115,6 +115,8 @@
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
       <template v-else>
 
+        <PainelDia />
+        <PainelMelhorar />
         <CartaoHoje @abrir="abrirHoje" />
 
         <!-- Período em foco (toque para mudar) -->
@@ -126,57 +128,6 @@
           </span>
           <span class="pn-periodo-acao">{{ filtrosAbertos ? 'Fechar' : 'Mudar' }} <i class="fas" :class="filtrosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i></span>
         </button>
-
-        <!-- Entradas e saídas (extrato do banco) -->
-        <section class="pn-card">
-          <header class="pn-card-cab">
-            <div class="pn-tile pn-tile--banco"><i class="fas fa-building-columns"></i></div>
-            <div class="pn-card-tit">
-              <h3>Entradas e saídas</h3>
-              <p>Do extrato do banco</p>
-            </div>
-          </header>
-
-          <template v-if="bancoPeriodo.quantidade">
-            <div class="pn-hero" :class="bancoPeriodo.saldo >= 0 ? 'pn-hero--ok' : 'pn-hero--neg'">
-              <span class="pn-hero-lbl">{{ bancoPeriodo.saldo >= 0 ? 'Sobrou no período' : 'Faltou no período' }}</span>
-              <strong class="pn-hero-valor">{{ R$(bancoPeriodo.saldo) }}</strong>
-            </div>
-
-            <div class="pn-duo">
-              <div class="pn-duo-item">
-                <span class="pn-duo-lbl"><i class="fas fa-circle-arrow-down c-green"></i> Entradas</span>
-                <strong class="c-green">{{ R$(bancoPeriodo.entradas) }}</strong>
-              </div>
-              <div class="pn-duo-item">
-                <span class="pn-duo-lbl"><i class="fas fa-circle-arrow-up c-red"></i> Saídas</span>
-                <strong class="c-red">{{ R$(bancoPeriodo.saidas) }}</strong>
-              </div>
-            </div>
-
-            <div class="pn-linhas">
-              <div class="pn-linha pn-linha--vendas">
-                <span class="pn-linha-lbl">Total de vendas</span>
-                <strong class="c-green">{{ R$(bancoPeriodo.vendas) }}</strong>
-              </div>
-              <div class="pn-linha">
-                <span class="pn-linha-lbl">Despesas do negócio</span>
-                <strong>{{ R$(bancoPeriodo.saidasOp) }}</strong>
-              </div>
-              <div class="pn-linha">
-                <span class="pn-linha-lbl">Despesas pessoais</span>
-                <strong>{{ R$(bancoPeriodo.saidasPes) }}</strong>
-              </div>
-            </div>
-          </template>
-
-          <div v-else class="pn-vazio">
-            <i class="fas fa-file-import"></i>
-            <strong>Nenhum lançamento neste período</strong>
-            <span>Importe o extrato do banco para ver aqui o que entrou e o que saiu.</span>
-            <button class="btn btn-secondary btn-sm" @click="s.setTab('financeiro')">Ir para o Financeiro</button>
-          </div>
-        </section>
 
         <!-- Produção -->
         <section class="pn-card">
@@ -235,6 +186,59 @@
                 <span class="pn-rank-lucro" :class="item.lucroTotal >= 0 ? 'c-green' : 'c-red'">{{ R$(item.lucroTotal) }}</span>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- Entradas e saídas (extrato do banco) -->
+        <section class="pn-card pn-card--fin">
+          <button type="button" class="pn-card-cab pn-card-cab--btn" :aria-expanded="financeiroAberto" @click="financeiroAberto = !financeiroAberto">
+            <div class="pn-tile pn-tile--banco"><i class="fas fa-building-columns"></i></div>
+            <div class="pn-card-tit">
+              <h3>Dinheiro</h3>
+              <p v-if="bancoPeriodo.quantidade">{{ bancoPeriodo.saldo >= 0 ? 'Sobrou' : 'Faltou' }} {{ R$(Math.abs(bancoPeriodo.saldo)) }} · {{ periodoTitulo }}</p>
+              <p v-else>Entradas e saídas do extrato</p>
+            </div>
+            <i class="fas pn-fin-seta" :class="financeiroAberto ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+          </button>
+
+          <template v-if="financeiroAberto && bancoPeriodo.quantidade">
+            <div class="pn-hero" :class="bancoPeriodo.saldo >= 0 ? 'pn-hero--ok' : 'pn-hero--neg'">
+              <span class="pn-hero-lbl">{{ bancoPeriodo.saldo >= 0 ? 'Sobrou no período' : 'Faltou no período' }}</span>
+              <strong class="pn-hero-valor">{{ R$(bancoPeriodo.saldo) }}</strong>
+            </div>
+
+            <div class="pn-duo">
+              <div class="pn-duo-item">
+                <span class="pn-duo-lbl"><i class="fas fa-circle-arrow-down c-green"></i> Entradas</span>
+                <strong class="c-green">{{ R$(bancoPeriodo.entradas) }}</strong>
+              </div>
+              <div class="pn-duo-item">
+                <span class="pn-duo-lbl"><i class="fas fa-circle-arrow-up c-red"></i> Saídas</span>
+                <strong class="c-red">{{ R$(bancoPeriodo.saidas) }}</strong>
+              </div>
+            </div>
+
+            <div class="pn-linhas">
+              <div class="pn-linha pn-linha--vendas">
+                <span class="pn-linha-lbl">Total de vendas</span>
+                <strong class="c-green">{{ R$(bancoPeriodo.vendas) }}</strong>
+              </div>
+              <div class="pn-linha">
+                <span class="pn-linha-lbl">Despesas do negócio</span>
+                <strong>{{ R$(bancoPeriodo.saidasOp) }}</strong>
+              </div>
+              <div class="pn-linha">
+                <span class="pn-linha-lbl">Despesas pessoais</span>
+                <strong>{{ R$(bancoPeriodo.saidasPes) }}</strong>
+              </div>
+            </div>
+          </template>
+
+          <div v-else-if="financeiroAberto" class="pn-vazio">
+            <i class="fas fa-file-import"></i>
+            <strong>Nenhum lançamento neste período</strong>
+            <span>Importe o extrato do banco para ver aqui o que entrou e o que saiu.</span>
+            <button class="btn btn-secondary btn-sm" @click="s.setTab('financeiro')">Ir para o Financeiro</button>
           </div>
         </section>
 
@@ -535,6 +539,8 @@ import SwipeRow from '../components/SwipeRow.vue'
 import { useSwipe } from '../composables/useSwipe.js'
 import ModalCompra from '../components/ModalCompra.vue'
 import CartaoHoje from '../components/CartaoHoje.vue'
+import PainelDia from '../components/PainelDia.vue'
+import PainelMelhorar from '../components/PainelMelhorar.vue'
 import { montarItemLista, useModalCompra } from '../composables/useModalCompra.js'
 
 const s = useStore()
@@ -559,6 +565,7 @@ const usandoIntervalo  = ref(false)
 
 // ── Cabeçalho colapsável: filtro de período oculto por padrão ──
 const filtrosAbertos = ref(false)
+const financeiroAberto = ref(false) // dinheiro fica recolhido: o painel é de produção
 const filtroPeriodoAtivo = computed(() =>
   usandoIntervalo.value || periodoAtivo.value !== mesAtualRef
 )
@@ -1629,6 +1636,10 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .pn-periodo-acao i { font-size: .65rem; }
 
 .pn-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-sm); padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
+.pn-card--fin { gap: 12px; }
+.pn-card-cab--btn { width: 100%; background: transparent; border: 0; padding: 0; text-align: left; cursor: pointer; font-family: var(--font); }
+.pn-card-cab--btn .pn-card-tit { flex: 1; min-width: 0; }
+.pn-fin-seta { color: var(--muted); font-size: .8rem; }
 .pn-card--lista { padding: 4px 0; gap: 0; overflow: hidden; }
 .pn-card-cab { display: flex; align-items: center; gap: 12px; }
 .pn-tile { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 14px; font-size: 1.1rem; }
