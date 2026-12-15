@@ -2,7 +2,11 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import './assets/main.css'
-import '@fortawesome/fontawesome-free/css/all.css'
+// Ícones: sólida completa; "regular" e "brands" enxutas (ver scripts/gerar-icones.mjs)
+import '@fortawesome/fontawesome-free/css/fontawesome.css'
+import '@fortawesome/fontawesome-free/css/solid.css'
+import './assets/icones/regular.css'
+import './assets/icones/brands.css'
 import { iniciarLayoutMode } from './composables/useLayoutMode.js'
 
 // 👇 PWA: confere atualizações e avisa o usuário (ver AtualizacaoBanner.vue)
