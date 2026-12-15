@@ -117,17 +117,6 @@
 
         <PainelDia />
         <PainelMelhorar />
-        <CartaoHoje @abrir="abrirHoje" />
-
-        <!-- Período em foco (toque para mudar) -->
-        <button class="pn-periodo" :aria-expanded="filtrosAbertos" @click="filtrosAbertos = !filtrosAbertos">
-          <span class="pn-periodo-ico"><i class="fas fa-calendar-days"></i></span>
-          <span class="pn-periodo-txt">
-            <small>Mostrando<template v-if="periodoEhAtual"> · mês atual</template></small>
-            <strong>{{ periodoTitulo }}</strong>
-          </span>
-          <span class="pn-periodo-acao">{{ filtrosAbertos ? 'Fechar' : 'Mudar' }} <i class="fas" :class="filtrosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i></span>
-        </button>
 
         <!-- Produção -->
         <section class="pn-card">
@@ -538,16 +527,11 @@ import { useTabScroll } from '../composables/useTabScroll.js'
 import SwipeRow from '../components/SwipeRow.vue'
 import { useSwipe } from '../composables/useSwipe.js'
 import ModalCompra from '../components/ModalCompra.vue'
-import CartaoHoje from '../components/CartaoHoje.vue'
 import PainelDia from '../components/PainelDia.vue'
 import PainelMelhorar from '../components/PainelMelhorar.vue'
 import { montarItemLista, useModalCompra } from '../composables/useModalCompra.js'
 
 const s = useStore()
-function abrirHoje() {
-  try { sessionStorage.setItem('cb_admin_abrir_hoje', '1') } catch {}
-  s.setTab('cardapio')
-}
 const { openSwipeId } = useSwipe()
 const aba = ref('painel')
 const mesAtualRef = (() => {
@@ -799,7 +783,6 @@ const periodoTitulo = computed(() => {
   if (m) { const n = NOMES_MES[Number(m[1]) - 1] || m[1]; return `${n.charAt(0).toUpperCase() + n.slice(1)} de ${m[2]}` }
   return periodoLabel.value
 })
-const periodoEhAtual = computed(() => !usandoIntervalo.value && periodoAtivo.value === mesAtualRef)
 
 // ── Meta de Retirada: mesma fonte de verdade do Financeiro (extrato bancário real) ──
 // A meta é sempre calculada por mês fechado no banco. Se o período selecionado no
@@ -1626,14 +1609,6 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 
 /* ══ Painel › Resumo (classes pn-*) ══ */
 .painel-content { gap: 16px; }
-.pn-periodo { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); text-align: left; cursor: pointer; }
-.pn-periodo:active { background: var(--cream); }
-.pn-periodo-ico { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--cream); color: var(--brown-mid); }
-.pn-periodo-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.pn-periodo-txt small { font-size: .76rem; font-weight: 600; color: var(--muted); }
-.pn-periodo-txt strong { font-size: 1.02rem; font-weight: 800; color: var(--brown-dark); }
-.pn-periodo-acao { flex-shrink: 0; font-size: .82rem; font-weight: 700; color: var(--brown-mid); display: flex; align-items: center; gap: 5px; }
-.pn-periodo-acao i { font-size: .65rem; }
 
 .pn-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-sm); padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
 .pn-card--fin { gap: 12px; }
@@ -1704,7 +1679,6 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .pn-rank-qtd { font-family: var(--mono); font-size: .95rem; font-weight: 800; color: var(--brown-dark); }
 .pn-rank-qtd small { font-family: var(--font); font-size: .72rem; font-weight: 600; color: var(--muted); }
 .pn-rank-lucro { font-family: var(--mono); font-size: .8rem; font-weight: 700; }
-.pn-periodo:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 
 /* Filtro de período: alvos de toque maiores */
 .pchip { padding: 0 16px; min-height: 40px; font-size: .84rem; display: inline-flex; align-items: center; }

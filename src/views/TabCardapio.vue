@@ -1121,8 +1121,6 @@ const props = defineProps({
   // true = ao montar, pula direto pro painel "Pedidos do balcão" — usado
   // pelo atalho de acesso rápido do dashboard da Bete.
   abrirPedidos: { type: Boolean, default: false },
-  // true = ao montar, abre direto "O que tenho hoje" (cartão do painel)
-  abrirHoje: { type: Boolean, default: false },
 })
 const emit = defineEmits(['fechar'])
 
@@ -1333,8 +1331,7 @@ useVoltarAndroid(telaCheiaAberta, fecharTelaCheia)
 onMounted(async () => {
   garantirFontesCarregadas() // dispara em paralelo, sem bloquear — só "esquenta" o cache
   abaPadrao.value = await carregarAbaPadraoCardapio()
-  const irHoje = pediuHoje()
-  cardapioAtivo.value = irHoje ? 'diaadia' : abaPadrao.value
+  cardapioAtivo.value = abaPadrao.value
   const [, publicacao] = await Promise.all([carregarCardapioAtivo(), carregarConfigPublicacao(), carregarPedidosSalvos()])
   let abrirPedidosAdmin = false
   try { abrirPedidosAdmin = sessionStorage.getItem('cb_admin_abrir_pedidos') === '1' } catch {}
@@ -1351,11 +1348,10 @@ onMounted(async () => {
   // forcarEdicao pula esse modo — a pessoa veio de outra tela justamente
   // pra editar (ex: "Editar no Cardápio" ao lançar um fiado). abrirPedidos
   // também pula — a intenção ali é ver os pedidos salvos, não o cardápio.
-  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos && !irHoje) {
+  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos) {
     telaCheiaAberta.value = true
   }
   if (props.abrirPedidos) { pedidosPainelAberto.value = true; buscarPedidosDoSiteAgora() }
-  if (irHoje) abrirHojeDoPainel()
 })
 
 // ── Pedidos do balcão ───────────────────────────────────────────────────
@@ -1835,8 +1831,7 @@ function linkWhatsAppCliente(pedido) {
 // remontado a cada visita, então o onMounted acima já cobre tudo.)
 watch(() => s.tab, (aba) => {
   if (!props.standalone && aba === 'cardapio') {
-    if (pediuHoje()) abrirHojeDoPainel()
-    else if (config.abrir_tela_cheia_padrao) telaCheiaAberta.value = true
+    if (config.abrir_tela_cheia_padrao) telaCheiaAberta.value = true
   }
 })
 
@@ -2511,29 +2506,9 @@ async function publicarHoje() {
   await publicarAlteracoes()
   await fecharHoje()
 }
-// Veio do cartão do painel: abre a tela e, ao fechar, volta pra lá
-let hojeVeioDoPainel = false
-function pediuHoje() {
-  if (props.standalone) return props.abrirHoje
-  try {
-    const sim = sessionStorage.getItem('cb_admin_abrir_hoje') === '1'
-    sessionStorage.removeItem('cb_admin_abrir_hoje')
-    return sim
-  } catch { return false }
-}
-async function abrirHojeDoPainel() {
-  hojeVeioDoPainel = true
-  if (cardapioAtivo.value !== 'diaadia') await trocarCardapio('diaadia')
-  telaCheiaAberta.value = false
-  hojeAberto.value = true
-}
 async function fecharHoje() {
   try { await flushSalvar() } catch { /* o aviso já aparece em salvar() */ }
   hojeAberto.value = false
-  if (!hojeVeioDoPainel) return
-  hojeVeioDoPainel = false
-  if (props.standalone) emit('fechar')
-  else s.setTab('painel')
 }
 useVoltarAndroid(hojeAberto, fecharHoje)
 
