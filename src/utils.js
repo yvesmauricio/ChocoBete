@@ -135,6 +135,28 @@ export function processarLogo(arquivo, { maxLado = 480 } = {}) {
   })
 }
 
+/** Versão leve do logo para embutir no cardápio publicado (WebP). Não altera o
+ *  logo salvo. Se o aparelho não gerar WebP, ou se não ficar menor, ou se algo
+ *  falhar, devolve o original. */
+export function logoLeve(dataUrl) {
+  if (!dataUrl?.startsWith('data:image/')) return Promise.resolve(dataUrl)
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onerror = () => resolve(dataUrl)
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        canvas.getContext('2d').drawImage(img, 0, 0)
+        const webp = canvas.toDataURL('image/webp', 0.86)
+        resolve(webp.startsWith('data:image/webp') && webp.length < dataUrl.length ? webp : dataUrl)
+      } catch { resolve(dataUrl) }
+    }
+    img.src = dataUrl
+  })
+}
+
 /** Converte valores monetários BR (R$ 1.234,56 ou -1.234,56) para Number */
 export const parseValorBr = (valor) => {
   if (typeof valor === 'number') return valor

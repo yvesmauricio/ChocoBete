@@ -1085,7 +1085,7 @@ import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoI
 import { gerarImagemComprovante } from '../modules/comprovante.js'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useStore } from '../store.js'
-import { normalizar, maskMoney, parseMoney } from '../utils.js'
+import { normalizar, maskMoney, parseMoney, logoLeve } from '../utils.js'
 import {
   carregarConfigCardapio, salvarConfigCardapio, ITEM_DEFAULT, CARDAPIOS,
   carregarAbaPadraoCardapio, salvarAbaPadraoCardapio,
@@ -2577,6 +2577,7 @@ async function dadosParaPublicar(id) {
  */
 async function publicarUmCardapio({ dados, cfgPub, usarServidor, empresaComNumero }) {
   const caminho = `public/pedido-${dados.id}.html`
+  empresaComNumero = { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }
   if (usarServidor) {
     const htmlServidor = gerarHtmlPedidoInterativo({
       config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: '/api/pedido',
@@ -2675,7 +2676,7 @@ async function gerarCardapioInterativo() {
 
     // Sem publicação configurada (nem servidor, nem GitHub): único jeito é o arquivo HTML do cardápio que está aberto
     if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
-    const html = gerarHtmlPedidoInterativo({ config, grupos: gruposAtivos.value, empresa: empresaComNumero, cardapioId: cardapioAtivo.value })
+    const html = gerarHtmlPedidoInterativo({ config, grupos: gruposAtivos.value, empresa: { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }, cardapioId: cardapioAtivo.value })
     const blob = new Blob([html], { type: 'text/html' })
     const resultado = await compartilharArquivo(blob, {
       nomeArquivo: `pedido-${slugNome()}.html`,
