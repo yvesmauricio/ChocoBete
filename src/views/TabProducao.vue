@@ -319,19 +319,14 @@
     <BaseModal v-if="currentModal === 'edicao-lote'" title="Editar Lote" @close="fecharModal">
       <div class="form-section">
         <div class="form-section-label"><i class="fas fa-fingerprint"></i> Data de registro</div>
-        <div v-if="loteDosPedidos" class="fg">
-          <label class="label">Dia da produção</label>
-          <input v-model="formEdicaoLote.dia_pedidos" type="date" class="input" />
-          <div class="hint"><i class="fas fa-info-circle"></i> Este lote foi agendado pelos pedidos. Ao mudar o dia, a data de entrega dos pedidos em aberto também muda (sempre 1 dia depois da produção).</div>
-        </div>
-        <div v-else class="fg">
+        <div class="fg">
           <label class="label">Quando o lote foi feito</label>
           <input v-model="formEdicaoLote.data_producao" type="datetime-local" class="input" />
           <div class="hint"><i class="fas fa-info-circle"></i> Altere se o lote foi registrado no dia errado.</div>
         </div>
       </div>
 
-      <div v-if="!loteDosPedidos" class="form-section">
+      <div class="form-section">
         <div class="form-section-label"><i class="fas fa-stopwatch"></i> Tempo de execução</div>
         <div class="fg">
             <label class="label"><i class="fas fa-play c-green" style="font-size:.7rem"></i> Início da execução</label>
@@ -450,7 +445,6 @@ import SwipeRow from '../components/SwipeRow.vue'
 import { useSwipe } from '../composables/useSwipe.js'
 import { useModalStack } from '../composables/useModalStack.js'
 import { infoDoLote, descricaoAutomatica } from '../modules/loteInfo.js'
-import { ehLoteDosPedidos, moverProducaoDosPedidos } from '../services/producaoAgendada.js'
 import CampoMoeda from '../components/CampoMoeda.vue'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useListFilter } from '../composables/useListFilter.js'
@@ -462,8 +456,7 @@ const { closeAll } = useSwipe()
 const { modal: currentModal, abrirModal, fecharModal } = useModalStack()
 const confirm = useConfirm()
 
-const formEdicaoLote = reactive({ data_producao_original: '', data_producao: '', dia_pedidos: '', data_inicio: '', data_fim: '' })
-const loteDosPedidos = ref(false) // lote agendado automaticamente pelos pedidos: o dia dele segue a entrega dos pedidos
+const formEdicaoLote = reactive({ data_producao_original: '', data_producao: '', data_inicio: '', data_fim: '' })
 
 const detalheItem = ref(null)
 const detalheBreakdown = ref({ ingredientes: [], maoDeObra: 0, total: 0 })
@@ -1045,9 +1038,7 @@ async function cancelarEdicao() {
 }
 
 function abrirModalEdicaoLote(grupo) {
-  loteDosPedidos.value = ehLoteDosPedidos(s.producoes.filter(p => p.data_producao === grupo.data))
   formEdicaoLote.data_producao_original = grupo.data || ''
-  formEdicaoLote.dia_pedidos = String(grupo.data || '').slice(0, 10)
   formEdicaoLote.data_producao = isoParaLocal(grupo.data)
   formEdicaoLote.data_inicio = isoParaLocal(grupo.data_inicio)
   formEdicaoLote.data_fim = isoParaLocal(grupo.data_fim)
@@ -1120,29 +1111,7 @@ async function salvarEdicaoItem(p) {
 }
 
 // ── Edição de datas (atualizada para aceitar salvar sem fim) ───────────────
-const diaBR = (iso) => { const [a, m, d] = String(iso).split('-'); return `${d}/${m}/${a}` }
-
-// Lote criado pelos pedidos: mudar o dia = mudar a entrega dos pedidos em aberto (e o lote acompanha)
-async function salvarEdicaoLoteDosPedidos() {
-  const novoDia = formEdicaoLote.dia_pedidos
-  const antigoDia = formEdicaoLote.data_producao_original.slice(0, 10)
-  if (!novoDia || novoDia === antigoDia) { fecharModal(); return }
-  const ok = await confirm.ask(
-    `Produzir em ${diaBR(novoDia)} muda também a data de entrega dos pedidos em aberto deste lote. Continuar?`,
-    { title: 'Mudar dia da produção', icon: 'fas fa-calendar-day', confirmLabel: 'Mudar', type: 'warning' }
-  )
-  if (!ok) return
-  saving.value = true
-  try {
-    const { movidos } = await moverProducaoDosPedidos(s, formEdicaoLote.data_producao_original, novoDia)
-    if (movidos) s.notify(movidos === 1 ? 'Pedido movido para a nova data.' : `${movidos} pedidos movidos para a nova data.`, 'success')
-    else s.notify('Nenhum pedido em aberto neste lote para mover (os entregues não mudam).', 'warning')
-    fecharModal()
-  } finally { saving.value = false }
-}
-
 async function salvarEdicaoLote() {
-  if (loteDosPedidos.value) return salvarEdicaoLoteDosPedidos()
   saving.value = true
   try {
     const dados = { data_producao_nova: formEdicaoLote.data_producao ? localParaISO(formEdicaoLote.data_producao) : undefined }

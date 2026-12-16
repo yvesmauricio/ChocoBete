@@ -30,11 +30,13 @@ const resumo = computed(() => {
 </script>
 
 <style scoped>
-.hoje { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; font-family: var(--font); cursor: pointer; border-radius: 20px; border: 1px solid rgba(244,169,189,.4); background: linear-gradient(135deg, var(--brown-dark), var(--brown)); box-shadow: 0 8px 22px rgba(42,21,4,.18); transition: transform .15s; }
-.hoje:active { transform: scale(.98); }
-.hoje-ico { flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(244,169,189,.14); color: var(--gold-light); font-size: 1.15rem; }
+/* Atalho para o cardápio do dia a dia: faixa rosada, para não competir com o painel de cacau. */
+.hoje { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 14px 16px; text-align: left; font-family: var(--font); cursor: pointer; border-radius: 20px; border: 1px solid rgba(212,100,132,.28); background: var(--gold-bg); transition: background var(--t); }
+.hoje:active { background: #fbdde6; }
+.hoje:focus-visible { outline: 3px solid rgba(138,72,76,.4); outline-offset: 2px; }
+.hoje-ico { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--gold); color: #fff; font-size: 1.05rem; }
 .hoje-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.hoje-txt strong { color: #fbefd0; font-size: 1.02rem; }
-.hoje-txt small { color: #dcc7a3; font-size: .82rem; }
-.hoje-seta { color: var(--gold-light); font-size: .8rem; }
+.hoje-txt strong { font: 400 1.15rem/1.2 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
+.hoje-txt small { color: var(--gold-dark); font-size: .84rem; font-weight: 700; }
+.hoje-seta { color: var(--gold-dark); font-size: .8rem; }
 </style>

@@ -1,80 +1,101 @@
 <template>
   <div class="cl">
-    <header class="cl-hdr">
-      <button v-if="somenteLeitura" type="button" class="cl-btn" @click="$emit('voltar')"><i class="fas fa-arrow-left"></i> Voltar</button>
-      <h2>{{ somenteLeitura ? 'Clientes de pedidos' : 'Clientes' }}</h2>
+    <header class="cl-topo">
+      <div class="cl-tit">
+        <button v-if="somenteLeitura" type="button" class="cl-voltar" @click="$emit('voltar')"><i class="fas fa-arrow-left"></i> Voltar</button>
+        <h2>{{ somenteLeitura ? 'Clientes de pedidos' : 'Clientes' }}</h2>
+        <p class="cl-cont">{{ pl(lista.length, 'cliente', 'clientes') }}</p>
+      </div>
+      <button v-if="!somenteLeitura" type="button" class="cl-novo" @click="abrirForm(null)"><i class="fas fa-plus"></i> Novo cliente</button>
     </header>
 
-    <div v-if="!somenteLeitura" class="cl-abas" role="tablist">
-      <button v-for="f in FILTROS" :key="f.id" type="button" role="tab" :aria-selected="filtro === f.id"
-        class="cl-btn" :class="{ sel: filtro === f.id }" @click="filtro = f.id">{{ f.nome }}</button>
+    <div class="cl-filtros">
+      <div v-if="!somenteLeitura" class="seg-control cl-seg" role="tablist">
+        <button v-for="f in FILTROS" :key="f.id" type="button" role="tab" :aria-selected="filtro === f.id"
+          class="seg-btn" :class="{ active: filtro === f.id }" @click="filtro = f.id">{{ f.nome }}</button>
+      </div>
+      <label class="cl-busca">
+        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+        <input v-model="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar cliente">
+      </label>
     </div>
-    <input v-model="busca" class="cl-campo" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar cliente">
 
-    <p v-if="!lista.length" class="cl-vazio">Nenhum cliente encontrado.</p>
+    <div v-if="!lista.length" class="cl-vazio">
+      <strong>{{ busca.trim() ? 'Ninguém com esse nome ou telefone' : 'Nenhum cliente aqui ainda' }}</strong>
+      <span v-if="busca.trim()">Confira a grafia ou cadastre uma pessoa nova.</span>
+      <span v-else-if="!somenteLeitura">Os clientes aparecem quando chega o primeiro pedido. Você também pode cadastrar um agora.</span>
+      <button v-if="!somenteLeitura" type="button" class="cl-novo cl-novo--vazio" @click="abrirForm(null, busca.trim())"><i class="fas fa-plus"></i> {{ busca.trim() ? 'Cadastrar ' + busca.trim() : 'Novo cliente' }}</button>
+    </div>
 
-    <article v-for="c in lista" :key="c.uuid" class="cl-card">
-      <div class="cl-topo">
-        <strong>{{ c.nome }}</strong>
-        <a v-if="c.telefone" class="cl-btn" :href="urlWhatsapp(c.telefone)" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> {{ telefoneBonito(c.telefone) }}</a>
+    <section v-for="g in grupos" :key="g.letra" class="cl-grupo">
+      <h3 class="cl-letra">{{ g.letra }}</h3>
+      <div v-for="c in g.itens" :key="c.uuid" class="cl-linha">
+        <button type="button" class="cl-abrir" @click="abrirFicha(c)">
+          <span class="cl-av" :style="tom(c.nome)" aria-hidden="true">{{ iniciais(c.nome) }}</span>
+          <span class="cl-corpo">
+            <strong class="cl-nome">{{ c.nome }}</strong>
+            <span v-if="c.pedidos.length" class="cl-meta"><span>{{ pl(c.pedidos.length, 'pedido', 'pedidos') }}</span><span>{{ reais(c.total) }}</span><span>último em {{ ultimaCompra(c) }}</span></span>
+            <span v-else-if="c.soFiado" class="cl-meta"><span>{{ c.fiado.loja }}</span></span>
+            <span v-else class="cl-meta"><span>Sem pedidos ainda</span></span>
+            <span class="cl-chips">
+              <span v-if="resumoAbertos(c)" class="cl-chip" :class="resumoAbertos(c).atrasado ? 'cl-chip--atraso' : 'cl-chip--aberto'">{{ resumoAbertos(c).texto }}</span>
+              <span v-if="!somenteLeitura && c.fiado" class="cl-chip cl-chip--fiado">{{ c.fiado.saldo > 0.009 ? 'Fiado em aberto ' + reais(c.fiado.saldo) : 'Fiado em dia' }}</span>
+              <span v-if="repetidos(c).length" class="cl-chip cl-chip--repetido">Telefone repetido</span>
+            </span>
+          </span>
+        </button>
+        <a v-if="c.telefone" class="cl-zap" :href="urlWhatsapp(c.telefone)" target="_blank" rel="noopener" :aria-label="'Chamar ' + c.nome + ' no WhatsApp'"><i class="fab fa-whatsapp"></i></a>
       </div>
-      <p v-if="c.pedidos.length">{{ c.pedidos.length }} {{ c.pedidos.length === 1 ? 'pedido' : 'pedidos' }} · {{ reais(c.total) }} · último em {{ data(c.pedidos[0].criadoEm) }}</p>
-      <p v-if="!somenteLeitura && c.fiado" class="cl-fiado">
-        {{ c.soFiado ? 'Cliente do fiado' : 'Também compra no fiado' }} · {{ c.fiado.loja }} · em aberto {{ reais(c.fiado.saldo) }}
-      </p>
-      <p v-if="c.endereco"><i class="fas fa-location-dot"></i> {{ c.endereco }}</p>
-      <p v-if="c.obs"><i class="fas fa-note-sticky"></i> {{ c.obs }}</p>
+    </section>
 
-      <div v-for="o in repetidos(c)" :key="o.uuid" class="cl-repetido" role="alert">
-        <span><i class="fas fa-triangle-exclamation"></i> Mesmo telefone de <b>{{ o.nome }}</b></span>
-        <button type="button" class="cl-btn" @click="mesclar(c, o)">Mesclar neste</button>
-      </div>
-
-      <div v-if="abertos(c).length" class="cl-pedidos">
-        <details v-for="p in abertos(c)" :key="p.uuid" class="cl-pedido cl-painel">
-          <summary>
-            <b>{{ p.agendadoPara ? 'Entregar ' + data(p.agendadoPara) + (p.horaAgendada ? ' às ' + p.horaAgendada : '') : 'Sem data' }}</b>
-            <span>{{ pl((p.itens || []).length, 'item', 'itens') }} · {{ reais(p.total) }}</span>
-          </summary>
-          <div class="cl-painel-corpo">
-            <ul v-if="p.itens?.length" class="cl-itens">
-              <li v-for="(i, idx) in p.itens" :key="i.nome + idx" class="cl-item">
-                <div><b>{{ i.qtd }}×</b> {{ nomeDoItemPedido(i) }}</div>
-                <ul v-if="componentesKitPedido(i).length" class="cl-subitens">
-                  <li v-for="(sub, subIdx) in componentesKitPedido(i)" :key="sub.nome + subIdx">
-                    <b>{{ sub.qtd }}×</b> {{ sub.nome }}
-                  </li>
-                </ul>
-              </li>
-            </ul>
-            <p v-else class="cl-sem-itens">Nenhum item registrado.</p>
-          </div>
-        </details>
-      </div>
-
-      <button type="button" class="cl-btn sel" @click="abrirFicha(c)"><i class="fas fa-address-card"></i> Ver ficha e histórico</button>
-
-      <template v-if="!somenteLeitura && !c.soFiado">
-        <div v-if="edicao?.uuid === c.uuid" class="cl-form">
-          <label>Nome<input v-model="edicao.nome" class="cl-campo"></label>
-          <label>Telefone<input v-model="edicao.telefone" class="cl-campo" inputmode="tel"></label>
-          <label>Endereço<input v-model="edicao.endereco" class="cl-campo"></label>
-          <label>Observações<textarea v-model="edicao.obs" class="cl-campo" rows="2" placeholder="Preferências, aniversário…"></textarea></label>
-          <div class="cl-acoes">
-            <button type="button" class="cl-btn" @click="edicao = null">Cancelar</button>
-            <button type="button" class="cl-btn sel" :disabled="!edicao.nome.trim()" @click="salvar">Salvar</button>
-          </div>
-        </div>
-        <button v-else type="button" class="cl-btn" @click="edicao = paraSalvar(c)"><i class="fas fa-pen"></i> Editar</button>
-      </template>
-    </article>
-
-    <BaseModal v-if="ficha" :title="ficha.c.nome" @close="fechaFicha">
+    <!-- ══ Ficha ══ -->
+    <BaseModal v-if="ficha" title="Ficha do cliente" @close="fechaFicha">
       <div class="fc">
+        <section class="fc-contato">
+          <span class="cl-av cl-av--g" :style="tom(ficha.c.nome)" aria-hidden="true">{{ iniciais(ficha.c.nome) }}</span>
+          <div class="fc-contato-txt">
+            <h3 class="fc-nome">{{ ficha.c.nome }}</h3>
+            <p v-if="ficha.c.telefone">{{ telefoneBonito(ficha.c.telefone) }}</p>
+            <p v-if="ficha.c.endereco"><i class="fas fa-location-dot"></i> {{ ficha.c.endereco }}</p>
+            <p v-if="ficha.c.obs"><i class="fas fa-note-sticky"></i> {{ ficha.c.obs }}</p>
+            <p v-if="ficha.c.soFiado" class="fc-nota">Cadastro do fiado: quem edita é a Caderneta.</p>
+          </div>
+          <div class="fc-acoes">
+            <a v-if="ficha.c.telefone" class="cl-btn cl-btn--zap" :href="urlWhatsapp(ficha.c.telefone)" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+            <button v-if="!somenteLeitura && !ficha.c.soFiado" type="button" class="cl-btn" @click="abrirForm(ficha.c)"><i class="fas fa-pen"></i> Editar</button>
+          </div>
+        </section>
+
+        <div v-for="o in repetidos(ficha.c)" :key="o.uuid" class="cl-repetido" role="alert">
+          <span><i class="fas fa-triangle-exclamation"></i> Mesmo telefone de <b>{{ o.nome }}</b></span>
+          <button type="button" class="cl-btn" @click="mesclar(ficha.c, o)">Mesclar neste</button>
+        </div>
+
+        <section v-if="abertos(ficha.c).length">
+          <h3>Pedidos em aberto</h3>
+          <details v-for="p in abertos(ficha.c)" :key="p.uuid" class="cl-pedido cl-painel">
+            <summary>
+              <b>{{ p.agendadoPara ? 'Entregar ' + data(p.agendadoPara) + (p.horaAgendada ? ' às ' + p.horaAgendada : '') : 'Sem data' }}</b>
+              <span>{{ pl((p.itens || []).length, 'item', 'itens') }}, {{ reais(p.total) }}</span>
+            </summary>
+            <div class="cl-painel-corpo">
+              <ul v-if="p.itens?.length" class="cl-itens">
+                <li v-for="(i, idx) in p.itens" :key="i.nome + idx" class="cl-item">
+                  <div><b>{{ i.qtd }}×</b> {{ nomeDoItemPedido(i) }}</div>
+                  <ul v-if="componentesKitPedido(i).length" class="cl-subitens">
+                    <li v-for="(sub, subIdx) in componentesKitPedido(i)" :key="sub.nome + subIdx"><b>{{ sub.qtd }}×</b> {{ sub.nome }}</li>
+                  </ul>
+                </li>
+              </ul>
+              <p v-else class="cl-sem-itens">Nenhum item registrado.</p>
+            </div>
+          </details>
+        </section>
+
         <section class="fc-total">
           <small>Total gasto</small>
           <b>{{ reais(ficha.totais.gasto) }}</b>
-          <span>{{ pl(ficha.totais.compras, 'compra', 'compras') }} · ticket médio {{ reais(ficha.totais.ticket) }}</span>
+          <span>{{ pl(ficha.totais.compras, 'compra', 'compras') }}, ticket médio {{ reais(ficha.totais.ticket) }}</span>
           <div class="fc-duplo">
             <div><small>Pedidos</small><b>{{ reais(ficha.totais.pedidos.total) }}</b><span>{{ pl(ficha.totais.pedidos.qtd, 'pedido', 'pedidos') }}</span></div>
             <div><small>Fiado</small><b>{{ reais(ficha.totais.fiado.total) }}</b>
@@ -82,7 +103,7 @@
               <em v-if="ficha.totais.fiado.emAberto > 0.009">em aberto {{ reais(ficha.totais.fiado.emAberto) }}</em></div>
           </div>
           <p v-if="ficha.totais.ultima">
-            Primeira compra em {{ data(ficha.totais.primeira) }} · última em {{ data(ficha.totais.ultima) }} (há {{ pl(ficha.totais.diasSemComprar, 'dia', 'dias') }})<template v-if="ficha.totais.freqDias"> · costuma comprar a cada ~{{ ficha.totais.freqDias }} dias</template>
+            Primeira compra em {{ data(ficha.totais.primeira) }}, última em {{ data(ficha.totais.ultima) }} (há {{ pl(ficha.totais.diasSemComprar, 'dia', 'dias') }}).<template v-if="ficha.totais.freqDias"> Costuma comprar a cada ~{{ ficha.totais.freqDias }} dias.</template>
           </p>
           <p v-if="!somenteLeitura && !ficha.c.fiado" class="fc-nota">Sem cadastro no fiado com o mesmo telefone.</p>
         </section>
@@ -92,18 +113,16 @@
           <details v-for="p in ficha.produtos" :key="p.fam" class="fc-prod cl-painel">
             <summary class="fc-prod-cab">
               <b>{{ p.nome }}</b>
-              <span>{{ reais(p.gasto) }} · {{ p.pct }}%</span>
+              <span>{{ reais(p.gasto) }}, {{ p.pct }}%</span>
             </summary>
             <div class="fc-prod-corpo">
               <div class="fc-barra"><i :style="{ width: p.pct + '%' }"></i></div>
-              <small>{{ p.qtd }} un em {{ pl(p.compras, 'compra', 'compras') }} · costuma levar {{ p.qtdUsual }} por vez</small>
+              <small>{{ p.qtd }} un em {{ pl(p.compras, 'compra', 'compras') }}; costuma levar {{ p.qtdUsual }} por vez</small>
               <ul v-if="p.detalhes.length" class="fc-prod-detalhes">
                 <li v-for="(d, idx) in p.detalhes" :key="d.nome + idx">
                   <div><b>{{ d.qtd }}×</b> {{ nomeDoItemPedido(d) }}</div>
                   <ul v-if="componentesKitPedido(d).length" class="cl-subitens">
-                    <li v-for="(sub, subIdx) in componentesKitPedido(d)" :key="sub.nome + subIdx">
-                      <b>{{ sub.qtd }}×</b> {{ sub.nome }}
-                    </li>
+                    <li v-for="(sub, subIdx) in componentesKitPedido(d)" :key="sub.nome + subIdx"><b>{{ sub.qtd }}×</b> {{ sub.nome }}</li>
                   </ul>
                 </li>
               </ul>
@@ -127,7 +146,7 @@
               <small v-if="ficha.combo.margem !== null">margem {{ ficha.combo.margem }}%</small>
             </p>
             <div class="cl-acoes">
-              <a class="cl-btn sel" :href="urlWhatsapp(ficha.c.telefone, ficha.combo.texto)" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Enviar</a>
+              <a class="cl-btn cl-btn--zap" :href="urlWhatsapp(ficha.c.telefone, ficha.combo.texto)" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Enviar</a>
               <button type="button" class="cl-btn" @click="copiar(ficha.combo.texto)"><i class="fas fa-copy"></i> Copiar mensagem</button>
             </div>
           </div>
@@ -153,9 +172,7 @@
                 <li v-for="(i, idx) in h.itens" :key="i.nome + idx">
                   <div><b>{{ i.qtd }}×</b> {{ nomeDoItemPedido(i) }}</div>
                   <ul v-if="componentesKitPedido(i).length" class="cl-subitens">
-                    <li v-for="(sub, subIdx) in componentesKitPedido(i)" :key="sub.nome + subIdx">
-                      <b>{{ sub.qtd }}×</b> {{ sub.nome }}
-                    </li>
+                    <li v-for="(sub, subIdx) in componentesKitPedido(i)" :key="sub.nome + subIdx"><b>{{ sub.qtd }}×</b> {{ sub.nome }}</li>
                   </ul>
                 </li>
               </ul>
@@ -165,6 +182,38 @@
           <button v-if="!verTudo && ficha.historico.length > 10" type="button" class="cl-btn" @click="verTudo = true">Ver tudo ({{ ficha.historico.length }})</button>
         </section>
       </div>
+    </BaseModal>
+
+    <!-- ══ Cadastro: novo cliente / editar ══ -->
+    <BaseModal v-if="form" :title="form.novo ? 'Novo cliente' : 'Editar cliente'" @close="fechaForm">
+      <form class="cf" @submit.prevent="salvar">
+        <label class="cf-campo">
+          <span>Nome</span>
+          <input v-model="form.nome" class="cf-nome" autocomplete="off" placeholder="Como a pessoa se chama" :aria-invalid="nomeFaltando && nomeTocado" @blur="nomeTocado = true">
+          <small v-if="nomeFaltando && nomeTocado" class="cf-erro">Informe o nome para salvar.</small>
+        </label>
+        <label class="cf-campo">
+          <span>Telefone</span>
+          <input v-model="form.telefone" inputmode="tel" autocomplete="off" placeholder="(21) 9 9999-9999">
+          <small>Serve para chamar no WhatsApp e juntar os pedidos da mesma pessoa.</small>
+        </label>
+        <div v-if="duplicadoNoForm" class="cl-repetido" role="alert">
+          <span><i class="fas fa-triangle-exclamation"></i> Este telefone já está em <b>{{ duplicadoNoForm.nome }}</b></span>
+          <button type="button" class="cl-btn" @click="abrirDuplicado">Abrir cadastro</button>
+        </div>
+        <label class="cf-campo">
+          <span>Endereço</span>
+          <input v-model="form.endereco" autocomplete="off" placeholder="Rua, número, bairro">
+        </label>
+        <label class="cf-campo">
+          <span>Observações</span>
+          <textarea v-model="form.obs" rows="3" placeholder="Preferências, aniversário, alergias…"></textarea>
+        </label>
+      </form>
+      <template #foot>
+        <button type="button" class="cl-btn cl-btn--g" @click="fechaForm">Cancelar</button>
+        <button type="button" class="cl-btn cl-btn--g cl-btn--pri" :disabled="nomeFaltando" @click="salvar">Salvar cliente</button>
+      </template>
     </BaseModal>
   </div>
 </template>
@@ -191,7 +240,7 @@ const confirm = useConfirm()
 const FILTROS = [{ id: 'pedidos', nome: 'Pedidos' }, { id: 'fiado', nome: 'Fiado' }, { id: 'todos', nome: 'Todos' }]
 const filtro = ref('pedidos')
 const busca = ref('')
-const edicao = ref(null)
+const form = ref(null) // formulário de cadastro/edição (null = fechado)
 const clientes = ref([])
 const pedidosBase = ref([]) // pedidos e fiados de TODOS os clientes: base da ficha e das sugestões
 const fiadosBase = ref([])
@@ -248,17 +297,63 @@ async function mesclar(manter, outro) {
     await db.clientes_pedidos.put(mesclarClientes(manter, outro))
     await db.clientes_pedidos.delete(outro.uuid)
   })
-  edicao.value = null
   enviar()
   await carregar()
 }
 
+// ── Cadastro: novo cliente ou edição (mesmo formulário) ──
+const fechaForm = () => { form.value = null }
+useVoltarAndroid(computed(() => !!form.value), fechaForm)
+function abrirForm(c, sugestao = '') {
+  nomeTocado.value = false
+  if (c) { form.value = { ...paraSalvar(c), novo: false }; return }
+  const digitos = sugestao.replace(/\D/g, '')
+  form.value = { uuid: crypto.randomUUID(), nome: digitos.length >= 8 ? '' : sugestao, telefone: digitos.length >= 8 ? sugestao : '', endereco: '', obs: '', chaves: [], novo: true }
+}
+const nomeTocado = ref(false)
+const nomeFaltando = computed(() => !!form.value && !form.value.nome.trim())
+// Outro cadastro com o mesmo telefone (evita criar cliente repetido)
+const duplicadoNoForm = computed(() => {
+  const tel = chaveTelefone(form.value?.telefone)
+  if (!tel) return null
+  return clientes.value.find(o => !o.soFiado && o.uuid !== form.value.uuid && chaveTelefone(o.telefone) === tel) || null
+})
 async function salvar() {
-  await db.clientes_pedidos.put(paraSalvar(edicao.value))
-  edicao.value = null
+  if (nomeFaltando.value) return
+  const novo = form.value.novo
+  await db.clientes_pedidos.put(paraSalvar(form.value))
+  form.value = null
+  if (novo && filtro.value === 'fiado') filtro.value = 'pedidos'
   enviar()
   await carregar()
+  s.notify?.('Cliente salvo.', 'success')
 }
+function abrirDuplicado() { const o = duplicadoNoForm.value; form.value = null; if (o) abrirFicha(o) }
+
+// ── Lista agrupada por letra, monograma e resumo de pedidos em aberto ──
+const grupos = computed(() => {
+  const m = new Map()
+  for (const c of lista.value) {
+    const l = norm(c.nome).charAt(0).toUpperCase()
+    const letra = /[A-Z]/.test(l) ? l : '#'
+    if (!m.has(letra)) m.set(letra, [])
+    m.get(letra).push(c)
+  }
+  return [...m].map(([letra, itens]) => ({ letra, itens }))
+})
+const TONS = [['#fbe3ea', '#8a2f4f'], ['#f1e1dc', '#5f2d2f'], ['#fbe9d6', '#8a4a14'], ['#ebe4f1', '#51407a'], ['#e1efe7', '#1f6b43']]
+const tom = (nome) => { let h = 0; for (const ch of String(nome || '')) h = (h * 31 + ch.charCodeAt(0)) & 0xff; const [bg, fg] = TONS[h % TONS.length]; return { background: bg, color: fg } }
+const iniciais = (nome) => { const p = String(nome || '').trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] || '?') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase() }
+function resumoAbertos(c) {
+  const ab = abertos(c)
+  if (!ab.length) return null
+  const atrasado = ab.some(p => p.status === 'agendado' && p.agendadoPara && p.agendadoPara < hoje())
+  if (ab.length > 1) return { texto: `${ab.length} pedidos em aberto`, atrasado }
+  const p = ab[0]
+  return { texto: p.agendadoPara ? `${atrasado ? 'Atrasado, era para' : 'Entrega'} ${data(p.agendadoPara)}${p.horaAgendada ? ' às ' + p.horaAgendada : ''}` : 'Pedido sem data', atrasado }
+}
+function ultimaCompra(c) { return c.pedidos.length ? new Date(c.pedidos[0].criadoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '' }
+
 
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const lista = computed(() => {
@@ -315,32 +410,68 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 </script>
 
 <style scoped>
-.cl { padding: 14px 14px 100px; display: flex; flex-direction: column; gap: 10px; }
-.cl-hdr, .cl-topo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-.cl-hdr { justify-content: flex-start; }
-.cl-hdr h2 { font-size: 1.2rem; color: var(--brown-dark); }
-.cl-abas, .cl-acoes { display: flex; gap: 8px; }
-.cl-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--brown-dark); font: 700 .82rem var(--font); text-decoration: none; cursor: pointer; align-self: flex-start; }
-.cl-btn.sel { background: var(--brown); color: #fff; border-color: var(--brown); }
-.cl-btn:disabled { opacity: .5; }
-.cl-campo { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font: 600 .95rem var(--font); color: var(--brown-dark); }
-.cl-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); font-size: .84rem; color: var(--muted); }
-.cl-card strong { font-size: 1rem; color: var(--brown-dark); }
-.cl-repetido { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: var(--brown-dark); font-weight: 700; }
-.cl-fiado { color: var(--gold-dark); font-weight: 700; }
-.cl-pedidos { display: flex; flex-direction: column; gap: 8px; }
+/* Clientes: caderneta de endereços. Título em fonte de título (peso único), lista agrupada por letra,
+   sem cards: cada cliente é uma linha com monograma, e o status vai em chips. */
+.cl { padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 14px; }
+.cl-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.cl-tit h2 { margin: 0; font: 400 1.7rem/1.1 var(--font-display); letter-spacing: -.01em; color: var(--brown-dark); font-synthesis: none; }
+.cl-cont { margin: 4px 0 0; font-size: .84rem; font-weight: 600; color: var(--muted); }
+.cl-voltar { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 0 0 6px -6px; padding: 0 8px; border: 0; background: transparent; color: var(--brown-mid); font: 700 .86rem var(--font); cursor: pointer; }
+.cl-novo { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--brown); color: #fff; font: 800 .88rem var(--font); cursor: pointer; box-shadow: 0 2px 8px rgba(63,28,30,.22); }
+.cl-novo i { color: var(--gold-light); }
+.cl-novo:active { transform: scale(.97); }
+.cl-novo--vazio { margin-top: 10px; }
+.cl-filtros { display: flex; flex-direction: column; gap: 10px; }
+.cl-seg { display: grid; grid-template-columns: repeat(3, 1fr); }
+.cl-seg .seg-btn { width: 100%; justify-content: center; }
+.cl-busca { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--border2); background: var(--surface); color: var(--muted); }
+.cl-busca:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,100,132,.18); }
+.cl-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 600 .95rem var(--font); color: var(--brown-dark); }
+.cl-vazio { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px 2px; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.cl-vazio strong { font: 400 1.25rem/1.25 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
+
+.cl-grupo { display: flex; flex-direction: column; }
+.cl-letra { margin: 10px 0 2px; padding-bottom: 6px; border-bottom: 1px solid var(--border2); font: 400 1.25rem/1 var(--font-display); color: var(--gold-dark); font-synthesis: none; }
+.cl-linha { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+.cl-grupo .cl-linha:last-child { border-bottom: 0; }
+.cl-abrir { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border: 0; background: transparent; text-align: left; cursor: pointer; font-family: var(--font); }
+.cl-abrir:active { background: var(--cream-deep); }
+.cl-abrir:focus-visible, .cl-zap:focus-visible, .cl-novo:focus-visible, .cl-btn:focus-visible { outline: 3px solid rgba(138,72,76,.45); outline-offset: 2px; }
+.cl-av { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font: 400 1.05rem var(--font-display); font-synthesis: none; }
+.cl-av--g { width: 56px; height: 56px; font-size: 1.3rem; }
+.cl-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cl-nome { font-size: 1rem; font-weight: 800; color: var(--brown-dark); overflow-wrap: anywhere; }
+.cl-meta { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: .8rem; color: var(--muted); }
+.cl-meta span:nth-child(2) { font-weight: 700; color: var(--brown-mid); font-variant-numeric: tabular-nums; }
+.cl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.cl-chip { padding: 3px 10px; border-radius: 999px; font-size: .74rem; font-weight: 800; background: var(--cream-deep); color: var(--brown-mid); }
+.cl-chip--aberto { background: var(--gold-bg); color: var(--gold-dark); }
+.cl-chip--atraso { background: #fde3df; color: #b4372d; }
+.cl-chip--fiado { background: var(--orange-bg); color: var(--orange); }
+.cl-chip--repetido { background: var(--cream-deep); color: var(--brown-dark); box-shadow: inset 0 0 0 1px var(--border2); }
+.cl-zap { flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #e7f6ed; color: #1a7a45; font-size: 1.3rem; text-decoration: none; }
+.cl-zap:active { background: #cfeedb; }
+
+/* Botões compartilhados (ficha e formulário) */
+.cl-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.cl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--brown-dark); font: 700 .86rem var(--font); text-decoration: none; cursor: pointer; }
+.cl-btn--zap { background: #e7f6ed; border-color: #b7e2c6; color: #1a7a45; }
+.cl-btn--g { flex: 1; min-height: 48px; }
+.cl-btn--pri { background: var(--brown); border-color: var(--brown); color: #fff; }
+.cl-btn:disabled { opacity: .45; cursor: not-allowed; }
+.cl-repetido { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 12px 14px; border-radius: 14px; background: var(--gold-bg); border: 1px solid var(--gold-light); color: var(--brown-dark); font-size: .86rem; font-weight: 600; }
+.cl-repetido i { color: var(--gold-dark); margin-right: 4px; }
+
+/* Acordeões (pedidos, produtos, histórico) */
 .cl-painel { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--brown-dark); overflow: hidden; }
 .cl-painel > summary { min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; font-family: var(--font); }
 .cl-painel > summary::-webkit-details-marker { display: none; }
-.cl-painel > summary::after {
-  content: ''; width: 8px; height: 8px; flex-shrink: 0; margin: 0 4px 3px auto;
-  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
-  transform: rotate(45deg); transition: transform .2s ease;
-}
+.cl-painel > summary::after { content: ''; width: 8px; height: 8px; flex-shrink: 0; margin: 0 4px 3px auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .2s ease; }
 .cl-painel[open] > summary { border-bottom: 1px solid var(--border); }
 .cl-painel[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
 .cl-painel > summary:focus-visible { outline: 3px solid rgba(138,72,76,.4); outline-offset: -3px; }
 .cl-painel-corpo { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; }
+.cl-pedido { margin-bottom: 8px; }
 .cl-pedido > summary b { flex: 1; min-width: 0; font-size: .88rem; font-weight: 800; }
 .cl-pedido > summary span { flex-shrink: 0; font-size: .76rem; font-weight: 600; color: var(--muted); }
 .cl-itens { margin: 0; padding: 0; list-style: none; }
@@ -350,22 +481,29 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-subitens { margin: 6px 0 0 14px; padding: 0; list-style: none; color: var(--muted); font-size: .78rem; }
 .cl-subitens li { padding: 4px 0; }
 .cl-sem-itens { margin: 0; font-size: .78rem; color: var(--muted); }
-.cl-form { display: flex; flex-direction: column; gap: 8px; }
-.cl-vazio { text-align: center; color: var(--muted); padding: 24px; }
-.fc { padding: 14px 14px 40px; display: flex; flex-direction: column; gap: 18px; color: var(--muted); font-size: .86rem; }
-.fc h3 { margin: 0 0 8px; font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--brown-mid); }
-.fc-total { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 16px; background: var(--cream); border: 1px solid var(--border); }
+
+/* Ficha */
+.fc { padding: 18px 16px 40px; display: flex; flex-direction: column; gap: 26px; color: var(--muted); font-size: .86rem; }
+.fc h3 { margin: 0 0 10px; font: 400 1.2rem/1.2 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
+.fc-contato { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: start; }
+.fc-contato-txt { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.fc-contato-txt p { margin: 0; color: var(--brown-mid); font-weight: 600; overflow-wrap: anywhere; }
+.fc-contato-txt p i { width: 16px; margin-right: 4px; color: var(--gold-dark); }
+.fc-nome { margin: 0 !important; font: 400 1.5rem/1.15 var(--font-display) !important; }
+.fc-acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.fc-total { display: flex; flex-direction: column; gap: 4px; }
 .fc-total > small, .fc-duplo small { font-weight: 700; color: var(--muted); }
-.fc-total > b { font: 800 1.9rem var(--mono); color: var(--brown-dark); }
-.fc-duplo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-.fc-duplo > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
-.fc-duplo b { font: 800 1.05rem var(--mono); color: var(--brown-dark); }
+.fc-total > b { font: 400 2.6rem/1.05 var(--font-display); letter-spacing: -.01em; color: var(--brown-dark); font-synthesis: none; }
+.fc-duplo { display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; border-top: 1px solid var(--border2); }
+.fc-duplo > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 0 0; }
+.fc-duplo > div + div { padding-left: 16px; border-left: 1px solid var(--border2); }
+.fc-duplo b { font-size: 1.1rem; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; }
 .fc-duplo em { display: block; font-style: normal; font-weight: 800; color: var(--red); }
-.fc-total p { margin-top: 8px; }
-.fc-nota { color: var(--muted); font-weight: 600; }
+.fc-total p { margin: 10px 0 0; line-height: 1.5; }
+.fc-nota { margin: 0; color: var(--muted); font-weight: 600; line-height: 1.5; }
 .fc-prod { margin-bottom: 8px; }
 .fc-prod-cab > b { flex: 1; min-width: 0; font-size: .9rem; font-weight: 800; }
-.fc-prod-cab > span { flex-shrink: 0; font: 700 .76rem var(--mono); color: var(--brown-mid); }
+.fc-prod-cab > span { flex-shrink: 0; font-size: .78rem; font-weight: 700; color: var(--brown-mid); font-variant-numeric: tabular-nums; }
 .fc-prod-corpo { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; }
 .fc-prod-corpo > small { color: var(--muted); }
 .fc-prod-detalhes { margin: 0; padding: 0; list-style: none; color: var(--brown-dark); font-size: .82rem; }
@@ -373,21 +511,23 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-prod-detalhes > li:last-child { border-bottom: 0; }
 .fc-prod-detalhes > li > div b { margin-right: 5px; }
 .fc-barra { height: 6px; border-radius: 99px; background: var(--cream-deep); overflow: hidden; }
-.fc-barra i { display: block; height: 100%; border-radius: 99px; background: var(--brown-light); }
-.fc-linha { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; color: var(--brown-dark); font-weight: 600; }
-.fc-linha i { margin-top: 3px; color: var(--brown-mid); }
-.fc-combo { display: flex; flex-direction: column; gap: 6px; padding: 14px; margin-bottom: 10px; border-radius: 14px; background: var(--gold-bg); border: 1px solid var(--gold-light); color: var(--brown-dark); }
+.fc-barra i { display: block; height: 100%; border-radius: 99px; background: var(--gold); }
+.fc-linha { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; color: var(--brown-dark); font-weight: 600; line-height: 1.5; }
+.fc-linha i { margin-top: 3px; color: var(--gold-dark); }
+.fc-combo { display: flex; flex-direction: column; gap: 6px; padding: 16px; margin-bottom: 12px; border-radius: 18px; background: var(--gold-bg); border: 1px solid var(--gold-light); color: var(--brown-dark); }
+.fc-combo > b { font: 400 1.1rem var(--font-display); font-synthesis: none; }
+.fc-combo p { margin: 0; }
 .fc-preco { display: flex; align-items: baseline; gap: 8px; }
 .fc-preco s { color: var(--muted); }
-.fc-preco strong { font: 800 1.25rem var(--mono); }
-.fc-sug { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.fc-sug li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.fc-preco strong { font: 400 1.5rem var(--font-display); font-synthesis: none; }
+.fc-sug { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.fc-sug li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--border); }
 .fc-sug b { color: var(--brown-dark); }
 .fc-hist { margin-bottom: 8px; }
 .fc-hist.cancelada { opacity: .55; }
 .fc-hist-cab { justify-content: space-between; }
 .fc-hist-ident { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-size: .8rem; font-weight: 600; }
-.fc-hist-cab > b { margin-left: auto; font: 800 .85rem var(--mono); color: var(--brown-dark); white-space: nowrap; }
+.fc-hist-cab > b { margin-left: auto; font-size: .86rem; font-weight: 800; color: var(--brown-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fc-hist-corpo { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; }
 .fc-hist-corpo > small { color: var(--muted); font-size: .76rem; font-weight: 700; }
 .fc-hist-itens { margin: 0; padding: 0; list-style: none; color: var(--brown-dark); }
@@ -396,4 +536,17 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-hist-itens > li > div b { margin-right: 5px; }
 .fc-tag { padding: 2px 9px; border-radius: 99px; font-size: .7rem; font-weight: 800; background: var(--blue-bg); color: var(--blue); }
 .fc-tag.fiado { background: var(--orange-bg); color: var(--orange); }
+
+/* Cadastro */
+.cf { padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 20px; }
+.cf-campo { display: flex; flex-direction: column; gap: 6px; }
+.cf-campo > span { font-size: .84rem; font-weight: 800; color: var(--brown-mid); }
+.cf-campo input, .cf-campo textarea { width: 100%; min-height: 50px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border2); background: var(--surface); font: 600 1rem var(--font); color: var(--brown-dark); resize: vertical; }
+.cf-campo input:focus, .cf-campo textarea:focus { outline: 0; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,100,132,.2); }
+.cf-campo .cf-nome { font: 400 1.25rem var(--font-display); font-synthesis: none; }
+.cf-campo input[aria-invalid="true"] { border-color: var(--red); }
+.cf-campo small { font-size: .78rem; line-height: 1.45; color: var(--muted); }
+.cf-campo .cf-erro { color: var(--red); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) { .cl-novo:active { transform: none; } .cl-painel > summary::after { transition: none; } }
 </style>

@@ -5,7 +5,7 @@
    v5: removidas duplicatas, código morto e inconsistências
 ================================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Caveat:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Caveat:wght@600;700&family=Young+Serif&display=swap');
 
 :root {
   --bg:          #fbf5f3;
@@ -55,6 +55,8 @@
   --font: 'Plus Jakarta Sans', -apple-system, sans-serif;
   --font-hand: 'Caveat', cursive;
   --mono: 'DM Mono', 'Courier New', monospace;
+  /* Títulos e números grandes do Painel e de Clientes. Peso único (400): nunca usar bold nela. */
+  --font-display: 'Young Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
   /* ── Z-index scale ── */
   --z-sticky:   50;
   --z-header:  100;

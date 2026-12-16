@@ -8,7 +8,8 @@
     "dev": "vite",
     "prebuild": "npm run icones",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:backup": "node tests-backup/run.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0",

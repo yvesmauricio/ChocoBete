@@ -1,101 +1,68 @@
 <template>
   <section class="dia">
     <header class="dia-cab">
-      <div>
+      <div class="dia-tit">
         <h3>Hoje</h3>
         <p>{{ dataTexto }}</p>
       </div>
       <button v-if="emProducao" type="button" class="dia-rodando" @click="s.setTab('producao')">
-        <i class="fas fa-stopwatch"></i> Em produção
+        <span class="dia-ponto" aria-hidden="true"></span> Em produção
       </button>
     </header>
 
-    <!-- Atrasados: aparece primeiro porque é o que mais pesa -->
-    <button v-if="atrasados.length" type="button" class="dia-linha dia-linha--alerta" @click="s.setTab('pedidos')">
-      <span class="dia-ico"><i class="fas fa-triangle-exclamation"></i></span>
-      <span class="dia-txt">
-        <strong>{{ atrasados.length }} {{ atrasados.length === 1 ? 'pedido atrasado' : 'pedidos atrasados' }}</strong>
-        <small>{{ nomes(atrasados) }}</small>
-      </span>
-      <i class="fas fa-chevron-right dia-seta"></i>
-    </button>
-
-    <!-- Produzir hoje (para as entregas de amanhã) -->
-    <div v-if="plano.linhas.length" class="dia-bloco">
-      <button type="button" class="dia-linha" @click="s.setTab('cozinha')">
-        <span class="dia-ico dia-ico--prod"><i class="fas fa-fire-burner"></i></span>
+    <div class="dia-itens">
+      <!-- Atrasados: aparece primeiro porque é o que mais pesa -->
+      <button v-if="atrasados.length" type="button" class="dia-linha dia-linha--alerta" @click="s.setTab('pedidos')">
+        <span class="dia-ico"><i class="fas fa-triangle-exclamation"></i></span>
         <span class="dia-txt">
-          <strong>Produzir hoje</strong>
-          <small>para as entregas de amanhã · {{ paraAmanha.length }} {{ paraAmanha.length === 1 ? 'pedido' : 'pedidos' }}</small>
+          <strong>{{ atrasados.length }} {{ atrasados.length === 1 ? 'pedido atrasado' : 'pedidos atrasados' }}</strong>
+          <small>{{ nomes(atrasados) }}</small>
         </span>
         <i class="fas fa-chevron-right dia-seta"></i>
       </button>
-      <ul class="dia-lista">
-        <li v-for="l in plano.linhas" :key="l.uuid">
-          <span>{{ l.nome }}</span>
-          <b>{{ l.formas ? `${l.formas} ${l.formas === 1 ? 'forma' : 'formas'}` : `${l.produzir} un` }}</b>
-        </li>
-      </ul>
-      <p v-if="plano.semReceita.length" class="dia-aviso">
-        <i class="fas fa-circle-info"></i> Sem receita cadastrada para: {{ plano.semReceita.join(', ') }}
-      </p>
-    </div>
 
-    <!-- Lotes agendados na Cozinha para hoje -->
-    <div v-if="agendadasHoje.length" class="dia-bloco">
-      <button type="button" class="dia-linha" @click="s.setTab('producao')">
-        <span class="dia-ico dia-ico--agenda"><i class="fas fa-calendar-check"></i></span>
+      <!-- Produzir hoje (para as entregas de amanhã) -->
+      <div v-if="plano.linhas.length" class="dia-bloco">
+        <button type="button" class="dia-linha" @click="s.setTab('cozinha')">
+          <span class="dia-ico dia-ico--prod"><i class="fas fa-fire-burner"></i></span>
+          <span class="dia-txt">
+            <strong>Produzir hoje</strong>
+            <small>para as entregas de amanhã: {{ paraAmanha.length }} {{ paraAmanha.length === 1 ? 'pedido' : 'pedidos' }}</small>
+          </span>
+          <i class="fas fa-chevron-right dia-seta"></i>
+        </button>
+        <ul class="dia-lista">
+          <li v-for="l in plano.linhas" :key="l.uuid">
+            <span class="dia-nome">{{ l.nome }}</span>
+            <i class="dia-pontos" aria-hidden="true"></i>
+            <b>{{ l.formas ? `${l.formas} ${l.formas === 1 ? 'forma' : 'formas'}` : `${l.produzir} un` }}</b>
+          </li>
+        </ul>
+        <p v-if="plano.semReceita.length" class="dia-aviso">
+          <i class="fas fa-circle-info"></i> Sem receita cadastrada para: {{ plano.semReceita.join(', ') }}
+        </p>
+      </div>
+
+      <!-- Entregas de hoje -->
+      <button v-if="entregasHoje.length" type="button" class="dia-linha" @click="s.setTab('pedidos')">
+        <span class="dia-ico dia-ico--entrega"><i class="fas fa-bag-shopping"></i></span>
         <span class="dia-txt">
-          <strong>{{ agendadasHoje.length }} {{ agendadasHoje.length === 1 ? 'lote agendado hoje' : 'lotes agendados hoje' }}</strong>
-          <small>{{ agendadasHoje.map(l => l.descricao || l.itens.map(i => i.nome).join(', ')).join(' · ') }}</small>
+          <strong>{{ entregasHoje.length }} {{ entregasHoje.length === 1 ? 'entrega hoje' : 'entregas hoje' }}</strong>
+          <small>{{ nomes(entregasHoje, true) }}</small>
         </span>
         <i class="fas fa-chevron-right dia-seta"></i>
       </button>
-      <ul v-for="lote in agendadasHoje" :key="lote.id" class="dia-lista">
-        <li v-for="item in lote.itens" :key="item.uuid">
-          <span>{{ item.nome }}</span>
-          <b>{{ item.qtd }} {{ item.un }}</b>
-        </li>
-      </ul>
-    </div>
 
-    <!-- Produzido hoje: lotes registrados na Cozinha (feitos de verdade, não só agendados) -->
-    <div v-if="feitasHoje.length" class="dia-bloco">
-      <button type="button" class="dia-linha" @click="s.setTab('producao')">
-        <span class="dia-ico dia-ico--feito"><i class="fas fa-check"></i></span>
+      <!-- Pedidos sem data combinada -->
+      <button v-if="semData" type="button" class="dia-linha" @click="s.setTab('pedidos')">
+        <span class="dia-ico dia-ico--neutro"><i class="fas fa-calendar-plus"></i></span>
         <span class="dia-txt">
-          <strong>Produzido hoje</strong>
-          <small>registrado na Cozinha</small>
+          <strong>{{ semData }} {{ semData === 1 ? 'pedido sem data' : 'pedidos sem data' }}</strong>
+          <small>combine o dia para entrar na produção</small>
         </span>
         <i class="fas fa-chevron-right dia-seta"></i>
       </button>
-      <ul class="dia-lista">
-        <li v-for="f in feitasHoje" :key="f.nome + f.un">
-          <span>{{ f.nome }}</span>
-          <b>{{ f.qtd }} {{ f.un }}</b>
-        </li>
-      </ul>
     </div>
-
-    <!-- Entregas de hoje -->
-    <button v-if="entregasHoje.length" type="button" class="dia-linha" @click="s.setTab('pedidos')">
-      <span class="dia-ico dia-ico--entrega"><i class="fas fa-bag-shopping"></i></span>
-      <span class="dia-txt">
-        <strong>{{ entregasHoje.length }} {{ entregasHoje.length === 1 ? 'entrega hoje' : 'entregas hoje' }}</strong>
-        <small>{{ nomes(entregasHoje, true) }}</small>
-      </span>
-      <i class="fas fa-chevron-right dia-seta"></i>
-    </button>
-
-    <!-- Pedidos sem data combinada -->
-    <button v-if="semData" type="button" class="dia-linha" @click="s.setTab('pedidos')">
-      <span class="dia-ico dia-ico--neutro"><i class="fas fa-calendar-plus"></i></span>
-      <span class="dia-txt">
-        <strong>{{ semData }} {{ semData === 1 ? 'pedido sem data' : 'pedidos sem data' }}</strong>
-        <small>combine o dia para entrar na produção</small>
-      </span>
-      <i class="fas fa-chevron-right dia-seta"></i>
-    </button>
 
     <p v-if="vazio" class="dia-vazio">
       Nada agendado para hoje nem para amanhã. Bom dia para testar uma receita nova ou repor o estoque.
@@ -116,7 +83,10 @@ const agora = ref(new Date())
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const hoje = computed(() => iso(agora.value))
 const amanha = computed(() => { const d = new Date(agora.value); d.setDate(d.getDate() + 1); return iso(d) })
-const dataTexto = computed(() => agora.value.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }))
+const dataTexto = computed(() => {
+  const t = agora.value.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  return t.charAt(0).toUpperCase() + t.slice(1)
+})
 
 async function carregar() {
   agora.value = new Date()
@@ -137,42 +107,7 @@ const paraAmanha = computed(() => abertos.value.filter(p => p.agendadoPara === a
 const semData = computed(() => abertos.value.filter(p => !p.agendadoPara).length)
 const plano = computed(() => planoDeProducao(paraAmanha.value, s.receitas || []))
 const emProducao = computed(() => !!s.timer?.isRunning)
-const agendadasHoje = computed(() => {
-  const lotes = new Map()
-  for (const p of s.producoes || []) {
-    if (!p.agendado || !p.data_producao) continue
-    const data = new Date(p.data_producao)
-    if (Number.isNaN(data.getTime()) || iso(data) !== hoje.value) continue
-    const id = p.data_producao
-    const lote = lotes.get(id) || { id, descricao: String(p.descricao_lote || '').trim(), itens: [] }
-    lote.itens.push({
-      uuid: p.uuid,
-      nome: String(p.nome_receita || p.receita_nome || 'Produção').trim(),
-      qtd: Math.round((Number(p.quantidade_produzida ?? p.quantidade) || 0) * 100) / 100,
-      un: p.unidade_rendimento || 'un',
-    })
-    lotes.set(id, lote)
-  }
-  return [...lotes.values()].sort((a, b) => a.id.localeCompare(b.id))
-})
-// Produções executadas hoje (registradas na Cozinha), distintas dos lotes agendados.
-const feitasHoje = computed(() => {
-  const mapa = new Map()
-  for (const p of s.producoes || []) {
-    if (p.agendado || !p.data_producao) continue
-    const d = new Date(p.data_producao)
-    if (Number.isNaN(d.getTime()) || iso(d) !== hoje.value) continue
-    const nome = String(p.nome_receita || p.receita_nome || 'Produção').trim()
-    const un = p.unidade_rendimento || 'un'
-    const item = mapa.get(`${nome}|${un}`) || { nome, un, qtd: 0 }
-    item.qtd += Number(p.quantidade_produzida ?? p.quantidade) || 0
-    mapa.set(`${nome}|${un}`, item)
-  }
-  return [...mapa.values()]
-    .map(f => ({ ...f, qtd: Math.round(f.qtd * 100) / 100 }))
-    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-})
-const vazio = computed(() => !atrasados.value.length && !plano.value.linhas.length && !agendadasHoje.value.length && !feitasHoje.value.length && !entregasHoje.value.length && !semData.value)
+const vazio = computed(() => !atrasados.value.length && !plano.value.linhas.length && !entregasHoje.value.length && !semData.value)
 
 function nomes(lista, comHora = false) {
   const t = lista.slice(0, 3).map(p => {
@@ -184,34 +119,51 @@ function nomes(lista, comHora = false) {
 </script>
 
 <style scoped>
-.dia { overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow-md); padding: 0 14px 14px; display: flex; flex-direction: column; }
-.dia-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -14px; padding: 14px 16px; background: linear-gradient(155deg, var(--brown-dark), var(--brown) 70%, var(--brown-mid)); }
-.dia-cab > div { min-width: 0; }
-.dia-cab h3 { margin: 0; font-size: 1.08rem; line-height: 1.2; font-weight: 800; color: #fff; }
-.dia-cab p { margin: 3px 0 0; font-size: .82rem; font-weight: 600; color: rgba(255,255,255,.72); text-transform: capitalize; }
-.dia-rodando { min-height: 38px; border: 1px solid rgba(255,255,255,.2); border-radius: var(--r-full); padding: 6px 12px; font-size: .78rem; font-weight: 800; background: rgba(255,255,255,.14); color: var(--gold-light); cursor: pointer; font-family: var(--font); white-space: nowrap; }
-.dia-rodando:active { background: rgba(255,255,255,.24); }
-.dia > .dia-linha, .dia > .dia-bloco { margin-top: 10px; }
-.dia-bloco { display: flex; flex-direction: column; gap: 6px; }
-.dia-linha { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--cream); text-align: left; cursor: pointer; font-family: var(--font); transition: transform var(--t), background var(--t), border-color var(--t); }
-.dia-linha:active { transform: scale(.985); background: var(--cream-deep); }
-.dia-linha:focus-visible { outline: 3px solid rgba(138,72,76,.4); outline-offset: 2px; }
-.dia-linha--alerta { border-color: rgba(217,83,79,.45); background: rgba(217,83,79,.06); }
-.dia-ico { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--gold-bg); color: var(--gold-dark); }
-.dia-linha--alerta .dia-ico { background: rgba(217,83,79,.14); color: #d9534f; }
-.dia-ico--prod { background: var(--brown); color: var(--gold-light); }
-.dia-ico--agenda { background: var(--gold-bg); color: var(--gold-dark); }
-.dia-ico--feito { background: var(--green-bg); color: var(--green); }
-.dia-ico--entrega { background: var(--blue-bg); color: var(--blue); }
-.dia-ico--neutro { background: var(--border); color: var(--muted); }
+/* Painel de cacau que abre o Painel: ocupa a largura toda, logo abaixo do cabeçalho.
+   Só aqui o app usa fundo escuro grande; o resto da tela fica no papel claro. */
+.dia {
+  position: relative; display: flex; flex-direction: column; gap: 6px;
+  padding: 20px 18px 22px;
+  border-radius: 0 0 28px 28px;
+  color: #fbe3e9;
+  background:
+    radial-gradient(90% 120% at 100% -20%, rgba(244,169,189,.20) 0%, rgba(244,169,189,0) 55%),
+    linear-gradient(180deg, var(--brown) 0%, var(--brown-dark) 100%);
+}
+.dia::after { content: ''; position: absolute; left: 22px; right: 22px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(244,169,189,.6), transparent); }
+.dia-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.dia-tit h3 { margin: 0; font: 400 2.1rem/1.05 var(--font-display); letter-spacing: -.01em; color: #fff; font-synthesis: none; }
+.dia-tit p { margin: 6px 0 0; font-size: .86rem; font-weight: 600; color: var(--gold-light); }
+.dia-rodando { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin-top: 4px; padding: 0 14px; border: 1px solid rgba(244,169,189,.45); border-radius: 999px; background: rgba(244,169,189,.12); color: #fff; font: 700 .78rem var(--font); cursor: pointer; }
+.dia-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--gold-light); animation: dia-pulso 1.8s ease-in-out infinite; }
+@keyframes dia-pulso { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+
+.dia-itens { display: flex; flex-direction: column; }
+.dia-bloco { display: flex; flex-direction: column; }
+.dia-linha { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 12px 2px; border: 0; border-top: 1px solid rgba(244,169,189,.18); background: transparent; color: inherit; text-align: left; cursor: pointer; font-family: var(--font); }
+.dia-itens > :first-child { border-top: 0; }
+.dia-itens > .dia-bloco:first-child > .dia-linha { border-top: 0; }
+.dia-linha:active { background: rgba(255,255,255,.05); }
+.dia-linha:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; border-radius: 10px; }
+.dia-ico { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(244,169,189,.16); color: var(--gold-light); font-size: .95rem; }
+.dia-ico--prod { background: var(--gold-light); color: var(--brown-dark); }
+.dia-ico--entrega { background: rgba(255,255,255,.14); color: #fff; }
+.dia-ico--neutro { background: rgba(255,255,255,.1); color: #e8c9cf; }
+.dia-linha--alerta .dia-ico { background: #ff7a6e; color: #3f1c1e; }
 .dia-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.dia-txt strong { font-size: .92rem; line-height: 1.3; color: var(--brown-dark); }
-.dia-txt small { font-size: .78rem; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dia-seta { color: var(--muted); font-size: .75rem; }
-.dia-lista { list-style: none; margin: 0; padding: 2px 8px 0 54px; display: flex; flex-direction: column; gap: 5px; }
-.dia-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .86rem; line-height: 1.35; color: var(--brown-dark); }
-.dia-lista b { flex-shrink: 0; padding: 2px 9px; border-radius: var(--r-full); background: var(--gold-bg); color: var(--gold-dark); font-size: .76rem; white-space: nowrap; }
-.dia-aviso { margin: 0 4px 0 54px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--orange-bg); font-size: .78rem; line-height: 1.4; color: var(--orange); }
-.dia-vazio { margin: 10px 0 0; padding: 13px 15px; border-radius: 16px; background: var(--cream); font-size: .86rem; line-height: 1.45; color: var(--muted); text-align: center; }
-@media (prefers-reduced-motion: reduce) { .dia-linha { transition: none; } }
+.dia-txt strong { font-size: 1rem; font-weight: 800; color: #fff; }
+.dia-txt small { font-size: .8rem; color: #e6c3cb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dia-linha--alerta .dia-txt strong { color: #ffb3aa; }
+.dia-seta { color: var(--gold-light); font-size: .72rem; opacity: .8; }
+
+/* Lista de produção: nome ........ quantidade (mesma linguagem pontilhada do cardápio) */
+.dia-lista { list-style: none; margin: 0 0 8px; padding: 0 4px 0 52px; display: flex; flex-direction: column; gap: 7px; }
+.dia-lista li { display: flex; align-items: baseline; gap: 8px; font-size: .92rem; color: #fff; }
+.dia-nome { min-width: 0; }
+.dia-pontos { flex: 1; min-width: 12px; border-bottom: 2px dotted rgba(244,169,189,.45); transform: translateY(-3px); }
+.dia-lista b { white-space: nowrap; font-weight: 800; color: var(--gold-light); font-variant-numeric: tabular-nums; }
+.dia-aviso { margin: 0 4px 8px 52px; font-size: .78rem; color: #e6c3cb; }
+.dia-vazio { margin: 0; max-width: 34ch; font-size: .95rem; line-height: 1.5; color: #f3d6dc; }
+
+@media (prefers-reduced-motion: reduce) { .dia-ponto { animation: none; } }
 </style>

@@ -4,9 +4,7 @@
     <div class="tab-hdr">
       <!-- Linha única: título + segmented control -->
       <div class="tab-hdr-top">
-        <h2 class="tab-title">
-          <i class="fas fa-chart-pie"></i> Painel
-        </h2>
+        <h2 class="tab-title">Painel</h2>
         <div class="tab-actions">
           <div class="seg-control">
             <button class="seg-btn" :class="{ active: aba === 'painel' }" @click="aba = 'painel'">
@@ -115,132 +113,147 @@
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
       <template v-else>
 
+        <!-- Abre com o painel de cacau: o que fazer hoje -->
         <PainelDia />
-        <PainelMelhorar />
-        <CartaoHoje @abrir="abrirHoje" />
 
-        <!-- Período em foco (toque para mudar) -->
-        <button class="pn-periodo" :aria-expanded="filtrosAbertos" @click="filtrosAbertos = !filtrosAbertos">
-          <span class="pn-periodo-ico"><i class="fas fa-calendar-days"></i></span>
-          <span class="pn-periodo-txt">
-            <small>Mostrando<template v-if="periodoEhAtual"> · mês atual</template></small>
-            <strong>{{ periodoTitulo }}</strong>
-          </span>
-          <span class="pn-periodo-acao">{{ filtrosAbertos ? 'Fechar' : 'Mudar' }} <i class="fas" :class="filtrosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i></span>
-        </button>
+        <div class="pn-corpo">
+          <PainelMelhorar />
+          <CartaoHoje @abrir="abrirHoje" />
 
-        <!-- Produção -->
-        <section class="pn-card">
-          <header class="pn-card-cab">
-            <div class="pn-tile pn-tile--prod"><i class="fas fa-cookie-bite"></i></div>
-            <div class="pn-card-tit">
-              <h3>Produção</h3>
-              <p>{{ stats.totalQtd }} {{ stats.totalQtd === 1 ? 'unidade produzida' : 'unidades produzidas' }}</p>
-            </div>
-          </header>
+          <!-- O período manda no resto da tela: por isso é o título dela -->
+          <section class="pn-mes">
+            <button type="button" class="pn-periodo" :aria-expanded="filtrosAbertos" @click="filtrosAbertos = !filtrosAbertos">
+              <span class="pn-periodo-txt">
+                <strong>{{ periodoTitulo }}</strong>
+                <span v-if="periodoEhAtual" class="pn-periodo-tag">mês atual</span>
+              </span>
+              <span class="pn-periodo-acao">{{ filtrosAbertos ? 'Fechar' : 'Mudar' }} <i class="fas" :class="filtrosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i></span>
+            </button>
 
-          <template v-if="stats.totalQtd || stats.totalVenda">
-            <div class="pn-duo">
-              <div class="pn-duo-item">
-                <span class="pn-duo-lbl">Valor produzido</span>
-                <strong>{{ R$(stats.totalVenda) }}</strong>
-                <small>a preço de venda</small>
-              </div>
-              <div class="pn-duo-item">
-                <span class="pn-duo-lbl">Gasto para produzir</span>
-                <strong class="c-orange">{{ R$(stats.totalCusto) }}</strong>
-                <small>custo das receitas</small>
-              </div>
-            </div>
-            <div class="pn-lucro" :class="stats.totalLucro >= 0 ? 'pn-lucro--ok' : 'pn-lucro--neg'">
-              <div>
-                <span class="pn-lucro-lbl">Lucro estimado</span>
-                <small v-if="stats.totalVenda > 0">{{ Math.round((stats.totalLucro / stats.totalVenda) * 100) }}% de margem</small>
-              </div>
-              <strong>{{ R$(stats.totalLucro) }}</strong>
-            </div>
-            <p class="pn-nota">Estimativa com base no que foi produzido, não no dinheiro que entrou.</p>
-          </template>
-          <div v-else class="pn-vazio pn-vazio--leve">
-            <span>Nenhuma produção registrada neste período.</span>
-          </div>
-        </section>
+            <!-- Produção: a barra de chocolate mostra quanto do valor produzido vira custo e quanto vira lucro -->
+            <div class="pn-prod">
+              <header class="pn-prod-cab">
+                <h3>Produção</h3>
+                <span>{{ stats.totalQtd }} {{ stats.totalQtd === 1 ? 'unidade produzida' : 'unidades produzidas' }}</span>
+              </header>
 
-        <!-- Receitas mais produzidas -->
-        <section class="pn-bloco">
-          <header class="pn-bloco-cab">
-            <h3>Receitas mais produzidas</h3>
-          </header>
-          <div class="pn-card pn-card--lista">
-            <div v-if="!stats.topReceitas.length" class="pn-vazio pn-vazio--leve"><span>Sem produções no período.</span></div>
-            <div v-for="(item, idx) in stats.topReceitas" :key="item.nome" class="pn-rank">
-              <span class="pn-rank-pos" :class="['rp-1', 'rp-2', 'rp-3'][idx] || 'rp-n'">{{ idx + 1 }}</span>
-              <div class="pn-rank-corpo">
-                <div class="pn-rank-nome">{{ item.nome }}</div>
-                <div class="pn-rank-barra">
-                  <div class="pn-rank-fill" :style="{ width: Math.round((item.qtd / stats.topReceitas[0].qtd) * 100) + '%', background: margemColor(item) }"></div>
+              <template v-if="stats.totalQtd || stats.totalVenda">
+                <p class="pn-prod-valor"><span class="pn-moeda">R$</span>{{ R$(stats.totalVenda) }}</p>
+                <p class="pn-prod-sub">valor produzido, a preço de venda</p>
+
+                <div class="barra" :class="{ 'barra--vazia': barra.vazia, 'barra--prejuizo': barra.prejuizo }" role="img" :aria-label="barra.rotulo">
+                  <span v-for="n in BARRA_TOTAL" :key="n" class="barra-q" :class="barra.vazia ? 'barra-q--vazio' : (n <= barra.custo ? 'barra-q--custo' : 'barra-q--lucro')" :style="{ '--i': n }"></span>
                 </div>
-              </div>
-              <div class="pn-rank-nums">
-                <span class="pn-rank-qtd">{{ item.qtd }} <small>{{ item.unidade }}</small></span>
-                <span class="pn-rank-lucro" :class="item.lucroTotal >= 0 ? 'c-green' : 'c-red'">{{ R$(item.lucroTotal) }}</span>
-              </div>
-            </div>
-          </div>
-        </section>
 
-        <!-- Entradas e saídas (extrato do banco) -->
-        <section class="pn-card pn-card--fin">
-          <button type="button" class="pn-card-cab pn-card-cab--btn" :aria-expanded="financeiroAberto" @click="financeiroAberto = !financeiroAberto">
-            <div class="pn-tile pn-tile--banco"><i class="fas fa-building-columns"></i></div>
-            <div class="pn-card-tit">
-              <h3>Dinheiro</h3>
-              <p v-if="bancoPeriodo.quantidade">{{ bancoPeriodo.saldo >= 0 ? 'Sobrou' : 'Faltou' }} {{ R$(Math.abs(bancoPeriodo.saldo)) }} · {{ periodoTitulo }}</p>
-              <p v-else>Entradas e saídas do extrato</p>
-            </div>
-            <i class="fas pn-fin-seta" :class="financeiroAberto ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-          </button>
+                <div class="pn-leg">
+                  <div class="pn-leg-l">
+                    <span class="chip chip--custo" aria-hidden="true"></span>
+                    <span class="pn-leg-txt"><b>Gasto para produzir</b><small>custo das receitas</small></span>
+                    <strong class="pn-leg-val">R$ {{ R$(stats.totalCusto) }}</strong>
+                  </div>
+                  <div class="pn-leg-l" :class="{ 'pn-leg-l--neg': stats.totalLucro < 0 }">
+                    <span class="chip chip--lucro" aria-hidden="true"></span>
+                    <span class="pn-leg-txt">
+                      <b>{{ stats.totalLucro >= 0 ? 'Lucro estimado' : 'Prejuízo estimado' }}</b>
+                      <small v-if="stats.totalVenda > 0">{{ Math.round((stats.totalLucro / stats.totalVenda) * 100) }}% de margem</small>
+                    </span>
+                    <strong class="pn-leg-val">R$ {{ R$(Math.abs(stats.totalLucro)) }}</strong>
+                  </div>
+                </div>
+                <p class="pn-nota">Estimativa com base no que foi produzido, não no dinheiro que entrou.</p>
+              </template>
 
-          <template v-if="financeiroAberto && bancoPeriodo.quantidade">
-            <div class="pn-hero" :class="bancoPeriodo.saldo >= 0 ? 'pn-hero--ok' : 'pn-hero--neg'">
-              <span class="pn-hero-lbl">{{ bancoPeriodo.saldo >= 0 ? 'Sobrou no período' : 'Faltou no período' }}</span>
-              <strong class="pn-hero-valor">{{ R$(bancoPeriodo.saldo) }}</strong>
+              <template v-else>
+                <div class="barra barra--vazia" aria-hidden="true">
+                  <span v-for="n in BARRA_TOTAL" :key="n" class="barra-q barra-q--vazio"></span>
+                </div>
+                <p class="pn-vazio-txt">Nenhuma produção registrada neste período.</p>
+              </template>
             </div>
+          </section>
 
-            <div class="pn-duo">
-              <div class="pn-duo-item">
-                <span class="pn-duo-lbl"><i class="fas fa-circle-arrow-down c-green"></i> Entradas</span>
-                <strong class="c-green">{{ R$(bancoPeriodo.entradas) }}</strong>
+          <!-- Receitas mais produzidas -->
+          <section class="pn-bloco">
+            <header class="pn-bloco-cab">
+              <h3>Receitas mais produzidas</h3>
+            </header>
+            <p v-if="stats.topReceitas.length" class="pn-cores">
+              A cor da barra mostra a margem:
+              <span><i class="pn-bola pn-bola--alta"></i>50% ou mais</span>
+              <span><i class="pn-bola pn-bola--media"></i>30 a 50%</span>
+              <span><i class="pn-bola pn-bola--baixa"></i>abaixo de 30%</span>
+            </p>
+            <p v-if="!stats.topReceitas.length" class="pn-vazio-txt">Sem produções no período.</p>
+            <ol v-else class="pn-rank-lista">
+              <li v-for="(item, idx) in stats.topReceitas" :key="item.nome" class="pn-rank">
+                <span class="pn-rank-pos" :class="{ 'pn-rank-pos--1': idx === 0 }">{{ idx + 1 }}</span>
+                <div class="pn-rank-corpo">
+                  <div class="pn-rank-nome">{{ item.nome }}</div>
+                  <div class="pn-rank-barra">
+                    <div class="pn-rank-fill" :style="{ width: Math.round((item.qtd / stats.topReceitas[0].qtd) * 100) + '%', background: margemColor(item) }"></div>
+                  </div>
+                </div>
+                <div class="pn-rank-nums">
+                  <span class="pn-rank-qtd">{{ item.qtd }} <small>{{ item.unidade }}</small></span>
+                  <span class="pn-rank-lucro" :class="item.lucroTotal >= 0 ? 'c-green' : 'c-red'">R$ {{ R$(item.lucroTotal) }}</span>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- Entradas e saídas (extrato do banco) -->
+          <section class="pn-din">
+            <button type="button" class="pn-din-cab" :aria-expanded="financeiroAberto" @click="financeiroAberto = !financeiroAberto">
+              <span class="pn-din-tit">
+                <span class="pn-din-nome">Dinheiro</span>
+                <small v-if="bancoPeriodo.quantidade && !financeiroAberto">{{ bancoPeriodo.saldo >= 0 ? 'Sobrou' : 'Faltou' }} R$ {{ R$(Math.abs(bancoPeriodo.saldo)) }} em {{ periodoTitulo }}</small>
+                <small v-else-if="!bancoPeriodo.quantidade">Entradas e saídas do extrato</small>
+              </span>
+              <i class="fas pn-fin-seta" :class="financeiroAberto ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            </button>
+
+            <template v-if="financeiroAberto && bancoPeriodo.quantidade">
+              <div class="pn-din-res" :class="bancoPeriodo.saldo >= 0 ? 'pn-din-res--ok' : 'pn-din-res--neg'">
+                <span>{{ bancoPeriodo.saldo >= 0 ? 'Sobrou no período' : 'Faltou no período' }}</span>
+                <strong><span class="pn-moeda">R$</span>{{ R$(bancoPeriodo.saldo) }}</strong>
               </div>
-              <div class="pn-duo-item">
-                <span class="pn-duo-lbl"><i class="fas fa-circle-arrow-up c-red"></i> Saídas</span>
-                <strong class="c-red">{{ R$(bancoPeriodo.saidas) }}</strong>
-              </div>
+
+              <dl class="pn-razao">
+                <div class="pn-razao-l">
+                  <dt><i class="fas fa-circle-arrow-down c-green"></i> Entradas</dt>
+                  <i class="pn-pontos" aria-hidden="true"></i>
+                  <dd class="c-green">R$ {{ R$(bancoPeriodo.entradas) }}</dd>
+                </div>
+                <div class="pn-razao-l">
+                  <dt><i class="fas fa-circle-arrow-up c-red"></i> Saídas</dt>
+                  <i class="pn-pontos" aria-hidden="true"></i>
+                  <dd class="c-red">R$ {{ R$(bancoPeriodo.saidas) }}</dd>
+                </div>
+                <div class="pn-razao-l pn-razao-l--sep">
+                  <dt>Total de vendas</dt>
+                  <i class="pn-pontos" aria-hidden="true"></i>
+                  <dd class="c-green">R$ {{ R$(bancoPeriodo.vendas) }}</dd>
+                </div>
+                <div class="pn-razao-l">
+                  <dt>Despesas do negócio</dt>
+                  <i class="pn-pontos" aria-hidden="true"></i>
+                  <dd>R$ {{ R$(bancoPeriodo.saidasOp) }}</dd>
+                </div>
+                <div class="pn-razao-l">
+                  <dt>Despesas pessoais</dt>
+                  <i class="pn-pontos" aria-hidden="true"></i>
+                  <dd>R$ {{ R$(bancoPeriodo.saidasPes) }}</dd>
+                </div>
+              </dl>
+            </template>
+
+            <div v-else-if="financeiroAberto" class="pn-vazio">
+              <strong>Nenhum lançamento neste período</strong>
+              <span>Importe o extrato do banco para ver aqui o que entrou e o que saiu.</span>
+              <button class="btn btn-secondary btn-sm" @click="s.setTab('financeiro')">Ir para o Financeiro</button>
             </div>
-
-            <div class="pn-linhas">
-              <div class="pn-linha pn-linha--vendas">
-                <span class="pn-linha-lbl">Total de vendas</span>
-                <strong class="c-green">{{ R$(bancoPeriodo.vendas) }}</strong>
-              </div>
-              <div class="pn-linha">
-                <span class="pn-linha-lbl">Despesas do negócio</span>
-                <strong>{{ R$(bancoPeriodo.saidasOp) }}</strong>
-              </div>
-              <div class="pn-linha">
-                <span class="pn-linha-lbl">Despesas pessoais</span>
-                <strong>{{ R$(bancoPeriodo.saidasPes) }}</strong>
-              </div>
-            </div>
-          </template>
-
-          <div v-else-if="financeiroAberto" class="pn-vazio">
-            <i class="fas fa-file-import"></i>
-            <strong>Nenhum lançamento neste período</strong>
-            <span>Importe o extrato do banco para ver aqui o que entrou e o que saiu.</span>
-            <button class="btn btn-secondary btn-sm" @click="s.setTab('financeiro')">Ir para o Financeiro</button>
-          </div>
-        </section>
+          </section>
+        </div>
 
       </template>
     </div>
@@ -742,6 +755,28 @@ const stats = computed(() => {
     .sort((a, b) => b.qtd - a.qtd).slice(0, 5)
 
   return { totalQtd, totalCusto, totalVenda, totalLucro: totalVenda - totalCusto, porCategoria, topReceitas }
+})
+
+// ── Barra de chocolate: o valor produzido em 16 quadradinhos ──
+// Quadradinhos escuros = custo; rosados = lucro. É uma aproximação visual (cada quadrado
+// vale 1/16 ≈ 6%); os valores exatos aparecem na legenda logo abaixo.
+const BARRA_TOTAL = 16
+const barra = computed(() => {
+  const { totalVenda: venda, totalCusto: custo, totalLucro: lucro } = stats.value
+  if (!(venda > 0)) return { vazia: true, prejuizo: false, custo: 0, lucro: 0, rotulo: 'Sem preço de venda para calcular o lucro.' }
+  const prejuizo = lucro < 0
+  let nCusto = prejuizo ? BARRA_TOTAL : Math.round((custo / venda) * BARRA_TOTAL)
+  if (!prejuizo) {
+    if (custo > 0) nCusto = Math.max(1, nCusto)               // nunca some o custo
+    if (lucro > 0) nCusto = Math.min(BARRA_TOTAL - 1, nCusto) // nem o lucro
+  }
+  const pctCusto = Math.min(100, Math.round((custo / venda) * 100))
+  return {
+    vazia: false, prejuizo, custo: nCusto, lucro: BARRA_TOTAL - nCusto,
+    rotulo: prejuizo
+      ? 'O custo de produção passou do valor de venda: há prejuízo estimado.'
+      : `Do valor produzido, ${pctCusto}% é custo e ${100 - pctCusto}% é lucro estimado.`,
+  }
 })
 
 // ── Entradas e saídas do banco no período escolhido ──
@@ -1294,6 +1329,9 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
   position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;
 }
 
+/* Título em fonte de título (peso único). O resto do cabeçalho segue o padrão global. */
+.tab-title { font: 400 1.5rem/1.1 var(--font-display); letter-spacing: -.01em; font-synthesis: none; }
+
 /* Cabeçalho, título e seletor pílula agora usam .tab-hdr/.tab-title/.seg-control
    globais (main.css) — mesmo padrão do resto do app. */
 
@@ -1408,7 +1446,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
   white-space: nowrap;
 }
 
-.painel-content { padding: 12px 16px 100px; display: flex; flex-direction: column; gap: 12px; }
+.painel-content { padding: 0 0 110px; display: flex; flex-direction: column; }
 
 /* ── Colapsável ── */
 .collapsible-trigger { cursor: pointer; user-select: none; }
@@ -1624,89 +1662,105 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .preco-resultado-sec { background: var(--bg); color: var(--muted); }
 .mt-12 { margin-top: 4px; }
 
-/* ══ Painel › Resumo (classes pn-*) ══ */
-.painel-content { gap: 16px; }
-.pn-periodo { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); text-align: left; cursor: pointer; }
-.pn-periodo:active { background: var(--cream); }
-.pn-periodo-ico { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--cream); color: var(--brown-mid); }
-.pn-periodo-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.pn-periodo-txt small { font-size: .76rem; font-weight: 600; color: var(--muted); }
-.pn-periodo-txt strong { font-size: 1.02rem; font-weight: 800; color: var(--brown-dark); }
-.pn-periodo-acao { flex-shrink: 0; font-size: .82rem; font-weight: 700; color: var(--brown-mid); display: flex; align-items: center; gap: 5px; }
+/* ══ Painel › Resumo (classes pn-*) ══
+   Estrutura: painel de cacau (PainelDia) de ponta a ponta + corpo sobre o papel claro.
+   Só a Produção (barra de chocolate) e o Dinheiro (livro-caixa) têm destaque próprio. */
+.pn-corpo { display: flex; flex-direction: column; gap: 32px; padding: 28px 16px 0; }
+.pn-mes { display: flex; flex-direction: column; gap: 16px; }
+.pn-moeda { margin-right: 6px; font: 700 .42em var(--font); letter-spacing: .02em; color: var(--muted); vertical-align: .55em; }
+
+/* Período = título do resto da tela */
+.pn-periodo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0 0 12px; background: transparent; border: 0; border-bottom: 1px solid var(--border2); text-align: left; cursor: pointer; font-family: var(--font); }
+.pn-periodo-txt { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 10px; min-width: 0; }
+.pn-periodo-tag { white-space: nowrap; }
+.pn-periodo-txt strong { font: 400 1.4rem/1.15 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
+.pn-periodo-tag { padding: 2px 10px; border-radius: 999px; background: var(--gold-bg); color: var(--gold-dark); font-size: .74rem; font-weight: 800; }
+.pn-periodo-acao { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 700; color: var(--brown-mid); }
 .pn-periodo-acao i { font-size: .65rem; }
+.pn-periodo:focus-visible, .pn-din-cab:focus-visible { outline: 3px solid rgba(138,72,76,.4); outline-offset: 3px; border-radius: 6px; }
 
-.pn-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-sm); padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
-.pn-card--fin { gap: 12px; }
-.pn-card-cab--btn { width: 100%; background: transparent; border: 0; padding: 0; text-align: left; cursor: pointer; font-family: var(--font); }
-.pn-card-cab--btn .pn-card-tit { flex: 1; min-width: 0; }
+/* Produção */
+.pn-prod { display: flex; flex-direction: column; }
+.pn-prod-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pn-prod-cab h3, .pn-bloco-cab h3 { margin: 0; font: 400 1.3rem/1.2 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
+.pn-prod-cab span { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.pn-prod-valor { margin: 14px 0 0; font: 400 2.7rem/1.05 var(--font-display); letter-spacing: -.01em; color: var(--brown-dark); font-synthesis: none; overflow-wrap: anywhere; }
+.pn-prod-sub { margin: 4px 0 0; font-size: .84rem; color: var(--muted); }
+
+/* A barra de chocolate: 2 fileiras de 8 quadradinhos em relevo */
+.barra { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 18px 0 20px; }
+.barra-q { position: relative; aspect-ratio: 1 / 1; border-radius: 6px; animation: barra-entra .4s cubic-bezier(.2,.8,.3,1) both; animation-delay: calc(var(--i, 0) * 20ms); }
+.barra-q::after { content: ''; position: absolute; inset: 20%; border-radius: 3px; }
+.barra-q--custo { background: linear-gradient(145deg, #70393b 0%, #4c2224 55%, #3b181a 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.2), inset -1px -1px 0 rgba(0,0,0,.35); }
+.barra-q--custo::after { box-shadow: inset 1px 1px 3px rgba(0,0,0,.5), inset -1px -1px 0 rgba(255,255,255,.12); }
+.barra-q--lucro { background: linear-gradient(145deg, #f39bb5 0%, #d46484 55%, #bb4c6c 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.45), inset -1px -1px 0 rgba(120,30,60,.3); }
+.barra-q--lucro::after { box-shadow: inset 1px 1px 3px rgba(120,30,60,.4), inset -1px -1px 0 rgba(255,255,255,.3); }
+.barra-q--vazio { background: transparent; border: 1.5px dashed var(--border2); animation: none; }
+.barra-q--vazio::after { display: none; }
+.barra--prejuizo { outline: 2px solid rgba(196,28,28,.55); outline-offset: 5px; border-radius: 8px; }
+@keyframes barra-entra { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: none; } }
+
+.pn-leg { display: flex; flex-direction: column; gap: 14px; }
+.pn-leg-l { display: flex; align-items: center; gap: 12px; }
+.chip { flex-shrink: 0; width: 22px; height: 22px; border-radius: 6px; }
+.chip--custo { background: linear-gradient(145deg, #70393b, #3b181a); box-shadow: inset 1px 1px 0 rgba(255,255,255,.2); }
+.chip--lucro { background: linear-gradient(145deg, #f39bb5, #bb4c6c); box-shadow: inset 1px 1px 0 rgba(255,255,255,.45); }
+.pn-leg-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.pn-leg-txt b { font-size: .95rem; font-weight: 700; color: var(--brown-dark); }
+.pn-leg-txt small { font-size: .78rem; color: var(--muted); }
+.pn-leg-val { flex-shrink: 0; font-size: 1.1rem; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; }
+.pn-leg-l--neg .pn-leg-val, .pn-leg-l--neg .pn-leg-txt b { color: var(--red); }
+.pn-nota { margin: 16px 0 0; max-width: 40ch; font-size: .78rem; line-height: 1.5; color: var(--muted); }
+.pn-vazio-txt { margin: 0; font-size: .9rem; color: var(--muted); }
+.pn-prod .barra--vazia { margin-top: 14px; }
+
+/* Receitas mais produzidas */
+.pn-bloco { display: flex; flex-direction: column; gap: 10px; }
+.pn-bloco-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pn-cores { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: .76rem; color: var(--muted); }
+.pn-cores span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.pn-bola { width: 9px; height: 9px; border-radius: 50%; }
+.pn-bola--alta { background: var(--green); }
+.pn-bola--media { background: var(--gold); }
+.pn-bola--baixa { background: var(--orange); }
+.pn-rank-lista { list-style: none; margin: 0; padding: 0; }
+.pn-rank { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--border); }
+.pn-rank:first-child { border-top-color: var(--border2); }
+.pn-rank-pos { width: 26px; flex-shrink: 0; font: 400 1.6rem/1 var(--font-display); color: var(--brown-light); text-align: center; font-synthesis: none; }
+.pn-rank-pos--1 { color: var(--gold); }
+.pn-rank-corpo { flex: 1; min-width: 0; }
+.pn-rank-nome { font-size: .96rem; font-weight: 700; color: var(--brown-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-rank-barra { height: 6px; margin-top: 8px; background: var(--cream-deep); border-radius: 3px; overflow: hidden; }
+.pn-rank-fill { height: 100%; border-radius: 3px; transition: width .5s ease; }
+.pn-rank-nums { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+.pn-rank-qtd { font-size: .98rem; font-weight: 800; color: var(--brown-dark); }
+.pn-rank-qtd small { font-size: .74rem; font-weight: 600; color: var(--muted); }
+.pn-rank-lucro { font-size: .8rem; font-weight: 700; }
+
+/* Dinheiro: o único bloco em "folha" branca — é o livro-caixa */
+.pn-din { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.pn-din-cab { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 14px 18px; background: transparent; border: 0; text-align: left; cursor: pointer; font-family: var(--font); }
+.pn-din-tit { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pn-din-nome { font: 400 1.3rem/1.2 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
+.pn-din-tit small { font-size: .82rem; color: var(--muted); }
 .pn-fin-seta { color: var(--muted); font-size: .8rem; }
-.pn-card--lista { padding: 4px 0; gap: 0; overflow: hidden; }
-.pn-card-cab { display: flex; align-items: center; gap: 12px; }
-.pn-tile { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 14px; font-size: 1.1rem; }
-.pn-tile--banco { background: var(--blue-bg); color: var(--blue); }
-.pn-tile--prod { background: var(--gold-bg); color: var(--gold-dark); }
-.pn-card-tit h3 { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--brown-dark); line-height: 1.25; }
-.pn-card-tit p { margin: 1px 0 0; font-size: .82rem; color: var(--muted); }
-
-.pn-hero { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 12px; border-radius: 16px; text-align: center; }
-.pn-hero--ok { background: var(--green-bg); color: var(--green); }
-.pn-hero--neg { background: var(--red-bg); color: var(--red); }
-.pn-hero-lbl { font-size: .86rem; font-weight: 700; }
-.pn-hero-valor { font-family: var(--mono); font-size: 2rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
-
-.pn-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pn-duo-item { display: flex; flex-direction: column; gap: 3px; padding: 12px; background: var(--bg); border-radius: 14px; min-width: 0; }
-.pn-duo-lbl { font-size: .8rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-.pn-duo-item strong { font-family: var(--mono); font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.pn-duo-item small { font-size: .74rem; color: var(--muted); }
-
-.pn-linhas { display: flex; flex-direction: column; }
-.pn-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; border-top: 1px solid var(--border); }
-.pn-linha:first-child { border-top: none; }
-.pn-linha-lbl { font-size: .92rem; font-weight: 600; color: var(--text); }
-.pn-linha strong { font-family: var(--mono); font-size: .95rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.pn-linha--vendas .pn-linha-lbl { font-weight: 800; color: var(--brown-dark); }
-.pn-linha--vendas strong { font-size: 1.02rem; }
-
-.pn-lucro { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; }
-.pn-lucro--ok { background: var(--green-bg); color: var(--green); }
-.pn-lucro--neg { background: var(--red-bg); color: var(--red); }
-.pn-lucro > div { display: flex; flex-direction: column; }
-.pn-lucro-lbl { font-size: .9rem; font-weight: 800; }
-.pn-lucro small { font-size: .76rem; font-weight: 600; opacity: .85; }
-.pn-lucro strong { flex-shrink: 0; white-space: nowrap; font-family: var(--mono); font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.pn-nota { margin: 0; font-size: .78rem; line-height: 1.45; color: var(--muted); text-align: center; }
-
-.pn-vazio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 12px 8px; text-align: center; }
-.pn-vazio i { font-size: 1.5rem; color: var(--muted); margin-bottom: 2px; }
+.pn-din-res { display: flex; flex-direction: column; gap: 2px; margin: 0 18px; padding: 14px 0 16px; border-top: 1px solid var(--border); }
+.pn-din-res span:first-child { font-size: .86rem; font-weight: 700; }
+.pn-din-res strong { font: 400 2.2rem/1.1 var(--font-display); letter-spacing: -.01em; font-synthesis: none; }
+.pn-din-res--ok { color: var(--green); }
+.pn-din-res--neg { color: var(--red); }
+.pn-razao { margin: 0; padding: 4px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+.pn-razao-l { display: flex; align-items: baseline; gap: 8px; font-size: .92rem; }
+.pn-razao-l dt { min-width: 0; font-weight: 600; color: var(--text); }
+.pn-razao-l dt i { margin-right: 4px; }
+.pn-razao-l dd { margin: 0; white-space: nowrap; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; }
+.pn-pontos { flex: 1; min-width: 12px; border-bottom: 2px dotted var(--border2); transform: translateY(-3px); }
+.pn-razao-l--sep { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--border); }
+.pn-razao-l--sep dt { font-weight: 800; color: var(--brown-dark); }
+.pn-vazio { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 4px 18px 18px; }
 .pn-vazio strong { font-size: .98rem; color: var(--brown-dark); }
 .pn-vazio span { font-size: .84rem; line-height: 1.5; color: var(--muted); }
 .pn-vazio .btn { margin-top: 8px; min-height: 44px; }
-.pn-vazio--leve { padding: 14px 12px; }
 
-.pn-bloco { display: flex; flex-direction: column; gap: 10px; }
-.pn-bloco-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 2px; }
-.pn-bloco-cab h3 { margin: 0; font-size: 1.02rem; font-weight: 800; color: var(--brown-dark); }
-.pn-bloco-cab span { font-size: .8rem; font-weight: 600; color: var(--muted); text-align: right; }
-
-.pn-rank { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border); }
-.pn-rank:first-child { border-top: none; }
-.pn-rank-pos { width: 30px; height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: .85rem; font-weight: 800; }
-.pn-rank-pos.rp-1 { background: var(--gold); color: #fff; }
-.pn-rank-pos.rp-2 { background: var(--border2); color: var(--brown-dark); }
-.pn-rank-pos.rp-3 { background: var(--orange-bg); color: var(--orange); }
-.pn-rank-pos.rp-n { background: var(--cream); color: var(--muted); }
-.pn-rank-corpo { flex: 1; min-width: 0; }
-.pn-rank-nome { font-size: .94rem; font-weight: 700; color: var(--brown-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pn-rank-barra { height: 6px; margin-top: 7px; background: var(--cream); border-radius: 3px; overflow: hidden; }
-.pn-rank-fill { height: 100%; border-radius: 3px; transition: width .5s ease; }
-.pn-rank-nums { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.pn-rank-qtd { font-family: var(--mono); font-size: .95rem; font-weight: 800; color: var(--brown-dark); }
-.pn-rank-qtd small { font-family: var(--font); font-size: .72rem; font-weight: 600; color: var(--muted); }
-.pn-rank-lucro { font-family: var(--mono); font-size: .8rem; font-weight: 700; }
-.pn-periodo:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
-
-/* Filtro de período: alvos de toque maiores */
-.pchip { padding: 0 16px; min-height: 40px; font-size: .84rem; display: inline-flex; align-items: center; }
-.btn-intervalo { width: 40px; height: 40px; }
+@media (prefers-reduced-motion: reduce) { .barra-q { animation: none; } .pn-rank-fill { transition: none; } }
 </style>

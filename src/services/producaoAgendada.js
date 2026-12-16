@@ -3,8 +3,7 @@
 // O lote de cada dia tem horário fixo (véspera às 08:07:07) e os itens têm id FIXO por receita:
 // dois aparelhos que recalculam o mesmo dia geram as MESMAS linhas, então o merge do Drive
 // junta tudo numa só — nunca duplica a produção.
-import { db, listarPedidosCardapio, atualizarStatusPedidoCardapio } from '../db.js'
-import { atualizarPedidoNoServidor } from './pedidosSite.js'
+import { db, listarPedidosCardapio } from '../db.js'
 import { planoDeProducao, vespera } from '../modules/producaoPedidos.js'
 import { infoDosPedidos } from '../modules/loteInfo.js'
 import { montarClientes } from '../modules/clientesPedidos.js'
@@ -103,48 +102,4 @@ async function executar(s, datas, { pedidos, nomeDe, silencioso }) {
       s.notify?.((err.message || 'Não deu pra agendar a produção.') + ' O lote anterior foi mantido.', 'error')
     }
   }
-}
-
-// ── Mudar o dia de um lote criado pelos pedidos ───────────────────────────────
-// O lote agendado NÃO é uma produção independente: ele é recalculado a partir dos pedidos de cada
-// data de entrega. Por isso a data dele só pode mudar mudando a data de entrega dos pedidos —
-// se só o lote mudasse, o próximo recálculo (qualquer alteração de pedido) o devolveria ao dia antigo
-// e os pedidos e o Painel nunca refletiriam a nova data.
-
-const somarDias = (iso, n) => {
-  const d = new Date(`${iso}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + n)
-  return d.toISOString().slice(0, 10)
-}
-
-/** true quando todos os itens são do lote automático dos pedidos (id fixo "plano-…", horário fixo da marca). */
-export const ehLoteDosPedidos = (itens = []) => itens.length > 0
-  && itens.every(i => i.agendado && String(i.uuid).startsWith('plano-') && String(i.data_producao).endsWith('T08:07:07'))
-
-/**
- * Move a produção agendada de `marcaAntiga` para o dia `diaNovo` (AAAA-MM-DD): os pedidos em aberto
- * da entrega correspondente ganham a nova data (mantendo a hora combinada) e o lote das duas datas
- * é recalculado. Pedidos já entregues ou cancelados não são mexidos. Devolve { movidos, entregaNova }.
- */
-export async function moverProducaoDosPedidos(s, marcaAntiga, diaNovo) {
-  const entregaAntiga = somarDias(String(marcaAntiga).slice(0, 10), 1) // lote fica na véspera da entrega
-  const entregaNova = somarDias(diaNovo, 1)
-  if (entregaAntiga === entregaNova) return { movidos: 0, entregaNova }
-
-  const pedidos = await listarPedidosCardapio()
-  const afetados = pedidos.filter(p => p.agendadoPara === entregaAntiga && p.status !== 'entregue' && p.status !== 'cancelado')
-  for (const p of afetados) {
-    const campos = { agendadoPara: entregaNova, horaAgendada: p.horaAgendada || null }
-    await atualizarStatusPedidoCardapio(p.uuid, 'agendado', campos)
-    if (p.origem === 'site') atualizarPedidoNoServidor(p.uuid, 'agendado', campos)
-  }
-  if (!afetados.length) return { movidos: 0, entregaNova }
-
-  // Recalcula a data antiga (some o que saiu) e a nova (passa a existir), já com os pedidos atualizados
-  await sincronizarProducaoAgendada(s, [entregaAntiga, entregaNova])
-  s.agendarSync?.()
-  s.syncImediato?.()
-  // Pedidos e Painel recarregam a lista ao ouvir este aviso
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('pedidos-site:novos'))
-  return { movidos: afetados.length, entregaNova }
 }

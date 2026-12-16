@@ -148,7 +148,7 @@
               <i class="fas fa-clipboard-list"></i><span>Pedidos</span>
               <span v-if="pedidosBalcaoPendentes" class="cd-badge" :class="{ 'cd-badge--info': !pedidosBalcaoUrgentes }">{{ pedidosBalcaoPendentes }}</span>
             </button>
-            <button class="cd-atalho" @click="irPara('clientes-pedidos')">
+            <button class="cd-atalho" @click="irPara('clientes')">
               <i class="fas fa-address-book"></i><span>Clientes de pedidos</span>
             </button>
             <button class="cd-atalho" @click="abrirCalculadora">
@@ -179,7 +179,7 @@
          próprio como as outras telas da Bete. -->
     <TabCardapio v-else-if="tela === 'cardapio'" standalone :forcar-edicao="cardapioForcarEdicao" :abrir-pedidos="cardapioAbrirPedidos" @fechar="irPara('dashboard')" />
 
-    <TabClientes v-else-if="tela === 'clientes-pedidos'" somente-leitura @voltar="irPara('dashboard')" />
+    <TabClientes v-else-if="tela === 'clientes'" somente-leitura @voltar="irPara('dashboard')" />
 
     <!-- ══ TELA: LOJAS ══════════════════════════════════════ -->
     <div v-else-if="tela === 'lojas'" class="cad-tela">

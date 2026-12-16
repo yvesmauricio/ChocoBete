@@ -65,18 +65,22 @@ const sugestoes = computed(() => {
 </script>
 
 <style scoped>
-.mel { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-sm); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.mel-cab { display: flex; align-items: baseline; justify-content: space-between; }
-.mel-cab h3 { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--brown-dark); }
+/* Pontos de atenção: lista sobre o papel, sem caixa. O ícone herda a cor da marca; quem pede
+   ação mais urgente (estoque) ganha a cor de alerta. */
+.mel { display: flex; flex-direction: column; }
+.mel-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.mel-cab h3 { margin: 0; font: 400 1.3rem/1.2 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
 .mel-cab span { font-size: .8rem; color: var(--muted); font-weight: 600; }
-.mel-linha { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; background: transparent; text-align: left; cursor: pointer; font-family: var(--font); }
-.mel-linha:active { transform: scale(.985); }
-.mel-ico { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; }
-.mel-ico--rep { background: rgba(217,83,79,.12); color: #d9534f; }
+.mel-linha { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 11px 2px; border: 0; border-top: 1px solid var(--border); background: transparent; text-align: left; cursor: pointer; font-family: var(--font); }
+.mel-cab + .mel-linha { border-top-color: var(--border2); }
+.mel-linha:active { background: var(--cream-deep); }
+.mel-linha:focus-visible { outline: 3px solid rgba(138,72,76,.4); outline-offset: -2px; border-radius: 10px; }
+.mel-ico { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--cream-deep); color: var(--brown-mid); font-size: .95rem; }
+.mel-ico--rep { background: #fde3df; color: #b4372d; }
 .mel-ico--preco { background: var(--gold-bg); color: var(--gold-dark); }
-.mel-ico--rec { background: var(--blue-bg); color: var(--blue); }
+.mel-ico--rec { background: var(--cream-deep); color: var(--brown-mid); }
 .mel-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.mel-txt strong { font-size: .95rem; color: var(--brown-dark); }
-.mel-txt small { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mel-seta { color: var(--muted); font-size: .75rem; }
+.mel-txt strong { font-size: .97rem; font-weight: 800; color: var(--brown-dark); }
+.mel-txt small { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mel-seta { color: var(--text-faint); font-size: .72rem; }
 </style>
