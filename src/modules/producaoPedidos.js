@@ -65,6 +65,14 @@ export function vespera(iso) {
   return d.toISOString().slice(0, 10)
 }
 
+// Inversa da data usada para agendar a produção na véspera da entrega.
+export function diaSeguinte(iso) {
+  if (!iso) return ''
+  const d = new Date(iso + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() + 1)
+  return d.toISOString().slice(0, 10)
+}
+
 export const textoDaLinha = (l) => l.formas
   ? `${l.nome}: ${l.formas} ${l.formas === 1 ? 'forma' : 'formas'} (${l.produzir} un)`
   : `${l.nome}: ${l.produzir} un`

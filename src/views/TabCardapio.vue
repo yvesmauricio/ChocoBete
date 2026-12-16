@@ -943,7 +943,8 @@
                   <i class="fas pd-prod-seta" :class="producaoAberta ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </button>
                 <div v-if="producaoAberta" class="pd-prod-corpo">
-                  <p v-if="!planoDoDia" class="pd-vazio">Agende a data do pedido pra ver o que produzir.</p>
+                  <p v-if="pedidoDetalhe.status === 'pronto'" class="pd-pronto-nota"><i class="fas fa-circle-check"></i> Pedido pronto para {{ isEntrega(pedidoDetalhe) ? 'entrega' : 'retirada' }}. Para reagendar, cancele e estorne o lote completo em Produção.</p>
+                  <p v-else-if="!planoDoDia" class="pd-vazio">Agende a data do pedido pra ver o que produzir.</p>
                   <template v-else>
                     <div class="pd-linha"><span>Produzir em</span><b>{{ formatarDataAgendada(planoDoDia.dia) }}</b></div>
                     <p class="pd-vazio pd-prod-nota">{{ planoDoDia.pedidos === 1 ? 'Só este pedido.' : 'Soma dos ' + planoDoDia.pedidos + ' pedidos desse dia.' }}</p>
@@ -952,7 +953,7 @@
                       <b>{{ l.formas ? l.formas + (l.formas === 1 ? ' forma' : ' formas') : l.produzir + ' un' }}</b>
                     </div>
                     <p v-if="planoDoDia.semReceita.length" class="pd-vazio pd-prod-nota">Sem receita encontrada: {{ planoDoDia.semReceita.join(', ') }}</p>
-                    <div class="pd-prod-acoes">
+                    <div v-if="pedidoDetalhe.status !== 'pronto'" class="pd-prod-acoes">
                       <button type="button" class="cp-acao cp-acao--principal" @click="atualizarProducaoNaCozinha(pedidoDetalhe.agendadoPara)"><i class="fas fa-fire-burner"></i> Agendar na Cozinha</button>
                       <button type="button" class="cp-acao" aria-label="Colocar no calendário" @click="agendarProducao"><i class="fas fa-calendar-plus"></i> Calendário</button>
                     </div>
@@ -997,7 +998,8 @@
                   <button class="cp-acao cp-acao--entregue pd-acao-principal" @click="iniciarEntrega(pedidoDetalhe)">
                     <i class="fas fa-circle-check"></i> {{ isEntrega(pedidoDetalhe) ? 'Marcar como entregue' : 'Marcar como retirado' }}
                   </button>
-                  <div class="pd-acoes-linha">
+                  <p v-if="pedidoDetalhe.status === 'pronto'" class="pd-pronto-nota"><i class="fas fa-lock"></i> Pedido pronto. O agendamento será liberado após o estorno completo da produção.</p>
+                  <div v-else class="pd-acoes-linha">
                     <button class="cp-acao" @click="iniciarAgendamento(pedidoDetalhe)">
                       <i class="fas" :class="pedidoDetalhe.status === 'agendado' ? 'fa-calendar' : 'fa-calendar-plus'"></i>
                       {{ pedidoDetalhe.status === 'agendado' ? 'Alterar data' : 'Agendar' }}
@@ -1429,7 +1431,11 @@ async function buscarPedidosDoSiteAgora(avisar = false) {
 }
 const aoChegarPedidosSite = () => carregarPedidosSalvos()
 window.addEventListener('pedidos-site:novos', aoChegarPedidosSite)
-onUnmounted(() => window.removeEventListener('pedidos-site:novos', aoChegarPedidosSite))
+window.addEventListener('pedidos:atualizados', aoChegarPedidosSite)
+onUnmounted(() => {
+  window.removeEventListener('pedidos-site:novos', aoChegarPedidosSite)
+  window.removeEventListener('pedidos:atualizados', aoChegarPedidosSite)
+})
 
 async function abrirPainelPedidos() {
   pedidosPainelAberto.value = true
@@ -1481,6 +1487,10 @@ function hojeISO() {
 }
 
 function iniciarAgendamento(pedido) {
+  if (pedido.status === 'pronto' || pedido.producaoData) {
+    s.notify?.('O pedido está pronto. Estorne a produção completa antes de reagendar.', 'error')
+    return
+  }
   pedidoAgendando.value = pedido.uuid
   dataAgendamentoEdicao.value = pedido.agendadoPara || hojeISO()
   horaAgendamentoEdicao.value = pedido.horaAgendada || ''
@@ -1530,6 +1540,10 @@ async function marcarEntregue(pedido, entregueEm = new Date().toISOString()) {
 // Reabre um pedido marcado como entregue por engano — volta pra "agendado"
 // se já tinha data combinada, senão volta pra "pendente".
 async function reabrirPedido(pedido) {
+  if (pedido.producaoData) {
+    s.notify?.('Estorne a produção completa antes de reabrir este pedido.', 'error')
+    return
+  }
   const novoStatus = pedido.agendadoPara ? 'agendado' : 'pendente'
   pedido.status = novoStatus // otimista
   pedido.entregueEm = null
@@ -1595,7 +1609,7 @@ const kpiPedidos = computed(() => {
   const hoje = abertos.filter(p => p.status === 'agendado' && p.agendadoPara === hj)
   return {
     total: soma(abertos), qtd: abertos.length,
-    qtdSemData: abertos.filter(p => p.status !== 'agendado').length,
+    qtdSemData: abertos.filter(p => p.status === 'pendente').length,
     totalAtrasados: soma(atrasados), qtdAtrasados: atrasados.length,
     totalHoje: soma(hoje), qtdHoje: hoje.length
   }
@@ -1608,7 +1622,7 @@ const casaPedido = (p) => !termoPedidos.value || normalizar([
 
 // A entregar: agendados primeiro (data mais próxima/atrasada no topo), depois os sem data (mais recentes primeiro).
 const pedidosAbertosOrdenados = computed(() => {
-  const chave = (p) => p.status === 'agendado' ? `0${p.agendadoPara || ''}${p.horaAgendada || '00:00'}` : null
+  const chave = (p) => ['agendado', 'pronto'].includes(p.status) ? `0${p.agendadoPara || ''}${p.horaAgendada || '00:00'}` : null
   return pedidosSalvos.value.filter(pedidoEmAberto).sort((a, b) => {
     const ka = chave(a), kb = chave(b)
     if (ka && kb) return ka.localeCompare(kb)
@@ -1628,7 +1642,7 @@ const pedidosFiltrados = computed(() => {
     if (!casaPedido(p)) return false
     if (sel === 'todos') return true
     if (hist) return sel === 'entregues' ? p.status === 'entregue' : p.status === 'cancelado'
-    return sel === 'agendados' ? p.status === 'agendado' : p.status !== 'agendado'
+    return sel === 'agendados' ? p.status === 'agendado' : sel === 'prontos' ? p.status === 'pronto' : p.status === 'pendente'
   })
   return termoPedidos.value ? lista : lista.slice(0, LIMITE_PEDIDOS)
 })
@@ -1643,7 +1657,8 @@ const filtrosListaPedidos = computed(() => {
   const ab = t.filter(pedidoEmAberto)
   return [
     { id: 'todos',     nome: 'Todos',     n: ab.length },
-    { id: 'semdata',   nome: 'Sem data',  n: ab.filter(p => p.status !== 'agendado').length },
+    { id: 'semdata',   nome: 'Sem data',  n: ab.filter(p => p.status === 'pendente').length },
+    { id: 'prontos',   nome: 'Prontos',   n: ab.filter(p => p.status === 'pronto').length },
     { id: 'agendados', nome: 'Agendados', n: ab.filter(p => p.status === 'agendado').length }
   ]
 })
@@ -1659,11 +1674,12 @@ watch(abaPedidos, () => { buscaPedidos.value = ''; filtrosPedidosAbertos.value =
 const nomePedido = (p) => nomeDoCliente(p) || (p.origem === 'site' ? 'Pedido do site' : 'Venda de balcão')
 function rotuloStatusPedido(p) {
   if (pedidoAtrasado(p)) return 'Atrasado'
-  return p.status === 'agendado' ? 'Agendado' : p.status === 'entregue' ? 'Entregue' : p.status === 'cancelado' ? 'Cancelado' : 'Pendente'
+  return p.status === 'pronto' ? 'Pronto' : p.status === 'agendado' ? 'Agendado' : p.status === 'entregue' ? 'Entregue' : p.status === 'cancelado' ? 'Cancelado' : 'Pendente'
 }
 function subPedido(p) {
   const partes = []
-  if (p.status === 'agendado' && p.agendadoPara) partes.push(formatarDataAgendada(p.agendadoPara) + (p.horaAgendada ? ' às ' + p.horaAgendada : ''))
+  if (['agendado', 'pronto'].includes(p.status) && p.agendadoPara) partes.push(formatarDataAgendada(p.agendadoPara) + (p.horaAgendada ? ' às ' + p.horaAgendada : ''))
+  else if (p.status === 'pronto') partes.push('Pronto para ' + (isEntrega(p) ? 'entrega' : 'retirada'))
   else if (pedidoEmAberto(p)) partes.push('Sem data combinada')
   else if (p.status === 'entregue') {
     const d = p.entregueEm ? new Date(p.entregueEm) : null
@@ -3507,6 +3523,8 @@ async function publicarLinkCardapioInterativo() {
 .pd-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
 .pd-chip { padding: 2px 9px; border-radius: var(--r-full); font-size: 11px; font-weight: 800; background: var(--gold-bg); color: var(--gold-dark); white-space: nowrap; }
 .pd-chip.is-agendado { background: var(--blue-bg, #e8f0fe); color: var(--blue, #2563eb); }
+.pd-chip.is-pronto { background: var(--green-bg); color: var(--green); }
+.pd-pronto-nota { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--green-bg); color: var(--green); font-size: .84rem; font-weight: 700; line-height: 1.45; }
 .pd-chip.is-entregue { background: var(--green-bg); color: var(--green); }
 .pd-chip.is-atrasado { background: var(--red-bg); color: var(--red); }
 .pd-chip.is-cancelado { background: var(--cream-deep); color: var(--muted); }

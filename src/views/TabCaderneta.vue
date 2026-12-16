@@ -5926,3 +5926,4 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-pix-pagou { width: 100%; margin-top: 12px; justify-content: center; min-height: 46px; font-size: 15px; }
 .cad-pix-aviso { margin: 8px 0 0; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--muted); }
 </style>
+]

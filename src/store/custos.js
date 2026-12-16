@@ -1,34 +1,13 @@
-// Cálculos de custo, peso, lucro e tempo de produção das receitas.
+// Cálculos de custo, peso e lucro das receitas.
 import { isProdutoEmbalagem } from '../utils.js'
 
-export function criarCustos({ produtos, receitas, producoes, company }) {
+export function criarCustos({ produtos, receitas }) {
   // ── LÓGICA DE NEGÓCIO (Cálculos de Custos e Pesos) ───────────
 
   /** Custo por unidade de medida (ex: preço por grama) */
   function getPrecoUnitarioInsumo(prod) {
     if (!prod || !prod.fator_conversao) return 0
     return (prod.custo_por_unidade || 0) / prod.fator_conversao
-  }
-
-  /**
-   * Calcula a média real de tempo gasto para uma receita baseada no histórico de produções.
-   * Retorna o tempo em minutos para o rendimento padrão da receita.
-   */
-  function getMediaTempoReceita(receitaId) {
-    const historico = producoes.value.filter(p =>
-      p.receita_id === receitaId &&
-      p.tempo_real_min > 0 &&
-      (p.quantidade_produzida || p.quantidade) > 0
-    )
-    if (!historico.length) return 0
-
-    const r = receitas.value.find(rec => rec.uuid === receitaId)
-    if (!r) return 0
-
-    const somaTempos = historico.reduce((acc, p) => acc + p.tempo_real_min, 0)
-    const somaQtds = historico.reduce((acc, p) => acc + (p.quantidade_produzida || p.quantidade), 0) // Sum of produced quantities
-
-    return (somaTempos / somaQtds) * (r.rendimento || 1)
   }
 
   /**
@@ -158,56 +137,14 @@ export function criarCustos({ produtos, receitas, producoes, company }) {
     const fator = qtd / rendimento
     const custoPadrao = getCustoTotal(recipe)
 
-    if (tempoManual === null || tempoManual === undefined) {
-      return custoPadrao * fator
-    }
-
-    const maoDeObraPadrao = getCustoMaoDeObra(recipe)
-    const custoSemMaoDeObraDireta = custoPadrao - maoDeObraPadrao
-    return (custoSemMaoDeObraDireta * fator) + getCustoMaoDeObra(recipe, tempoManual)
+    // O parâmetro legado é ignorado: mão de obra fixa escala com a receita.
+    return custoPadrao * fator
   }
 
   function getCustoMaoDeObra(recipe, tempoManual = null) {
-    const tempo = tempoManual !== null ? tempoManual : (recipe?.tempo_preparo_min || 0)
-    if (tempo > 0 && company.value.custo_hora_trabalho > 0) {
-      return (tempo / 60) * company.value.custo_hora_trabalho
-    }
-    return 0
-  }
-
-  // ── Sanidade do cronômetro de produção ─────────────────────
-  // Quanto o tempo cronometrado pode passar do tempo padrão da receita antes de
-  // ser tratado como "fora do padrão" (cenário típico: cronômetro esquecido ligado).
-  const LIMITE_TEMPO_MULTIPLICADOR = 2.5
-  const LIMITE_TEMPO_MARGEM_MIN = 15 // tolerância mínima em minutos, para receitas curtas
-
-  /**
-   * Compara o tempo cronometrado de um lote com o tempo padrão esperado da receita
-   * (para a quantidade produzida) e sinaliza quando o valor foge muito do esperado.
-   * Quando sinalizado, o custo/relatórios usam o tempo padrão no lugar do tempo bruto,
-   * para não inflar mão de obra por causa de um cronômetro esquecido ligado.
-   * O valor bruto cronometrado nunca é descartado — fica preservado à parte para conferência.
-   */
-  function avaliarTempoProducao(recipe, tempoRealMin, quantidade) {
-    const bruto = Number(tempoRealMin || 0)
-    if (bruto <= 0) return { tempo: 0, tempoBruto: 0, tempoPadrao: 0, suspeito: false }
-
-    const rendimento = Number(recipe?.rendimento || 1) || 1
-    const qtd = Number(quantidade || rendimento)
-    const tempoPadrao = Number(recipe?.tempo_preparo_min || 0) * (qtd / rendimento)
-
-    // Sem tempo padrão cadastrado na receita não há referência para comparar.
-    if (tempoPadrao <= 0) return { tempo: bruto, tempoBruto: bruto, tempoPadrao: 0, suspeito: false }
-
-    const suspeito = bruto > (tempoPadrao * LIMITE_TEMPO_MULTIPLICADOR) &&
-      (bruto - tempoPadrao) > LIMITE_TEMPO_MARGEM_MIN
-
-    return {
-      tempo: suspeito ? tempoPadrao : bruto,
-      tempoBruto: bruto,
-      tempoPadrao,
-      suspeito
-    }
+    // `tempoManual` permanece na assinatura por compatibilidade com telas antigas.
+    // O valor fixo é por rendimento padrão e escala no chamador junto aos ingredientes.
+    return Math.max(0, Number(recipe?.mao_de_obra_fixa) || 0)
   }
 
   /** 
@@ -297,15 +234,11 @@ export function criarCustos({ produtos, receitas, producoes, company }) {
 
   return {
     getPrecoUnitarioInsumo,
-    getMediaTempoReceita,
     coletarSubIngredientes,
     getProductionIngredients,
     getCustoTotal,
     getCustoProducaoReceita,
     getCustoMaoDeObra,
-    LIMITE_TEMPO_MULTIPLICADOR,
-    LIMITE_TEMPO_MARGEM_MIN,
-    avaliarTempoProducao,
     expandirIngredientes,
     getLucroInfo,
     getPesoTotal

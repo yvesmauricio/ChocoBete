@@ -2,7 +2,7 @@
 // Exclusão lógica (some das listagens e é removido de vez depois de 30 dias). Repetir a chamada é seguro.
 import { json, tokenValido, uuidOk, lerJson } from '../../../_lib/util.js'
 
-const STATUS_VALIDOS = new Set(['pendente', 'agendado', 'entregue', 'cancelado'])
+const STATUS_VALIDOS = new Set(['pendente', 'agendado', 'pronto', 'entregue', 'cancelado'])
 
 export async function onRequestPut({ request, env, params }) {
   if (!tokenValido(request, env)) return json({ erro: 'Não autorizado' }, 401)
@@ -11,9 +11,13 @@ export async function onRequestPut({ request, env, params }) {
   try { dados = await lerJson(request, 4096) } catch { return json({ erro: 'Dados inválidos' }, 400) }
   if (!STATUS_VALIDOS.has(dados?.status)) return json({ erro: 'Status inválido' }, 400)
   const agora = Date.now()
-  const resultado = await env.DB.prepare('UPDATE pedidos SET status = ?, dados = json_set(COALESCE(dados, \'{}\'), \'$.agendadoPara\', ?, \'$.horaAgendada\', ?, \'$.entregueEm\', ?, \'$.canceladoEm\', ?), atualizado_em = ? WHERE uuid = ? AND apagado_em IS NULL')
-    .bind(dados.status, dados.agendadoPara || null, dados.horaAgendada || null,
-          dados.entregueEm || null, dados.canceladoEm || null, agora, params.uuid).run()
+  const atualizaProducao = Object.prototype.hasOwnProperty.call(dados, 'producaoData')
+  const sql = atualizaProducao
+    ? 'UPDATE pedidos SET status = ?, dados = json_set(COALESCE(dados, \'{}\'), \'$.agendadoPara\', ?, \'$.horaAgendada\', ?, \'$.entregueEm\', ?, \'$.canceladoEm\', ?, \'$.producaoData\', ?), atualizado_em = ? WHERE uuid = ? AND apagado_em IS NULL'
+    : 'UPDATE pedidos SET status = ?, dados = json_set(COALESCE(dados, \'{}\'), \'$.agendadoPara\', ?, \'$.horaAgendada\', ?, \'$.entregueEm\', ?, \'$.canceladoEm\', ?), atualizado_em = ? WHERE uuid = ? AND apagado_em IS NULL'
+  const binds = [dados.status, dados.agendadoPara || null, dados.horaAgendada || null, dados.entregueEm || null, dados.canceladoEm || null]
+  if (atualizaProducao) binds.push(dados.producaoData || null)
+  const resultado = await env.DB.prepare(sql).bind(...binds, agora, params.uuid).run()
   if (!resultado.meta?.changes) return json({ erro: 'Pedido não encontrado' }, 404)
   return json({ ok: true, atualizado_em: agora })
 }

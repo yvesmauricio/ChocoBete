@@ -110,16 +110,22 @@
 
         <div class="planned-items">
           <div v-for="(item, idx) in s.cozinhaLote" :key="idx" class="plan-group">
-            <div class="plan-card no-select" @click="toggleItemProducao(item)">
-              <div class="plan-info">
-                <div class="plan-name">
-                  <i class="fas" :class="item.aberto ? 'fa-chevron-down' : 'fa-chevron-right'" style="font-size: 0.7rem; margin-right: 4px; color: var(--gold-dark)"></i>
-                  {{ item.nome }}
-                </div>
-                <div class="plan-sub">
-                  <strong style="color: var(--brown-dark)">{{ fmtQ(item.peso_total, 'g') }}</strong> • {{ item.qtd_produzir }} {{ item.unidade }}
+            <div class="plan-row">
+              <div class="plan-card no-select" @click="toggleItemProducao(item)">
+                <div class="plan-info">
+                  <div class="plan-name">
+                    <i class="fas" :class="item.aberto ? 'fa-chevron-down' : 'fa-chevron-right'" style="font-size: 0.7rem; margin-right: 4px; color: var(--gold-dark)"></i>
+                    {{ item.nome }}
+                  </div>
+                  <div class="plan-sub">
+                    <strong style="color: var(--brown-dark)">{{ fmtQ(item.peso_total, 'g') }}</strong> • {{ item.qtd_produzir }} {{ item.unidade }}
+                  </div>
                 </div>
               </div>
+              <button type="button" class="plan-gift" :class="{ 'plan-gift--ativo': item.presente }" :aria-pressed="!!item.presente" :aria-label="item.presente ? `Desmarcar ${item.nome} como presente` : `Marcar ${item.nome} como presente`" @click.stop="togglePresenteItem(item)">
+                <i class="fas fa-gift" aria-hidden="true"></i>
+                <span>{{ item.presente ? 'Presente' : 'Marcar presente' }}</span>
+              </button>
             </div>
             <div v-if="item.aberto" class="plan-details">
               <div v-for="ing in calcularIngredientesItem(item)" :key="ing.id" class="plan-ing-row">
@@ -182,32 +188,21 @@
           </div>
         </div>
 
-        <!-- Estimativa de tempo -->
-        <div v-if="tempoEstimadoLote > 0" class="tempo-estimado-bar">
-          <div class="teb-left">
-            <i class="fas fa-clock"></i>
-            <div>
-              <div class="teb-titulo">Tempo estimado</div>
-              <div class="teb-sub">baseado no histórico de produções</div>
-            </div>
-          </div>
-          <div class="teb-valor">{{ fmtTime(tempoEstimadoLote) }}</div>
-        </div>
-
         <div class="cz-identificar">
         <div class="fg">
-          <label class="label" for="cz-desc">Descrição (para quem ou o que é)</label>
+          <label class="label" for="cz-desc">Nome do lote</label>
           <input id="cz-desc" v-model="descricaoLote" type="text" class="input" maxlength="120" placeholder="Automática se ficar em branco">
+          <div class="cz-nomes-rapidos" aria-label="Sugestões de nome do lote">
+            <button type="button" @click="descricaoLote = 'Dia a Dia'">Dia a Dia</button>
+            <button v-for="cliente in clientesPendentes" :key="cliente" type="button" @click="adicionarCliente(cliente)">{{ cliente }}</button>
+          </div>
         </div>
-        <div class="fg">
-          <label class="label" for="cz-valor">Valor da venda</label>
-          <CampoMoeda id="cz-valor" v-model="valorEncomenda" class="input" placeholder="Automático se ficar em branco" />
-        </div>
+
         </div>
         <!-- Ação rara: fora da barra fixa para não competir com Produzir/Agendar -->
         <button v-if="!s.loteOriginalEmEdicao" class="btn btn-secondary btn-full mt-16 cozinha-presente-btn" @click="finalizarLote(false, true)">
-          <i class="fas fa-gift"></i> Registrar como presente
-          <small>não gera venda • baixa o estoque</small>
+          <i class="fas fa-gift"></i> Lote inteiro como presente
+          <small>todos os itens não geram venda • baixa o estoque</small>
         </button>
 
       </div>
@@ -223,12 +218,7 @@
       <button type="button" class="cz-resumo" @click="painelPesagemAberto = true" aria-label="Ver total para pesar">
         <span class="cz-resumo-txt">
           <strong>{{ s.cozinhaLote.length }} {{ s.cozinhaLote.length === 1 ? 'receita' : 'receitas' }}</strong>
-          <small>
-            <template v-if="resumoLote.peso > 0">{{ fmtQ(resumoLote.peso, 'g') }}</template>
-            <template v-if="resumoLote.peso > 0 && tempoEstimadoLote > 0"> · </template>
-            <template v-if="tempoEstimadoLote > 0">~{{ fmtTime(tempoEstimadoLote) }}</template>
-            <template v-if="!(resumoLote.peso > 0) && !(tempoEstimadoLote > 0)">toque para ver o total a pesar</template>
-          </small>
+          <small>{{ resumoLote.peso > 0 ? fmtQ(resumoLote.peso, 'g') : 'toque para ver o total a pesar' }}</small>
         </span>
         <span class="cz-resumo-link">Ver pesagem <i class="fas fa-chevron-up"></i></span>
       </button>
@@ -257,9 +247,7 @@
   :resumo="resumoPainel"
   :ingredientes="ingredientesParaPesar"
   :checklist="s.cozinhaChecklist"
-  :timer-display="s.timerDisplay || ''"
-  :timer-rodando="!!s.timer.isRunning"
-  nota="Somente visualização — edite o lote na tela Produzir"
+    nota="Somente visualização — edite o lote na tela Produzir"
   @fechar="painelPesagemAberto = false"
 />
 
@@ -286,9 +274,9 @@ import SubComposicao from '../components/SubComposicao.vue'
 import PainelPesagem from '../components/PainelPesagem.vue'
 import { ordenarParaPesagem } from '../modules/ordemPesagem.js'
 import { infoDoLote } from '../modules/loteInfo.js'
-import CampoMoeda from '../components/CampoMoeda.vue'
 import { fmtQtd as fmtQ, getNowLocal, normalizar, dataHoraBR } from '../utils.js' // Corrected import
 import { useConfirm } from '../composables/useConfirm.js'
+import { listarPedidosCardapio } from '../db.js'
 
 const s = useStore()
 const confirm = useConfirm()
@@ -296,8 +284,23 @@ const confirm = useConfirm()
 // Descrição e valor da encomenda do lote que está sendo montado (rascunho fica no aparelho)
 const CHAVE_INFO = 'cozinha_info_lote'
 const lerInfo = () => { try { return JSON.parse(localStorage.getItem(CHAVE_INFO)) || {} } catch { return {} } }
-const descricaoLote = ref(lerInfo().descricao_lote || '')
+const descricaoLote = ref(lerInfo().descricao_lote || 'Dia a Dia')
 const valorEncomenda = ref(lerInfo().valor_encomenda || 0)
+const pedidosAbertos = ref([])
+const clientesPendentes = computed(() => [...new Set(pedidosAbertos.value
+  .filter(p => p.status !== 'entregue' && p.status !== 'cancelado')
+  .map(p => String(p.clienteNome || '').trim())
+  .filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')))
+async function carregarClientesPendentes() {
+  try { pedidosAbertos.value = await listarPedidosCardapio() } catch { pedidosAbertos.value = [] }
+}
+function adicionarCliente(nome) {
+  const nomes = descricaoLote.value.split(',').map(x => x.trim()).filter(Boolean)
+  if (!nomes.includes(nome)) nomes.push(nome)
+  descricaoLote.value = nomes.join(', ')
+}
+onMounted(carregarClientesPendentes)
+watch(() => s.dadosVersao, carregarClientesPendentes)
 watch([descricaoLote, valorEncomenda], () => {
   try { localStorage.setItem(CHAVE_INFO, JSON.stringify({ descricao_lote: descricaoLote.value, valor_encomenda: valorEncomenda.value })) } catch { /* sem espaço: segue sem rascunho */ }
 })
@@ -324,25 +327,6 @@ onMounted(() => { if (s.tab === 'cozinha') registerFab?.(_fabConfig, 'cozinha') 
 watch(() => s.tab, (tab) => {
   if (tab === 'cozinha') registerFab?.(_fabConfig, 'cozinha')
   else unregisterFab?.('cozinha')
-})
-
-function fmtTime(minutos) {
-  if (!minutos) return ''
-  const h = Math.floor(minutos / 60)
-  const m = Math.round(minutos % 60)
-  return h > 0 ? `${h}h${m > 0 ? ' ' + m + 'min' : ''}` : `${m}min`
-}
-
-const tempoEstimadoLote = computed(() => {
-  if (!s.cozinhaLote.length) return 0
-  const total = s.cozinhaLote.reduce((acc, item) => {
-    const r = s.receitas.find(rec => rec.uuid === item.receita_id)
-    if (!r) return acc
-    const tempoMedio = s.getMediaTempoReceita(item.receita_id)
-    const tempoBase = tempoMedio > 0 ? tempoMedio : (r.tempo_preparo_min || 0)
-    return acc + (item.qtd_produzir / (r.rendimento || 1)) * tempoBase
-  }, 0)
-  return Math.round(total)
 })
 
 const categorias = ['Todas', 'No lote', 'Trufa', 'Cone', 'Barra', 'Brownie', 'Bolo', 'Ovo', 'Base', 'Presentes', 'Festa']
@@ -601,9 +585,15 @@ function adicionarAoLote(r) {
       peso_total: passo * (r.peso_unitario || 0),
       eh_intermediaria: r.eh_intermediaria,
       ingredientes: r.ingredientes || [],
+      presente: false,
       aberto: false
     })
   }
+  s.salvarCozinhaLocal()
+}
+
+function togglePresenteItem(item) {
+  item.presente = !item.presente
   s.salvarCozinhaLocal()
 }
 
@@ -747,8 +737,7 @@ async function finalizarLote(apenasAgendar = false, isPresente = false) {
   // MELHORIA 5: Resumo detalhado antes de confirmar
   const linhas = s.cozinhaLote.map(item => `• ${item.qtd_produzir} ${item.unidade}  —  ${item.nome}`)
   const totalItens = s.cozinhaLote.reduce((acc, item) => acc + item.qtd_produzir, 0)
-  const tempoStr = tempoEstimadoLote.value > 0 ? `\n⏱ Tempo estimado: ${fmtTime(tempoEstimadoLote.value)}` : ''
-  const resumo = linhas.join('\n') + `\n\nTotal: ${totalItens} unidades${tempoStr}`
+  const resumo = linhas.join('\n') + `\n\nTotal: ${totalItens} unidades`
 
   const titulo = apenasAgendar
     ? `Agendar ${s.cozinhaLote.length} receita(s) na agenda?`
@@ -777,25 +766,9 @@ async function finalizarLote(apenasAgendar = false, isPresente = false) {
 
   // Se é uma edição de lote existente, mantém a data original para não sumir do histórico
   const data = s.loteOriginalEmEdicao || getNowLocal()
-  const duracao = 0 // Agora é controlado globalmente após o registro
-
-  // Distribuição do tempo
-  let tempoDistribuido = {}
-  if (duracao > 0) {
-    const tempoTeoricoTotal = s.cozinhaLote.reduce((acc, item) => {
-      const r = s.receitas.find(rec => rec.uuid === item.receita_id)
-      return acc + ((item.qtd_produzir / (r?.rendimento || 1)) * (r?.tempo_preparo_min || 0))
-    }, 0)
-
-    s.cozinhaLote.forEach(item => {
-      const r = s.receitas.find(rec => rec.uuid === item.receita_id)
-      const teoricoItem = (item.qtd_produzir / (r?.rendimento || 1)) * (r?.tempo_preparo_min || 0)
-      const prop = tempoTeoricoTotal > 0 ? (teoricoItem / tempoTeoricoTotal) : (1 / s.cozinhaLote.length)
-      tempoDistribuido[item.receita_id] = duracao * prop
-    })
-  }
-
-  const producoes = s.cozinhaLote.map(item => ({
+  const producoes = s.cozinhaLote.map(item => {
+    const presente = isPresente || !!item.presente
+    return ({
     receita_id: item.receita_id,
     receita_nome: item.nome,
     quantidade_produzida: item.qtd_produzir,
@@ -804,34 +777,37 @@ async function finalizarLote(apenasAgendar = false, isPresente = false) {
     unidade_rendimento: item.unidade,
     eh_intermediaria: item.eh_intermediaria,
     agendado: apenasAgendar,
+    estoque_baixado: !apenasAgendar,
     data_producao: data,
     data_inicio: data,
     data_fim: '',
-    tempo_real_min: tempoDistribuido[item.receita_id] || 0,
+    tempo_real_min: 0,
     ingredientes_snapshot: JSON.parse(JSON.stringify(item.ingredientes)),
     custo_unitario_snapshot: (function() {
       const r = s.receitas.find(rec => rec.uuid === item.receita_id)
       if (!r) return 0
-      const tempoItem = tempoDistribuido[item.receita_id] || null
-      return s.getCustoProducaoReceita(r, item.qtd_produzir, tempoItem) / (item.qtd_produzir || 1)
+      return s.getCustoProducaoReceita(r, item.qtd_produzir) / (item.qtd_produzir || 1)
     })(),
     preco_unitario_snapshot: s.receitas.find(rec => rec.uuid === item.receita_id)?.preco_sugerido || 0,
     custo_snapshot_version: 2,
-    gerar_financeiro: isPresente ? false : true,
-    origem: isPresente ? 'bete' : undefined,
+    presente,
+    gerar_financeiro: !presente,
+    origem: presente ? 'bete' : undefined,
     descricao_lote: descricaoLote.value.trim(),
     valor_encomenda: isPresente ? 0 : Number(valorEncomenda.value) || 0,
     ...(infoPedidos ? { info_pedidos: { ...infoPedidos } } : {}),
-  }))
+  })})
   await s.registrarLoteProducao(producoes)
   
   // Realiza a baixa dos insumos no estoque atual
   if (!apenasAgendar) {
     await s.baixarEstoqueInsumos(produtosNecessariosLote.value)
+    await s.marcarLoteProducaoConcluido(data)
   }
 
   limparLote()
-  s.notify(apenasAgendar ? 'Lote agendado!' : isPresente ? 'Presente registrado!' : 'Lote registrado! Inicie o cronômetro na aba Produções.')
+  s.notify(apenasAgendar ? 'Lote agendado!' : isPresente ? 'Presente registrado!' : 'Lote registrado.')
+  s.producaoVisao = apenasAgendar ? 'pendentes' : 'historico'
   s.setTab('producao')
 }
 
@@ -839,7 +815,7 @@ function limparLote() {
   s.cozinhaLote = []
   s.cozinhaChecklist = {}
   s.loteOriginalEmEdicao = null
-  descricaoLote.value = ''
+  descricaoLote.value = 'Dia a Dia'
   valorEncomenda.value = 0
   s.salvarCozinhaLocal()
 }
@@ -946,6 +922,11 @@ watch(catAtiva, () => {
 /* ── Plano / itens do lote ── */
 .plan-group    { margin-bottom:8px; border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; background:#fff; }
 .planned-items { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+.plan-row      { display:flex; align-items:stretch; }
+.plan-row .plan-card { flex:1; min-width:0; border:0; border-radius:0; }
+.plan-gift     { flex:0 0 98px; display:grid; place-content:center; gap:3px; border:0; border-left:1px solid var(--border); background:#fff; color:var(--muted); font-size:.68rem; font-weight:700; cursor:pointer; }
+.plan-gift i   { font-size:.95rem; }
+.plan-gift--ativo { color:var(--red, #a83e5e); background:var(--red-bg, #fdeef2); }
 .plan-card     { cursor:pointer; background:#fff; border:1px solid var(--border); border-radius:var(--r-md); padding:10px 12px; display:flex; justify-content:space-between; align-items:center; }
 .plan-details  { background:var(--bg); padding:8px 12px; border-top:1px solid var(--border); }
 .plan-ing-row  { padding:4px 0; border-bottom:1px solid rgba(0,0,0,.05); }
@@ -973,18 +954,7 @@ watch(catAtiva, () => {
   100% { opacity:0; transform:translateX(-50%) translateY(-40px); }
 }
 
-.view-timer-chip {
-  background: rgba(0,0,0,0.3);
-  padding: 4px 12px;
-  border-radius: 12px;
-  margin-left: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border: 1px solid rgba(255,255,255,0.2);
-}
-
-/* ── Animação de pulso para item em edição ── */
+./* ── Animação de pulso para item em edição ── */
 .is-pulsing {
   animation: pulse-edit 1.2s infinite ease-in-out;
   border-color: var(--gold) !important;
@@ -997,8 +967,6 @@ watch(catAtiva, () => {
   100% { transform: scale(1); }
 }
 
-.timer-main { color: #fff; font-weight: 800; font-size: 0.9rem; font-family: var(--mono); }
-.timer-sub { color: rgba(255,255,255,0.7); font-size: 0.65rem; font-weight: 700; text-transform: uppercase; }
 
 /* Aviso de edição */
 .edit-mode-notice { background: var(--gold-bg); border-bottom: 1px solid var(--gold-dim); padding: 8px 12px 8px 16px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: var(--brown-mid); }
@@ -1072,4 +1040,7 @@ watch(catAtiva, () => {
 .qa-forma-visualizador { position:relative; display:flex; align-items:center; justify-content:center; max-width:92vw; max-height:86vh; padding:10px; border-radius:20px; background:var(--surface); box-shadow:var(--shadow-md); }
 .qa-forma-visualizador img { display:block; width:auto; height:auto; max-width:calc(92vw - 20px); max-height:calc(86vh - 20px); object-fit:contain; border-radius:12px; }
 .qa-forma-fechar { position:absolute; top:14px; right:14px; display:flex; align-items:center; justify-content:center; width:38px; height:38px; border:1px solid var(--border); border-radius:50%; background:rgba(255,255,255,.94); color:var(--brown-mid); box-shadow:var(--shadow-sm); font-size:1rem; cursor:pointer; }
+.cz-nomes-rapidos { display:flex; flex-wrap:wrap; gap:7px; margin-top:8px; }
+.cz-nomes-rapidos button { min-height:40px; padding:0 13px; border:1px solid #d9c3c0; border-radius:999px; background:#fff; color:#5f2d2f; font:inherit; font-size:.85rem; cursor:pointer; }
+.cz-nomes-rapidos button:focus-visible { outline:3px solid rgba(164,62,94,.4); outline-offset:2px; }
 </style>

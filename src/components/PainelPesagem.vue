@@ -16,10 +16,6 @@
               <h3>Total para pesar</h3>
               <p v-if="resumo" class="pp-resumo">{{ resumo }}</p>
             </div>
-            <div v-if="timerDisplay" class="pp-timer">
-              <i class="fas fa-stopwatch" :class="{ 'fa-beat-fade': timerRodando }"></i>
-              {{ timerDisplay }}
-            </div>
             <button type="button" class="pp-close" aria-label="Fechar" @click="$emit('fechar')">
               <i class="fas fa-xmark"></i>
             </button>
@@ -89,8 +85,6 @@ const props = defineProps({
   checklist:     { type: Object,  default: null },
   // ex.: "5 formas · 2 cones"
   resumo:        { type: String,  default: '' },
-  timerDisplay:  { type: String,  default: '' },
-  timerRodando:  { type: Boolean, default: false },
   nota:          { type: String,  default: 'Somente visualização' },
   vazio:         { type: String,  default: 'Nenhum ingrediente no lote ainda.' }
 })
@@ -149,11 +143,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 .pp-hdr-txt h3 { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
 .pp-hdr-txt p  { margin: 2px 0 0; font-size: .74rem; font-weight: 600; color: rgba(255,255,255,.72); }
 .pp-hdr-txt .pp-resumo { font-size: .95rem; font-weight: 800; color: #fff; }
-.pp-timer {
-  flex: none; display: inline-flex; align-items: center; gap: 6px;
-  padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.12);
-  font-family: var(--mono); font-size: .82rem; font-weight: 700; color: var(--gold-light, #f4a9bd);
-}
 .pp-close {
   flex: none; width: 40px; height: 40px; border-radius: 50%; border: none;
   background: rgba(255,255,255,.14); color: #fff; font-size: 1rem;

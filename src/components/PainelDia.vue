@@ -5,9 +5,6 @@
         <h3>Hoje</h3>
         <p>{{ dataTexto }}</p>
       </div>
-      <button v-if="emProducao" type="button" class="dia-rodando" @click="s.setTab('producao')">
-        <span class="dia-ponto" aria-hidden="true"></span> Em produção
-      </button>
     </header>
 
     <div class="dia-itens">
@@ -93,9 +90,16 @@ async function carregar() {
   try { pedidos.value = await listarPedidosCardapio() } catch { pedidos.value = [] }
 }
 const aoMudar = () => carregar()
-onMounted(() => { carregar(); window.addEventListener('pedidos-site:novos', aoMudar) })
+onMounted(() => {
+  carregar()
+  window.addEventListener('pedidos-site:novos', aoMudar)
+  window.addEventListener('pedidos:atualizados', aoMudar)
+})
 onActivated(carregar)
-onUnmounted(() => window.removeEventListener('pedidos-site:novos', aoMudar))
+onUnmounted(() => {
+  window.removeEventListener('pedidos-site:novos', aoMudar)
+  window.removeEventListener('pedidos:atualizados', aoMudar)
+})
 watch(() => [s.dadosVersao, s.tab], () => { if (s.tab === 'painel') carregar() })
 
 const abertos = computed(() => pedidos.value.filter(p => p.status !== 'entregue' && p.status !== 'cancelado'))
@@ -103,10 +107,9 @@ const atrasados = computed(() => abertos.value.filter(p => p.status === 'agendad
 const entregasHoje = computed(() => abertos.value
   .filter(p => p.agendadoPara === hoje.value)
   .sort((a, b) => String(a.horaAgendada || '99').localeCompare(String(b.horaAgendada || '99'))))
-const paraAmanha = computed(() => abertos.value.filter(p => p.agendadoPara === amanha.value))
+const paraAmanha = computed(() => abertos.value.filter(p => p.status !== 'pronto' && p.agendadoPara === amanha.value))
 const semData = computed(() => abertos.value.filter(p => !p.agendadoPara).length)
 const plano = computed(() => planoDeProducao(paraAmanha.value, s.receitas || []))
-const emProducao = computed(() => !!s.timer?.isRunning)
 const vazio = computed(() => !atrasados.value.length && !plano.value.linhas.length && !entregasHoje.value.length && !semData.value)
 
 function nomes(lista, comHora = false) {

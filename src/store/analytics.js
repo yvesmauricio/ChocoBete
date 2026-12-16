@@ -179,14 +179,9 @@ export function criarAnalytics({ financeiro, producoes, receitas, company }) {
     return sugestaoProvisionamentoSemanal.value
   }
 
-  /**
-   * Resumo do tempo de produção e custo de mão de obra por mês.
-   * Calcula o total de minutos trabalhados e o custo associado para cada mês
-   * com base nas produções registradas e no custo da hora de trabalho configurado.
-   */
+  /** Mantém o resumo mensal compatível sem depender de métricas do timer antigo. */
   const resumoProducaoPorMes = computed(() => {
     const meses = new Map()
-    const custoHora = company.value.custo_hora_trabalho || 0
 
     // 1. Inicializa com todos os meses que têm movimentação financeira (A Verdade do Banco)
     relatorioMensalMei.value.forEach(m => {
@@ -207,7 +202,7 @@ export function criarAnalytics({ financeiro, producoes, receitas, company }) {
       })
     })
 
-    // 2. Mescla os dados de produção registrados (O seu esforço cronometrado)
+    // 2. Mescla os totais de produção registrados.
     producoes.value.forEach(prod => {
       const mesRef = getMesRef(prod.data_producao)
       if (!mesRef) return
@@ -226,7 +221,6 @@ export function criarAnalytics({ financeiro, producoes, receitas, company }) {
       const qtdRaw = prod.quantidade_produzida || prod.quantidade || 0;
       const validQtd = isNaN(Number(qtdRaw)) ? 0 : Number(qtdRaw);
       
-      m.total_tempo_min += Number(prod.tempo_real_min || 0);
       m.unidades_produzidas += validQtd;
 
       // Lucro estimado da produção (Preço Snapshot - Custo Snapshot)
@@ -237,17 +231,14 @@ export function criarAnalytics({ financeiro, producoes, receitas, company }) {
 
     // 3. Finaliza cálculos de custo de mão de obra
     meses.forEach(mes => {
-      mes.total_tempo_horas = mes.total_tempo_min / 60
-      mes.custo_mao_de_obra_total = mes.total_tempo_horas * custoHora
-      
-      // Indicador de Saúde: Quanto o negócio pagou por hora trabalhada de fato
-      // Se sobrou 1000 reais e trabalhei 10 horas, minha hora real foi R$ 100.
-      mes.valor_hora_real = mes.total_tempo_horas > 0 
-        ? mes.total_gerado_retirada / mes.total_tempo_horas 
-        : 0
+      // Mantém os campos de saída por compatibilidade com Financeiro, sem
+      // calcular métricas a partir dos registros antigos do cronômetro.
+      mes.total_tempo_horas = 0
+      mes.custo_mao_de_obra_total = 0
+      mes.valor_hora_real = 0
 
       // Identifica se houve lucro no banco além do que foi registrado na produção
-      // Útil para o cenário onde a esposa produz e não registra no cronômetro
+      // Útil para identificar ganhos além do lucro registrado nas produções.
       const lucroBanco = mes.total_gerado_retirada;
       mes.tem_ganhos_nao_registrados = lucroBanco > (mes.lucro_logado_producao * 1.15); // Mais de 15% de diferença
     })

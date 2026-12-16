@@ -396,14 +396,7 @@
           <div class="fg">
             <label class="label">Tempo de preparo (minutos)</label>
             <input v-model.number="form.tempo_preparo_min" class="input" type="number" inputmode="numeric" placeholder="Ex: 150" />
-            <div class="hint">Some preparo, espera e limpeza (150 = 2h30). É com esse tempo que a mão de obra entra no custo.</div>
-            <template v-if="mediaTempoRealProducao > 0 && Math.round(mediaTempoRealProducao) !== form.tempo_preparo_min">
-              <button type="button" class="btn btn-secondary btn-sm mt-8" @click="form.tempo_preparo_min = Math.round(mediaTempoRealProducao)">
-                <i class="fas fa-wand-magic-sparkles"></i>
-                Usar o tempo das últimas produções ({{ Math.round(mediaTempoRealProducao) }} min)
-              </button>
-              <div class="hint">Média do tempo real medido nas produções desta receita.</div>
-            </template>
+            <div class="hint">Some preparo, espera e limpeza (150 = 2h30). Tempo de referência para organizar o preparo; não altera o custo da receita.</div>
           </div>
         </div>
       </div>
@@ -417,6 +410,15 @@
         </div>
         <div v-show="secoesAbertas.has('preco')" class="sec-body">
           <div v-if="!(s.getCustoTotal(form) > 0)" class="hint">Adicione os ingredientes para ver o custo e as sugestões de preço.</div>
+
+        <div class="fg">
+          <label class="label">Mão de obra fixa por receita</label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">R$</span>
+            <input v-model.number="form.mao_de_obra_fixa" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
+          </div>
+          <div class="hint">Valor para o rendimento padrão desta receita. O tempo de preparo continua disponível para organização.</div>
+        </div>
 
         <div class="fg" v-if="s.getCustoTotal(form) > 0">
           <label class="label">Qual preço cobrar?</label>
@@ -466,7 +468,7 @@
             <span class="profit-val cost">{{ R$((s.getCustoTotal(form) - custoMaoDeObraTotal) / (form.rendimento || 1)) }}</span>
           </div>
           <div class="profit-row" v-if="custoMaoDeObraTotal > 0">
-            <span class="profit-label">Mão de obra ({{ form.tempo_preparo_min }} min)</span>
+            <span class="profit-label">Mão de obra fixa</span>
             <span class="profit-val">{{ R$(custoMaoDeObraTotal) }}</span>
           </div>
           <div v-if="totalIngredientesG > 0" class="profit-row">
@@ -870,8 +872,8 @@
         <!-- Mão de Obra no detalhamento -->
         <div v-if="custoMaoDeObraTotal > 0" class="details-row" style="border-color: var(--blue-bg); background: var(--blue-bg)">
           <div class="details-main">
-            <div class="details-name">Mão de Obra (Tempo de Preparo)</div>
-            <div class="details-sub">{{ form.tempo_preparo_min }} minutos</div>
+            <div class="details-name">Mão de obra fixa</div>
+            <div class="details-sub">Por rendimento padrão</div>
           </div>
           <div class="details-value">{{ R$(custoMaoDeObraTotal) }}</div>
         </div>
@@ -1077,12 +1079,10 @@ const contagemPorTamanho = computed(() => {
   }
 })
 
-const mediaTempoRealProducao = computed(() => {
-  return form.uuid ? s.getMediaTempoReceita(form.uuid) : 0
-})
-
 const getEmptyForm = () => ({
   uuid: null,
+  mao_de_obra_fixa: 0,
+  tempo_preparo_min: 0,
   nome: '',
   nome_etiqueta: '',
   usar_em_etiquetas: true,
@@ -1318,10 +1318,7 @@ function handleNomeClick(ing, idx) {
   abrirPicker(idx)
 }
 
-const custoMaoDeObraTotal = computed(() => {
-  if (!form.tempo_preparo_min || s.company.custo_hora_trabalho <= 0) return 0
-  return (form.tempo_preparo_min / 60) * s.company.custo_hora_trabalho
-})
+const custoMaoDeObraTotal = computed(() => Math.max(0, Number(form.mao_de_obra_fixa) || 0))
 
 const form = reactive(getEmptyForm())
 const catalogo = ref([])
@@ -1774,15 +1771,10 @@ function abrir(r) {
     usar_em_etiquetas: r.usar_em_etiquetas ?? !Number(r.eh_intermediaria),
     categoria: r.categoria, tamanho: r.tamanho || '', eh_intermediaria: r.eh_intermediaria, eh_kit: !!r.eh_kit,
     rendimento: r.rendimento, unidade_rendimento: r.unidade_rendimento, peso_unitario: r.peso_unitario,
-    preco_sugerido: r.preco_sugerido, modo_preparo: r.modo_preparo, descricao_comercial: r.descricao_comercial || '', tempo_preparo_min: r.tempo_preparo_min,
+    preco_sugerido: r.preco_sugerido, mao_de_obra_fixa: r.mao_de_obra_fixa ?? 0, modo_preparo: r.modo_preparo, descricao_comercial: r.descricao_comercial || '', tempo_preparo_min: r.tempo_preparo_min,
     validade_dias: r.validade_dias ?? null, conservacao: r.conservacao || '', forma_id: r.forma_id || '', foto: r.foto || '',
     ingredientes: (r.ingredientes || []).map(i => ({ ...i, _key: i.id + Math.random() }))
   })
-  // Automaticamente calibra o tempo de preparo se houver uma média real e o tempo atual for 0 ou null
-  if (r && (form.tempo_preparo_min === null || form.tempo_preparo_min === 0) && mediaTempoRealProducao.value > 0) {
-    form.tempo_preparo_min = Math.round(mediaTempoRealProducao.value)
-  }
-  
   abrirModal('receita')
 }
 

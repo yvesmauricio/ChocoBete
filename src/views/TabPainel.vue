@@ -118,7 +118,6 @@
 
         <div class="pn-corpo">
           <PainelMelhorar />
-          <CartaoHoje @abrir="abrirHoje" />
 
           <!-- O período manda no resto da tela: por isso é o título dela -->
           <section class="pn-mes">
@@ -551,16 +550,11 @@ import { useTabScroll } from '../composables/useTabScroll.js'
 import SwipeRow from '../components/SwipeRow.vue'
 import { useSwipe } from '../composables/useSwipe.js'
 import ModalCompra from '../components/ModalCompra.vue'
-import CartaoHoje from '../components/CartaoHoje.vue'
 import PainelDia from '../components/PainelDia.vue'
 import PainelMelhorar from '../components/PainelMelhorar.vue'
 import { montarItemLista, useModalCompra } from '../composables/useModalCompra.js'
 
 const s = useStore()
-function abrirHoje() {
-  try { sessionStorage.setItem('cb_admin_abrir_hoje', '1') } catch {}
-  s.setTab('cardapio')
-}
 const { openSwipeId } = useSwipe()
 const aba = ref('painel')
 const mesAtualRef = (() => {
@@ -735,7 +729,7 @@ const stats = computed(() => {
     const qtd = p.quantidade_produzida || 0
     const cu = p.custo_snapshot_version >= 2 && p.custo_unitario_snapshot != null
       ? p.custo_unitario_snapshot
-      : s.getCustoProducaoReceita(r, qtd, p.tempo_real_min || null) / (qtd || 1)
+      : s.getCustoProducaoReceita(r, qtd) / (qtd || 1)
     const pu = p.preco_unitario_snapshot ?? (r.preco_sugerido || 0)
 
     if (!r.eh_intermediaria) {

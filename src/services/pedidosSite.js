@@ -17,6 +17,12 @@ export const CHAVE_FILA_STATUS = 'd1_pedidos_status'
 const FOLGA_CURSOR_MS = 60_000
 const reais = (centavos) => Math.round(Number(centavos) || 0) / 100
 
+// O site de produção pode estar protegido pelo Cloudflare Access. O sync local
+// só deve sair para a rede quando o desenvolvedor ativar isso explicitamente
+// (e configurar um Service Token no proxy do Vite).
+const sincronizacaoRemotaDisponivel = () =>
+  !import.meta.env.DEV || import.meta.env.VITE_D1_DEV_SYNC === 'true'
+
 /** Converte um pedido do servidor (centavos) para o formato que a tela de pedidos já entende. */
 export function pedidoSiteParaApp(p, itens) {
   let extra = {}
@@ -46,6 +52,7 @@ export function pedidoSiteParaApp(p, itens) {
     horaAgendada: extra.horaAgendada || null,
     entregueEm: extra.entregueEm || null,
     canceladoEm: extra.canceladoEm || null,
+    producaoData: extra.producaoData || null,
     atualizadoServidorEm: Number(p.atualizado_em) || 0,
     criadoEm: new Date(Number(p.criado_em)).toISOString(),
   }
@@ -56,6 +63,7 @@ export function pedidoSiteParaApp(p, itens) {
  * o aviso fica numa fila neste aparelho e é reenviado na próxima verificação. Nunca lança erro.
  */
 export async function apagarPedidoNoServidor(uuid) {
+  if (!sincronizacaoRemotaDisponivel()) return
   try {
     const cfg = await carregarConfigD1()
     if (!d1Configurado(cfg)) return
@@ -77,10 +85,12 @@ async function descarregarFilaApagar(cfg) {
 
 /** Propaga status e agendamento para D1; falhas ficam na fila para a próxima busca. */
 export async function atualizarPedidoNoServidor(uuid, status, campos = {}) {
+  if (!sincronizacaoRemotaDisponivel()) return
   try {
     const fila = (await configGet(CHAVE_FILA_STATUS, [])) || []
     const item = { uuid, status, agendadoPara: campos.agendadoPara || null, horaAgendada: campos.horaAgendada || null,
                   entregueEm: campos.entregueEm || null, canceladoEm: campos.canceladoEm || null }
+    if (Object.prototype.hasOwnProperty.call(campos, 'producaoData')) item.producaoData = campos.producaoData || null
     await configSet(CHAVE_FILA_STATUS, [...fila.filter(x => x.uuid !== uuid), item])
     const cfg = await carregarConfigD1()
     if (d1Configurado(cfg)) await descarregarFilaStatus(cfg)
@@ -100,6 +110,7 @@ let emAndamento = null
 
 /** Busca o que chegou desde a última vez. Seguro de chamar de vários lugares ao mesmo tempo. */
 export function importarPedidosDoSite() {
+  if (!sincronizacaoRemotaDisponivel()) return Promise.resolve({ ativo: false, novos: 0 })
   if (emAndamento) return emAndamento
   emAndamento = (async () => {
     const cfg = await carregarConfigD1().catch(() => null)

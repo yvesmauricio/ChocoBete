@@ -250,14 +250,6 @@
           <article class="aj-card">
             <div class="aj-form">
               <div class="fg">
-                <label class="label" for="aj-hora">Valor da sua hora de trabalho</label>
-                <div class="input-with-prefix">
-                  <span class="input-prefix">R$</span>
-                  <input id="aj-hora" v-model.number="company.custo_hora_trabalho" type="number" inputmode="decimal" class="input" placeholder="Ex: 25.00" />
-                </div>
-                <span class="aj-nota">Usado para calcular o custo de mão de obra nas receitas.</span>
-              </div>
-              <div class="fg">
                 <label class="label" for="aj-salario">Meta de retirada mensal (salário)</label>
                 <div class="input-with-prefix">
                   <span class="input-prefix">R$</span>

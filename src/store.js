@@ -1,7 +1,7 @@
 import { defineStore } from "pinia"
 import LOGO_MARCA_PADRAO from './assets/logo-chocobete-app.png'
 import { ref, computed } from 'vue'
-import { db, configGet, configSet, exportarDados, importarDados, garantirPersistencia, migrateLegacyDbIfNeeded } from './db.js' // Removed getMesRef, normalizar
+import { db, configGet, configSet, listarPedidosCardapio, exportarDados, importarDados, garantirPersistencia, migrateLegacyDbIfNeeded } from './db.js' // Removed getMesRef, normalizar
 import {
   isGoogleDriveBackupConfigured,
   isGoogleDriveBackupConnected,
@@ -20,8 +20,9 @@ import { ehAparelhoAdmin } from './store/aparelho.js'
 import { criarRegrasFinanceiras } from './store/financeiroRegras.js'
 import { criarCustos } from './store/custos.js'
 import { criarAnalytics } from './store/analytics.js'
-import { criarCronometro } from './store/cronometro.js'
 import { criarBackup } from './store/backup.js'
+import { diaSeguinte } from './modules/producaoPedidos.js'
+import { atualizarPedidoNoServidor } from './services/pedidosSite.js'
 
 export { PERFIS_PADRAO, MODULOS_VALIDOS } from './store/perfis.js'
 
@@ -41,6 +42,7 @@ export const useStore = defineStore('choco', () => {
     if (salva) { abaInicial = salva; sessionStorage.removeItem('chocobete:voltarParaAba') }
   } catch { /* ignora */ }
   const tab = ref(abaInicial)
+  const producaoVisao = ref('pendentes')
   const abaAnterior = ref(null) // de onde a pessoa veio (para telas que "voltam" ao ponto de origem)
   const loading = ref(false)
   const toast = ref(null)
@@ -69,20 +71,6 @@ export const useStore = defineStore('choco', () => {
 
   // ── Filtros Persistentes ──
   const producaoBusca = ref('')
-
-  const {
-    timer,
-    activeLoteName,
-    startTimer,
-    startTicker,
-    pauseTimer,
-    stopTimer,
-    resetTimer,
-    timerDisplay
-  } = criarCronometro({
-    producoes,
-    atualizarLoteProducao: (...args) => atualizarLoteProducao(...args)
-  })
 
   // ── Config ────────────────────────────────
   const company = ref({
@@ -876,16 +864,28 @@ export const useStore = defineStore('choco', () => {
       listaComprasSalva.value = await configGet('lista_compras_salva', null)
 
       if (cfg) company.value = { ...company.value, ...cfg }
+      // Migração aditiva e idempotente: fixa a mão de obra equivalente ao
+      // cálculo antigo antes de deixar de depender do valor/hora global.
+      const horaLegada = Math.max(0, Number(company.value.custo_hora_trabalho) || 0)
+      const receitasMigradas = receitas.value
+        .filter(r => r.mao_de_obra_fixa === undefined || r.mao_de_obra_fixa === null)
+        .map(r => clean({ ...r, mao_de_obra_fixa: horaLegada > 0
+          ? (Math.max(0, Number(r.tempo_preparo_min) || 0) / 60) * horaLegada
+          : 0 }))
+      if (receitasMigradas.length) {
+        await db.receitas.bulkPut(receitasMigradas)
+        const porId = new Map(receitasMigradas.map(r => [r.uuid, r]))
+        receitas.value = receitas.value.map(r => porId.get(r.uuid) || r)
+        agendarSync()
+      }
       perfis.value = normalizarPerfis(perfisCfg)
       contasFinanceiras.value = Array.isArray(contasCfg)
         ? contasCfg.map(normalizarContaFinanceira).filter(conta => conta.nome)
         : []
 
-      const savedTimer = await configGet('active_timer')
-      if (savedTimer) {
-        timer.value = savedTimer
-        if (timer.value.isRunning) startTicker()
-      }
+      // Timer removido do fluxo; apaga apenas seu estado transitório ativo.
+      // Os tempos já gravados em produções antigas permanecem preservados.
+      await configSet('active_timer', null)
 
       const reclassificados = fin.map(item => {
         if (item.editado_manualmente || item.categoria === 'A classificar') return item
@@ -1088,7 +1088,7 @@ async function registrarProducaoFantasma(dados) {
   const r = receitas.value.find(rec => rec.uuid === obj.receita_id)
   if (r) {
     obj.ingredientes_snapshot = JSON.parse(JSON.stringify(r.ingredientes || []))
-    obj.custo_unitario_snapshot = getCustoProducaoReceita(r, obj.quantidade_produzida || 1, null) / (obj.quantidade_produzida || 1)
+    obj.custo_unitario_snapshot = getCustoProducaoReceita(r, obj.quantidade_produzida || 1) / (obj.quantidade_produzida || 1)
     obj.preco_unitario_snapshot = r.preco_sugerido || 0
     obj.custo_snapshot_version = 2
     obj.nome_receita = r.nome
@@ -1500,6 +1500,9 @@ async function registrarProducaoFantasma(dados) {
     if (temIngredienteInvalido) failValidation('Revise os ingredientes: cada item precisa ter nome e quantidade maior que zero.')
 
     const antiga = await db.receitas.get(obj.uuid)
+    if (obj.mao_de_obra_fixa === undefined || obj.mao_de_obra_fixa === null) {
+      obj.mao_de_obra_fixa = Number(antiga?.mao_de_obra_fixa) || 0
+    }
     const precoVendaMudou = Number(antiga?.preco_sugerido || 0) !== Number(obj.preco_sugerido || 0)
 
     await db.receitas.put(obj)
@@ -1558,72 +1561,109 @@ async function registrarProducaoFantasma(dados) {
     const itensLote = producoes.value.filter(p => p.data_producao === dataProducaoOriginal)
     if (!itensLote.length) return
 
-    const duracaoTotal = novosDados.tempo_real_min || 0
-
-    // 1. Redistribuição proporcional do tempo total entre os itens do lote
-    let tempoDistribuido = {}
-    if (duracaoTotal > 0) {
-      const tempoTeoricoTotal = itensLote.reduce((acc, item) => {
-        const r = receitas.value.find(rec => rec.uuid === item.receita_id)
-        const qtd = item.quantidade_produzida || item.quantidade || 1
-        return acc + ((qtd / (r?.rendimento || 1)) * (r?.tempo_preparo_min || 0))
-      }, 0)
-
-      itensLote.forEach(item => {
-        const r = receitas.value.find(rec => rec.uuid === item.receita_id)
-        const qtd = item.quantidade_produzida || item.quantidade || 1
-        const teoricoItem = (qtd / (r?.rendimento || 1)) * (r?.tempo_preparo_min || 0)
-        const prop = tempoTeoricoTotal > 0 ? (teoricoItem / tempoTeoricoTotal) : (1 / itensLote.length)
-        tempoDistribuido[item.receita_id] = duracaoTotal * prop
-      })
-    }
-
-    // 2. Prepara os objetos limpos (sem Proxies) para o banco de dados
-    let algumSuspeito = false
+    // Recalcula o snapshot de custo com a mão de obra fixa da receita. Os
+    // campos de tempo antigos ficam intactos nos registros, sem uso no fluxo.
     const atualizados = itensLote.map(item => {
-      const cleanedItem = clean(item); // Garante que o item original é um objeto puro
-      const rId = cleanedItem.receita_id;
-      const tempoItem = tempoDistribuido[rId] || 0;
-      const r = receitas.value.find(rec => rec.uuid === rId);
-      const qtd = cleanedItem.quantidade_produzida || cleanedItem.quantidade || 1;
-
-      // Confere o tempo cronometrado contra o tempo padrão da receita: se estiver
-      // muito acima do esperado (ex.: cronômetro esquecido ligado), o custeio usa
-      // o tempo padrão em vez do bruto, evitando inflar a mão de obra do lote.
-      const avaliacao = avaliarTempoProducao(r, tempoItem, qtd)
-      if (avaliacao.suspeito) algumSuspeito = true
-
+      const cleanedItem = clean(item)
+      const r = receitas.value.find(rec => rec.uuid === cleanedItem.receita_id)
+      const qtd = cleanedItem.quantidade_produzida || cleanedItem.quantidade || 1
       const novoCustoSnapshot = r
-        ? getCustoProducaoReceita(r, qtd, avaliacao.tempo) / qtd
-        : cleanedItem.custo_unitario_snapshot;
-
-      return clean({ // Aplica clean novamente para o objeto final
-        ...cleanedItem, // Espalha as propriedades do item já limpo
+        ? getCustoProducaoReceita(r, qtd) / qtd
+        : cleanedItem.custo_unitario_snapshot
+      return clean({
+        ...cleanedItem,
         data_producao: novosDados.data_producao_nova || cleanedItem.data_producao,
-        data_inicio: novosDados.data_inicio || dataProducaoOriginal,
-        data_fim: novosDados.data_fim || dataProducaoOriginal,
-        tempo_real_min: avaliacao.tempo,
-        tempo_registrado_bruto_min: avaliacao.tempoBruto,
-        tempo_suspeito: avaliacao.suspeito,
         custo_unitario_snapshot: novoCustoSnapshot,
         preco_unitario_snapshot: cleanedItem.preco_unitario_snapshot ?? (r?.preco_sugerido || 0),
         custo_snapshot_version: 2
-      });
-    });
+      })
+    })
 
     try {
       await db.producoes.bulkPut(atualizados)
       await carregarProducoes(0)
-      if (algumSuspeito) {
-        notify('Tempo registrado ficou bem acima do padrão da receita (possível cronômetro esquecido ligado). Usamos o tempo padrão no custo deste lote — se o tempo real informado estiver correto, edite o horário de início/fim do lote.', 'warning', 6000)
-      } else {
-        notify('Lote atualizado com sucesso!')
-      }
+      notify('Lote atualizado com sucesso!')
       agendarSync()
     } catch (error) {
       console.error('Erro ao atualizar lote:', error)
       notify('Falha ao salvar no banco de dados.', 'error')
     }
+  }
+
+  async function atualizarPedidosDoLote(dataProducao, concluir) {
+    const data = String(dataProducao || '')
+    if (!data.includes('T08:07:07')) return 0
+    const dataEntrega = diaSeguinte(data.slice(0, 10))
+    const pedidos = await listarPedidosCardapio()
+    const relacionados = pedidos.filter(p => concluir
+      ? p.status === 'agendado' && p.agendadoPara === dataEntrega
+      : p.producaoData === data)
+    if (!relacionados.length) return 0
+
+    const atualizados = relacionados.map(p => ({
+      ...p,
+      status: concluir ? 'pronto' : (p.status === 'pronto' ? 'agendado' : p.status),
+      producaoData: concluir ? data : null
+    }))
+    await db.cardapio_pedidos.bulkPut(atualizados)
+    for (const pedido of atualizados) {
+      if (pedido.origem !== 'site') continue
+      await atualizarPedidoNoServidor(pedido.uuid, pedido.status, {
+        agendadoPara: pedido.agendadoPara || null,
+        horaAgendada: pedido.horaAgendada || null,
+        entregueEm: pedido.entregueEm || null,
+        canceladoEm: pedido.canceladoEm || null,
+        producaoData: pedido.producaoData
+      })
+    }
+    agendarSync()
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('pedidos:atualizados'))
+    return atualizados.length
+  }
+
+  // Move um lote agendado para o histórico sem alterar o estoque. Útil para
+  // regularizar agendamentos antigos que já foram produzidos fora do fluxo.
+  async function marcarLoteProducaoConcluido(dataProducao) {
+    const itensLote = producoes.value.filter(p => p.data_producao === dataProducao && p.agendado)
+    if (itensLote.length) {
+      const atualizados = itensLote.map(item => clean({ ...item, agendado: false, estoque_baixado: false }))
+      await db.producoes.bulkPut(atualizados)
+      const atualizadosPorId = new Map(atualizados.map(item => [item.uuid, item]))
+      producoes.value = producoes.value.map(item => atualizadosPorId.get(item.uuid) || item)
+      agendarSync()
+    }
+    const pedidosAtualizados = await atualizarPedidosDoLote(dataProducao, true)
+    return itensLote.length > 0 || pedidosAtualizados > 0
+  }
+
+  async function marcarLoteProducaoPendente(dataProducao) {
+    const itensLote = producoes.value.filter(p => p.data_producao === dataProducao && !p.agendado)
+    if (!itensLote.length) return false
+    if (String(dataProducao || '').includes('T08:07:07') || itensLote.some(p => p.estoque_baixado !== false)) return false
+
+    const atualizados = itensLote.map(item => clean({ ...item, agendado: true }))
+    await db.producoes.bulkPut(atualizados)
+    const atualizadosPorId = new Map(atualizados.map(item => [item.uuid, item]))
+    producoes.value = producoes.value.map(item => atualizadosPorId.get(item.uuid) || item)
+    agendarSync()
+    return true
+  }
+
+  async function atualizarPresenteProducao(uuid, presente) {
+    const item = producoes.value.find(p => p.uuid === uuid)
+    if (!item) return false
+
+    const atualizado = clean({
+      ...item,
+      presente,
+      gerar_financeiro: !presente,
+      origem: presente ? (item.origem || 'bete') : (item.origem === 'bete' ? undefined : item.origem)
+    })
+    await db.producoes.put(atualizado)
+    const idx = producoes.value.findIndex(p => p.uuid === uuid)
+    if (idx !== -1) producoes.value.splice(idx, 1, atualizado)
+    agendarSync()
+    return true
   }
 
   async function salvarInfoLote(dataProducao, info) {
@@ -1653,6 +1693,7 @@ async function registrarProducaoFantasma(dados) {
     for (const item of itens) {
       const atualizado = clean({
         ...item,
+        presente: !gerarFinanceiro,
         gerar_financeiro: gerarFinanceiro,
         origem: gerarFinanceiro
           ? (item.origem === 'bete' ? undefined : item.origem)
@@ -1741,6 +1782,7 @@ async function registrarProducaoFantasma(dados) {
         peso_total: (p.quantidade_produzida || p.quantidade) * (r?.peso_unitario || 0),
         eh_intermediaria: p.eh_intermediaria,
         ingredientes: p.ingredientes_snapshot || r?.ingredientes || [],
+        presente: p.presente === true || (p.gerar_financeiro === false && p.origem === 'bete'),
         aberto: false
       }
     })
@@ -1766,9 +1808,12 @@ async function registrarProducaoFantasma(dados) {
     if (!uuid) return console.error('Tentativa de estornar produção sem UUID')
     const p = await db.producoes.get(uuid)
     if (p) {
-      await recomporEstoqueInsumos(p)
+      if (!p.agendado && p.estoque_baixado !== false) await recomporEstoqueInsumos(p)
       await db.producoes.delete(uuid)
       producoes.value = producoes.value.filter(item => item.uuid !== uuid)
+      if (!producoes.value.some(item => item.data_producao === p.data_producao)) {
+        await atualizarPedidosDoLote(p.data_producao, false)
+      }
       notify('Produção estornada e insumos devolvidos ao estoque!')
     }
   }
@@ -1779,7 +1824,7 @@ async function registrarProducaoFantasma(dados) {
     
     for (const p of itens) {
       // Se não era apenas agendado, devolve os insumos ao estoque antes de excluir
-      if (!p.agendado) {
+      if (!p.agendado && p.estoque_baixado !== false) {
         await recomporEstoqueInsumos(p)
       }
     }
@@ -1787,6 +1832,7 @@ async function registrarProducaoFantasma(dados) {
     const ids = itens.map(p => p.uuid)
     await db.producoes.bulkDelete(ids)
     producoes.value = producoes.value.filter(p => !ids.includes(p.uuid))
+    await atualizarPedidosDoLote(dataProducao, false)
     agendarSync()
   }
 
@@ -1799,7 +1845,7 @@ async function registrarProducaoFantasma(dados) {
     const atual = clean(producoes.value[idx])
     const r = receitas.value.find(rec => rec.uuid === atual.receita_id)
     const qtd = dados.quantidade_produzida ?? atual.quantidade_produzida
-    const novoCusto = r ? getCustoProducaoReceita(r, qtd, atual.tempo_real_min || null) / (qtd || 1) : atual.custo_unitario_snapshot
+    const novoCusto = r ? getCustoProducaoReceita(r, qtd) / (qtd || 1) : atual.custo_unitario_snapshot
     const atualizado = clean({
       ...atual,
       ...dados,
@@ -1957,16 +2003,14 @@ async function registrarProducaoFantasma(dados) {
 
   const {
     getPrecoUnitarioInsumo,
-    getMediaTempoReceita,
     getProductionIngredients,
     getCustoTotal,
     getCustoProducaoReceita,
     getCustoMaoDeObra,
-    avaliarTempoProducao,
     expandirIngredientes,
     getLucroInfo,
     getPesoTotal
-  } = criarCustos({ produtos, receitas, producoes, company })
+  } = criarCustos({ produtos, receitas })
 
   const {
     resumoFinanceiroPorMes,
@@ -2013,13 +2057,11 @@ async function registrarProducaoFantasma(dados) {
 
   return {
     // UI
-    tab, loading, toast, etiquetasPreSelecao,
+    tab, producaoVisao, loading, toast, etiquetasPreSelecao,
     setTab, notify, abaAnterior,
-    activeLoteName,
 
     // Dados
     produtos, receitas, producoes, financeiro, contasFinanceiras,
-    timer, timerDisplay, startTimer, pauseTimer, stopTimer, resetTimer,
     // Analise de receitas: gerenciamento de ignorados
     getAnaliseIgnorados, ignorarAnalise, desfazerIgnorarAnalise,
 
@@ -2028,7 +2070,7 @@ async function registrarProducaoFantasma(dados) {
     saveContasFinanceiras,
 
     // Ações
-    init, carregarProducoes, registrarProducao, atualizarLoteProducao, atualizarLoteFinanceiro, editarItemProducao,
+    init, carregarProducoes, registrarProducao, atualizarLoteProducao, marcarLoteProducaoConcluido, marcarLoteProducaoPendente, atualizarPresenteProducao, atualizarLoteFinanceiro, editarItemProducao,
     registrarLoteProducao, salvarInfoLote, estornarProducao, salvarProduto, excluirProduto, retomarLoteNaCozinha,
     cancelarEdicaoLote,
     salvarReceita, excluirReceita, getCustoTotal, getLucroInfo, getPesoTotal,
@@ -2037,7 +2079,7 @@ async function registrarProducaoFantasma(dados) {
     historicoPrecoVenda, sincronizarPrecoReceita,
     loteOriginalEmEdicao,
     producaoBusca,
-    getPrecoUnitarioInsumo, getMediaTempoReceita, getProductionIngredients,
+    getPrecoUnitarioInsumo, getProductionIngredients,
     getCustoProducaoReceita, getCustoMaoDeObra, expandirIngredientes,
     carregarFinanceiro, importarLancamentosFinanceiros,
     ultimaImportacao, desfazerUltimaImportacao,

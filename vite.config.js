@@ -42,14 +42,31 @@ const versaoJson = () => ({
 // senão sobra uma brecha exatamente na forma que não foi coberta.
 const PUBLIC_MENU_PATHS = /\/pedido(-diaadia|-festa)?(\.html)?$/
 
-// Só no `npm run dev`: /api é repassado ao site publicado, porque o navegador bloqueia a chamada direta
-const SITE_API = loadEnv('development', process.cwd(), '').VITE_GH_DOMINIO || 'https://chocobete.pages.dev'
+// Só no `npm run dev`: /api é repassado ao site publicado, porque o navegador bloqueia a chamada direta.
+// Se o Pages estiver protegido pelo Cloudflare Access, credenciais de Service Token
+// opcionais são anexadas pelo proxy (nunca expostas ao navegador).
+const DEV_ENV = loadEnv('development', process.cwd(), '')
+const SITE_API = DEV_ENV.VITE_GH_DOMINIO || 'https://chocobete.pages.dev'
+const ACCESS_CLIENT_ID = DEV_ENV.CF_ACCESS_CLIENT_ID || ''
+const ACCESS_CLIENT_SECRET = DEV_ENV.CF_ACCESS_CLIENT_SECRET || ''
 
 export default defineConfig({
   base: BASE,
 
   server: {
-    proxy: { '/api': { target: SITE_API, changeOrigin: true } }
+    proxy: {
+      '/api': {
+        target: SITE_API,
+        changeOrigin: true,
+        configure(proxy) {
+          if (!ACCESS_CLIENT_ID || !ACCESS_CLIENT_SECRET) return
+          proxy.on('proxyReq', proxyReq => {
+            proxyReq.setHeader('CF-Access-Client-Id', ACCESS_CLIENT_ID)
+            proxyReq.setHeader('CF-Access-Client-Secret', ACCESS_CLIENT_SECRET)
+          })
+        }
+      }
+    }
   },
 
   define: {
