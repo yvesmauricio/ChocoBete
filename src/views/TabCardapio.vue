@@ -62,6 +62,10 @@
               <span class="cp-fs-folha-ico"><i class="fas fa-file-pdf"></i></span>
               <span class="cp-fs-folha-txt"><strong>Salvar em PDF</strong><small>Compartilha com o HP Smart ou Drive no celular; baixa no computador</small></span>
             </button>
+            <button class="cp-fs-folha-op" @click="imprimirFolha('md')">
+              <span class="cp-fs-folha-ico"><i class="fab fa-markdown"></i></span>
+              <span class="cp-fs-folha-txt"><strong>Salvar em Markdown (.md)</strong><small>Arquivo de texto para editar, compartilhar ou converter</small></span>
+            </button>
             <button class="cp-fs-folha-fechar" @click="folhaImprimirAberta = false">Cancelar</button>
           </div>
         </div>
@@ -1117,7 +1121,7 @@ import {
   carregarConfigCardapio, salvarConfigCardapio, ITEM_DEFAULT, CARDAPIOS,
   carregarAbaPadraoCardapio, salvarAbaPadraoCardapio,
   montarItensCardapio, agruparPorCategoria, CATEGORIA_19G_DIAADIA, redimensionarImagem, pesoUnitarioDaReceita,
-  gerarPdfCardapioCompacto, numeroWhatsAppFormatado,
+  gerarPdfCardapioCompacto, montarMarkdownCardapio, numeroWhatsAppFormatado,
   gerarHtmlPedidoInterativo, dadosPixDoCardapio, compartilharArquivo, extrairTelefoneDeTexto,
   garantirFontesCarregadas,
 } from '../composables/useCardapio.js'
@@ -2490,7 +2494,34 @@ const folhaImprimirAberta = ref(false)
 useVoltarAndroid(folhaImprimirAberta, () => { folhaImprimirAberta.value = false })
 async function imprimirFolha(saida) {
   folhaImprimirAberta.value = false
+  if (saida === 'md') {
+    await exportarCardapioMarkdown()
+    return
+  }
   await gerarFolhaCardapio(saida)
+}
+
+async function exportarCardapioMarkdown() {
+  if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
+  gerandoPdf.value = true
+  try {
+    const conteudo = montarMarkdownCardapio({
+      config, grupos: gruposAtivos.value, empresa: s.company,
+      linkOnline: urlLinkAtual.value || LINK_PEDIDO_PADRAO,
+    })
+    const blob = new Blob([conteudo], { type: 'text/markdown;charset=utf-8' })
+    const resultado = await compartilharArquivo(blob, {
+      nomeArquivo: `${slugNome()}-impresso.md`,
+      tipo: 'text/markdown',
+      titulo: `Cardápio ${config.nome_cardapio || s.company.nome || ''}`.trim(),
+      texto: 'Cardápio em Markdown',
+    })
+    if (resultado === 'baixado') s.notify?.('Arquivo Markdown baixado.')
+  } catch (err) {
+    s.notify?.(err.message || 'Não foi possível gerar o cardápio em Markdown.')
+  } finally {
+    gerandoPdf.value = false
+  }
 }
 
 async function gerarFolhaCardapio(saida) {

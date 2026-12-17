@@ -500,6 +500,52 @@ export function separarDescricaoComum(itens, campoDescricao = 'descricao') {
   }
 }
 
+const escMdCardapio = (valor) =>
+  String(valor ?? '').replace(/\s+/g, ' ').trim().replace(/[\\`*_[\]<>|#]/g, '\\$&')
+
+export function montarMarkdownCardapio({ config = {}, grupos = [], empresa = {}, linkOnline = '' }) {
+  const nome = config.nome_cardapio || empresa.nome || 'Cardápio'
+  const mostrarDescricao = config.mostrar_descricao_itens !== false
+  const blocos = grupos.map(grupo => {
+    const { descricaoCategoria, itens } = separarDescricaoComum(grupo.itens || [], 'descricaoPdf')
+    const linhas = [`## ${escMdCardapio(grupo.categoria)}`]
+    if (mostrarDescricao && descricaoCategoria) linhas.push('', `_${escMdCardapio(descricaoCategoria)}_`)
+
+    for (const item of itens) {
+      const nomeItem = item.nomeCardapio || item.nome
+      const peso = item.descricaoTipo || (config.mostrar_peso ? formatarPeso(item.peso) : '')
+      const detalhes = [
+        item.destaque ? '★ Mais pedido' : '',
+        item.sobEncomenda ? 'Sob encomenda' : '',
+      ].filter(Boolean)
+      const complemento = [peso, ...detalhes].filter(Boolean).map(escMdCardapio).join(' · ')
+      linhas.push('', `- **${escMdCardapio(nomeItem)}**${complemento ? ` _(${complemento})_` : ''} — ${R$(item.preco)}`)
+
+      const descricao = item.descricaoPdf === item.descricaoTipo ? '' : item.descricaoPdf
+      if (mostrarDescricao && descricao) linhas.push(`  ${escMdCardapio(descricao)}`)
+    }
+
+    return linhas.join('\n')
+  })
+
+  const instagram = normalizarInstagram(empresa.instagram)
+  const contato = [empresa.contato_etiqueta || '', instagram ? `@${instagram}` : '']
+    .filter(Boolean)
+    .map(escMdCardapio)
+  const rodape = linkOnline
+    ? ['Peça também pelo cardápio online:', escMdCardapio(linkOnline), ...contato].filter(Boolean).join('\n\n')
+    : [escMdCardapio(config.mensagem_rodape || ''), ...contato].filter(Boolean).join('\n\n')
+
+  return [
+    `# ${escMdCardapio(nome)}`,
+    config.subtitulo ? `\n_${escMdCardapio(config.subtitulo)}_` : '',
+    '',
+    blocos.join('\n\n'),
+    rodape ? `\n\n---\n\n${rodape}` : '',
+    '',
+  ].join('\n')
+}
+
 function renderCategoriaCompacta(grupo, mostrarPeso = false, mostrarDescricao = true) {
   const { descricaoCategoria, itens } = separarDescricaoComum(grupo.itens, 'descricaoPdf')
   // Cada categoria é um bloco que não se parte entre colunas (o título nunca fica sem os itens)
