@@ -164,6 +164,17 @@
               </div>
             </div>
             <div class="cp-grupo-cabecalho-acoes">
+              <button
+                v-if="!busca.trim() && grupo.itens.length > 1"
+                type="button"
+                class="cp-grupo-ordenar-btn"
+                title="Ordenar itens desta categoria do menor ao maior preço"
+                :aria-label="`Ordenar ${grupo.categoria} do menor ao maior preço`"
+                @click="ordenarPorPreco(grupo)"
+              >
+                <i class="fas fa-arrow-down-1-9" aria-hidden="true"></i>
+                <span>Menor preço</span>
+              </button>
               <button type="button" class="cp-grupo-opcoes-btn" @click="abrirOpcoesGrupo(grupo)" title="Opções da categoria (mínimo e preço em massa)">
                 <i class="fas fa-ellipsis-vertical"></i>
               </button>
@@ -200,6 +211,25 @@
                 </div>
                 <div v-if="r.descricao" class="cp-item-desc">{{ r.descricao }}</div>
               </button>
+
+              <div v-if="!busca.trim()" class="cp-item-mover" :aria-label="`Posição de ${r.nomeCardapio || r.nome} na categoria`">
+                <button
+                  type="button"
+                  class="cp-item-mover-btn"
+                  title="Subir na categoria"
+                  :aria-label="`Mover ${r.nomeCardapio || r.nome} para cima`"
+                  :disabled="!podeMover(r, -1)"
+                  @click.stop="mover(r, -1)"
+                ><i class="fas fa-chevron-up" aria-hidden="true"></i></button>
+                <button
+                  type="button"
+                  class="cp-item-mover-btn"
+                  title="Descer na categoria"
+                  :aria-label="`Mover ${r.nomeCardapio || r.nome} para baixo`"
+                  :disabled="!podeMover(r, 1)"
+                  @click.stop="mover(r, 1)"
+                ><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+              </div>
 
               <button class="cp-item-expand" @click="alternarItem(r.uuid, $event)">
                 <i class="fas" :class="expandido === r.uuid ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
@@ -357,11 +387,6 @@
                       @click="itemCfg(r.uuid).emoji = em; salvar()">{{ em }}</button>
                   </div>
 
-                  <div class="cx-linha-mini">
-                    <span class="cx-mini-rotulo"><i class="fas fa-arrow-down-up-across-line"></i> Posição na lista</span>
-                    <button type="button" class="cx-icon-btn" title="Subir" aria-label="Subir" @click="mover(r, -1)"><i class="fas fa-arrow-up"></i></button>
-                    <button type="button" class="cx-icon-btn" title="Descer" aria-label="Descer" @click="mover(r, 1)"><i class="fas fa-arrow-down"></i></button>
-                  </div>
                 </div>
               </details>
             </div>
@@ -2398,12 +2423,32 @@ function mover(r, direcao) {
   const idx = grupo.itens.findIndex(i => i.uuid === r.uuid)
   const alvoIdx = idx + direcao
   if (alvoIdx < 0 || alvoIdx >= grupo.itens.length) return
-  const atual = itemCfg(r.uuid)
-  const vizinho = itemCfg(grupo.itens[alvoIdx].uuid)
-  const ordemAtual = atual.ordem
-  atual.ordem = vizinho.ordem
-  vizinho.ordem = ordemAtual
-  if (atual.ordem === vizinho.ordem) atual.ordem += direcao < 0 ? -1 : 1
+  const itens = [...grupo.itens]
+  const [itemMovido] = itens.splice(idx, 1)
+  itens.splice(alvoIdx, 0, itemMovido)
+  salvarOrdemGrupo(itens)
+}
+
+function podeMover(r, direcao) {
+  const grupo = todosGrupos.value.find(g => g.itens.some(i => i.uuid === r.uuid))
+  if (!grupo) return false
+  const idx = grupo.itens.findIndex(i => i.uuid === r.uuid)
+  return idx + direcao >= 0 && idx + direcao < grupo.itens.length
+}
+
+function ordenarPorPreco(grupo) {
+  const grupoCompleto = todosGrupos.value.find(g => g.categoria === grupo.categoria)
+  if (!grupoCompleto) return
+  const itens = [...grupoCompleto.itens].sort((a, b) =>
+    precoExibido(a) - precoExibido(b) || a.nome.localeCompare(b.nome, 'pt-BR')
+  )
+  salvarOrdemGrupo(itens)
+}
+
+function salvarOrdemGrupo(itens) {
+  itens.forEach((item, index) => {
+    itemCfg(item.uuid).ordem = index
+  })
   salvar()
 }
 
@@ -2982,6 +3027,14 @@ async function publicarLinkCardapioInterativo() {
 .cp-grupo-selo-estado--parcial { background: var(--orange-bg); color: var(--orange); }
 .cp-grupo-selo-estado--oculta { background: var(--border2); color: var(--muted); }
 .cp-grupo-cabecalho-acoes { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.cp-grupo-ordenar-btn {
+  min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+  color: var(--brown-mid); font: 700 .7rem var(--font); white-space: nowrap; cursor: pointer;
+  transition: background var(--t), border-color var(--t), color var(--t);
+}
+.cp-grupo-ordenar-btn:active { background: var(--gold-bg); border-color: var(--gold); color: var(--brown-dark); }
+.cp-grupo-ordenar-btn:focus-visible, .cp-item-mover-btn:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
 .cp-grupo-opcoes-btn {
   width: 30px; height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
   border-radius: 50%; border: none; background: var(--bg); color: var(--brown-mid); font-size: 13px; transition: var(--t);
@@ -3060,6 +3113,10 @@ async function publicarLinkCardapioInterativo() {
 .cp-item-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
 .cp-item-corpo { flex: 1; min-width: 0; text-align: left; border: none; background: none; padding: 0; }
+.cp-item-mover { display: flex; flex-direction: column; flex-shrink: 0; }
+.cp-item-mover-btn { width: 30px; height: 24px; display: grid; place-items: center; border: none; border-radius: 8px; background: transparent; color: var(--brown-mid); font-size: .68rem; cursor: pointer; }
+.cp-item-mover-btn:active:not(:disabled) { background: var(--gold-bg); color: var(--brown-dark); }
+.cp-item-mover-btn:disabled { opacity: .3; cursor: default; }
 .cp-item-linha1 { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
 .cp-item-nome { font-weight: 700; font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cp-item-selos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
@@ -3473,8 +3530,6 @@ async function publicarLinkCardapioInterativo() {
 .cx-mini-prev { width: 44px; height: 44px; border-radius: var(--cx-ctl); overflow: hidden; flex-shrink: 0; background: var(--gold-bg); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; }
 .cx-mini-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cx-mini-btn { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 12px; border-radius: var(--cx-ctl); border: 1.5px solid var(--border2); background: #fff; color: var(--brown-dark); font-weight: 700; font-size: .84rem; cursor: pointer; }
-.cx-mini-rotulo { flex: 1; font-weight: 700; font-size: .84rem; color: var(--brown-dark); display: flex; align-items: center; gap: 7px; }
-.cx-mini-rotulo i { color: var(--gold-dark); }
 .cx-icon-btn { width: 44px; height: 44px; border-radius: var(--cx-ctl); border: 1.5px solid var(--border2); background: #fff; color: var(--brown-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .cx-icon-btn--perigo { color: var(--red); }
 .cx-emojis { display: flex; flex-wrap: wrap; gap: 6px; }

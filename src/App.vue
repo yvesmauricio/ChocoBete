@@ -17,7 +17,7 @@
       <main class="main">
         <TabReceitas     v-if="abasVisitadas.receitas" v-show="s.tab === 'receitas'" />
         <TabProducao     v-if="abasVisitadas.producao" v-show="s.tab === 'producao'" />
-        <TabPainel       v-if="abasVisitadas.painel" v-show="s.tab === 'painel'" />
+        <TabPainel       v-if="abasVisitadas.painel" v-show="s.tab === 'painel'" :modulos="perfilInfo.modulos" />
         <TabInsumos      v-if="abasVisitadas.insumos" v-show="s.tab === 'insumos'" />
         <TabInteligencia v-if="abasVisitadas.inteligencia" v-show="s.tab === 'inteligencia'" />
         <TabFinanceiro   v-if="abasVisitadas.financeiro" v-show="s.tab === 'financeiro'" />
