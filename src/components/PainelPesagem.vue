@@ -10,8 +10,6 @@
         <div class="pp-sheet" role="dialog" aria-modal="true" aria-label="Total para pesar">
 
           <header class="pp-hdr">
-            <span class="pp-grab" aria-hidden="true"></span>
-            <div class="pp-hdr-ico"><i class="fas fa-scale-balanced"></i></div>
             <div class="pp-hdr-txt">
               <h3>Total para pesar</h3>
               <p v-if="resumo" class="pp-resumo">{{ resumo }}</p>
@@ -21,47 +19,41 @@
             </button>
           </header>
 
-          <div v-if="receitas.length" class="pp-receitas" aria-label="Receitas do lote">
-            <span v-for="r in receitas" :key="r.id" class="pp-chip">
-              <b>{{ r.qtd }}×</b> {{ r.nome }}<em v-if="r.formas"> · {{ r.formas }}</em>
-            </span>
-          </div>
-
-          <div v-if="temChecklist && ingredientes.length" class="pp-prog">
-            <div class="pp-prog-txt">
+          <div class="pp-corpo">
+            <div v-if="temChecklist && ingredientes.length" class="pp-prog">
               <span><b>{{ pesados }}</b> de {{ ingredientes.length }} pesados</span>
-              <span v-if="pesados === ingredientes.length" class="pp-prog-ok"><i class="fas fa-circle-check"></i> Tudo pesado</span>
+              <div class="pp-bar"><span :style="{ width: pct + '%' }"></span></div>
             </div>
-            <div class="pp-bar"><span :style="{ width: pct + '%' }"></span></div>
+
+            <section v-if="receitas.length" class="pr-secao">
+              <h4 class="pr-rotulo">Neste lote</h4>
+              <ul class="pr-cartao">
+                <li v-for="r in receitas" :key="r.id" class="pr-item pr-linha">
+                  <span class="pr-nome">{{ r.nome }}<small v-if="r.formas">{{ r.formas }}</small></span>
+                  <strong class="pr-qtd">{{ r.qtd }}</strong>
+                </li>
+              </ul>
+            </section>
+
+            <section v-for="grupo in grupos" :key="grupo.nome" class="pr-secao">
+              <h4 class="pr-rotulo">{{ grupo.nome }}</h4>
+              <ul class="pr-cartao" :class="{ 'pr-cartao--choco': grupo.id === 0 }">
+                <li v-for="ing in grupo.itens" :key="ing.id" class="pr-item" :class="{ 'pp-item--feito': feito(ing) }">
+                  <div class="pr-linha">
+                    <i v-if="feito(ing)" class="fas fa-circle-check pp-ok" role="img" aria-label="Pesado"></i>
+                    <span class="pr-nome">{{ ing.nome }}</span>
+                    <strong class="pr-qtd">{{ fmtQ(ing.total, ing.unidade) }}</strong>
+                  </div>
+                  <div v-if="ing.subIngredientes?.length" class="pr-sub"><SubComposicao :subs="ing.subIngredientes" /></div>
+                </li>
+              </ul>
+            </section>
+
+            <div v-if="!ingredientes.length" class="pp-vazio">{{ vazio }}</div>
           </div>
-
-          <ol class="pp-lista">
-            <li
-              v-for="(ing, idx) in ingredientes"
-              :key="ing.id"
-              class="pp-item"
-              :class="{ 'pp-item--feito': feito(ing), 'pp-item--proximo': idx === proximo }"
-            >
-              <span class="pp-num" aria-hidden="true">
-                <i v-if="feito(ing)" class="fas fa-check"></i>
-                <template v-else>{{ idx + 1 }}</template>
-              </span>
-              <div class="pp-corpo">
-                <div class="pp-linha">
-                  <span class="pp-nome">
-                    <i v-if="ing.tipo === 'receita'" class="fas fa-mortar-pestle pp-nome-ico"></i>{{ ing.nome }}
-                  </span>
-                  <span class="pp-qtd"><b>{{ fmtQ(ing.total) }}</b><small>{{ ing.unidade }}</small></span>
-                </div>
-                <SubComposicao :subs="ing.subIngredientes" class="pp-sub" />
-              </div>
-            </li>
-          </ol>
-
-          <div v-if="!ingredientes.length" class="pp-vazio">{{ vazio }}</div>
 
           <footer class="pp-foot">
-            <span class="pp-nota"><i class="fas fa-eye"></i> {{ nota }}</span>
+            <span class="pp-nota">{{ nota }}</span>
             <button type="button" class="pp-btn" @click="$emit('fechar')">Fechar</button>
           </footer>
         </div>
@@ -74,6 +66,7 @@
 import { computed, watch, onBeforeUnmount } from 'vue'
 import { fmtQtd as fmtQ } from '../utils.js'
 import SubComposicao from './SubComposicao.vue'
+import { grupoPesagem } from '../modules/ordemPesagem.js'
 
 const props = defineProps({
   aberto:        { type: Boolean, default: false },
@@ -94,8 +87,9 @@ const temChecklist = computed(() => !!props.checklist)
 const feito = (ing) => !!props.checklist?.[ing.id]
 const pesados = computed(() => props.ingredientes.filter(feito).length)
 const pct = computed(() => props.ingredientes.length ? Math.round((pesados.value / props.ingredientes.length) * 100) : 0)
-// Destaque: primeiro ingrediente ainda não pesado (ou o primeiro da lista, sem checklist)
-const proximo = computed(() => props.ingredientes.findIndex(i => !feito(i)))
+const grupos = computed(() => ['Chocolate', 'Recheios', 'Outros insumos']
+  .map((nome, id) => ({ id, nome, itens: props.ingredientes.filter(i => grupoPesagem(i) === id) }))
+  .filter(g => g.itens.length))
 
 function onKey(e) { if (e.key === 'Escape') emit('fechar') }
 watch(() => props.aberto, (v) => {
@@ -105,127 +99,30 @@ watch(() => props.aberto, (v) => {
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 </script>
 
+<style src="../assets/producao-pesagem.css"></style>
 <style scoped>
-.pp-overlay {
-  position: fixed; inset: 0;
-  background: rgba(43,21,22,.55);
-  z-index: calc(var(--z-modal) + 500);
-  display: flex; align-items: flex-end; justify-content: center;
-}
-.pp-sheet {
-  width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh;
-  background: var(--bg, #fbf5f3);
-  border-radius: 22px 22px 0 0;
-  display: flex; flex-direction: column;
-  overflow: hidden;
-  will-change: transform;
-  animation: slideUp .25s var(--t-spring);
-}
-
-/* Cabeçalho */
-.pp-hdr {
-  position: relative; flex-shrink: 0;
-  display: flex; align-items: center; gap: 12px;
-  padding: 24px 16px 14px;
-  background: linear-gradient(135deg, var(--brown-dark), var(--brown));
-  color: #fff;
-}
-.pp-grab {
-  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-  width: 38px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.3);
-}
-.pp-hdr-ico {
-  flex: none; width: 42px; height: 42px; border-radius: 13px;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(255,255,255,.14); color: var(--gold-light, #f4a9bd); font-size: 1.1rem;
-}
-.pp-hdr-txt { flex: 1; min-width: 0; }
-.pp-hdr-txt h3 { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
-.pp-hdr-txt p  { margin: 2px 0 0; font-size: .74rem; font-weight: 600; color: rgba(255,255,255,.72); }
-.pp-hdr-txt .pp-resumo { font-size: .95rem; font-weight: 800; color: #fff; }
-.pp-close {
-  flex: none; width: 40px; height: 40px; border-radius: 50%; border: none;
-  background: rgba(255,255,255,.14); color: #fff; font-size: 1rem;
-  display: flex; align-items: center; justify-content: center; cursor: pointer;
-}
-.pp-close:active { background: rgba(255,255,255,.26); }
-
-/* Receitas do lote: uma linha só, rolagem horizontal */
-.pp-receitas {
-  flex-shrink: 0; display: flex; gap: 8px; overflow-x: auto;
-  padding: 12px 16px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-}
-.pp-receitas::-webkit-scrollbar { display: none; }
-.pp-chip {
-  flex: none; white-space: nowrap;
-  padding: 6px 12px; border-radius: 999px;
-  background: #fff; border: 1px solid var(--border);
-  font-size: .76rem; font-weight: 700; color: var(--brown-dark);
-}
-.pp-chip b  { color: var(--gold-dark); }
-.pp-chip em { font-style: normal; font-weight: 600; color: var(--muted); }
-
-/* Progresso */
-.pp-prog { flex-shrink: 0; padding: 10px 16px 2px; }
-.pp-prog-txt { display: flex; justify-content: space-between; align-items: center; font-size: .78rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-.pp-prog-txt b { color: var(--brown-dark); font-weight: 800; }
-.pp-prog-ok { color: var(--green); font-weight: 800; display: inline-flex; align-items: center; gap: 5px; }
-.pp-bar { height: 6px; border-radius: 6px; background: var(--cream-deep, #f3e4e2); overflow: hidden; }
-.pp-bar span { display: block; height: 100%; border-radius: 6px; background: var(--green); transition: width .25s ease; }
-
-/* Lista */
-.pp-lista {
-  flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
-  list-style: none; margin: 0; padding: 10px 16px 14px;
-  display: flex; flex-direction: column; gap: 8px;
-}
-.pp-item {
-  display: flex; align-items: flex-start; gap: 12px;
-  padding: 12px 14px; background: #fff;
-  border: 1px solid var(--border); border-radius: var(--r-md);
-}
-.pp-num {
-  flex: none; width: 30px; height: 30px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--cream-deep, #f3e4e2); color: var(--brown-mid);
-  font-family: var(--mono); font-size: .8rem; font-weight: 800;
-}
-.pp-corpo  { flex: 1; min-width: 0; }
-.pp-linha  { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
-.pp-nome   { min-width: 0; font-size: 1rem; font-weight: 700; line-height: 1.25; color: var(--brown); overflow-wrap: anywhere; }
-.pp-nome-ico { font-size: .75rem; margin-right: 6px; color: var(--gold-dark); opacity: .85; }
-.pp-qtd    { flex: none; display: inline-flex; align-items: baseline; gap: 4px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.pp-qtd b  { font-size: 1.25rem; font-weight: 800; color: var(--brown-dark); }
-.pp-qtd small { font-size: .76rem; font-weight: 700; color: var(--muted); }
-
-/* Composição (sub-ingredientes) com guia à esquerda */
-.pp-sub { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--border); }
-.pp-sub :deep(.c-brown) { display: none; }
-.pp-sub :deep(.plan-sub-item) { font-size: .78rem; }
-
-/* Próximo a pesar */
-.pp-item--proximo { background: var(--gold-bg); border-color: var(--gold-dark); }
-.pp-item--proximo .pp-num { background: var(--brown); color: #fff; }
-.pp-item--proximo .pp-nome { font-weight: 800; color: var(--brown-dark); }
-.pp-item--proximo .pp-qtd b { font-size: 1.4rem; }
-
-/* Já pesado */
-.pp-item--feito { opacity: .55; }
-.pp-item--feito .pp-num { background: var(--green); color: #fff; }
-.pp-item--feito .pp-nome { text-decoration: line-through; color: var(--muted); }
-
-.pp-vazio { text-align: center; color: var(--muted); padding: 32px 20px; font-size: .85rem; }
-
-/* Rodapé */
-.pp-foot {
-  flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: var(--surface); border-top: 1px solid var(--border);
-}
-.pp-nota { display: inline-flex; align-items: center; gap: 6px; font-size: .72rem; color: var(--muted); min-width: 0; }
-.pp-btn {
-  flex: none; height: 44px; padding: 0 24px; border: none; border-radius: 999px;
-  background: var(--brown); color: #fff; font-family: var(--font); font-size: .85rem; font-weight: 800; cursor: pointer;
-}
-.pp-btn:active { background: var(--brown-dark); }
+.pp-overlay { position: fixed; inset: 0; z-index: calc(var(--z-modal) + 500); display: flex; align-items: flex-end; justify-content: center; background: rgba(43,21,22,.55); }
+.pp-sheet { width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px 24px 0 0; background: var(--bg); animation: slideUp .25s var(--t-spring); }
+.pp-hdr { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 12px; }
+.pp-hdr-txt { min-width: 0; }
+.pp-hdr-txt h3 { margin: 0; font: 400 1.625rem/1.15 var(--font-display, serif); color: var(--brown-dark); font-synthesis: none; }
+.pp-hdr-txt p { margin: 4px 0 0; font-size: .875rem; color: var(--ink-soft); }
+.pp-close { flex: none; width: 48px; height: 48px; margin-right: -8px; border: 0; border-radius: 50%; background: transparent; color: var(--brown); font-size: 1.25rem; cursor: pointer; }
+.pp-close:active { background: var(--gold-bg); }
+.pp-corpo { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 20px; padding: 4px 20px 24px; }
+.pp-corpo > * { flex-shrink: 0; }
+.pp-prog { font-size: .875rem; color: var(--ink-soft); }
+.pp-prog b { color: var(--brown-dark); }
+.pp-bar { height: 6px; margin-top: 8px; overflow: hidden; border-radius: 6px; background: var(--cream-deep); }
+.pp-bar span { display: block; height: 100%; background: var(--green); transition: width .25s ease; }
+.pp-ok { flex: none; color: var(--green); font-size: 1.25rem; }
+.pr-cartao--choco .pp-ok { color: var(--gold-light); }
+.pp-item--feito .pr-nome, .pp-item--feito .pr-qtd { opacity: .55; }
+.pp-item--feito .pr-nome { text-decoration: line-through; }
+.pp-vazio { padding: 32px 0; text-align: center; font-size: .9375rem; color: var(--ink-soft); }
+.pp-foot { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); }
+.pp-nota { min-width: 0; font-size: .8125rem; color: var(--ink-soft); }
+.pp-btn { flex: none; min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--brown); color: #fff; font: 800 .9375rem var(--font); cursor: pointer; }
+.pp-close:focus-visible, .pp-btn:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pp-sheet { animation: none; } }
 </style>

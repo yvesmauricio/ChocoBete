@@ -24,6 +24,7 @@
   --cream:       #fdf7f4;
   --cream-deep:  #f6e8e6;
   --muted:       #8a6a6b;
+  --ink-soft:    #7a5558; /* texto secundário: contraste ≥ 5,9:1 sobre o papel */
   --text:        #2b1516;
   --text-faint:  #bd9698;
   --green:       #1a7a45;

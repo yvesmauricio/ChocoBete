@@ -1,0 +1,22 @@
+/* Linguagem única de "Dia de produção" e "Total para pesar".
+   Hierarquia: chocolate (bloco cacau) > recheios > demais insumos. Quantidade sempre à direita. */
+.pr-secao { display: flex; flex-direction: column; gap: 10px; }
+.pr-titulo { margin: 0; font: 400 1.375rem/1.2 var(--font-display, serif); color: var(--brown-dark); font-synthesis: none; }
+.pr-rotulo { margin: 8px 0 0; font-size: .875rem; font-weight: 700; color: var(--ink-soft); }
+.pr-cartao { margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+.pr-item + .pr-item { border-top: 1px solid var(--border); }
+.pr-linha { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 60px; padding: 14px 18px; box-sizing: border-box; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; }
+button.pr-linha { cursor: pointer; }
+.pr-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 1rem; font-weight: 700; line-height: 1.3; color: var(--brown-dark); overflow-wrap: anywhere; }
+.pr-nome small { font-size: .8125rem; font-weight: 500; line-height: 1.4; color: var(--ink-soft); }
+.pr-qtd { flex: none; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--brown-dark); }
+.pr-cartao--choco { background: var(--brown-dark); border-color: var(--brown-dark); }
+.pr-cartao--choco .pr-item + .pr-item { border-color: rgba(244,169,189,.22); }
+.pr-cartao--choco .pr-linha { min-height: 76px; }
+.pr-cartao--choco .pr-nome { color: #fff; font-size: 1.0625rem; }
+.pr-cartao--choco .pr-nome small { color: #e6c3cb; }
+.pr-cartao--choco .pr-qtd { color: var(--gold-light); font: 400 1.875rem/1 var(--font-display, serif); font-synthesis: none; }
+.pr-sub { padding: 0 18px 14px; }
+.pr-sub .sub-composicao { margin: 0; padding: 10px 14px; gap: 6px; background: var(--cream-deep); border-radius: 12px; }
+.pr-sub .plan-sub-item { font-size: .875rem; line-height: 1.4; color: var(--brown); font-variant-numeric: tabular-nums; }
+.pr-sub .c-brown { display: none; }

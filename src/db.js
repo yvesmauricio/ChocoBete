@@ -416,7 +416,7 @@ export async function importarPedidosSite(pedidos, datas = null) {
       if (!atual) { await db.cardapio_pedidos.add(p); novos++; if (datas && p.agendadoPara) datas.add(p.agendadoPara); continue }
       if (atual.origem === 'site' && Number(p.atualizadoServidorEm) > Number(atual.atualizadoServidorEm || 0)) {
         await db.cardapio_pedidos.update(p.uuid, { status: p.status, agendadoPara: p.agendadoPara, horaAgendada: p.horaAgendada, entregueEm: p.status === 'entregue' ? (p.entregueEm || atual.entregueEm || null) : null,
-          canceladoEm: p.status === 'cancelado' ? (p.canceladoEm || atual.canceladoEm || null) : null, atualizadoServidorEm: p.atualizadoServidorEm })
+          canceladoEm: p.status === 'cancelado' ? (p.canceladoEm || atual.canceladoEm || null) : null, producaoData: p.producaoData || null, atualizadoServidorEm: p.atualizadoServidorEm })
         atualizados++
         // Datas de entrega afetadas (a antiga e a nova): o lote agendado delas precisa ser recalculado
         if (datas) for (const x of [atual.agendadoPara, p.agendadoPara]) if (x) datas.add(x)

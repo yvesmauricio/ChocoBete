@@ -935,7 +935,7 @@
               </div>
 
               <!-- Editor: combinar data -->
-              <!-- Produção: véspera da entrega, somando todos os pedidos do mesmo dia -->
+              <!-- Produção: véspera (ou o próprio dia, se a entrega é hoje), somando todos os pedidos do mesmo dia -->
               <div v-if="pedidoEmAberto(pedidoDetalhe)" class="pd-card">
                 <button type="button" class="pd-prod-cab" :aria-expanded="producaoAberta" @click="producaoAberta = !producaoAberta">
                   <i class="fas fa-fire-burner"></i> <span>Produção</span>
@@ -1014,7 +1014,7 @@
                   <button class="cp-acao pd-acao-principal" @click="reabrirPedido(pedidoDetalhe)"><i class="fas fa-rotate-left"></i> Reabrir pedido</button>
                 </template>
                 <div class="pd-acoes-linha pd-acoes-linha--perigo">
-                  <button v-if="pedidoEmAberto(pedidoDetalhe) && pedidoDetalhe.origem === 'site'" class="cp-acao cp-acao--perigo" @click="cancelarPedido(pedidoDetalhe)"><i class="fas fa-ban"></i> Cancelar pedido</button>
+                  <button v-if="pedidoEmAberto(pedidoDetalhe)" class="cp-acao cp-acao--perigo" @click="cancelarPedido(pedidoDetalhe)"><i class="fas fa-ban"></i> Cancelar pedido</button>
                   <button class="cp-acao cp-acao--perigo" @click="removerPedido(pedidoDetalhe)"><i class="fas fa-trash"></i> Excluir</button>
                 </div>
               </div>
@@ -1080,7 +1080,7 @@
 </template>
 
 <script setup>
-import { planoDeProducao, vespera, eventoDeProducao } from '../modules/producaoPedidos.js'
+import { planoDeProducao, diaDeProducao, eventoDeProducao } from '../modules/producaoPedidos.js'
 import { sincronizarProducaoAgendada } from '../services/producaoAgendada.js'
 import { montarClientes } from '../modules/clientesPedidos.js'
 import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
@@ -1828,7 +1828,7 @@ const planoDoDia = computed(() => {
   const data = pedidoDetalhe.value?.agendadoPara
   if (!data) return null
   const doDia = pedidosSalvos.value.filter(p => pedidoEmAberto(p) && p.agendadoPara === data)
-  return { dia: vespera(data), pedidos: doDia.length, ...planoDeProducao(doDia, s.receitas) }
+  return { dia: diaDeProducao(data, hojeISO()), pedidos: doDia.length, ...planoDeProducao(doDia, s.receitas) }
 })
 async function agendarProducao() {
   const { dia, linhas } = planoDoDia.value

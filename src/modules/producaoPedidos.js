@@ -73,6 +73,19 @@ export function diaSeguinte(iso) {
   return d.toISOString().slice(0, 10)
 }
 
+// Lote criado pelos pedidos: o horário fixo diz se é para a véspera ou para o próprio dia da entrega.
+// Um lote complementar (pedido que chegou depois da produção feita) ganha os milésimos no fim.
+export const ehLotePedido = (data) => /T08:07:0[78]/.test(String(data || ''))
+
+export function entregaDoLote(data) {
+  const dia = String(data || '').slice(0, 10)
+  return String(data || '').includes('T08:07:08') ? dia : diaSeguinte(dia)
+}
+
+// Entrega para hoje (ou já vencida) se produz no próprio dia; data futura, na véspera.
+export const diaDeProducao = (entrega, hoje) => entrega <= hoje ? entrega : vespera(entrega)
+export const marcaDoLote = (entrega, hoje) => `${diaDeProducao(entrega, hoje)}T08:07:0${entrega <= hoje ? 8 : 7}`
+
 export const textoDaLinha = (l) => l.formas
   ? `${l.nome}: ${l.formas} ${l.formas === 1 ? 'forma' : 'formas'} (${l.produzir} un)`
   : `${l.nome}: ${l.produzir} un`

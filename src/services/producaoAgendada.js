@@ -4,11 +4,11 @@
 // dois aparelhos que recalculam o mesmo dia geram as MESMAS linhas, então o merge do Drive
 // junta tudo numa só — nunca duplica a produção.
 import { db, listarPedidosCardapio } from '../db.js'
-import { planoDeProducao, vespera } from '../modules/producaoPedidos.js'
+import { planoDeProducao, diaDeProducao, marcaDoLote, ehLotePedido, entregaDoLote } from '../modules/producaoPedidos.js'
+import { getNowLocal } from '../utils.js'
 import { infoDosPedidos } from '../modules/loteInfo.js'
 import { montarClientes } from '../modules/clientesPedidos.js'
 
-export const marcaDoDia = (data) => `${vespera(data)}T08:07:07`
 const idFixo = (marca, receitaId) => `plano-${marca.replace(/[^0-9A-Za-z]/g, '')}-${receitaId}`
 
 function dataBR(iso) {
@@ -56,19 +56,26 @@ export function sincronizarProducaoAgendada(s, datas, { pedidos, nomeDe, silenci
 async function executar(s, datas, { pedidos, nomeDe, silencioso }) {
   if (!pedidos || !nomeDe) ({ pedidos, nomeDe } = await carregarContextoPedidos())
   for (const data of new Set((datas || []).filter(Boolean))) {
-    const marca = marcaDoDia(data)
-    const existentes = (s.producoes || []).filter(p => p.data_producao === marca)
-    if (existentes.some(p => !p.agendado)) {
-      s.notify?.(`A produção de ${dataBR(vespera(data))} já foi registrada. Confira se falta algo.`, 'warning')
-      continue
-    }
-    // Entregues continuam no lote (também foram produzidos nele); só cancelados saem
+    const hoje = getNowLocal().slice(0, 10)
+    const dia = diaDeProducao(data, hoje)
+    const doLote = (s.producoes || []).filter(p => ehLotePedido(p.data_producao) && entregaDoLote(p.data_producao) === data)
+    const feitos = doLote.filter(p => !p.agendado)
+    const existentes = doLote.filter(p => p.agendado)
+    // Entregues continuam na conta (também foram produzidos); só cancelados saem
     const doDia = pedidos.filter(p => p.status !== 'cancelado' && p.agendadoPara === data)
-    const info = infoDosPedidos(doDia, nomeDe, existentes)
+    // Sem lote nenhum e tudo já entregue: não há o que recriar
+    if (!doLote.length && doDia.every(p => p.status === 'entregue')) continue
+    let marca = marcaDoLote(data, hoje)
+    for (let n = 1; feitos.some(p => p.data_producao === marca); n++) marca = `${marcaDoLote(data, hoje)}.00${n}`
+    const jaFeito = new Map()
+    for (const p of feitos) jaFeito.set(p.receita_id, (jaFeito.get(p.receita_id) || 0) + Number(p.quantidade_produzida || 0))
+    // Lote complementar leva só o nome e o valor de quem ainda não foi atendido
+    const info = infoDosPedidos(feitos.length ? doDia.filter(p => p.status === 'agendado') : doDia, nomeDe, existentes)
     const lote = planoDeProducao(doDia, s.receitas).linhas.map(l => {
       const r = s.receitas.find(x => x.uuid === l.uuid)
       const porPeso = r.unidade_rendimento === 'g' ? Number(r.peso_unitario) || 1 : 1
-      const qtd = l.produzir * porPeso
+      const qtd = l.produzir * porPeso - (jaFeito.get(r.uuid) || 0)
+      if (qtd <= 0) return null
       return {
         uuid: idFixo(marca, r.uuid),
         receita_id: r.uuid, receita_nome: r.nome, quantidade_produzida: qtd,
@@ -81,19 +88,22 @@ async function executar(s, datas, { pedidos, nomeDe, silencioso }) {
         custo_snapshot_version: 2, gerar_financeiro: true,
         ...info,
       }
-    })
-    const msgOk = lote.length ? `Produção agendada na Cozinha para ${dataBR(vespera(data))}.` : 'Produção agendada removida.'
-    if (mesmoLote(existentes, lote)) { if (!silencioso) s.notify?.(msgOk, 'success'); continue }
+    }).filter(Boolean)
+    const msgOk = lote.length
+      ? `${feitos.length ? 'Falta produzir: lote complementar agendado' : 'Produção agendada na Cozinha'} para ${dataBR(dia)}.`
+      : feitos.length ? `A produção já feita cobre os pedidos de ${dataBR(data)}. Confira se há sobra.` : 'Produção agendada removida.'
+    const marcas = [...new Set(existentes.map(p => p.data_producao))]
+    if (marcas.every(m => m === marca) && mesmoLote(existentes, lote)) { if (!silencioso) s.notify?.(msgOk, 'success'); continue }
 
     const antigos = existentes.map(p => JSON.parse(JSON.stringify(p)))
     try {
-      await s.estornarLotePorData(marca)
+      for (const m of marcas) await s.estornarLotePorData(m)
       if (lote.length) await s.registrarLoteProducao(lote)
       if ((s.producoes || []).filter(p => p.data_producao === marca).length !== lote.length) {
         throw new Error('Alguns itens não foram gravados.')
       }
       if (!silencioso) s.notify?.(msgOk, 'success')
-      else s.notify?.(`Produção de ${dataBR(vespera(data))} atualizada por mudança em pedido.`, 'info')
+      else s.notify?.(`Produção de ${dataBR(dia)} atualizada por mudança em pedido.`, 'info')
     } catch (err) {
       try {
         await s.estornarLotePorData(marca)

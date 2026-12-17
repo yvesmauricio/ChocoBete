@@ -1,61 +1,66 @@
 <template>
   <Teleport to="body">
-    <div v-if="aberto" class="dp-backdrop" @click.self="$emit('fechar')">
-      <section class="dp-sheet" role="dialog" aria-modal="true" aria-labelledby="dp-title">
+    <div v-if="aberto" class="dp-tela">
+      <section ref="folha" class="dp-pagina" role="dialog" aria-modal="true" aria-labelledby="dp-title" tabindex="-1" @keydown.esc="$emit('fechar')">
         <header class="dp-head">
-          <div><h2 id="dp-title">Dia de produção</h2><p>{{ dataTexto }}</p></div>
-          <button type="button" class="dp-close" aria-label="Voltar" @click="$emit('fechar')"><i class="fas fa-arrow-left"></i></button>
+          <button type="button" class="dp-voltar" aria-label="Voltar" @click="$emit('fechar')"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+          <div>
+            <h1 id="dp-title">Dia de produção</h1>
+            <p>{{ dataTexto }}</p>
+          </div>
         </header>
 
-        <h3>Lotes do dia</h3>
-        <label v-for="lote in lotes" :key="lote.id" class="dp-lote">
-          <input v-model="incluidos[lote.id]" type="checkbox">
-          <span><b>{{ lote.titulo }}</b><small>{{ subtituloLote(lote) }}</small></span>
-        </label>
+        <section v-if="lotes.length > 1" class="pr-secao">
+          <h2 class="pr-titulo">Lotes juntos</h2>
+          <div class="pr-cartao">
+            <label v-for="lote in lotes" :key="lote.id" class="pr-item pr-linha dp-lote">
+              <input v-model="incluidos[lote.id]" type="checkbox">
+              <span class="pr-nome">{{ lote.titulo }}<small>{{ subtituloLote(lote) }}</small></span>
+            </label>
+          </div>
+        </section>
 
-        <h3>Para derreter e pesar juntos</h3>
-        <ul v-if="insumos.length" class="dp-insumos">
-          <li v-for="ing in insumos" :key="ing.id">
-            <div><b>{{ ing.nome }}</b><small>{{ ing.origens.join(' · ') }}</small></div>
-            <strong>{{ formatarQtd(ing.total, ing.unidade) }}</strong>
-          </li>
-        </ul>
-        <p v-else class="dp-empty">Marque ao menos um lote com insumos cadastrados.</p>
-
-        <div class="dp-section-head">
-          <h3>Receitas do dia</h3>
-          <span v-if="receitas.length">{{ receitas.length }} {{ receitas.length === 1 ? 'receita' : 'receitas' }}</span>
-        </div>
-        <ul v-if="receitas.length" class="dp-receitas">
-          <li v-for="receita in receitas" :key="receita.key" class="dp-receita">
-            <div class="dp-receita-topo">
-              <b class="dp-receita-nome">{{ receita.nome }}</b>
-              <strong class="dp-receita-total">{{ fmtQtd(receita.qtd) }} <small>{{ receita.unidade }}</small></strong>
-            </div>
-            <div class="dp-receita-origens">
-              <span v-for="origem in receita.origens" :key="origem.lote" class="dp-receita-origem">
-                {{ origem.lote }}: <b>{{ fmtQtd(origem.qtd) }} {{ receita.unidade }}</b>
-              </span>
-            </div>
-          </li>
-        </ul>
-        <p v-else class="dp-empty">Nenhuma receita nos lotes selecionados.</p>
-
-        <template v-if="pedidosPorCliente.length">
-          <h3>Quem pediu o quê</h3>
-          <ul class="dp-pedidos">
-            <li v-for="pedido in pedidosPorCliente" :key="pedido.id">
-              <b>{{ pedido.cliente }}</b>
-              <small>{{ pedido.itens.join(' · ') }}</small>
+        <section class="pr-secao">
+          <h2 class="pr-titulo">O que produzir</h2>
+          <ul v-if="receitas.length" class="pr-cartao">
+            <li v-for="receita in receitas" :key="receita.key" class="pr-item pr-linha">
+              <span class="pr-nome">{{ receita.nome }}<small v-if="selecionados.length > 1">{{ receita.origens.map(o => `${o.lote}: ${fmtQtd(o.qtd)}`).join(', ') }}</small></span>
+              <strong class="pr-qtd">{{ fmtQtd(receita.qtd) }} {{ receita.unidade }}</strong>
             </li>
           </ul>
-        </template>
+          <p v-else class="dp-empty">Marque ao menos um lote.</p>
+        </section>
+
+        <section class="pr-secao">
+          <h2 class="pr-titulo">Para pesar</h2>
+          <template v-for="grupo in gruposInsumos" :key="grupo.nome">
+            <h3 class="pr-rotulo">{{ grupo.nome }}</h3>
+            <ul class="pr-cartao" :class="{ 'pr-cartao--choco': grupo.id === 0 }">
+              <li v-for="ing in grupo.itens" :key="ing.id" class="pr-item">
+                <div class="pr-linha">
+                  <span class="pr-nome">{{ ing.nome }}<small v-if="selecionados.length > 1">{{ ing.origens.join(', ') }}</small></span>
+                  <strong class="pr-qtd">{{ formatarQtd(ing.total, ing.unidade) }}</strong>
+                </div>
+                <div v-if="ing.subIngredientes.length" class="pr-sub"><SubComposicao :subs="ing.subIngredientes" /></div>
+              </li>
+            </ul>
+          </template>
+          <p v-if="!insumos.length" class="dp-empty">Nenhum insumo cadastrado nestas receitas.</p>
+        </section>
+
+        <section v-if="pedidosPorCliente.length" class="pr-secao">
+          <h2 class="pr-titulo">Quem pediu o quê</h2>
+          <ul class="pr-cartao">
+            <li v-for="pedido in pedidosPorCliente" :key="pedido.id" class="pr-item pr-linha">
+              <span class="pr-nome">{{ pedido.cliente }}<small v-for="(item, i) in pedido.itens" :key="i">{{ item }}</small></span>
+            </li>
+          </ul>
+        </section>
 
         <footer class="dp-foot">
-          <button v-for="lote in selecionados" :key="lote.id" type="button" class="dp-produzir" @click="$emit('produzir', lote)">
-            Produzir: {{ lote.titulo }} <i class="fas fa-chevron-right"></i>
+          <button v-for="(lote, i) in selecionados" :key="lote.id" type="button" class="dp-produzir" :class="{ 'dp-produzir--sec': i > 0 }" @click="$emit('concluir', lote)">
+            Concluir produção: {{ lote.titulo }}
           </button>
-          <button type="button" class="dp-nova" @click="$emit('nova-producao')"><i class="fas fa-plus"></i> Nova produção</button>
         </footer>
       </section>
     </div>
@@ -63,25 +68,35 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { fmtQtd, getNowLocal } from '../utils.js'
 import { useStore } from '../store.js'
+import SubComposicao from './SubComposicao.vue'
 import { listarPedidosCardapio } from '../db.js'
-import { diaSeguinte } from '../modules/producaoPedidos.js'
+import { ehLotePedido, entregaDoLote } from '../modules/producaoPedidos.js'
+import { grupoPesagem } from '../modules/ordemPesagem.js'
+import { diaMesCurto } from '../modules/diaCurto.js'
 import { componentesKitPedido } from '../modules/pedidoItens.js'
 
 const props = defineProps({ aberto: Boolean, lotes: { type: Array, default: () => [] }, dataTexto: { type: String, default: '' } })
-defineEmits(['fechar', 'produzir', 'nova-producao'])
+defineEmits(['fechar', 'concluir'])
 const s = useStore()
 const incluidos = reactive({})
+const folha = ref(null)
 const pedidos = ref([])
 function subtituloLote(lote) {
-  if (String(lote.data || '').includes('T08:07:07')) {
+  if (ehLotePedido(lote.data)) {
     const quantidade = String(lote.descricao_lote || '').split(',').map(nome => nome.trim()).filter(Boolean).length
     return `${quantidade} ${quantidade === 1 ? 'cliente' : 'clientes'}`
   }
   const iso = String(lote.data || '').slice(0, 10)
   return iso === getNowLocal().slice(0, 10) ? 'hoje' : (lote.descricao_lote || 'Dia a Dia')
+}
+// Rótulo curto de onde vem cada parte: "Entrega 17/12" ou o nome do lote
+function rotuloOrigem(lote) {
+  return ehLotePedido(lote.data)
+    ? `Entrega ${diaMesCurto(entregaDoLote(lote.data))}`
+    : lote.titulo
 }
 function formatarQtd(total, unidade) {
   return unidade === 'g' && total >= 1000
@@ -94,6 +109,8 @@ watch(() => props.lotes, (lotes) => {
 }, { immediate: true })
 watch(() => props.aberto, async (aberto) => {
   if (!aberto) return
+  for (const lote of props.lotes) incluidos[lote.id] = true // sempre abre com tudo marcado
+  nextTick(() => folha.value?.focus())
   try { pedidos.value = await listarPedidosCardapio() } catch { pedidos.value = [] }
 }, { immediate: true })
 
@@ -107,7 +124,7 @@ const receitas = computed(() => {
     const qtd = Number(item.quantidade_produzida || item.quantidade) || 0
     const entry = mapa.get(key) || { nome, unidade, qtd: 0, origens: {} }
     entry.qtd += qtd
-    entry.origens[lote.titulo] = (entry.origens[lote.titulo] || 0) + qtd
+    entry.origens[rotuloOrigem(lote)] = (entry.origens[rotuloOrigem(lote)] || 0) + qtd
     mapa.set(key, entry)
   }
   return [...mapa.entries()]
@@ -121,10 +138,11 @@ const receitas = computed(() => {
 
 const pedidosPorCliente = computed(() => {
   const datasEntrega = new Set(selecionados.value
-    .filter(lote => String(lote.data || '').includes('T08:07:07'))
-    .map(lote => diaSeguinte(String(lote.data).slice(0, 10))))
+    .filter(lote => ehLotePedido(lote.data))
+    .map(lote => entregaDoLote(lote.data)))
   return pedidos.value
-    .filter(pedido => pedido.status !== 'cancelado' && datasEntrega.has(pedido.agendadoPara))
+    // só quem ainda falta produzir: pronto e entregue já estão em "Feitos"
+    .filter(pedido => pedido.status === 'agendado' && datasEntrega.has(pedido.agendadoPara))
     .map(pedido => {
       const itens = (pedido.itens || []).flatMap(item => {
         const componentes = componentesKitPedido(item)
@@ -136,66 +154,64 @@ const pedidosPorCliente = computed(() => {
     .filter(pedido => pedido.itens.length)
 })
 
+// Mesma leitura do "Total para pesar" da Cozinha: cada linha soma só o que a receita leva direto.
+// Recheio é uma linha própria, com a composição embaixo; o chocolate dele NÃO entra no chocolate de cima.
 const insumos = computed(() => {
   const mapa = new Map()
-  const somar = (id, nome, total, unidade, origem) => {
-    const key = `${id}|${unidade}`
-    const entry = mapa.get(key) || { id: key, nome, total: 0, unidade, origens: {} }
-    const quantidade = Number(total) || 0
-    entry.total += quantidade
-    entry.origens[origem] = (entry.origens[origem] || 0) + quantidade
-    mapa.set(key, entry)
-  }
-
   for (const lote of selecionados.value) for (const item of lote.itens) {
     const receita = s.receitas.find(r => r.uuid === item.receita_id)
     const rendimento = Number(item.rendimento_base || receita?.rendimento || 1) || 1
     const qtd = Number(item.quantidade_produzida || item.quantidade) || 0
-    const pseudo = { ingredientes: item.ingredientes_snapshot || receita?.ingredientes || [] }
-    const mapaReceita = s.getProductionIngredients(pseudo, qtd / rendimento, 99)
-    for (const entry of Object.values(mapaReceita)) {
-      if (!entry.oculto && entry.tipo === 'produto') somar(entry.id, entry.nome, entry.total, entry.unidade, lote.titulo)
-      for (const sub of entry.subIngredientes || []) {
-        if (sub.tipo === 'produto') somar(sub.id, sub.nome, sub.total, sub.unidade, lote.titulo)
+    const pseudo = { eh_intermediaria: item.eh_intermediaria, ingredientes: item.ingredientes_snapshot || receita?.ingredientes || [] }
+    const origem = rotuloOrigem(lote)
+    for (const [key, ing] of Object.entries(s.getProductionIngredients(pseudo, qtd / rendimento, 6))) {
+      if (ing.oculto) continue
+      const entry = mapa.get(key) || { id: key, nome: ing.nome, tipo: ing.tipo, unidade: ing.unidade, total: 0, origens: {}, subs: new Map() }
+      entry.total += Number(ing.total) || 0
+      entry.origens[origem] = (entry.origens[origem] || 0) + (Number(ing.total) || 0)
+      for (const sub of ing.subIngredientes || []) {
+        const atual = entry.subs.get(sub.chave)
+        if (atual) atual.total += sub.total
+        else entry.subs.set(sub.chave, { ...sub })
       }
+      mapa.set(key, entry)
     }
   }
-  return [...mapa.values()].map(entry => ({ ...entry, origens: Object.entries(entry.origens).map(([nome, total]) => `${nome}: ${formatarQtd(total, entry.unidade)}`) })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  const inteiro = (total, unidade) => unidade === 'un' ? Math.ceil(total - 0.001) : total
+  return [...mapa.values()].map(entry => ({
+    ...entry,
+    total: inteiro(entry.total, entry.unidade),
+    subIngredientes: emArvore([...entry.subs.values()]),
+    origens: Object.entries(entry.origens).map(([nome, total]) => `${nome}: ${formatarQtd(total, entry.unidade)}`)
+  }))
+    // chocolates, depois recheios, depois os demais insumos (A–Z)
+    .sort((a, b) => grupoPesagem(a) - grupoPesagem(b) || a.nome.localeCompare(b.nome, 'pt-BR'))
 })
+
+const gruposInsumos = computed(() => ['Chocolate', 'Recheios', 'Outros insumos']
+  .map((nome, id) => ({ id, nome, itens: insumos.value.filter(i => grupoPesagem(i) === id) }))
+  .filter(g => g.itens.length))
+
+// Pai seguido dos filhos (receita dentro de receita)
+function emArvore(lista, pai = '') {
+  return lista.filter(x => (x.paiChave || '') === pai).flatMap(x => [x, ...emArvore(lista, x.chave)])
+}
 </script>
 
+<style src="../assets/producao-pesagem.css"></style>
 <style scoped>
-.dp-backdrop { position: fixed; inset: 0; z-index: 1200; background: #3f1c1e88; display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
-.dp-sheet { width: min(680px,100%); max-height: 92dvh; overflow: auto; background: var(--bg,#fbf5f3); border-radius: 22px; padding: 20px; color: var(--brown-dark,#3f1c1e); }
-.dp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.dp-head h2 { font: 400 26px var(--font-display,serif); margin: 0; }
-.dp-head p { margin: 4px 0 0; color: #7a5558; }
-.dp-close { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #d9c3c0; background: white; color: inherit; font-size: 18px; }
-.dp-sheet h3 { font: 400 21px var(--font-display,serif); margin: 22px 0 10px; }
-.dp-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 22px; }
-.dp-section-head h3 { margin: 0 0 10px; }
-.dp-section-head > span { color: #7a5558; font-size: 12px; font-weight: 700; }
-.dp-lote { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 8px 0; padding: 12px; background: #fff; border: 1px solid #eedfdc; border-radius: 14px; }
-.dp-lote input { width: 20px; height: 20px; accent-color: #5f2d2f; }
-.dp-lote span, .dp-insumos li div { display: grid; gap: 3px; }
-.dp-lote small, .dp-insumos small { color: #7a5558; font-size: 12px; }
-.dp-insumos, .dp-receitas, .dp-pedidos { list-style: none; padding: 0; margin: 0; }
-.dp-insumos li { display: flex; justify-content: space-between; gap: 12px; padding: 13px 4px; border-bottom: 1px solid #eedfdc; }
-.dp-insumos strong { font: 400 21px var(--font-display,serif); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dp-receitas { border-bottom: 1px solid #eedfdc; }
-.dp-receita { padding: 12px 2px; border-top: 1px solid #eedfdc; }
-.dp-receita-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.dp-receita-nome { min-width: 0; font-size: 15px; line-height: 1.35; }
-.dp-receita-total { flex-shrink: 0; font: 400 21px var(--font-display,serif); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dp-receita-total small { font: 600 12px var(--font-body,sans-serif); color: #7a5558; }
-.dp-receita-origens { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 4px; }
-.dp-receita-origem { color: #7a5558; font-size: 12px; line-height: 1.4; }
-.dp-receita-origem b { font-weight: 700; color: #5f2d2f; }
-.dp-pedidos li { display: grid; gap: 4px; padding: 10px 4px; border-bottom: 1px solid #eedfdc; }
-.dp-pedidos small { color: #7a5558; line-height: 1.5; }
-.dp-empty { color: #7a5558; }
-.dp-foot { display: grid; gap: 8px; margin-top: 20px; }
-.dp-produzir { min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; border: 0; border-radius: 24px; background: #5f2d2f; color: #fff; font-weight: 700; text-align: left; }
-.dp-nova { min-height: 48px; padding: 0 18px; border: 1px solid #d9c3c0; border-radius: 24px; background: #fff; color: #3f1c1e; font-weight: 700; text-align: center; }
-@media (min-width: 700px) { .dp-backdrop { align-items: center; } .dp-sheet { max-height: 88vh; } }
+.dp-tela { position: fixed; inset: 0; z-index: 1200; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.dp-pagina { width: 100%; max-width: 520px; min-height: 100%; margin: 0 auto; box-sizing: border-box; padding: 0 20px; display: flex; flex-direction: column; gap: 32px; color: var(--brown-dark); outline: none; }
+.dp-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 -20px -12px; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 12px; background: var(--bg); }
+.dp-voltar { width: 48px; height: 48px; flex-shrink: 0; margin-left: -12px; border: 0; border-radius: 50%; background: transparent; color: var(--brown); font-size: 1.25rem; cursor: pointer; }
+.dp-voltar:active { background: var(--gold-bg); }
+.dp-head h1 { margin: 0; font: 400 1.75rem/1.15 var(--font-display, serif); font-synthesis: none; }
+.dp-head p { margin: 2px 0 0; font-size: .875rem; color: var(--ink-soft); }
+.dp-empty { margin: 0; font-size: .9375rem; color: var(--ink-soft); }
+.dp-lote { justify-content: flex-start; cursor: pointer; }
+.dp-lote input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--brown); }
+.dp-foot { position: sticky; bottom: 0; margin: auto -20px 0; padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; background: var(--bg); border-top: 1px solid var(--border); }
+.dp-produzir { min-height: 54px; padding: 0 20px; border: 1px solid var(--brown); border-radius: 999px; background: var(--brown); color: #fff; font: 800 1rem var(--font-body, inherit); cursor: pointer; }
+.dp-produzir--sec { background: var(--surface); border-color: var(--border2); color: var(--brown-dark); }
+.dp-voltar:focus-visible, .dp-produzir:focus-visible, .dp-lote:focus-within { outline: 3px solid var(--gold-dark); outline-offset: -3px; }
 </style>

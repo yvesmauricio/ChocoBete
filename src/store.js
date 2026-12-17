@@ -21,7 +21,7 @@ import { criarRegrasFinanceiras } from './store/financeiroRegras.js'
 import { criarCustos } from './store/custos.js'
 import { criarAnalytics } from './store/analytics.js'
 import { criarBackup } from './store/backup.js'
-import { diaSeguinte } from './modules/producaoPedidos.js'
+import { ehLotePedido, entregaDoLote } from './modules/producaoPedidos.js'
 import { atualizarPedidoNoServidor } from './services/pedidosSite.js'
 
 export { PERFIS_PADRAO, MODULOS_VALIDOS } from './store/perfis.js'
@@ -1592,8 +1592,8 @@ async function registrarProducaoFantasma(dados) {
 
   async function atualizarPedidosDoLote(dataProducao, concluir) {
     const data = String(dataProducao || '')
-    if (!data.includes('T08:07:07')) return 0
-    const dataEntrega = diaSeguinte(data.slice(0, 10))
+    if (!ehLotePedido(data)) return 0
+    const dataEntrega = entregaDoLote(data)
     const pedidos = await listarPedidosCardapio()
     const relacionados = pedidos.filter(p => concluir
       ? p.status === 'agendado' && p.agendadoPara === dataEntrega
@@ -1618,7 +1618,42 @@ async function registrarProducaoFantasma(dados) {
     }
     agendarSync()
     if (typeof window !== 'undefined') window.dispatchEvent(new Event('pedidos:atualizados'))
+    if (concluir) {
+      const aviso = atualizados.length === 1 ? '1 pedido pronto' : `${atualizados.length} pedidos prontos`
+      // depois do aviso de "lote registrado", para não ser encoberto por ele
+      setTimeout(() => notify(`${aviso}. Veja em Pedidos, filtro Prontos.`), 2500)
+    }
     return atualizados.length
+  }
+
+  // Lote a produzir excluído: os pedidos daquela entrega ficam sem data (não são cancelados)
+  async function desagendarPedidos(dataEntrega) {
+    const pedidos = (await listarPedidosCardapio()).filter(p => p.status === 'agendado' && p.agendadoPara === dataEntrega)
+    const soltos = pedidos.map(p => ({ ...p, status: 'pendente', agendadoPara: null, horaAgendada: null }))
+    await db.cardapio_pedidos.bulkPut(soltos)
+    for (const p of soltos) if (p.origem === 'site') await atualizarPedidoNoServidor(p.uuid, 'pendente')
+    agendarSync()
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('pedidos:atualizados'))
+  }
+
+  // Conclui um lote a produzir direto pela lista: baixa os insumos e libera os pedidos
+  async function concluirLoteAgendado(dataProducao) {
+    const itens = producoes.value.filter(p => p.data_producao === dataProducao && p.agendado)
+    if (!itens.length) return false
+    const uso = {}
+    for (const p of itens) {
+      const r = receitas.value.find(x => x.uuid === p.receita_id)
+      const fator = (p.quantidade_produzida || 0) / (Number(p.rendimento_base) || Number(r?.rendimento) || 1)
+      expandirIngredientes(p.ingredientes_snapshot || r?.ingredientes || [], fator, uso)
+    }
+    const feitos = itens.map(p => clean({ ...p, agendado: false, estoque_baixado: true }))
+    const porId = new Map(feitos.map(p => [p.uuid, p]))
+    producoes.value = producoes.value.map(p => porId.get(p.uuid) || p) // antes de qualquer espera: dois toques não baixam duas vezes
+    await db.producoes.bulkPut(feitos)
+    await baixarEstoqueInsumos(Object.values(uso))
+    await atualizarPedidosDoLote(dataProducao, true)
+    agendarSync()
+    return true
   }
 
   // Move um lote agendado para o histórico sem alterar o estoque. Útil para
@@ -1639,7 +1674,7 @@ async function registrarProducaoFantasma(dados) {
   async function marcarLoteProducaoPendente(dataProducao) {
     const itensLote = producoes.value.filter(p => p.data_producao === dataProducao && !p.agendado)
     if (!itensLote.length) return false
-    if (String(dataProducao || '').includes('T08:07:07') || itensLote.some(p => p.estoque_baixado !== false)) return false
+    if (ehLotePedido(dataProducao) || itensLote.some(p => p.estoque_baixado !== false)) return false
 
     const atualizados = itensLote.map(item => clean({ ...item, agendado: true }))
     await db.producoes.bulkPut(atualizados)
@@ -2072,7 +2107,7 @@ async function registrarProducaoFantasma(dados) {
     // Ações
     init, carregarProducoes, registrarProducao, atualizarLoteProducao, marcarLoteProducaoConcluido, marcarLoteProducaoPendente, atualizarPresenteProducao, atualizarLoteFinanceiro, editarItemProducao,
     registrarLoteProducao, salvarInfoLote, estornarProducao, salvarProduto, excluirProduto, retomarLoteNaCozinha,
-    cancelarEdicaoLote,
+    cancelarEdicaoLote, desagendarPedidos, concluirLoteAgendado,
     salvarReceita, excluirReceita, getCustoTotal, getLucroInfo, getPesoTotal,
     baixarEstoqueInsumos, cozinhaLote, cozinhaChecklist, salvarCozinhaLocal,
     hasLocalChanges, recomporEstoqueInsumos, historicoPrecoProduto, estornarLotePorData,
