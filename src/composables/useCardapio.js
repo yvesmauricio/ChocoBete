@@ -417,10 +417,12 @@ const CSS_CARDAPIO_COMPACTO = `
   .cc-grupo:first-child .cc-categoria { margin-top: 0; }
   .cc-item { break-inside: avoid; padding: calc(1.7mm * var(--u)) 0; border-bottom: .25mm solid #fbeaee; }
   .cc-item-linha1 { display: flex; align-items: baseline; justify-content: space-between; gap: 3mm; }
-  .cc-item-nome { font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: .98em; line-height: 1.25; color: var(--vinho); }
+  .cc-item-nome { min-width: 0; flex: 1 1 auto; font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: .98em; line-height: 1.25; color: var(--vinho); }
   .cc-item-peso { margin-left: 1.8mm; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: .72em; color: var(--desc); white-space: nowrap; }
-  .cc-item-preco { font-weight: 600; font-size: .92em; color: var(--vinho); white-space: nowrap; }
-  .cc-item-desc { font-size: .78em; color: var(--desc); line-height: 1.35; margin-top: .6mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cc-item-preco { flex-shrink: 0; font-weight: 600; font-size: .92em; color: var(--vinho); white-space: nowrap; }
+  /* Descrições e composições de kits precisam aparecer por inteiro no impresso.
+     O encaixe mede a altura real e reduz a escala quando as linhas quebram. */
+  .cc-item-desc { font-size: .78em; color: var(--desc); line-height: 1.35; margin-top: .6mm; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
   .cc-item-selo {
     display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
     margin-left: 1.5mm; height: 2em; padding: 0 1.8mm .1em; border-radius: 999px; vertical-align: middle;
