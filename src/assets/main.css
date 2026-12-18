@@ -1418,3 +1418,13 @@ html.is-desktop .etq-passo--folha > .etq-preview-wrap > .etq-folha{flex:none}
   html.is-desktop .swipe-wrap:hover .swipe-btns > *,
   html.is-desktop .swipe-wrap:focus-within .swipe-btns > *{pointer-events:auto}
 }
+
+/* ── Transição entre telas (Admin): a tela que aparece entra deslizando; barra de baixo só esmaece ── */
+@keyframes nav-entra-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes nav-entra-direita { from { opacity: 0; transform: translateX(22px) } to { opacity: 1; transform: none } }
+@keyframes nav-entra-esquerda { from { opacity: 0; transform: translateX(-22px) } to { opacity: 1; transform: none } }
+.main[data-nav="raiz"] > * { animation: nav-entra-fade .18s ease-out backwards }
+.main[data-nav="avancar"] > * { animation: nav-entra-direita .24s cubic-bezier(.22,.8,.3,1) backwards }
+.main[data-nav="voltar"] > * { animation: nav-entra-esquerda .24s cubic-bezier(.22,.8,.3,1) backwards }
+html.is-desktop .main[data-nav] > * { animation-name: nav-entra-fade }
+@media (prefers-reduced-motion: reduce) { .main[data-nav] > * { animation: none !important } }

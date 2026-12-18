@@ -1,6 +1,6 @@
 <template>
   <div class="tab-briefing view-maximized">
-    <TelaHeader titulo="Pedido do Dia" icone="fas fa-clipboard-list" voltar :ao-voltar="() => s.setTab('producao')">
+    <TelaHeader titulo="Pedido do Dia" icone="fas fa-clipboard-list" voltar>
       <template v-if="lote.length" #acoes>
         <button class="btn-icon" @click="limpar" title="Limpar tudo" aria-label="Limpar tudo">
           <i class="fas fa-trash-alt"></i>

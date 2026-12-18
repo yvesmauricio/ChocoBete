@@ -484,6 +484,10 @@
 
             <div class="cx-bloco--lista">
               <label class="cx-linha-switch">
+                <span class="cx-linha-txt"><strong>Pedido direto pelo WhatsApp</strong><small>Ligado, o link publicado não usa o servidor: o cliente monta o pedido e um toque abre o seu WhatsApp com tudo escrito. Desligado, vale o modo tradicional (pedido pelo servidor). Vale ao publicar de novo.</small></span>
+                <input type="checkbox" role="switch" class="cx-switch" v-model="config.pedido_direto_whatsapp" @change="salvar">
+              </label>
+              <label class="cx-linha-switch">
                 <span class="cx-linha-txt"><strong>Pagamento no cardápio</strong><small>Desligado, o cliente só monta o pedido e envia pelo WhatsApp (sem etapa de Pix).</small></span>
                 <input type="checkbox" role="switch" class="cx-switch" v-model="config.pagamento_ativo" @change="salvar">
               </label>
@@ -1172,7 +1176,7 @@ const emit = defineEmits(['fechar'])
 
 const R$ = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-const config = reactive({ nome_cardapio: '', subtitulo: 'Chocolates Artesanais', mensagem_rodape: 'Peça já e encomende o seu! 🍫', abrir_tela_cheia_padrao: false, pagamento_ativo: true, antecedencia_dias: 2, sinal_ativo: true, sinal_texto: 'Encomendas confirmadas mediante pagamento de um sinal. Após a confirmação, o sinal não é reembolsável, pois é usado para a compra dos insumos da sua encomenda.', taxa_entrega: 0, categorias_min: {}, categorias_img: {}, mostrar_foto_itens: true, mostrar_descricao_itens: true, mostrar_peso: false, itens: {} })
+const config = reactive({ nome_cardapio: '', subtitulo: 'Chocolates Artesanais', mensagem_rodape: 'Peça já e encomende o seu! 🍫', abrir_tela_cheia_padrao: false, pedido_direto_whatsapp: false, pagamento_ativo: true, antecedencia_dias: 2, sinal_ativo: true, sinal_texto: 'Encomendas confirmadas mediante pagamento de um sinal. Após a confirmação, o sinal não é reembolsável, pois é usado para a compra dos insumos da sua encomenda.', taxa_entrega: 0, categorias_min: {}, categorias_img: {}, mostrar_foto_itens: true, mostrar_descricao_itens: true, mostrar_peso: false, itens: {} })
 const cardapioAtivo = ref('festa') // 'festa' | 'diaadia' — cada um é um cardápio 100% independente (itens, capa, regras, link)
 const abaPadrao = ref('festa') // qual dos dois abre por padrão ao entrar aqui (configurável em "Mais opções")
 const cardapioAtivoIndex = computed(() => Math.max(0, CARDAPIOS.findIndex(c => c.id === cardapioAtivo.value)))
@@ -1185,10 +1189,7 @@ const kitsModalAberto = ref(false)
 // (Painel, Cardápio...). Sem origem conhecida (app aberto direto em Kits), cai no Painel.
 function fecharKits() {
   kitsModalAberto.value = false
-  if (!props.standalone && s.tab === 'kits') {
-    const origem = s.abaAnterior
-    s.setTab(origem && origem !== 'kits' && origem !== 'pedidos' ? origem : 'painel')
-  }
+  if (!props.standalone && s.tab === 'kits') s.voltar()
 }
 watch(() => s.tab, (aba) => { if (!props.standalone && aba === 'kits') kitsModalAberto.value = true })
 onMounted(() => { if (!props.standalone && s.tab === 'kits') kitsModalAberto.value = true })
@@ -1502,10 +1503,7 @@ function fecharPainelPedidos() {
   if (props.abrirPedidos) {
     emit('fechar')
     // Admin: a aba "Pedidos" é este mesmo painel — ao fechar, volta pro Painel.
-    if (!props.standalone && s.tab === 'pedidos') {
-      const origem = s.abaAnterior
-      s.setTab(origem && origem !== 'pedidos' && origem !== 'kits' ? origem : 'painel')
-    }
+    if (!props.standalone && s.tab === 'pedidos') s.voltar()
   }
 }
 useVoltarAndroid(pedidosPainelAberto, fecharPainelPedidos)
@@ -2706,7 +2704,7 @@ async function publicarUmCardapio({ dados, cfgPub, usarServidor, empresaComNumer
   empresaComNumero = { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }
   if (usarServidor) {
     const htmlServidor = gerarHtmlPedidoInterativo({
-      config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: '/api/pedido',
+      config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: dados.config.pedido_direto_whatsapp ? '' : '/api/pedido',
     })
     await publicarCardapioD1({
       id: dados.id, html: htmlServidor, config: dados.config, grupos: dados.grupos,

@@ -14,7 +14,7 @@
     <template v-if="perfilInfo?.tipo === 'admin'">
       <AppHeader />
 
-      <main class="main">
+      <main ref="mainEl" class="main" :data-nav="s.navDir">
         <TabReceitas     v-if="abasVisitadas.receitas" v-show="abaVisivel === 'receitas'" />
         <TabProducao     v-if="abasVisitadas.producao" v-show="abaVisivel === 'producao'" />
         <TabPainel       v-if="abasVisitadas.painel" v-show="abaVisivel === 'painel'" :modulos="perfilInfo.modulos" />
@@ -115,9 +115,10 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, reactive, computed, ref, provide, watch } from 'vue'
+import { onMounted, onUnmounted, reactive, computed, ref, provide, watch, nextTick } from 'vue'
 import { useStore } from './store.js'
 import { useAndroidBackGuard } from './composables/useAndroidBackGuard.js'
+import { ABAS_PAINEL } from './modules/navegacao.js'
 import { tentarReconectarSilenciosamente, iniciarRenovacaoPorToque } from './services/googleDriveBackup.js'
 import { iniciarMonitorPedidosSite } from './services/pedidosSite.js'
 import { sincronizarProducaoAgendada } from './services/producaoAgendada.js'
@@ -181,7 +182,6 @@ const abasVisitadas = reactive({})
 // Antes, abrir um deles mostrava o Cardápio inteiro e só depois o painel por cima.
 // Agora, enquanto o painel está aberto, a tela que aparece por baixo é a de ORIGEM
 // (Painel, Cardápio...), então a pessoa vê só: tela onde estava → painel.
-const ABAS_PAINEL = ['kits', 'pedidos']
 const abaVisivel = computed(() => {
   if (!ABAS_PAINEL.includes(s.tab)) return s.tab
   const origem = s.abaAnterior
@@ -196,6 +196,18 @@ watch([() => s.tab, perfilInfo], ([tab, info]) => {
   abasVisitadas[tab] = true
   abasVisitadas[abaVisivel.value] = true // a tela de origem precisa estar montada atrás do painel
 }, { immediate: true })
+
+// Rolagem: todas as telas dividem o mesmo <main>. Ao sair, guarda onde a pessoa estava;
+// ao voltar (seta ou barra de baixo) devolve a posição; ao ABRIR uma tela nova, começa no topo.
+const mainEl = ref(null)
+const rolagemPorAba = {}
+watch(abaVisivel, (nova, velha) => {
+  const el = mainEl.value
+  if (!el) return
+  if (velha) rolagemPorAba[velha] = el.scrollTop
+  const alvo = s.navDir === 'avancar' ? 0 : (rolagemPorAba[nova] || 0)
+  nextTick(() => { el.scrollTop = alvo })
+})
 
 async function onSelecionarPerfil(p) {
   // Para a Bete: antes de abrir, traz o que outro aparelho tiver salvo no
@@ -336,6 +348,7 @@ useAndroidBackGuard({
   getTab: () => s.tab,
   setTab: (t) => s.setTab(t),
   tabInicial: 'painel',
+  voltar: () => s.voltar(),
 })
 
 // Pedidos feitos no site: o app confere o servidor enquanto está aberto. Sem a chave do

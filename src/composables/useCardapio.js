@@ -84,6 +84,7 @@ const CONFIG_DEFAULT = (id = 'festa') => ({
   subtitulo: id === 'diaadia' ? 'Doces para o dia a dia' : 'Festas e encomendas',
   mensagem_rodape: 'Peça já e encomende o seu! 🍫',
   abrir_tela_cheia_padrao: false, // true = abre direto na tela cheia (modo "mostrar pro cliente")
+  pedido_direto_whatsapp: false, // true = a página publicada NÃO usa o servidor: monta o pedido e, no fim, abre o WhatsApp da loja com tudo pronto
   pagamento_ativo: true, // true = checkout com recebimento, Pix e pagamento no cardápio publicado
   antecedencia_dias: 2, // aviso de antecedência mínima pra encomendas — 0 = não mostrar
   sinal_ativo: true,    // exige sinal pra confirmar encomenda
@@ -1496,9 +1497,11 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // Online o frete é sempre "a combinar" no WhatsApp; o valor fixo vale só no balcão.
   const taxaEntrega = modoBalcao && cardapioId === 'diaadia' ? Number(config.taxa_entrega || 0) : 0
   // Modo rápido: páginas publicadas no servidor (apiPedido) e que não são o balcão.
-  const modoRapido = !!apiPedido && !modoBalcao
+  // Pedido direto: sem servidor. O cliente monta o pedido e um toque abre o WhatsApp da loja com a mensagem pronta.
+  const pedidoDireto = !modoBalcao && !!config?.pedido_direto_whatsapp
+  const modoRapido = !!apiPedido && !modoBalcao && !pedidoDireto
   const comEscolhaRapido = cardapioId === 'diaadia'
-  const textoBotaoRevisar = modoRapido ? 'Finalizar pedido' : (novoFluxoAtivo ? 'Revisar pedido' : 'Confirmar pedido')
+  const textoBotaoRevisar = pedidoDireto ? 'Enviar pelo WhatsApp' : modoRapido ? 'Finalizar pedido' : (novoFluxoAtivo ? 'Revisar pedido' : 'Confirmar pedido')
   const blocoHtmlRapido = modoRapido ? `  <div id="ip-r-overlay" class="ip-modal-overlay" style="display:none;" onclick="if (event.target === this) fecharPedidoRapido()">
     <div class="ip-modal-card">
       <div id="ip-r-form">
@@ -1847,7 +1850,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // então o nome aparece por padrão; quem usa um logotipo que já traz o nome escrito desliga a opção.
   const mostrarNomeCapa = empresa?.mostrar_nome_logo ?? true
   const selosCapaHtml = selosCapa.map(t => `<li>${escHtml(t)}</li>`).join('')
-  const passosHtml = `<div class="ip-passos" aria-label="Como pedir"><span><b>1</b>Escolha</span><i></i><span><b>2</b>Revise</span><i></i><span><b>3</b>${modoRapido ? 'Envie o pedido' : 'Envie no WhatsApp'}</span></div>`
+  const passosHtml = `<div class="ip-passos" aria-label="Como pedir"><span><b>1</b>Escolha</span><i></i>${pedidoDireto ? '' : '<span><b>2</b>Revise</span><i></i>'}<span><b>${pedidoDireto ? '2' : '3'}</b>${modoRapido ? 'Envie o pedido' : 'Envie no WhatsApp'}</span></div>`
 
   const chipsNavHtml = grupos.length > 1 ? `
   <div class="ip-cat-nav" id="ip-cat-nav">
@@ -2473,7 +2476,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     var COM_ESCOLHA_RECEBIMENTO = ${JSON.stringify(comEscolhaRecebimento)};
     var TAXA_ENTREGA = ${JSON.stringify(taxaEntrega)};
     setTimeout(function () { atualizarMeuPedido(); }, 0);
-    var API_PEDIDO = ${JSON.stringify(apiPedido && !modoBalcao ? apiPedido : '')};
+    var API_PEDIDO = ${JSON.stringify(apiPedido && !modoBalcao && !pedidoDireto ? apiPedido : '')};
 
     // ── "ler mais" só aparece quando a descrição realmente estoura uma linha. ──
     Array.prototype.forEach.call(document.querySelectorAll('.ip-item-desc'), function (desc) {
@@ -3253,6 +3256,36 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     `}
 
     ${blocoJsRapido}
+
+    ${pedidoDireto ? `
+    // ═══════════════════════════════════════════════════════════════════
+    // PEDIDO DIRETO — sem servidor. Um toque em "Enviar pelo WhatsApp" abre a
+    // conversa com a loja com o pedido já escrito. Entrega/retirada e pagamento
+    // se combinam na própria conversa.
+    // ═══════════════════════════════════════════════════════════════════
+    abrirConfirmacao = function () {
+      var linhas = [], total = 0, i;
+      for (i = 0; i < ITENS.length; i++) {
+        if (qtds[i] > 0) {
+          var sub = ITENS[i].preco * qtds[i];
+          linhas.push('• ' + qtds[i] + 'x ' + ITENS[i].nome + ' — ' + fmtBRL(sub));
+          total += sub;
+        }
+      }
+      for (i = 0; i < kitsPedido.length; i++) {
+        linhas.push('• ' + kitsPedido[i].qtd + 'x ' + kitsPedido[i].descricao + ' — ' + fmtBRL(kitsPedido[i].preco * kitsPedido[i].qtd));
+        total += kitsPedido[i].preco * kitsPedido[i].qtd;
+      }
+      if (!linhas.length) return;
+      if (pendenciasMinimo().length) return;
+      if (!NUMERO) { alert('Este cardápio ainda não tem o WhatsApp da loja configurado. Peça pra loja atualizar o arquivo.'); return; }
+      var msg = 'Olá! Gostaria de fazer o seguinte pedido:\\n\\n' + linhas.join('\\n') + '\\n\\nTotal: ' + fmtBRL(total);
+      msg += '\\n\\nEntrega ou retirada e pagamento a gente combina por aqui, ok? 😊';
+      var pol = politicaAtual();
+      if (pol) msg += '\\n\\n' + pol;
+      window.location.href = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(msg);
+    };
+    ` : ''}
     // ── Modo balcão: em vez de abrir o WhatsApp (não faz sentido quando é
     // você segurando o celular na frente do cliente), salva o pedido — com
     // nome e telefone do cliente pra contato depois — e manda pro app

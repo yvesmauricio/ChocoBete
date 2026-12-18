@@ -11,6 +11,7 @@ import {
   lerContaGoogleEmCache,
 } from './services/googleDriveBackup.js'
 import { normalizar, getMesRef } from './utils.js'
+import { ABAS_RAIZ, ABAS_PAINEL } from './modules/navegacao.js'
 import { useConfirm } from './composables/useConfirm.js'
 import { suportaBackupLocalAutomatico, salvarBackupLocalAutomatico } from './services/localBackup.js'
 import { salvarSnapshot, listarSnapshots, lerSnapshot, apagarSnapshot, salvarBase, lerBase, assinaturaDeDados } from './services/safetyBackup.js'
@@ -43,7 +44,13 @@ export const useStore = defineStore('choco', () => {
   } catch { /* ignora */ }
   const tab = ref(abaInicial)
   const producaoVisao = ref('pendentes')
-  const abaAnterior = ref(null) // de onde a pessoa veio (para telas que "voltam" ao ponto de origem)
+  // Histórico de navegação: as telas por onde a pessoa passou desde a última tela da barra de baixo.
+  // O "voltar" (seta, botão do Android) desfaz um passo por vez, sempre pelo mesmo caminho da ida.
+  const pilhaNav = ref([])
+  // Direção da última troca de tela ('raiz' | 'avancar' | 'voltar' | 'none'): só serve à animação.
+  const navDir = ref('none')
+  // De onde a pessoa veio (topo da pilha). Painéis (Kits/Pedidos) usam para mostrar a origem por baixo.
+  const abaAnterior = computed(() => pilhaNav.value[pilhaNav.value.length - 1] ?? null)
   const loading = ref(false)
   const toast = ref(null)
   // Ponte para abrir a tela de Etiquetas com sabores pré-selecionados (vindo de Produção)
@@ -768,8 +775,45 @@ export const useStore = defineStore('choco', () => {
 
   // ── UI Actions ────────────────────────────
   function setTab(t) {
-    if (t !== tab.value) abaAnterior.value = tab.value
+    const atual = tab.value
+    if (!t || t === atual) return
+    const painel = ABAS_PAINEL.includes(t) || ABAS_PAINEL.includes(atual)
+    if (ABAS_RAIZ.includes(t)) {
+      // Barra de baixo = recomeço: zera o histórico.
+      pilhaNav.value = []
+      navDir.value = painel ? 'none' : 'raiz'
+    } else {
+      const i = pilhaNav.value.lastIndexOf(t)
+      if (i >= 0) {
+        // Já passou por essa tela: volta até ela em vez de empilhar de novo (evita vai-e-volta).
+        pilhaNav.value = pilhaNav.value.slice(0, i)
+        navDir.value = 'voltar'
+      } else {
+        // Painéis (Kits/Pedidos) não entram no histórico: a origem deles é a tela de baixo.
+        const base = ABAS_PAINEL.includes(atual) ? pilhaNav.value : [...pilhaNav.value, atual]
+        pilhaNav.value = base.slice(-20)
+        navDir.value = 'avancar'
+      }
+      if (painel) navDir.value = 'none'
+    }
     tab.value = t
+  }
+
+  /** Desfaz um passo da navegação. Sem histórico, vai ao Painel. Devolve false se já estava no Painel. */
+  function voltar() {
+    const atual = tab.value
+    const pilha = pilhaNav.value
+    let destino = null
+    if (pilha.length) {
+      destino = pilha[pilha.length - 1]
+      pilhaNav.value = pilha.slice(0, -1)
+    } else if (atual !== 'painel') {
+      destino = 'painel'
+    }
+    if (!destino) return false
+    navDir.value = ABAS_PAINEL.includes(atual) || ABAS_PAINEL.includes(destino) ? 'none' : 'voltar'
+    tab.value = destino
+    return true
   }
 
   let _toastTimer = null
@@ -2093,7 +2137,7 @@ async function registrarProducaoFantasma(dados) {
   return {
     // UI
     tab, producaoVisao, loading, toast, etiquetasPreSelecao,
-    setTab, notify, abaAnterior,
+    setTab, voltar, notify, abaAnterior, navDir,
 
     // Dados
     produtos, receitas, producoes, financeiro, contasFinanceiras,

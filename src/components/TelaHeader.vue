@@ -20,10 +20,9 @@
 <script setup>
 // Cabeçalho único das telas do Admin.
 //   voltar    → mostra a seta (use em toda tela secundária; as 5 da barra de baixo ficam sem)
-//   aoVoltar  → ação própria; sem ela, volta à tela de origem (ou ao Painel)
+//   aoVoltar  → ação própria; sem ela, desfaz um passo do histórico de navegação (ou vai ao Painel)
 //   slot acoes → botões à direita;  slot padrão → faixa extra abaixo do título (abas, busca…)
 import { useStore } from '../store.js'
-import { destinoVoltar } from '../modules/navegacao.js'
 
 const props = defineProps({
   titulo: { type: String, required: true },
@@ -36,7 +35,7 @@ const s = useStore()
 
 function aoClicarVoltar() {
   if (props.aoVoltar) return props.aoVoltar()
-  s.setTab(destinoVoltar(s.abaAnterior))
+  s.voltar()
 }
 </script>
 

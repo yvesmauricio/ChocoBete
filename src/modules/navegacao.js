@@ -74,11 +74,9 @@ export function grupoDaAba(aba) {
 }
 
 // ── Voltar das telas secundárias ──
-// Telas-raiz: ficam na barra de baixo, não têm seta de voltar.
+// Telas-raiz: ficam na barra de baixo, não têm seta de voltar e zeram o histórico ao serem abertas.
 export const ABAS_RAIZ = ['painel', 'cozinha', 'receitas', 'insumos', 'financeiro']
 
-// Para onde a seta "voltar" leva: a tela de origem quando ela é uma raiz; senão o Painel.
-// (Origem que não é raiz levaria a um vai-e-volta entre duas telas secundárias.)
-export function destinoVoltar(origem) {
-  return ABAS_RAIZ.includes(origem) ? origem : 'painel'
-}
+// "Abas" que na verdade são painéis (modais) dentro do Cardápio: a tela de origem continua
+// aparecendo por baixo e a troca não tem animação de tela.
+export const ABAS_PAINEL = ['kits', 'pedidos']
