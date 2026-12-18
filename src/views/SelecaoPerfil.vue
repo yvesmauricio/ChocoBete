@@ -202,7 +202,7 @@ const cards = computed(() => {
 }
 .perfil-info { flex: 1; min-width: 0; }
 .perfil-nome { font-size: 17px; font-weight: 800; color: var(--text); margin-bottom: 2px; font-family: var(--font); }
-.perfil-desc { font-size: 12px; color: var(--muted); font-weight: 500; font-family: var(--font); }
+.perfil-desc { font-size: var(--fs-mini); color: var(--muted); font-weight: 500; font-family: var(--font); }
 
 .perfil-chevron { color: var(--brown-light); flex-shrink: 0; }
 
@@ -220,14 +220,14 @@ const cards = computed(() => {
   background: none;
   border: none;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-mini);
   font-weight: 700;
   font-family: var(--font);
   padding: 8px 4px;
   cursor: pointer;
 }
 .perfil-recuperar-toggle:disabled { opacity: .6; pointer-events: none; }
-.perfil-recuperar-seta { margin-left: auto; font-size: .7rem; transition: transform .2s ease; }
+.perfil-recuperar-seta { margin-left: auto; font-size: var(--fs-mini); transition: transform .2s ease; }
 .perfil-recuperar-seta.is-aberta { transform: rotate(180deg); }
 
 .perfil-recuperar-opcoes {
@@ -259,7 +259,7 @@ const cards = computed(() => {
 
 .perfil-recuperar-carregando {
   display: flex; align-items: center; gap: 8px;
-  font-size: 12px; font-weight: 700; color: var(--muted);
+  font-size: var(--fs-mini); font-weight: 700; color: var(--muted);
   margin-top: 2px; padding: 0 4px;
 }
 .spinner-sm {

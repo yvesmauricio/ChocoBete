@@ -15,7 +15,7 @@
 .check-val        { font-family:var(--mono); font-weight:800; font-size:.95rem; color:var(--brown-dark); background:#fff; padding:2px 8px; border-radius:var(--r-sm); border:1px solid var(--border); flex-shrink:0; margin-left:8px }
 
 .plan-sub-list { margin-top:6px; display:flex; flex-direction:column; gap:2px }
-.plan-sub-item { display:flex; justify-content:space-between; gap:10px; font-size:.78rem; color:var(--muted) }
+.plan-sub-item { display:flex; justify-content:space-between; gap:10px; font-size: var(--fs-mini); color:var(--muted) }
 
 .pesagem-header { display:flex; gap:10px; padding:14px 16px 10px; background:var(--surface); border-bottom:1px solid var(--border) }
 

@@ -39,10 +39,10 @@ import { novaVersao, aviso, aplicarAtualizacao, adiarAtualizacao } from '../serv
 .upd-icon { font-size: 1.3rem; color: var(--gold-light); flex-shrink: 0; }
 .upd-texto { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
 .upd-texto strong { font-size: .88rem; }
-.upd-texto span { font-size: .74rem; opacity: .8; }
+.upd-texto span { font-size: var(--fs-mini); opacity: .8; }
 .upd-btn {
   border: 0; border-radius: var(--r-full);
-  padding: 8px 14px; font-size: .8rem; font-weight: 700;
+  padding: 8px 14px; font-size: var(--fs-mini); font-weight: 700;
   cursor: pointer; flex-shrink: 0;
 }
 .upd-btn--pri { background: var(--gold-light); color: var(--brown-dark); }

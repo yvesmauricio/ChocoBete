@@ -87,7 +87,7 @@ const variantClass = computed(() => ({
 }
 
 .finance-row-sub {
-  font-size: .75rem;
+  font-size: var(--fs-mini);
   color: var(--muted);
   display: flex;
   align-items: center;

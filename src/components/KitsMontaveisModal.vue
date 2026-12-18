@@ -325,7 +325,7 @@ const fechar = () => emit('close')
 .km-capa { position: relative; height: 96px; border-radius: 14px; overflow: hidden; background: linear-gradient(135deg, #7d3f42, #3f1c1e); }
 .km-capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .km-capa::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(32,15,16,.88), rgba(32,15,16,.28)); }
-.km-capa-vazio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-right: 16px; color: rgba(255,255,255,.5); font-size: .8rem; }
+.km-capa-vazio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-right: 16px; color: rgba(255,255,255,.5); font-size: var(--fs-mini); }
 .km-capa-titulo { position: absolute; left: 14px; bottom: 12px; z-index: 1; color: #fff; font-weight: 800; font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; }
 .km-foto { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: var(--gold-bg); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.3rem; }
 .km-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -335,14 +335,14 @@ const fechar = () => emit('close')
 .km-kit { overflow: clip; }
 .km-cab { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border: 0; background: none; color: inherit; text-align: left; }
 .km-cab-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.km-cab-txt small, .km-sabor small { color: var(--muted); font-size: .78rem; }
+.km-cab-txt small, .km-sabor small { color: var(--muted); font-size: var(--fs-mini); }
 .km-ponto { width: 10px; height: 10px; border-radius: 50%; }
 .km-ponto.verde { background: var(--green); } .km-ponto.amarelo { background: var(--gold); } .km-ponto.vermelho { background: var(--red); }
 .km-dentro { display: flex; flex-direction: column; gap: 14px; padding: 0 16px 16px; }
 .km-dentro h4 { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--border); color: var(--brown); font-size: .95rem; }
 .km-sabor { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .km-sabor small { display: block; }
-.km-sabor em { margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: var(--orange-bg); color: var(--orange); font-size: .7rem; font-style: normal; font-weight: 800; }
+.km-sabor em { margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: var(--orange-bg); color: var(--orange); font-size: var(--fs-mini); font-style: normal; font-weight: 800; }
 .km-sabor button { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--border2); background: none; color: var(--brown); font-size: 1.1rem; }
 .km-sabor button:disabled { opacity: .35; }
 .km-sabor b { min-width: 20px; text-align: center; }
@@ -350,7 +350,7 @@ const fechar = () => emit('close')
 .km-passo { display: flex; flex-direction: column; gap: 14px; }
 .km-topo { position: sticky; top: -16px; z-index: 2; background: var(--card, #fff); padding: 12px 0 8px; border-bottom: 1px solid var(--border); }
 .km-abas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.km-abas button { min-height: 40px; border: 0; border-radius: 10px; background: var(--gold-bg); color: var(--brown); font-weight: 700; font-size: .8rem; }
+.km-abas button { min-height: 40px; border: 0; border-radius: 10px; background: var(--gold-bg); color: var(--brown); font-weight: 700; font-size: var(--fs-mini); }
 .km-abas button.on { background: var(--brown); color: #fff; }
 .km-placar { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: .85rem; font-weight: 700; }
 .km-excluir { min-height: 44px; border: 0; background: none; color: var(--red); font-weight: 700; }

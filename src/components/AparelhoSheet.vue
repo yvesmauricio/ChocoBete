@@ -136,11 +136,11 @@ const ultimaSync = computed(() => {
 
 .ap-topo { display: flex; align-items: center; gap: 10px; padding: 16px 16px 10px 20px; }
 .ap-topo-txt { flex: 1; min-width: 0; }
-.ap-rot { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ap-rot { font-size: var(--fs-mini); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .ap-nome { font-size: 20px; font-weight: 900; color: var(--brown-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ap-papel {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--r-full);
-  background: var(--green-bg); color: var(--green); font-size: 12px; font-weight: 800; white-space: nowrap;
+  background: var(--green-bg); color: var(--green); font-size: var(--fs-mini); font-weight: 800; white-space: nowrap;
 }
 .ap-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--cream-deep); color: var(--brown-mid); font-size: 15px; cursor: pointer; }
 .ap-corpo { overflow-y: auto; padding: 4px 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
@@ -150,7 +150,7 @@ const ultimaSync = computed(() => {
 .ap-status { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px; border-radius: var(--r-sm); background: var(--cream); color: var(--brown-dark); }
 .ap-status > i { font-size: 22px; }
 .ap-status-t { font-size: 14.5px; font-weight: 800; }
-.ap-status-s { margin-top: 1px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ap-status-s { margin-top: 1px; font-size: var(--fs-mini); font-weight: 600; color: var(--muted); }
 .ap-status--ok { background: var(--green-bg); color: var(--green); }
 .ap-status--erro { background: var(--red-bg); color: var(--red); }
 .ap-status--pend, .ap-status--sync { background: var(--gold-bg); color: var(--gold-dark); }
@@ -158,7 +158,7 @@ const ultimaSync = computed(() => {
 .ap-txt i { margin-right: 6px; }
 .ap-txt--ok { color: var(--green); }
 .ap-txt--alerta { color: var(--orange); }
-.ap-dica { margin: 10px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.ap-dica { margin: 10px 0 0; font-size: var(--fs-mini); line-height: 1.4; color: var(--muted); }
 
 .ap-btn {
   display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px;
@@ -177,6 +177,6 @@ const ultimaSync = computed(() => {
 .ap-opcao-ico { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; background: var(--brown); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; }
 .ap-opcao-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ap-opcao-txt b { font-size: 14.5px; color: var(--brown-dark); }
-.ap-opcao-txt small { font-size: 12px; line-height: 1.35; color: var(--muted); font-weight: 600; }
+.ap-opcao-txt small { font-size: var(--fs-mini); line-height: 1.35; color: var(--muted); font-weight: 600; }
 .ap-opcao > i { color: var(--brown-light); font-size: 13px; }
 </style>

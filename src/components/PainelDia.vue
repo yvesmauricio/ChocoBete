@@ -1,9 +1,9 @@
 <template>
-  <section class="dia">
+  <section class="dia" :class="{ 'dia--calma': vazio }" aria-labelledby="dia-tit">
     <header class="dia-cab">
       <div class="dia-tit">
-        <h3>Hoje</h3>
-        <p>{{ dataTexto }}</p>
+        <h3 id="dia-tit">Hoje</h3>
+        <p>{{ vazio ? `${dataCurta} · nada agendado` : dataTexto }}</p>
       </div>
     </header>
 
@@ -59,11 +59,17 @@
         </span>
         <i class="fas fa-chevron-right dia-seta"></i>
       </button>
-    </div>
 
-    <p v-if="vazio" class="dia-vazio">
-      Nada agendado para hoje nem para amanhã. Bom dia para testar uma receita nova ou repor o estoque.
-    </p>
+      <!-- Repor insumos: tarefa de agora, mesmo sem nada na agenda -->
+      <button v-if="repor.length" type="button" class="dia-linha" @click="s.setTab('insumos')">
+        <span class="dia-ico dia-ico--rep"><i class="fas fa-boxes-stacked"></i></span>
+        <span class="dia-txt">
+          <strong>{{ repor.length }} {{ repor.length === 1 ? 'insumo para repor' : 'insumos para repor' }}</strong>
+          <small>{{ listaCurta(repor, p => p.nome) }}</small>
+        </span>
+        <i class="fas fa-chevron-right dia-seta"></i>
+      </button>
+    </div>
   </section>
 </template>
 
@@ -72,6 +78,7 @@ import { ref, computed, onMounted, onActivated, onUnmounted, watch } from 'vue'
 import { useStore } from '../store.js'
 import { listarPedidosCardapio } from '../db.js'
 import { planoDeProducao } from '../modules/producaoPedidos.js'
+import { insumosParaRepor, listaCurta } from '../modules/painelSugestoes.js'
 
 const s = useStore()
 const pedidos = ref([])
@@ -84,6 +91,15 @@ const dataTexto = computed(() => {
   const t = agora.value.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   return t.charAt(0).toUpperCase() + t.slice(1)
 })
+
+// "Sex, 18 dez" — para a faixa compacta
+const dataCurta = computed(() => {
+  const d = agora.value
+  const sem = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace(/\./g, '')
+  const mes = d.toLocaleDateString('pt-BR', { month: 'short' }).replace(/\./g, '')
+  return `${sem.charAt(0).toUpperCase()}${sem.slice(1)}, ${d.getDate()} ${mes}`
+})
+const repor = computed(() => insumosParaRepor(s.produtos))
 
 async function carregar() {
   agora.value = new Date()
@@ -155,9 +171,9 @@ function nomes(lista, comHora = false) {
 .dia-linha--alerta .dia-ico { background: #ff7a6e; color: #3f1c1e; }
 .dia-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dia-txt strong { font-size: 1rem; font-weight: 800; color: #fff; }
-.dia-txt small { font-size: .8rem; color: #e6c3cb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dia-txt small { font-size: var(--fs-mini); color: #e6c3cb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dia-linha--alerta .dia-txt strong { color: #ffb3aa; }
-.dia-seta { color: var(--gold-light); font-size: .72rem; opacity: .8; }
+.dia-seta { color: var(--gold-light); font-size: var(--fs-mini); opacity: .8; }
 
 /* Lista de produção: nome ........ quantidade (mesma linguagem pontilhada do cardápio) */
 .dia-lista { list-style: none; margin: 0 0 8px; padding: 0 4px 0 52px; display: flex; flex-direction: column; gap: 7px; }
@@ -165,8 +181,29 @@ function nomes(lista, comHora = false) {
 .dia-nome { min-width: 0; }
 .dia-pontos { flex: 1; min-width: 12px; border-bottom: 2px dotted rgba(244,169,189,.45); transform: translateY(-3px); }
 .dia-lista b { white-space: nowrap; font-weight: 800; color: var(--gold-light); font-variant-numeric: tabular-nums; }
-.dia-aviso { margin: 0 4px 8px 52px; font-size: .78rem; color: #e6c3cb; }
-.dia-vazio { margin: 0; max-width: 34ch; font-size: .95rem; line-height: 1.5; color: #f3d6dc; }
+.dia-aviso { margin: 0 4px 8px 52px; font-size: var(--fs-mini); color: #e6c3cb; }
+
+.dia-ico--rep { background: #ff7a6e; color: #3f1c1e; }
+
+/* Agenda vazia: faixa clara de uma linha, sem o bloco escuro. Só repor insumos (se houver) aparece abaixo. */
+.dia--calma {
+  margin: 16px 16px 0; padding: 4px 14px; gap: 0;
+  border: 1px solid var(--border); border-radius: var(--r-lg);
+  background: var(--surface); color: var(--brown-dark); box-shadow: var(--shadow-sm);
+}
+.dia--calma::after { display: none; }
+.dia--calma .dia-cab { margin: 0; min-height: 48px; align-items: center; }
+.dia--calma .dia-tit { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dia--calma .dia-tit h3 { font-size: 1.15rem; line-height: 1.2; color: var(--brown-dark); }
+.dia--calma .dia-tit p { margin: 0; font-size: .9rem; color: var(--muted); }
+.dia--calma .dia-linha { border-top-color: var(--border); }
+.dia--calma .dia-itens > :first-child { border-top: 1px solid var(--border); }
+.dia--calma .dia-linha:active { background: var(--cream-deep); }
+.dia--calma .dia-linha:focus-visible { outline-color: rgba(138,72,76,.4); }
+.dia--calma .dia-txt strong { color: var(--brown-dark); }
+.dia--calma .dia-txt small { color: var(--muted); }
+.dia--calma .dia-seta { color: var(--text-faint); }
+.dia--calma .dia-ico--rep { background: #fde3df; color: #b4372d; }
 
 @media (prefers-reduced-motion: reduce) { .dia-ponto { animation: none; } }
 </style>

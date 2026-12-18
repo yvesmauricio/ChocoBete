@@ -1,18 +1,17 @@
 <template>
   <div class="tab-etiquetas">
 
-    <div class="tab-hdr">
-      <div class="tab-hdr-top">
-        <h2 class="tab-title"><i class="fas fa-tags"></i> Etiquetas</h2>
+    <TelaHeader titulo="Etiquetas" icone="fas fa-tags" voltar>
+      <template #acoes>
         <!-- Folha adesiva em uso: atalho sempre à mão. Cada folha tem as suas medidas e a sua "próxima etiqueta livre" -->
         <button type="button" class="etq-folha-chip" :aria-label="`Folha em uso: ${modelo.nome}. Trocar folha`" @click="abrirModal('folha')">
           <span class="etq-folha-mini" v-html="miniaturaFolha" aria-hidden="true"></span>
           <span class="etq-folha-nome">{{ modelo.nome }}</span>
           <i class="fas fa-repeat" aria-hidden="true"></i>
         </button>
-      </div>
+      </template>
       <p class="tab-subtitle">{{ tituloPasso }}</p>
-    </div>
+    </TelaHeader>
 
     <!-- ── Indicador de etapas ── -->
     <div class="etq-steps">
@@ -342,6 +341,7 @@
 </template>
 
 <script setup>
+import TelaHeader from '../components/TelaHeader.vue'
 import { ref, reactive, watch, computed, onMounted, nextTick } from 'vue'
 import { useStore } from '../store.js'
 import { textoEtiquetaReceita } from '../utils.js'

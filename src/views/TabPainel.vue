@@ -4,7 +4,7 @@
     <div class="tab-hdr">
       <!-- Linha única: título + segmented control -->
       <div class="tab-hdr-top">
-        <h2 class="tab-title">Painel</h2>
+        <h2 class="tab-title"><i class="fas fa-chart-pie"></i> Painel</h2>
         <div class="tab-actions">
           <div class="seg-control">
             <button class="seg-btn" :class="{ active: aba === 'painel' }" @click="aba = 'painel'">
@@ -27,15 +27,12 @@
         <!-- Abre com o painel de cacau: o que fazer hoje -->
         <PainelDia />
 
-        <!-- Atalhos para as áreas mais usadas (respeitam as permissões do perfil) -->
-        <nav v-if="atalhos.length" class="pn-chips" aria-label="Atalhos">
-          <button v-for="a in atalhos" :key="a.id" type="button" class="pn-chip" @click="s.setTab(a.id)">
-            <i :class="a.icon" aria-hidden="true"></i>{{ a.label }}
-          </button>
-        </nav>
-
         <div class="pn-corpo">
+          <!-- Depois: o que pode esperar (o que é para agora fica em Hoje) -->
           <PainelMelhorar />
+
+          <!-- Um mapa só, igual ao menu "Mais" (respeita as permissões do perfil) -->
+          <PainelAreas :modulos="props.modulos" :pendentes-compras="listaCompras.length - nChecked" @abrir-compras="abrirLista" />
         </div>
 
       </template>
@@ -46,50 +43,69 @@
       <div v-if="loadingLista" class="loading-box"><div class="spinner spinner-sm"></div></div>
       <template v-else>
 
-        <!-- Barra de contexto compacta -->
-        <div class="lc-ctx">
-          <div class="proj-badge" title="Ajusta na hora a quantidade dos itens ainda não marcados — o que você já comprou ou adicionou à mão não muda">
-            <i class="fas fa-calendar-check"></i>
-            <div class="proj-body">
-              <span class="proj-label">Previsão</span>
-              <div class="proj-trigger">
-                <strong>{{ semanasProjecao === 4 ? '1 mês' : semanasProjecao + ' sem' }}</strong>
-                <i class="fas fa-chevron-down"></i>
-                <select v-model="semanasProjecao" class="proj-hidden-select">
-                  <option :value="1">1 semana</option>
-                  <option :value="2">2 semanas</option>
-                  <option :value="4">1 mês (4 sem)</option>
-                </select>
+        <!-- Resumo do mercado: total, progresso e ações -->
+        <section class="lc-resumo" aria-label="Resumo da lista de compras">
+          <div class="lc-resumo-topo">
+            <div v-if="totalEstimado > 0" class="lc-resumo-total">
+              <span class="lc-resumo-lbl">{{ nChecked > 0 ? 'Selecionado' : 'Total estimado' }}</span>
+              <strong class="lc-resumo-val" :class="{ 'lc-resumo-val--sel': nChecked > 0 }">
+                {{ nChecked > 0 ? R$(totalSelecionado) : R$(totalEstimado) }}
+              </strong>
+            </div>
+            <div v-else class="lc-resumo-total">
+              <span class="lc-resumo-lbl">Lista de compras</span>
+              <strong class="lc-resumo-val lc-resumo-val--vazio">{{ listaCompras.length ? listaCompras.length + (listaCompras.length === 1 ? ' item' : ' itens') : 'Vazia' }}</strong>
+            </div>
+
+            <div class="lc-resumo-acoes">
+              <div class="lc-menu-wrap">
+                <button class="lc-menu-btn" type="button" aria-label="Mais ações" :aria-expanded="menuCompras" @click="menuCompras = !menuCompras">
+                  <i class="fas fa-ellipsis"></i>
+                </button>
+                <div v-if="menuCompras" class="lc-menu-fundo" @click="menuCompras = false"></div>
+                <div v-if="menuCompras" class="lc-menu" role="menu">
+                  <button type="button" role="menuitem" @click="menuCompras = false; atualizarSugestoes()">
+                    <i class="fas fa-rotate"></i> Atualizar sugestões
+                  </button>
+                  <button type="button" role="menuitem" :disabled="!nChecked" @click="menuCompras = false; limparComprados()">
+                    <i class="fas fa-broom"></i> Limpar comprados{{ nChecked ? ` (${nChecked})` : '' }}
+                  </button>
+                  <button type="button" role="menuitem" :disabled="!nChecked" @click="menuCompras = false; desmarcarTodos()">
+                    <i class="fas fa-rotate-left"></i> Desmarcar todos
+                  </button>
+                </div>
+              </div>
+              <button class="btn-add-fab" type="button" @click="mostrarSeletorItem = true" title="Adicionar item" aria-label="Adicionar item">
+                <i class="fas fa-plus"></i>
+              </button>
+            </div>
+          </div>
+
+          <div v-if="listaCompras.length" class="lc-progresso" role="progressbar" aria-label="Itens comprados"
+            :aria-valuenow="nChecked" aria-valuemin="0" :aria-valuemax="listaCompras.length">
+            <span class="lc-progresso-fill" :style="{ width: Math.round(nChecked / listaCompras.length * 100) + '%' }"></span>
+          </div>
+
+          <div class="lc-resumo-pe">
+            <span v-if="listaCompras.length" class="lc-contador">{{ nChecked }} de {{ listaCompras.length }} comprados</span>
+            <span v-else></span>
+            <div class="proj-badge" title="Ajusta na hora a quantidade dos itens ainda não marcados — o que você já comprou ou adicionou à mão não muda">
+              <i class="fas fa-calendar-check"></i>
+              <div class="proj-body">
+                <span class="proj-label">Previsão</span>
+                <div class="proj-trigger">
+                  <strong>{{ semanasProjecao === 4 ? '1 mês' : semanasProjecao + ' sem' }}</strong>
+                  <i class="fas fa-chevron-down"></i>
+                  <select v-model="semanasProjecao" class="proj-hidden-select" aria-label="Período da previsão">
+                    <option :value="1">1 semana</option>
+                    <option :value="2">2 semanas</option>
+                    <option :value="4">1 mês (4 sem)</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
-          <div v-if="totalEstimado > 0" class="lc-ctx-right">
-            <span class="lc-ctx-lbl">{{ nChecked > 0 ? 'Selecionado' : 'Total est.' }}</span>
-            <strong class="lc-ctx-val" :class="nChecked > 0 ? 'c-orange' : ''">
-              {{ nChecked > 0 ? R$(totalSelecionado) : R$(totalEstimado) }}
-            </strong>
-          </div>
-          <div class="lc-menu-wrap">
-            <button class="lc-menu-btn" type="button" aria-label="Mais ações" :aria-expanded="menuCompras" @click="menuCompras = !menuCompras">
-              <i class="fas fa-ellipsis"></i>
-            </button>
-            <div v-if="menuCompras" class="lc-menu-fundo" @click="menuCompras = false"></div>
-            <div v-if="menuCompras" class="lc-menu" role="menu">
-              <button type="button" role="menuitem" @click="menuCompras = false; atualizarSugestoes()">
-                <i class="fas fa-rotate"></i> Atualizar sugestões
-              </button>
-              <button type="button" role="menuitem" :disabled="!nChecked" @click="menuCompras = false; limparComprados()">
-                <i class="fas fa-broom"></i> Limpar comprados{{ nChecked ? ` (${nChecked})` : '' }}
-              </button>
-              <button type="button" role="menuitem" :disabled="!nChecked" @click="menuCompras = false; desmarcarTodos()">
-                <i class="fas fa-rotate-left"></i> Desmarcar todos
-              </button>
-            </div>
-          </div>
-          <button class="btn-add-fab" @click="mostrarSeletorItem = true" title="Adicionar item">
-            <i class="fas fa-plus"></i>
-          </button>
-        </div>
+        </section>
 
         <p v-if="mesesUsados < 2" class="lc-dica">
           Poucos dados ainda: registre mais produções para melhorar a previsão.
@@ -101,8 +117,13 @@
           <button @click="desfazerAtualizacao">Desfazer</button>
         </div>
 
-        <div v-if="!listaCompras.length" class="empty-mini mt-16">
-          Lista vazia. Toque em <strong>+</strong> para adicionar um item, ou em "Atualizar sugestões" pra puxar da sua produção recente.
+        <div v-if="!listaCompras.length" class="lc-vazio">
+          <i class="fas fa-basket-shopping" aria-hidden="true"></i>
+          <p>Lista vazia. Adicione um item ou puxe sugestões da sua produção recente.</p>
+          <div class="lc-vazio-acoes">
+            <button type="button" class="lc-vazio-btn lc-vazio-btn--pri" @click="mostrarSeletorItem = true"><i class="fas fa-plus"></i> Adicionar item</button>
+            <button type="button" class="lc-vazio-btn" @click="atualizarSugestoes()"><i class="fas fa-rotate"></i> Atualizar sugestões</button>
+          </div>
         </div>
 
         <!-- Lista com menu de ações (⋯) -->
@@ -114,9 +135,8 @@
             :titulo="item.nome"
           >
             <!-- Conteúdo principal -->
-            <!-- Conteúdo principal -->
             <div
-              class="lc-item" :class="{ 'lc-checked': item.checked }"
+              class="lc-item" :class="{ 'lc-checked': item.checked, 'lc-item--critico': item.origem === 'critico' }"
               @click="toggleItemComprado(item)"
               @touchstart.passive="lpStart($event, item)"
               @touchend="lpCancel"
@@ -184,7 +204,7 @@
           <div class="lc-modal">
             <div class="lc-modal-hdr">
               <span class="lc-modal-titulo"><i class="fas fa-plus"></i> Adicionar item</span>
-              <button class="lc-modal-close" @click="mostrarSeletorItem = false"><i class="fas fa-xmark"></i></button>
+              <button class="lc-modal-close" type="button" aria-label="Fechar" @click="mostrarSeletorItem = false"><i class="fas fa-xmark"></i></button>
             </div>
             <div class="lc-modal-body">
               <div class="seletor-busca">
@@ -196,7 +216,7 @@
                   <span>{{ p.nome }}</span>
                   <i class="fas fa-plus"></i>
                 </button>
-                <p v-if="!produtosParaSeletor.length" class="hint" style="padding: 16px;">Nenhum insumo encontrado.</p>
+                <p v-if="!produtosParaSeletor.length" class="hint seletor-vazio">Nenhum insumo encontrado.</p>
               </div>
             </div>
           </div>
@@ -226,7 +246,7 @@
           <div class="lc-modal">
             <div class="lc-modal-hdr">
               <span class="lc-modal-titulo"><i class="fas fa-chart-line"></i> {{ modalHistorico.nome }}</span>
-              <button class="lc-modal-close" @click="modalHistorico = null"><i class="fas fa-xmark"></i></button>
+              <button class="lc-modal-close" type="button" aria-label="Fechar" @click="modalHistorico = null"><i class="fas fa-xmark"></i></button>
             </div>
             <div class="lc-modal-body">
               <div v-if="loadingHistorico" class="loading-box"><div class="spinner spinner-sm"></div></div>
@@ -276,10 +296,11 @@
                         rx="3" fill="url(#barGrad)"
                       />
                       <text
+                        v-if="historicoPrecos.length <= 8 || idx % 2 === 0"
                         :x="idx * (300 / historicoPrecos.length) + (300 / historicoPrecos.length) / 2"
                         y="88"
                         text-anchor="middle"
-                        font-size="7"
+                        font-size="10"
                         fill="var(--muted)"
                       >{{ fmtDataCurta(h.data) }}</text>
                     </template>
@@ -287,7 +308,7 @@
                 </div>
                 <!-- Tabela -->
                 <div class="lc-hist-tabela">
-                  <div v-for="(h, idx) in [...historicoPrecos].reverse()" :key="idx" class="lc-hist-row" style="flex-wrap:wrap;row-gap:3px">
+                  <div v-for="(h, idx) in [...historicoPrecos].reverse()" :key="idx" class="lc-hist-row">
                     <span class="lc-hist-data">{{ fmtDataHist(h.data) }}</span>
                     <span class="lc-hist-qtd" v-if="h.quantidade_comprada">+{{ fmtQ(h.quantidade_comprada, modalHistorico.unidade) }}</span>
                     <span class="lc-hist-preco">{{ fmtPrecoBase(pbHist(h), modalHistorico.unidade) }}</span>
@@ -295,8 +316,8 @@
                       :class="pbHist(historicoPrecos[historicoPrecos.length-1-idx]) > pbHist(historicoPrecos[historicoPrecos.length-2-idx]) ? 'c-red' : 'c-green'">
                       {{ pbHist(historicoPrecos[historicoPrecos.length-1-idx]) > pbHist(historicoPrecos[historicoPrecos.length-2-idx]) ? '▲' : '▼' }}
                     </span>
-                    <span v-else class="lc-hist-delta" style="opacity:0">·</span>
-                    <span style="flex-basis:100%;font-size:.72rem;color:var(--muted)">
+                    <span v-else class="lc-hist-delta lc-hist-delta--vazio">·</span>
+                    <span class="lc-hist-extra">
                       <template v-if="h.valor_pago > 0">Pago {{ R$(h.valor_pago) }}<template v-if="h.estoque_apos != null"> · </template></template>
                       <template v-if="h.estoque_apos != null">Estoque ficou {{ fmtQ(h.estoque_apos, modalHistorico.unidade) }}</template>
                     </span>
@@ -308,8 +329,6 @@
         </div>
         </Teleport>
 
-        <!-- Rodapé: apenas o contador -->
-        <p v-if="listaCompras.length" class="lc-contador">{{ nChecked }}/{{ listaCompras.length }} comprados</p>
       </template>
     </div>
 
@@ -326,18 +345,14 @@ import { useSwipe } from '../composables/useSwipe.js'
 import ModalCompra from '../components/ModalCompra.vue'
 import PainelDia from '../components/PainelDia.vue'
 import PainelMelhorar from '../components/PainelMelhorar.vue'
+import PainelAreas from '../components/PainelAreas.vue'
 import { montarItemLista, useModalCompra } from '../composables/useModalCompra.js'
-import { NAV_TODOS, itemVisivel } from '../modules/navegacao.js'
 
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
 const s = useStore()
 const { openSwipeId } = useSwipe()
 const aba = ref('painel')
 const menuCompras = ref(false)
-// Atalhos fixos do Painel: só aparecem se o perfil tem acesso à tela.
-const atalhos = computed(() => ['pedidos', 'financeiro', 'cardapio']
-  .filter(id => itemVisivel(id, props.modulos))
-  .map(id => NAV_TODOS.find(n => n.id === id)))
 onMounted(() => s.carregarProducoes(0))
 // Carrega a lista de compras salva assim que o Painel abre, em segundo
 // plano, sem trocar de aba — é o que faz o número aparecer no seletor sem
@@ -777,247 +792,235 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 <style scoped>
 .tab-painel { display: flex; flex-direction: column; min-height: 100%; }
 
-/* ── Estilos para o seletor de projeção (Combo) ── */
-.proj-badge {
-  display: flex; align-items: center; gap: 10px;
-  padding: 6px 12px; background: var(--bg); border: 1px solid var(--border);
-  border-radius: var(--r-md); transition: all var(--t);
-}
-.proj-badge:active { background: var(--gold-bg); border-color: var(--gold); }
-.proj-badge i:first-child { color: var(--gold-dark); font-size: 0.9rem; }
-.proj-body { display: flex; flex-direction: column; }
-.proj-label { font-size: 0.55rem; text-transform: uppercase; font-weight: 800; color: var(--muted); letter-spacing: 0.5px; margin-bottom: -1px; }
-.proj-trigger { display: flex; align-items: center; gap: 6px; position: relative; }
-.proj-trigger strong { font-size: 0.82rem; color: var(--brown-dark); }
-.proj-trigger .fa-chevron-down { font-size: 0.65rem; color: var(--brown-light); }
+/* Título da tela: padrão único em main.css (.tab-title). */
 
-.proj-hidden-select {
-  position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;
-}
-
-/* Título em fonte de título (peso único). O resto do cabeçalho segue o padrão global. */
-.tab-title { font: 400 1.5rem/1.1 var(--font-display); letter-spacing: -.01em; font-synthesis: none; }
-
-/* Cabeçalho, título e seletor pílula agora usam .tab-hdr/.tab-title/.seg-control
-   globais (main.css) — mesmo padrão do resto do app. */
-
+/* ════════════ Painel › Resumo ════════════ */
 .painel-content { padding: 0 0 110px; display: flex; flex-direction: column; }
+.pn-corpo { display: flex; flex-direction: column; gap: 24px; padding: 20px 16px 0; }
 
-/* ── Colapsável ── */
-.collapsible-trigger { cursor: pointer; user-select: none; }
-.collapsible-trigger:active { opacity: 0.7; }
+/* ════════════ Painel › Compras ════════════ */
+.lista-wrap { padding: 14px 16px 110px; display: flex; flex-direction: column; gap: 12px; }
 
-.sec-chevron {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: .7rem;
-  transition: transform .22s ease;
-  flex-shrink: 0;
+/* Resumo do mercado: o ponto de destaque da tela */
+.lc-resumo {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 18px 16px 14px;
+  background: var(--brown-dark); color: var(--cream);
+  border-radius: var(--r-xl); box-shadow: var(--shadow-md);
 }
-.sec-chevron.open { transform: rotate(180deg); }
-/* ──────────────── */
-
-.meta-info { display: flex; align-items: baseline; gap: 4px; margin-bottom: 8px; }
-.meta-atual { font-size: 1.15rem; font-weight: 800; font-family: var(--mono); }
-.meta-sep { font-size: 0.8rem; color: var(--border2); font-weight: 500; }
-.meta-alvo { font-size: 0.85rem; color: var(--muted); font-weight: 600; font-family: var(--mono); }
-.meta-bar-bg { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
-.meta-bar-fill { height: 100%; border-radius: 5px; transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.meta-equacao { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: .72rem; color: var(--muted); font-weight: 600; }
-.meta-equacao strong { font-family: var(--mono); font-weight: 800; }
-
-.projecao-tag {
-  margin-top: 12px;
-  padding: 8px 12px;
-  background: var(--green-bg);
-  border-radius: var(--r-sm);
-  font-size: 0.72rem;
-  color: var(--green);
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.lc-resumo-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.lc-resumo-total { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lc-resumo-lbl { font-size: .9rem; font-weight: 600; color: var(--brown-light); }
+.lc-resumo-val {
+  font: 400 2.1rem/1.1 var(--font-display); letter-spacing: -.01em; font-synthesis: none;
+  font-variant-numeric: tabular-nums; color: var(--cream);
 }
+.lc-resumo-val--sel { color: var(--gold-light); }
+.lc-resumo-val--vazio { font-size: 1.6rem; color: var(--brown-light); }
+.lc-resumo-acoes { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
-
-
-.rp-1 { color: #c9920c; }
-.rp-2 { color: #9e9e9e; }
-.rp-3 { color: #a0673a; }
-.rp-n { color: var(--muted); }
-
-
-
-.lista-wrap { padding: 12px 16px 100px; display: flex; flex-direction: column; gap: 10px; }
-
-.lc-ctx {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
-}
-.lc-ctx-info { font-size: .74rem; color: var(--muted); display: flex; align-items: center; gap: 7px; flex: 1; }
-.lc-ctx-info i { color: var(--brown-light); flex-shrink: 0; }
-.lc-ctx-right { text-align: right; flex-shrink: 0; }
-.lc-ctx-lbl { font-size: .58rem; text-transform: uppercase; font-weight: 800; color: var(--muted); letter-spacing: .4px; display: block; }
-.lc-ctx-val { font-size: .95rem; font-weight: 800; color: var(--green); font-family: var(--mono); }
-
-/* ── Menu ⋯ da lista de compras ── */
 .lc-menu-wrap { position: relative; flex-shrink: 0; }
-.lc-menu-btn { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--brown-mid); cursor: pointer; }
-.lc-menu-btn:active { background: var(--cream); }
+.lc-menu-btn {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 1px solid rgba(253, 247, 244, .28); border-radius: 50%;
+  background: transparent; color: var(--cream); font-size: 1rem; cursor: pointer;
+}
+.lc-menu-btn:active { background: rgba(253, 247, 244, .12); }
+.btn-add-fab {
+  width: 44px; height: 44px; border-radius: 50%; border: none; flex-shrink: 0;
+  background: var(--gold-light); color: var(--brown-dark);
+  display: grid; place-items: center; font-size: 1rem; cursor: pointer;
+  transition: transform var(--t), background var(--t);
+}
+.btn-add-fab:active { transform: scale(.94); background: var(--gold); }
+.lc-menu-btn:focus-visible, .btn-add-fab:focus-visible, .lc-vazio-btn:focus-visible,
+.lc-step-btn:focus-visible, .seletor-item:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
+
 .lc-menu-fundo { position: fixed; inset: 0; z-index: 20; }
-.lc-menu { position: absolute; right: 0; top: 42px; z-index: 21; min-width: 210px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(0,0,0,.14); display: flex; flex-direction: column; }
-.lc-menu button { display: flex; align-items: center; gap: 10px; padding: 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--brown-dark); font: 700 .8rem var(--font); text-align: left; cursor: pointer; }
+.lc-menu {
+  position: absolute; right: 0; top: 52px; z-index: 21; min-width: 230px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+}
+.lc-menu button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px;
+  border: 0; border-radius: var(--r-sm); background: none; color: var(--brown-dark);
+  font: 700 .9rem var(--font); text-align: left; cursor: pointer;
+}
 .lc-menu button:active:not(:disabled) { background: var(--cream); }
 .lc-menu button:disabled { opacity: .45; cursor: default; }
-.lc-menu i { width: 16px; color: var(--brown-light); }
-.lc-dica { margin: 8px 14px 0; font-size: .72rem; color: var(--muted); line-height: 1.4; }
-.lc-contador { margin: 8px 14px 0; font-size: .7rem; font-weight: 700; color: var(--muted); text-align: center; }
+.lc-menu i { width: 18px; color: var(--gold-dark); }
+
+.lc-progresso { height: 8px; border-radius: var(--r-full); background: rgba(253, 247, 244, .16); overflow: hidden; }
+.lc-progresso-fill { display: block; height: 100%; border-radius: inherit; background: var(--gold-light); transition: width .4s ease; }
+
+.lc-resumo-pe { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lc-contador { font-size: var(--fs-mini); font-weight: 700; color: var(--brown-light); }
+
+/* Previsão (seletor com select invisível por cima) */
+.proj-badge {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px;
+  background: rgba(253, 247, 244, .1); border: 1px solid rgba(253, 247, 244, .22);
+  border-radius: var(--r-full); transition: background var(--t);
+}
+.proj-badge:active { background: rgba(253, 247, 244, .2); }
+.proj-badge i:first-child { color: var(--gold-light); font-size: .95rem; }
+.proj-body { display: flex; flex-direction: column; }
+.proj-label { font-size: var(--fs-mini); font-weight: 600; color: var(--brown-light); line-height: 1.1; }
+.proj-trigger { display: flex; align-items: center; gap: 6px; position: relative; }
+.proj-trigger strong { font-size: .95rem; color: var(--cream); }
+.proj-trigger .fa-chevron-down { font-size: .7rem; color: var(--brown-light); }
+.proj-hidden-select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+.lc-dica { margin: 0 4px; font-size: var(--fs-mini); color: var(--muted); line-height: 1.45; }
 
 .lc-desfazer {
-  display: flex; align-items: center; gap: 8px; margin-top: 8px;
-  padding: 8px 12px; background: var(--gold-bg); border: 1px solid #f3c9d5; border-radius: var(--r-sm);
-  font-size: .76rem; color: var(--brown-mid);
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; background: var(--gold-bg); border: 1px solid #f3c9d5; border-radius: var(--r-md);
+  font-size: .9rem; color: var(--brown-mid);
 }
-.lc-desfazer i { color: var(--brown); flex-shrink: 0; }
+.lc-desfazer i { color: var(--gold-dark); flex-shrink: 0; }
 .lc-desfazer span { flex: 1; }
 .lc-desfazer button {
-  background: none; border: none; color: var(--brown-dark); font-weight: 800;
-  font-size: .76rem; text-decoration: underline; cursor: pointer; padding: 2px 4px; flex-shrink: 0;
+  min-height: 40px; padding: 0 8px; background: none; border: none; color: var(--brown-dark);
+  font: 800 .9rem var(--font); text-decoration: underline; cursor: pointer; flex-shrink: 0;
 }
 
-/* ── Botão + no ctx bar ── */
-.btn-add-fab {
-  width: 32px; height: 32px; border-radius: 50%; border: none; flex-shrink: 0;
-  background: var(--brown-dark); color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  font-size: .85rem; cursor: pointer; transition: background .15s;
+/* Estado vazio: convite para agir */
+.lc-vazio { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 36px 20px 24px; text-align: center; color: var(--muted); }
+.lc-vazio > i { font-size: 2.2rem; color: var(--brown-light); }
+.lc-vazio p { max-width: 30ch; font-size: .95rem; line-height: 1.5; }
+.lc-vazio-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.lc-vazio-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px;
+  border: 1.5px solid var(--border2); border-radius: var(--r-full); background: var(--surface);
+  color: var(--brown-dark); font: 700 .9rem var(--font); cursor: pointer;
 }
-.btn-add-fab:active { background: var(--brown); }
+.lc-vazio-btn--pri { background: var(--brown-dark); border-color: var(--brown-dark); color: var(--cream); }
+.lc-vazio-btn:focus-visible { outline-color: var(--gold-dark); }
 
 /* ── Lista ── */
-.lc-lista { display: flex; flex-direction: column; gap: 0; padding-top: 4px; }
+.lc-lista { display: flex; flex-direction: column; }
+.lc-lista :deep(.swipe-wrap) { margin: 0 0 8px; border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
 
-/* Item: altura fixa, sem quebra de linha */
 .lc-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 12px; min-height: 56px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 8px 12px 14px; min-height: 68px;
   background: var(--surface); cursor: pointer;
-  transition: opacity .15s;
+  border-left: 4px solid transparent;
+  transition: background var(--t);
 }
-.lc-checked { opacity: .4; }
-.lc-ico-on { font-size: 1.05rem; color: var(--green); flex-shrink: 0; }
-.lc-ico-off { font-size: 1.05rem; color: var(--border); flex-shrink: 0; }
+.lc-item:active { background: var(--gold-bg); }
+.lc-item--critico { border-left-color: var(--red); }
+.lc-checked { background: var(--cream); }
+.lc-checked .lc-right { opacity: .6; }
+.lc-ico-on { font-size: 1.5rem; color: var(--green); flex-shrink: 0; }
+.lc-ico-off { font-size: 1.5rem; color: var(--border2); flex-shrink: 0; }
 
-/* Corpo: nome em 1 linha, sub em 1 linha */
-.lc-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.lc-nome-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.lc-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lc-nome-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .lc-nome {
-  font-size: .85rem; font-weight: 700; color: var(--brown-dark);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 1rem; font-weight: 700; line-height: 1.25; color: var(--brown-dark);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .lc-nome.riscado { text-decoration: line-through; color: var(--muted); }
 .lc-sub {
-  font-size: .62rem; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: var(--fs-mini); line-height: 1.3; color: var(--muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+.lc-item--critico .lc-sub { color: var(--red); font-weight: 600; }
 
-/* Ícone de tag de origem (pequeno, sem texto) */
-.lc-tag { font-size: .65rem; flex-shrink: 0; line-height: 1; }
-.lc-tag-critico { color: #d9534f; }
+/* Ícone de origem (sem texto: a linha de baixo já explica) */
+.lc-tag { font-size: .85rem; flex-shrink: 0; line-height: 1; }
+.lc-tag-critico { color: var(--red); }
 .lc-tag-manual { color: var(--brown-light); }
 
-/* Direita: stepper + botão de custo */
-.lc-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
-.lc-stepper { display: flex; align-items: center; gap: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 2px 3px; }
-.lc-step-btn { width: 22px; height: 22px; border-radius: 4px; border: none; background: transparent; color: var(--brown); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: .6rem; flex-shrink: 0; transition: background .15s; }
-.lc-step-btn:active { background: var(--brown); color: #fff; }
-.lc-step-btn:disabled { opacity: .3; cursor: default; }
-.lc-step-val { font-size: .75rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark); min-width: 38px; text-align: center; line-height: 1; }
-.lc-step-val small { font-size: .52rem; font-weight: 400; color: var(--muted); display: block; }
-
-/* Custo estimado (só leitura, compra via long press) */
-.lc-custo-label {
-  font-size: .68rem; font-weight: 700; color: var(--green); font-family: var(--mono);
-  text-align: right;
+/* Direita: stepper + custo */
+.lc-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.lc-stepper {
+  display: flex; align-items: center; gap: 2px; padding: 3px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md);
 }
-/* Feedback visual de long press */
-.lc-item:active { background: var(--gold-bg); }
-
-/* Rodapé */
-.qtd-entrada-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.lc-step-btn {
+  width: 34px; height: 34px; border-radius: var(--r-sm); border: none; background: var(--surface);
+  color: var(--brown); box-shadow: var(--shadow-sm); cursor: pointer;
+  display: grid; place-items: center; font-size: .8rem;
+}
+.lc-step-btn:active { background: var(--brown); color: #fff; }
+.lc-step-btn:disabled { opacity: .35; box-shadow: none; cursor: default; }
+.lc-step-val {
+  min-width: 54px; max-width: 76px; padding: 0 2px; text-align: center; line-height: 1.15;
+  font-size: 1rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark);
+}
+.lc-step-val small {
+  display: block; font-size: var(--fs-mini); font-weight: 500; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lc-custo-label { font-size: .9rem; font-weight: 800; font-family: var(--mono); color: var(--green); text-align: right; }
 
 /* Botões de swipe */
 .sw-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 3px; width: 64px; border: none; cursor: pointer;
-  font-size: .6rem; font-weight: 700; color: #fff; padding: 0;
+  gap: 4px; width: 72px; border: none; cursor: pointer; padding: 0;
+  font-size: var(--fs-mini); font-weight: 700; color: #fff;
 }
-.sw-btn i { font-size: .9rem; }
-.sw-btn-remove { background: #d9534f; }
+.sw-btn i { font-size: 1rem; }
+.sw-btn-remove { background: var(--red); }
 .sw-btn-ignore { background: var(--brown-mid); }
-.sw-btn-remove:active { background: #b52b27; }
+.sw-btn-remove:active { background: #9c1414; }
 .sw-btn-ignore:active { background: var(--brown-dark); }
 
-/* Modal seletor */
-.seletor-busca { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--r-md); margin-bottom: 10px; }
-.seletor-busca i { color: var(--muted); font-size: .85rem; }
-.seletor-busca input { border: none; outline: none; background: transparent; flex: 1; font-size: .85rem; color: var(--text); }
+/* ── Sheets (adicionar item, histórico) ── */
+.lc-modal {
+  background: var(--surface); border-radius: 24px 24px 0 0; width: 100%; max-width: 520px;
+  max-height: 82vh; overflow-y: auto; box-shadow: 0 -8px 40px rgba(63, 28, 30, .22);
+}
+.lc-modal-hdr {
+  position: sticky; top: 0; z-index: 1; background: var(--surface);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 18px 12px; border-bottom: 1px solid var(--border);
+}
+.lc-modal-titulo { font: 400 1.15rem/1.2 var(--font-display); color: var(--brown-dark); display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lc-modal-titulo i { color: var(--gold-dark); font-size: .95rem; }
+.lc-modal-close {
+  width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0;
+  background: var(--bg); border: none; border-radius: 50%; font-size: 1rem; color: var(--brown-mid); cursor: pointer;
+}
+.lc-modal-body { padding: 14px 18px 28px; display: flex; flex-direction: column; gap: 14px; }
+
+.seletor-busca { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border: 1.5px solid var(--border2); border-radius: var(--r-lg); background: var(--bg); }
+.seletor-busca:focus-within { border-color: var(--gold-dark); background: var(--surface); }
+.seletor-busca i { color: var(--muted); font-size: .95rem; }
+.seletor-busca input { border: none; outline: none; background: transparent; flex: 1; min-width: 0; font-size: 1rem; color: var(--text); }
 .seletor-lista { display: flex; flex-direction: column; max-height: 50vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.seletor-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 4px; border: none; border-bottom: 1px solid var(--border); background: transparent; text-align: left; font-size: .85rem; color: var(--text); }
+.seletor-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 52px; padding: 8px 4px; border: none; border-bottom: 1px solid var(--border);
+  background: transparent; text-align: left; font: 600 1rem var(--font); color: var(--brown-dark); cursor: pointer;
+}
 .seletor-item:active { background: var(--gold-bg); }
-.seletor-item i { color: var(--brown-mid); font-size: .8rem; flex-shrink: 0; }
+.seletor-item i { color: var(--gold-dark); font-size: .9rem; flex-shrink: 0; }
+.seletor-vazio { padding: 16px; }
 
+/* Histórico de preços */
+.lc-hist-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 0; color: var(--muted); text-align: center; font-size: .95rem; }
+.lc-hist-empty i { font-size: 2rem; opacity: .4; }
+.lc-hist-resumo { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.lc-hist-kpi { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.lc-hist-kpi-lbl { font-size: var(--fs-mini); font-weight: 600; color: var(--muted); }
+.lc-hist-kpi-val { font-size: 1.05rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark); }
+.lc-hist-chart-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px; }
+.lc-hist-svg { width: 100%; height: 110px; display: block; }
+.lc-hist-tabela { display: flex; flex-direction: column; gap: 6px; }
+.lc-hist-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); }
+.lc-hist-data { font-size: .9rem; color: var(--muted); flex: 1; }
+.lc-hist-qtd { font-size: var(--fs-mini); color: var(--muted); }
+.lc-hist-preco { font-size: 1rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark); }
+.lc-hist-delta { font-size: .85rem; font-weight: 700; width: 16px; text-align: center; }
+.lc-hist-delta--vazio { opacity: 0; }
+.lc-hist-extra { flex-basis: 100%; font-size: var(--fs-mini); color: var(--muted); }
 
-/* Modal de histórico de preços */
-.lc-modal { background: var(--surface); border-radius: 18px 18px 0 0; width: 100%; max-width: 520px; max-height: 80vh; overflow-y: auto; box-shadow: 0 -4px 32px rgba(95,45,47,.18); }
-.lc-modal-hdr { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
-.lc-modal-titulo { font-size: .9rem; font-weight: 800; color: var(--brown-dark); display: flex; align-items: center; gap: 8px; }
-.lc-modal-titulo i { color: var(--brown); }
-.lc-modal-close { background: none; border: none; font-size: 1rem; color: var(--muted); cursor: pointer; padding: 4px; }
-.lc-modal-body { padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 14px; }
-.lc-hist-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 0; color: var(--muted); text-align: center; font-size: .8rem; }
-.lc-hist-empty i { font-size: 1.8rem; opacity: .4; }
-.lc-hist-resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.lc-hist-kpi { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
-.lc-hist-kpi-lbl { font-size: .58rem; font-weight: 800; text-transform: uppercase; color: var(--muted); letter-spacing: .4px; }
-.lc-hist-kpi-val { font-size: .84rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark); }
-.lc-hist-chart-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px; }
-.lc-hist-svg { width: 100%; height: 90px; display: block; }
-.lc-hist-tabela { display: flex; flex-direction: column; gap: 4px; }
-.lc-hist-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); }
-.lc-hist-data { font-size: .72rem; color: var(--muted); flex: 1; }
-.lc-hist-preco { font-size: .82rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark); }
-.lc-hist-delta { font-size: .7rem; font-weight: 700; width: 14px; text-align: center; }
-
-/* ── Modal de preço ── */
-.preco-mode-toggle { display: flex; gap: 6px; }
-.preco-mode-btn { flex: 1; padding: 8px 10px; border-radius: var(--r-sm); border: 1.5px solid var(--border); background: var(--bg); font-size: .73rem; font-weight: 700; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all .15s; }
-.preco-mode-btn.active { background: var(--brown-dark); color: #fff; border-color: var(--brown-dark); }
-.preco-form { display: flex; flex-direction: column; gap: 10px; }
-.preco-hint { font-size: .72rem; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px; display: flex; gap: 7px; align-items: flex-start; line-height: 1.4; }
-.preco-hint i { color: var(--brown-light); flex-shrink: 0; margin-top: 1px; }
-.preco-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.preco-field { display: flex; flex-direction: column; gap: 4px; }
-.preco-label { font-size: .65rem; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.preco-label-sub { font-size: .65rem; color: var(--brown-mid); font-weight: 600; text-transform: none; letter-spacing: 0; }
-.preco-input-row { display: flex; align-items: center; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--r-sm); overflow: hidden; transition: border-color .15s; }
-.preco-input-row:focus-within { border-color: var(--brown); }
-.preco-prefix, .preco-suffix { padding: 0 8px; font-size: .72rem; font-weight: 700; color: var(--muted); background: var(--surface); border-right: 1px solid var(--border); white-space: nowrap; align-self: stretch; display: flex; align-items: center; }
-.preco-suffix { border-right: none; border-left: 1px solid var(--border); }
-.preco-input { flex: 1; border: none; background: transparent; padding: 9px 10px; font-size: .88rem; font-weight: 700; font-family: var(--mono); color: var(--brown-dark); outline: none; width: 0; }
-.preco-resultado { font-size: .74rem; color: var(--brown); background: var(--cream); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.preco-resultado i { font-size: .7rem; flex-shrink: 0; }
-.preco-resultado strong { color: var(--brown-dark); }
-.preco-resultado-sec { background: var(--bg); color: var(--muted); }
-.mt-12 { margin-top: 4px; }
-
-/* Painel › Resumo */
-.pn-corpo { display: flex; flex-direction: column; gap: 32px; padding: 28px 16px 0; }
-
-/* Atalhos do Painel: uma fila só, rola na horizontal se faltar espaço */
-.pn-chips { display: flex; gap: 8px; padding: 14px 16px 0; overflow-x: auto; scrollbar-width: none; }
-.pn-chips::-webkit-scrollbar { display: none; }
-.pn-chip { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 40px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--brown-dark); font: 700 .78rem var(--font); cursor: pointer; transition: background var(--t), transform var(--t); }
-.pn-chip i { color: var(--brown-light); font-size: .85rem; }
-.pn-chip:active { transform: scale(.97); background: var(--gold-bg); }
-.pn-chip:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .lc-progresso-fill, .btn-add-fab, .lc-item { transition: none; }
+}
 </style>

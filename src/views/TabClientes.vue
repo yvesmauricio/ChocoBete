@@ -1,13 +1,14 @@
 <template>
   <div class="cl">
-    <header class="cl-topo">
-      <div class="cl-tit">
-        <button v-if="somenteLeitura" type="button" class="cl-voltar" @click="$emit('voltar')"><i class="fas fa-arrow-left"></i> Voltar</button>
-        <h2>{{ somenteLeitura ? 'Clientes de pedidos' : 'Clientes' }}</h2>
-        <p class="cl-cont">{{ pl(lista.length, 'cliente', 'clientes') }}</p>
-      </div>
-      <button v-if="!somenteLeitura" type="button" class="cl-novo" @click="abrirForm(null)"><i class="fas fa-plus"></i> Novo cliente</button>
-    </header>
+    <TelaHeader
+      icone="fas fa-address-book" voltar
+      :titulo="somenteLeitura ? 'Clientes de pedidos' : 'Clientes'"
+      :subtitulo="pl(lista.length, 'cliente', 'clientes')"
+      :ao-voltar="somenteLeitura ? () => $emit('voltar') : null">
+      <template v-if="!somenteLeitura" #acoes>
+        <button type="button" class="cl-novo" @click="abrirForm(null)"><i class="fas fa-plus"></i> Novo cliente</button>
+      </template>
+    </TelaHeader>
 
     <div class="cl-filtros">
       <div v-if="!somenteLeitura" class="seg-control cl-seg" role="tablist">
@@ -219,6 +220,7 @@
 </template>
 
 <script setup>
+import TelaHeader from '../components/TelaHeader.vue'
 import { ref, computed, watch } from 'vue'
 import BaseModal from '../components/BaseModal.vue'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
@@ -412,11 +414,8 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 <style scoped>
 /* Clientes: caderneta de endereços. Título em fonte de título (peso único), lista agrupada por letra,
    sem cards: cada cliente é uma linha com monograma, e o status vai em chips. */
-.cl { padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 14px; }
-.cl-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.cl-tit h2 { margin: 0; font: 400 1.7rem/1.1 var(--font-display); letter-spacing: -.01em; color: var(--brown-dark); font-synthesis: none; }
-.cl-cont { margin: 4px 0 0; font-size: .84rem; font-weight: 600; color: var(--muted); }
-.cl-voltar { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 0 0 6px -6px; padding: 0 8px; border: 0; background: transparent; color: var(--brown-mid); font: 700 .86rem var(--font); cursor: pointer; }
+.cl { padding: 0 16px 110px; display: flex; flex-direction: column; gap: 14px; }
+.cl > .tab-hdr { margin: 0 -16px; }
 .cl-novo { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--brown); color: #fff; font: 800 .88rem var(--font); cursor: pointer; box-shadow: 0 2px 8px rgba(63,28,30,.22); }
 .cl-novo i { color: var(--gold-light); }
 .cl-novo:active { transform: scale(.97); }
@@ -441,10 +440,10 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-av--g { width: 56px; height: 56px; font-size: 1.3rem; }
 .cl-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .cl-nome { font-size: 1rem; font-weight: 800; color: var(--brown-dark); overflow-wrap: anywhere; }
-.cl-meta { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: .8rem; color: var(--muted); }
+.cl-meta { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: var(--fs-mini); color: var(--muted); }
 .cl-meta span:nth-child(2) { font-weight: 700; color: var(--brown-mid); font-variant-numeric: tabular-nums; }
 .cl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.cl-chip { padding: 3px 10px; border-radius: 999px; font-size: .74rem; font-weight: 800; background: var(--cream-deep); color: var(--brown-mid); }
+.cl-chip { padding: 3px 10px; border-radius: 999px; font-size: var(--fs-mini); font-weight: 800; background: var(--cream-deep); color: var(--brown-mid); }
 .cl-chip--aberto { background: var(--gold-bg); color: var(--gold-dark); }
 .cl-chip--atraso { background: #fde3df; color: #b4372d; }
 .cl-chip--fiado { background: var(--orange-bg); color: var(--orange); }
@@ -473,14 +472,14 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-painel-corpo { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; }
 .cl-pedido { margin-bottom: 8px; }
 .cl-pedido > summary b { flex: 1; min-width: 0; font-size: .88rem; font-weight: 800; }
-.cl-pedido > summary span { flex-shrink: 0; font-size: .76rem; font-weight: 600; color: var(--muted); }
+.cl-pedido > summary span { flex-shrink: 0; font-size: var(--fs-mini); font-weight: 600; color: var(--muted); }
 .cl-itens { margin: 0; padding: 0; list-style: none; }
 .cl-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
 .cl-itens li:last-child { border-bottom: 0; }
 .cl-item > div b, .cl-subitens b { margin-right: 5px; }
-.cl-subitens { margin: 6px 0 0 14px; padding: 0; list-style: none; color: var(--muted); font-size: .78rem; }
+.cl-subitens { margin: 6px 0 0 14px; padding: 0; list-style: none; color: var(--muted); font-size: var(--fs-mini); }
 .cl-subitens li { padding: 4px 0; }
-.cl-sem-itens { margin: 0; font-size: .78rem; color: var(--muted); }
+.cl-sem-itens { margin: 0; font-size: var(--fs-mini); color: var(--muted); }
 
 /* Ficha */
 .fc { padding: 18px 16px 40px; display: flex; flex-direction: column; gap: 26px; color: var(--muted); font-size: .86rem; }
@@ -503,7 +502,7 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-nota { margin: 0; color: var(--muted); font-weight: 600; line-height: 1.5; }
 .fc-prod { margin-bottom: 8px; }
 .fc-prod-cab > b { flex: 1; min-width: 0; font-size: .9rem; font-weight: 800; }
-.fc-prod-cab > span { flex-shrink: 0; font-size: .78rem; font-weight: 700; color: var(--brown-mid); font-variant-numeric: tabular-nums; }
+.fc-prod-cab > span { flex-shrink: 0; font-size: var(--fs-mini); font-weight: 700; color: var(--brown-mid); font-variant-numeric: tabular-nums; }
 .fc-prod-corpo { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; }
 .fc-prod-corpo > small { color: var(--muted); }
 .fc-prod-detalhes { margin: 0; padding: 0; list-style: none; color: var(--brown-dark); font-size: .82rem; }
@@ -526,15 +525,15 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-hist { margin-bottom: 8px; }
 .fc-hist.cancelada { opacity: .55; }
 .fc-hist-cab { justify-content: space-between; }
-.fc-hist-ident { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-size: .8rem; font-weight: 600; }
+.fc-hist-ident { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-size: var(--fs-mini); font-weight: 600; }
 .fc-hist-cab > b { margin-left: auto; font-size: .86rem; font-weight: 800; color: var(--brown-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fc-hist-corpo { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; }
-.fc-hist-corpo > small { color: var(--muted); font-size: .76rem; font-weight: 700; }
+.fc-hist-corpo > small { color: var(--muted); font-size: var(--fs-mini); font-weight: 700; }
 .fc-hist-itens { margin: 0; padding: 0; list-style: none; color: var(--brown-dark); }
 .fc-hist-itens > li { padding: 6px 0; border-bottom: 1px solid var(--border); }
 .fc-hist-itens > li:last-child { border-bottom: 0; }
 .fc-hist-itens > li > div b { margin-right: 5px; }
-.fc-tag { padding: 2px 9px; border-radius: 99px; font-size: .7rem; font-weight: 800; background: var(--blue-bg); color: var(--blue); }
+.fc-tag { padding: 2px 9px; border-radius: 99px; font-size: var(--fs-mini); font-weight: 800; background: var(--blue-bg); color: var(--blue); }
 .fc-tag.fiado { background: var(--orange-bg); color: var(--orange); }
 
 /* Cadastro */
@@ -545,7 +544,7 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cf-campo input:focus, .cf-campo textarea:focus { outline: 0; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,100,132,.2); }
 .cf-campo .cf-nome { font: 400 1.25rem var(--font-display); font-synthesis: none; }
 .cf-campo input[aria-invalid="true"] { border-color: var(--red); }
-.cf-campo small { font-size: .78rem; line-height: 1.45; color: var(--muted); }
+.cf-campo small { font-size: var(--fs-mini); line-height: 1.45; color: var(--muted); }
 .cf-campo .cf-erro { color: var(--red); font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) { .cl-novo:active { transform: none; } .cl-painel > summary::after { transition: none; } }

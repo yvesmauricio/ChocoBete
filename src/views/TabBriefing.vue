@@ -1,15 +1,12 @@
 <template>
   <div class="tab-briefing view-maximized">
-    <header class="view-header">
-      <button class="view-back-btn" @click="s.setTab('producao')" aria-label="Voltar">
-        <i class="fas fa-arrow-left"></i>
-      </button>
-      <h2 class="view-title"><i class="fas fa-clipboard-list"></i> Pedido do Dia</h2>
-      <div class="spacer"></div>
-      <button v-if="lote.length" class="view-action-btn" @click="limpar" title="Limpar tudo">
-        <i class="fas fa-trash-alt"></i>
-      </button>
-    </header>
+    <TelaHeader titulo="Pedido do Dia" icone="fas fa-clipboard-list" voltar :ao-voltar="() => s.setTab('producao')">
+      <template v-if="lote.length" #acoes>
+        <button class="btn-icon" @click="limpar" title="Limpar tudo" aria-label="Limpar tudo">
+          <i class="fas fa-trash-alt"></i>
+        </button>
+      </template>
+    </TelaHeader>
 
     <!-- BUSCA + FILTROS -->
     <div class="search-bar">
@@ -120,7 +117,7 @@
             <div class="rc-hdr" @click="toggleConsulta(item.receita_id)">
               <span class="rc-nome">{{ item.nome }}</span>
               <span class="rc-qtd">{{ item.qtd }} {{ item.unidade }}</span>
-              <i class="fas" :class="consultaAberta[item.receita_id] ? 'fa-chevron-up' : 'fa-chevron-down'" style="color:var(--gold-dark);font-size:.75rem;margin-left:auto"></i>
+              <i class="fas" :class="consultaAberta[item.receita_id] ? 'fa-chevron-up' : 'fa-chevron-down'" style="color:var(--gold-dark);font-size: var(--fs-mini);margin-left:auto"></i>
             </div>
             <div v-if="consultaAberta[item.receita_id]" class="rc-body">
               <div
@@ -178,6 +175,7 @@
 </template>
 
 <script setup>
+import TelaHeader from '../components/TelaHeader.vue'
 import { ref, computed, reactive, onUnmounted } from 'vue'
 import { useStore } from '../store.js'
 import { fmtQtd as fmtQ, normalizar } from '../utils.js'
@@ -422,10 +420,8 @@ onUnmounted(() => {
 <style scoped>
 /* ── Layout full-screen ── */
 .view-maximized { position:fixed; inset:0; z-index:calc(var(--z-modal) + 1000); background:var(--bg); display:flex; flex-direction:column; }
-.view-header    { height:56px; background:var(--brown-dark); display:flex; align-items:center; padding:0 8px; flex-shrink:0; }
-.view-back-btn  { width:48px; height:48px; display:flex; align-items:center; justify-content:center; border:none; background:transparent; color:#fff; font-size:1.15rem; border-radius:50%; }
-.view-title     { font-size:1.1rem; font-weight:800; color:#fff; display:flex; align-items:center; gap:10px; }
-.view-action-btn{ width:48px; height:48px; display:flex; align-items:center; justify-content:center; border:none; background:transparent; color:rgba(255,255,255,.85); font-size:1rem; }
+/* Cabeçalho = TelaHeader (padrão do app); em tela cheia respeita a área segura do topo */
+.tab-briefing > .tab-hdr { flex-shrink:0; padding-top:max(12px,env(safe-area-inset-top)); }
 
 /* ── Busca ── */
 .search-bar { display:flex; align-items:center; gap:8px; padding:10px 16px 8px; background:var(--surface); border-bottom:1px solid var(--border); flex-shrink:0; }
@@ -446,19 +442,19 @@ onUnmounted(() => {
 .rb-btn:active { transform:scale(.96); background:var(--gold-bg); }
 .rb-btn--ativo  { border-color:var(--gold-dark); background:var(--gold-bg); }
 .rb-nome { font-size:.82rem; font-weight:700; color:var(--brown); text-align:center; line-height:1.2; }
-.rb-rend { font-size:.68rem; color:var(--gold-dark); font-weight:600; margin-top:2px; }
+.rb-rend { font-size: var(--fs-mini); color:var(--gold-dark); font-weight:600; margin-top:2px; }
 .rb-badge { position:absolute; top:5px; right:6px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:var(--gold-dark); color:#fff; font-size:.6rem; font-weight:800; display:flex; align-items:center; justify-content:center; }
 
 /* ── Section label ── */
-.section-label { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:8px; display:flex; align-items:center; gap:6px; }
-.section-count { font-size:.7rem; font-weight:600; color:var(--gold-dark); background:var(--gold-bg); padding:2px 7px; border-radius:10px; text-transform:none; letter-spacing:0; }
+.section-label { font-size: var(--fs-mini); font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.section-count { font-size: var(--fs-mini); font-weight:600; color:var(--gold-dark); background:var(--gold-bg); padding:2px 7px; border-radius:10px; text-transform:none; letter-spacing:0; }
 
 /* ── Pedido ── */
 .pedido-lista { display:flex; flex-direction:column; gap:6px; }
 .pedido-item { display:flex; align-items:center; justify-content:space-between; background:#fff; border:1px solid var(--border); border-radius:var(--r-md); padding:10px 12px; gap:8px; }
 .pedido-info { flex:1; min-width:0; }
 .pedido-nome { display:block; font-size:.88rem; font-weight:700; color:var(--brown); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.pedido-sub  { font-size:.72rem; color:var(--muted); }
+.pedido-sub  { font-size: var(--fs-mini); color:var(--muted); }
 .qty-ctrl { display:flex; align-items:center; gap:10px; background:var(--bg); border:1px solid var(--border); border-radius:20px; padding:3px; flex-shrink:0; }
 .btn-q { width:30px; height:30px; border:none; background:#fff; border-radius:50%; font-size:1.1rem; font-weight:700; color:var(--gold-dark); box-shadow:var(--shadow-sm); cursor:pointer; display:flex; align-items:center; justify-content:center; }
 .qty-val { font-family:var(--mono); font-weight:800; font-size:.95rem; min-width:22px; text-align:center; color:var(--brown-dark); }
@@ -472,11 +468,11 @@ onUnmounted(() => {
 .insumo-nome { font-size:.9rem; font-weight:700; color:var(--brown-dark); display:block; }
 .insumo-tipo-ico { color:var(--gold-dark); font-size:.78em; }
 .insumo-subs { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
-.insumo-sub-chip { font-size:.68rem; color:var(--muted); background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:1px 6px; }
+.insumo-sub-chip { font-size: var(--fs-mini); color:var(--muted); background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:1px 6px; }
 .insumo-direita { text-align:right; flex-shrink:0; }
 .insumo-qtd { display:block; font-family:var(--mono); font-size:1rem; font-weight:800; color:var(--brown-dark); }
-.insumo-falta { display:block; font-size:.7rem; color:#E24B4A; font-weight:700; margin-top:2px; }
-.insumo-ok-label { display:block; font-size:.7rem; color:#639922; font-weight:700; margin-top:2px; }
+.insumo-falta { display:block; font-size: var(--fs-mini); color:#E24B4A; font-weight:700; margin-top:2px; }
+.insumo-ok-label { display:block; font-size: var(--fs-mini); color:#639922; font-weight:700; margin-top:2px; }
 
 /* ── Consulta de receita ── */
 .receita-consulta-lista { display:flex; flex-direction:column; gap:8px; }
@@ -484,14 +480,14 @@ onUnmounted(() => {
 .rc-hdr { display:flex; align-items:center; gap:8px; padding:11px 14px; cursor:pointer; }
 .rc-hdr:active { background:var(--gold-bg); }
 .rc-nome { font-size:.88rem; font-weight:700; color:var(--brown); flex:1; }
-.rc-qtd  { font-size:.75rem; color:var(--muted); background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:2px 8px; flex-shrink:0; }
+.rc-qtd  { font-size: var(--fs-mini); color:var(--muted); background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:2px 8px; flex-shrink:0; }
 .rc-body { padding:0 14px 12px; border-top:1px solid var(--border); background:var(--bg); }
 .rc-ing-row { display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid rgba(0,0,0,.05); }
 .rc-ing-row:last-child { border-bottom:none; }
 .rc-ing-nome { font-size:.82rem; color:var(--brown-mid); font-weight:600; }
 .rc-ing-qtd  { font-family:var(--mono); font-size:.82rem; font-weight:700; color:var(--brown); }
 .rc-modo { margin-top:10px; padding-top:8px; border-top:1px dashed var(--border); }
-.rc-modo-label { font-size:.68rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:4px; }
+.rc-modo-label { font-size: var(--fs-mini); font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:4px; }
 .rc-modo-texto { font-size:.82rem; color:var(--brown-mid); line-height:1.5; white-space:pre-wrap; }
 
 /* ── Ações ── */

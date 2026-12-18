@@ -291,13 +291,13 @@ async function aplicar(p, novoPreco) {
 .pc-resumo-topo { display: flex; align-items: center; gap: 14px; }
 .pc-resumo-num { flex-shrink: 0; min-width: 62px; text-align: center; font-family: var(--mono); font-size: 2rem; font-weight: 800; line-height: 1; color: var(--orange); }
 .pc-resumo-num.ok { color: var(--green); }
-.pc-resumo-num small { display: block; margin-top: 3px; font-family: var(--font); font-size: .66rem; font-weight: 700; color: var(--muted); }
+.pc-resumo-num small { display: block; margin-top: 3px; font-family: var(--font); font-size: var(--fs-mini); font-weight: 700; color: var(--muted); }
 .pc-resumo-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pc-resumo-txt b { font-size: .95rem; color: var(--brown-dark); line-height: 1.3; }
-.pc-resumo-txt span { font-size: .78rem; color: var(--muted); line-height: 1.4; }
+.pc-resumo-txt span { font-size: var(--fs-mini); color: var(--muted); line-height: 1.4; }
 .pc-dist { display: flex; gap: 3px; height: 10px; margin-top: 12px; }
 .pc-dist span { display: block; height: 100%; border-radius: 99px; min-width: 8px; }
-.pc-dist-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: .72rem; color: var(--muted); }
+.pc-dist-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: var(--fs-mini); color: var(--muted); }
 .pc-dist-leg span { display: inline-flex; align-items: center; gap: 5px; }
 .pc-dist-leg b { font-family: var(--mono); color: var(--brown-dark); }
 .pc-dist-leg i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
@@ -305,13 +305,13 @@ async function aplicar(p, novoPreco) {
 
 /* Como é calculado */
 .pc-como-btn { width: 100%; margin-top: 10px; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); font-family: var(--font); font-size: .82rem; font-weight: 700; color: var(--brown); cursor: pointer; }
-.pc-como-btn i { color: var(--gold-dark); } .pc-como-btn > i { color: var(--muted); font-size: .7rem; }
+.pc-como-btn i { color: var(--gold-dark); } .pc-como-btn > i { color: var(--muted); font-size: var(--fs-mini); }
 .pc-base { margin-top: 8px; padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); }
 .pc-base-linhas { display: flex; flex-direction: column; gap: 6px; font-size: .84rem; color: var(--brown-dark); line-height: 1.35; }
 .pc-base-linhas i { width: 18px; color: var(--gold-dark); text-align: center; }
 .pc-base-linhas b { font-family: var(--mono); margin-left: 4px; }
-.pc-base-linhas small { display: block; margin-left: 22px; font-size: .74rem; color: var(--muted); }
-.pc-leg-regua { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .72rem; color: var(--muted); align-items: center; }
+.pc-base-linhas small { display: block; margin-left: 22px; font-size: var(--fs-mini); color: var(--muted); }
+.pc-leg-regua { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-mini); color: var(--muted); align-items: center; }
 .pc-leg-regua b { color: var(--brown-dark); }
 .pc-leg-regua span { display: inline-flex; align-items: center; gap: 5px; }
 .pc-leg-regua i { width: 14px; height: 6px; border-radius: 3px; display: inline-block; }
@@ -320,10 +320,10 @@ async function aplicar(p, novoPreco) {
 /* Filtros */
 .pc-chips { display: flex; gap: 8px; margin: 14px 0 10px; overflow-x: auto; scrollbar-width: none; }
 .pc-chips::-webkit-scrollbar { display: none; }
-.pc-chip-n { margin-left: 6px; padding: 0 6px; border-radius: 99px; background: rgba(0,0,0,.08); font-size: .7rem; }
+.pc-chip-n { margin-left: 6px; padding: 0 6px; border-radius: 99px; background: rgba(0,0,0,.08); font-size: var(--fs-mini); }
 .chip.ativo .pc-chip-n { background: rgba(255,255,255,.25); }
 .pc-busca { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 0 12px; height: 42px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); }
-.pc-busca i { color: var(--muted); font-size: .8rem; }
+.pc-busca i { color: var(--muted); font-size: var(--fs-mini); }
 .pc-busca input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-family: var(--font); font-size: .9rem; color: var(--brown-dark); }
 
 /* Lista */
@@ -334,15 +334,15 @@ async function aplicar(p, novoPreco) {
 .pc-item.s-ok { border-left-color: var(--green); }
 .pc-item.aberto { border-color: var(--gold-dark); }
 .pc-item-topo { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 0; background: none; text-align: left; font-family: var(--font); color: inherit; cursor: pointer; }
-.pc-chev { font-size: .7rem; color: var(--muted); }
+.pc-chev { font-size: var(--fs-mini); color: var(--muted); }
 .pc-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .pc-item-l1 { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .pc-item-nome { font-weight: 800; font-size: .95rem; color: var(--brown-dark); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pc-selo { flex-shrink: 0; padding: 2px 9px; border-radius: 99px; font-size: .64rem; font-weight: 800; white-space: nowrap; background: var(--cream-deep); color: var(--brown-mid); }
+.pc-selo { flex-shrink: 0; padding: 2px 9px; border-radius: 99px; font-size: var(--fs-mini); font-weight: 800; white-space: nowrap; background: var(--cream-deep); color: var(--brown-mid); }
 .pc-selo.s-ok { background: var(--green-bg); color: var(--green); }
 .pc-selo.s-abaixo_alvo { background: var(--orange-bg); color: var(--orange); }
 .pc-selo.s-abaixo_piso, .pc-selo.s-prejuizo { background: #FCEBEB; color: var(--red); }
-.pc-item-l2 { font-size: .78rem; color: var(--muted); }
+.pc-item-l2 { font-size: var(--fs-mini); color: var(--muted); }
 .pc-item-l2 b { font-family: var(--mono); color: var(--brown-dark); }
 .pc-item-l2 b.certo { color: var(--green); } .pc-item-l2 b.verde { color: var(--green); } .pc-item-l2 b.red { color: var(--red); }
 .pc-item-l2 .sep { margin: 0 4px; }
@@ -358,11 +358,11 @@ async function aplicar(p, novoPreco) {
 .pc-regua .pin { position: absolute; top: -3px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; background: var(--brown-dark); box-shadow: 0 0 0 1.5px var(--surface); }
 
 .pc-mais { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; padding: 11px; border: 1.5px dashed var(--border); border-radius: var(--r-md); background: transparent; font-family: var(--font); font-size: .82rem; font-weight: 700; color: var(--brown); cursor: pointer; }
-.pc-mais i { font-size: .7rem; }
+.pc-mais i { font-size: var(--fs-mini); }
 
 /* Detalhe */
 .pc-det { padding: 4px 14px 14px; border-top: 1px solid var(--border); }
-.pc-conta-tit { margin: 10px 0 6px; font-size: .74rem; font-weight: 800; color: var(--muted); }
+.pc-conta-tit { margin: 10px 0 6px; font-size: var(--fs-mini); font-weight: 800; color: var(--muted); }
 .pc-barra { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--cream-deep); }
 .pc-barra span { display: block; height: 100%; }
 .b-ingr, i.d.ingr { background: var(--brown); } .b-fixo, i.d.fixo { background: var(--gold-dark); }
@@ -377,14 +377,14 @@ i.d { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: in
 .pc-teste-campo { display: flex; align-items: center; gap: 6px; padding: 0 12px; height: 44px; border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--bg); }
 .pc-teste-campo span { font-weight: 800; color: var(--muted); }
 .pc-teste-campo input { width: 90px; border: 0; background: transparent; outline: none; font-family: var(--mono); font-size: 1rem; font-weight: 800; color: var(--brown-dark); }
-.pc-alerta { margin-top: 12px; padding: 10px 12px; background: var(--orange-bg); border-radius: var(--r-sm); font-size: .8rem; color: var(--brown-dark); line-height: 1.5; }
+.pc-alerta { margin-top: 12px; padding: 10px 12px; background: var(--orange-bg); border-radius: var(--r-sm); font-size: var(--fs-mini); color: var(--brown-dark); line-height: 1.5; }
 .pc-alerta i { color: var(--orange); margin-right: 4px; }
-.pc-efeitos { margin-top: 12px; padding: 10px 12px; background: var(--cream); border-radius: var(--r-sm); font-size: .8rem; color: var(--brown-dark); line-height: 1.5; }
-.pc-efeitos-tit { font-size: .7rem; font-weight: 800; text-transform: uppercase; color: var(--gold-dark); margin-bottom: 4px; }
+.pc-efeitos { margin-top: 12px; padding: 10px 12px; background: var(--cream); border-radius: var(--r-sm); font-size: var(--fs-mini); color: var(--brown-dark); line-height: 1.5; }
+.pc-efeitos-tit { font-size: var(--fs-mini); font-weight: 800; text-transform: uppercase; color: var(--gold-dark); margin-bottom: 4px; }
 .pc-efeito { margin-bottom: 4px; }
 .pc-acoes { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .pc-acoes small { font-weight: 500; opacity: .8; }
-.pc-dica { margin: 8px 0 0; font-size: .76rem; color: var(--muted); line-height: 1.45; }
+.pc-dica { margin: 8px 0 0; font-size: var(--fs-mini); color: var(--muted); line-height: 1.45; }
 </style>
 VEEOF
 cd /home/claude/merged && npx vite build 2>&1 | grep -iE "error|built in"

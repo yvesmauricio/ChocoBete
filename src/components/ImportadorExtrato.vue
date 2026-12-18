@@ -164,7 +164,7 @@ async function onDesfazer() {
 
 .stat-label {
   display: block;
-  font-size: .68rem;
+  font-size: var(--fs-mini);
   font-weight: 800;
   color: var(--muted);
   text-transform: uppercase;

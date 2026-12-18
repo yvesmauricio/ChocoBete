@@ -6,7 +6,7 @@
       </div>
       <div class="hdr-text">
         <div class="hdr-name">{{ s.company.nome || 'Minha confeitaria' }}</div>
-        <div class="hdr-slogan">{{ s.company.slogan }}</div>
+        <!-- Sem subtítulo: quem já está no app não precisa dele, e o cabeçalho ocupa menos altura. -->
       </div>
     </div>
     <div class="hdr-right">

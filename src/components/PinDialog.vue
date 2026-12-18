@@ -129,7 +129,7 @@ onMounted(() => nextTick(() => campo.value?.focus()))
 }
 .pin-campo--2 input { height: 48px; font-size: 18px; letter-spacing: .2em; }
 .pin-campo input::placeholder { letter-spacing: .1em; font-size: 15px; font-weight: 700; color: var(--text-faint); }
-.pin-erro { min-height: 18px; margin-bottom: 8px; font-size: 12.5px; font-weight: 700; color: var(--red); opacity: 0; transition: opacity var(--t); }
+.pin-erro { min-height: 18px; margin-bottom: 8px; font-size: var(--fs-mini); font-weight: 700; color: var(--red); opacity: 0; transition: opacity var(--t); }
 .pin-erro--on { opacity: 1; }
 .pin-btns { display: flex; gap: 10px; }
 .pin-btn {
@@ -140,5 +140,5 @@ onMounted(() => nextTick(() => campo.value?.focus()))
 .pin-btn--sec { background: var(--surface); border: 1.5px solid var(--border); color: var(--brown-mid); }
 .pin-btn--pri { background: var(--brown); border: 1.5px solid var(--brown); color: #fff; }
 .pin-btn:disabled { opacity: .45; cursor: default; }
-.pin-dica { margin: 12px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.pin-dica { margin: 12px 0 0; font-size: var(--fs-mini); line-height: 1.4; color: var(--muted); }
 </style>

@@ -38,5 +38,5 @@ const resumo = computed(() => {
 .hoje-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .hoje-txt strong { font: 400 1.15rem/1.2 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
 .hoje-txt small { color: var(--gold-dark); font-size: .84rem; font-weight: 700; }
-.hoje-seta { color: var(--gold-dark); font-size: .8rem; }
+.hoje-seta { color: var(--gold-dark); font-size: var(--fs-mini); }
 </style>

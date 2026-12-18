@@ -55,12 +55,13 @@ const emit = defineEmits(['close'])
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 8px 0 4px;
+  padding: 0 12px 0 8px;
   padding-top: max(0px, env(safe-area-inset-top));
-  min-height: calc(56px + max(0px, env(safe-area-inset-top)));
-  background: var(--brown);
+  min-height: calc(60px + max(0px, env(safe-area-inset-top)));
+  background: var(--surface);
   flex-shrink: 0;
-  border-bottom: 1px solid rgba(255,255,255,.08);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(95,45,47,.05);
 }
 
 .modal-back {
@@ -69,33 +70,39 @@ const emit = defineEmits(['close'])
   border-radius: 50%;
   border: none;
   background: transparent;
-  color: rgba(255,255,255,.85);
+  color: var(--brown-dark);
   font-size: 1.05rem;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  cursor: pointer;
   transition: background var(--t), transform var(--t);
 }
 .modal-back:active {
-  background: rgba(255,255,255,.12);
-  transform: scale(.9);
+  background: var(--gold-bg);
+  transform: scale(.92);
 }
+.modal-back:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 1px; }
 
+/* Mesmo título das telas (.tab-title): fonte de título, 1.5rem */
 .modal-title {
   flex: 1;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #fff;
+  min-width: 0;
+  font: 400 1.5rem/1.1 var(--font-display);
+  letter-spacing: -.01em;
+  font-synthesis: none;
+  color: var(--brown-dark);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  letter-spacing: -.1px;
 }
 
 .modal-hdr-end {
-  width: 44px;
+  min-width: 44px;
   flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* ── Body — scroll interno ── */

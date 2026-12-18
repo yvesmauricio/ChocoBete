@@ -181,13 +181,13 @@ async function continuar() {
 }
 .ca-papel-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ca-papel-nome { font-size: 16px; font-weight: 800; color: var(--text); }
-.ca-papel-desc { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.ca-papel-desc { font-size: var(--fs-mini); line-height: 1.35; color: var(--muted); }
 .ca-papel-ok { font-size: 20px; color: var(--border2); transition: color var(--t); }
 .ca-papel.sel .ca-papel-ok { color: var(--green); }
 
 .ca-nota {
   display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; padding: 11px 13px;
-  font-size: 12.5px; line-height: 1.45; color: var(--brown-mid);
+  font-size: var(--fs-mini); line-height: 1.45; color: var(--brown-mid);
   background: var(--gold-bg); border-radius: var(--r-sm);
 }
 .ca-nota i { margin-top: 2px; color: var(--gold-dark); }
@@ -207,10 +207,10 @@ async function continuar() {
 .ca-recuperar { margin-top: 22px; }
 .ca-recuperar-toggle {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 4px; border: 0; background: none; cursor: pointer;
-  font-family: var(--font); font-size: 12.5px; font-weight: 700; color: var(--muted);
+  font-family: var(--font); font-size: var(--fs-mini); font-weight: 700; color: var(--muted);
 }
 .ca-recuperar-toggle:disabled { opacity: .6; pointer-events: none; }
-.ca-seta { margin-left: auto; font-size: .7rem; transition: transform .2s ease; }
+.ca-seta { margin-left: auto; font-size: var(--fs-mini); transition: transform .2s ease; }
 .ca-seta.aberta { transform: rotate(180deg); }
 .ca-recuperar-ops { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .ca-op {
@@ -221,7 +221,7 @@ async function continuar() {
 .ca-op i:first-child { width: 16px; text-align: center; color: var(--brown); }
 .ca-op:active { transform: scale(.98); border-color: var(--brown-light); }
 .ca-op:disabled, .ca-op.off { opacity: .55; pointer-events: none; }
-.ca-carregando { display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.ca-carregando { display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: var(--fs-mini); font-weight: 700; color: var(--muted); }
 .ca-spin { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--brown); border-radius: 50%; animation: ca-giro .7s linear infinite; }
 @keyframes ca-giro { to { transform: rotate(360deg); } }
 </style>

@@ -1,11 +1,7 @@
 <template>
   <div class="tab-ajustes">
     <!-- ── Cabeçalho ───────────────────────────────────── -->
-    <div class="tab-hdr">
-      <div class="tab-hdr-top">
-        <h2 class="tab-title"><i class="fas fa-sliders"></i> Ajustes</h2>
-      </div>
-
+    <TelaHeader titulo="Ajustes" icone="fas fa-sliders" voltar>
       <!-- ── Navegação por Setores (Menus) ── -->
       <div ref="abaStripEl" class="aba-nav">
         <button v-for="m in menus" :key="m.id" class="aba-btn"
@@ -15,7 +11,7 @@
           <i :class="m.icon"></i> {{ m.label }}
         </button>
       </div>
-    </div>
+    </TelaHeader>
 
     <div class="ajustes-content">
       <!-- ── SEÇÃO: PERFIS ── -->
@@ -893,6 +889,7 @@
 </template>
 
 <script setup>
+import TelaHeader from '../components/TelaHeader.vue'
 import { ref, reactive, watch, computed, onMounted } from 'vue'
 import { useStore } from '../store.js'
 import { maskCpf, maskCnpj, maskCnae, maskTelefone, processarLogo, getMesRef, dataHoraBR, formatarBytes } from '../utils.js'
@@ -1412,7 +1409,7 @@ async function zerarDados() {
 .input-with-prefix { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
 .input-prefix { display: flex; align-items: center; padding: 0 12px; background: var(--bg); border-right: 1px solid var(--border); color: var(--muted); font-size: .82rem; font-weight: 700; }
 .input-with-prefix .input { border: none !important; border-radius: 0 !important; flex: 1; height: 42px; }
-.version-info { text-align: center; font-size: .7rem; color: var(--muted); font-weight: 600; margin-top: 20px; }
+.version-info { text-align: center; font-size: var(--fs-mini); color: var(--muted); font-weight: 600; margin-top: 20px; }
 
 /* ══════════════════════════════════════════════════════════════
    Ajustes › Backup e Sistema — um só vocabulário visual
@@ -1458,11 +1455,11 @@ async function zerarDados() {
 .aj-tile--risco { background: var(--red-bg); color: var(--red); }
 
 /* Selos de estado */
-.aj-pill { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 5px 11px; border-radius: var(--r-full); font-size: .76rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.aj-pill { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 5px 11px; border-radius: var(--r-full); font-size: var(--fs-mini); font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .aj-pill--ok { background: var(--green-bg); color: var(--green); }
 .aj-pill--off { background: var(--cream); color: var(--muted); }
 .aj-pill--rec, .aj-pill--aviso { background: var(--orange-bg); color: var(--orange); }
-.aj-contagem { align-self: center; min-width: 24px; padding: 2px 8px; border-radius: var(--r-full); background: var(--cream); color: var(--brown-mid); font-size: .76rem; font-weight: 800; text-align: center; }
+.aj-contagem { align-self: center; min-width: 24px; padding: 2px 8px; border-radius: var(--r-full); background: var(--cream); color: var(--brown-mid); font-size: var(--fs-mini); font-weight: 800; text-align: center; }
 
 /* Resumo do backup */
 .aj-resumo { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); }
@@ -1515,7 +1512,7 @@ async function zerarDados() {
 /* Versões / cópias */
 .aj-versao { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg); font-size: .86rem; font-weight: 600; color: var(--brown-dark); }
 .aj-versao-txt { display: flex; flex-direction: column; min-width: 0; }
-.aj-versao-txt small { font-size: .76rem; font-weight: 500; color: var(--muted); }
+.aj-versao-txt small { font-size: var(--fs-mini); font-weight: 500; color: var(--muted); }
 .aj-versao-acoes { display: flex; gap: 6px; flex-shrink: 0; }
 .aj-versao .btn-sm { min-height: 38px; }
 
@@ -1540,9 +1537,9 @@ async function zerarDados() {
 .aj-form .btn { width: 100%; min-height: 46px; }
 .aj-nota { margin: 0; font-size: .82rem; line-height: 1.5; color: var(--muted); }
 .aj-nota--erro { color: var(--red); font-weight: 600; }
-.aj-nota code { padding: 1px 5px; border-radius: 4px; background: var(--cream); font-size: .78rem; }
+.aj-nota code { padding: 1px 5px; border-radius: 4px; background: var(--cream); font-size: var(--fs-mini); }
 
-.aj-rodape { margin: 0; text-align: center; font-size: .8rem; color: var(--muted); }
+.aj-rodape { margin: 0; text-align: center; font-size: var(--fs-mini); color: var(--muted); }
 
 /* Foco visível para quem navega por teclado */
 .aj-item > summary:focus-visible, .aj-item-btn:focus-visible, .aj-opcao:focus-visible, .aj-colapso > summary:focus-visible {
@@ -1558,7 +1555,7 @@ async function zerarDados() {
 .aj-form-2--iguais { grid-template-columns: 1fr 1fr; }
 .aj-form select.input { min-height: 48px; }
 .aj-form .input { min-height: 48px; }
-.aj-form .label-opt { font-size: .8rem; }
+.aj-form .label-opt { font-size: var(--fs-mini); }
 .aj-form .fg > .aj-nota { margin-top: 0; }
 .aj-vazio { margin: 0; padding: 20px 16px; text-align: center; font-size: .86rem; line-height: 1.5; color: var(--muted); }
 

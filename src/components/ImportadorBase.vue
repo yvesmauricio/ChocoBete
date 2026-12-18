@@ -146,14 +146,14 @@ defineEmits(['file-change', 'update:contaId', 'desfazer'])
 .bb .upload-icon { background: #eaf1ff; color: #0f4ea8; }
 .upload-copy { min-width: 0; display: flex; flex-direction: column; }
 .upload-copy strong { font-size: .9rem; color: var(--brown-dark); }
-.upload-copy span { font-size: .78rem; color: var(--muted); }
+.upload-copy span { font-size: var(--fs-mini); color: var(--muted); }
 .file-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .upload-card.disabled { opacity: .55; cursor: not-allowed; }
 .upload-card.disabled .file-input { cursor: not-allowed; }
-:deep(.hint-box) { margin-top: 12px; display: flex; gap: 8px; align-items: flex-start; color: var(--muted); font-size: .78rem; }
+:deep(.hint-box) { margin-top: 12px; display: flex; gap: 8px; align-items: flex-start; color: var(--muted); font-size: var(--fs-mini); }
 .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .result-item { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px; }
-.result-item span { display: block; font-size: .65rem; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+.result-item span { display: block; font-size: var(--fs-mini); font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
 .result-item strong { font-family: var(--mono); font-size: .95rem; }
 .c-green { color: var(--green); }
 .c-red { color: var(--red); }
@@ -167,10 +167,10 @@ defineEmits(['file-change', 'update:contaId', 'desfazer'])
 
 .success-icon-circle { width: 44px; height: 44px; background: var(--green); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.2); }
 .success-text h4 { margin: 0; font-size: 1rem; color: var(--green); font-weight: 800; }
-.success-text p { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+.success-text p { margin: 4px 0 0; font-size: var(--fs-mini); color: var(--muted); line-height: 1.4; }
 
 .section-head-alt { margin-bottom: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
-.section-head-alt h4 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 0; }
+.section-head-alt h4 { font-size: var(--fs-mini); text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 0; }
 
 .btn-desfazer {
   width: 100%;

@@ -1,13 +1,10 @@
 <template>
   <div>
-    <div class="tab-hdr">
-      <div class="tab-hdr-top">
-        <h2 class="tab-title">Produção</h2>
-        <div class="tab-actions">
-          <button class="btn btn-primary btn-sm" @click="s.setTab('cozinha')">Produzir</button>
-        </div>
-      </div>
-    </div>
+    <TelaHeader titulo="Produções" icone="fas fa-industry" voltar>
+      <template #acoes>
+        <button class="btn btn-primary btn-sm" @click="s.setTab('cozinha')">Produzir</button>
+      </template>
+    </TelaHeader>
 
     <div v-if="s.loading" class="loading-box">
       <div class="spinner spinner-sm"></div>
@@ -157,6 +154,7 @@
 </template>
 
 <script setup>
+import TelaHeader from '../components/TelaHeader.vue'
 import '../assets/checklist.css'
 import { ref, computed, reactive, onMounted, watch } from 'vue'
 import { useStore } from '../store.js';
@@ -737,8 +735,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Título da tela: 30px, Young Serif (peso único), como no modelo */
-.tab-title { font: 400 30px/1.1 var(--font-display); letter-spacing: -.01em; font-synthesis: none; }
+/* Título da tela: padrão único em main.css (.tab-title). */
 
 .production-groups { display: flex; flex-direction: column; gap: 0; padding: 4px 0 12px; }
 

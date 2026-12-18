@@ -396,7 +396,7 @@
                   <span class="lc-hist-data">{{ new Date(h.data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: '2-digit' }) }}</span>
                   <span class="lc-hist-qtd" v-if="h.quantidade_comprada">+{{ fmtQ(h.quantidade_comprada, modalHistorico?.unidade_base) }}</span>
                   <span class="lc-hist-preco">{{ fmtPrecoBase(pbHist(h), modalHistorico?.unidade_base) }}</span>
-                  <span style="flex-basis:100%;font-size:.72rem;color:var(--muted)">
+                  <span style="flex-basis:100%;font-size: var(--fs-mini);color:var(--muted)">
                     <template v-if="h.valor_pago > 0">Pago {{ R$(h.valor_pago) }}<template v-if="h.estoque_apos != null"> · </template></template>
                     <template v-if="h.estoque_apos != null">Estoque ficou {{ fmtQ(h.estoque_apos, modalHistorico?.unidade_base) }}</template>
                     <template v-if="h.validade"><template v-if="h.valor_pago > 0 || h.estoque_apos != null"> · </template>Validade {{ formatarDataBR(h.validade) }}</template>
@@ -972,16 +972,16 @@ async function confirmarAjuste() {
 
 .sim-escopo-grid { grid-template-columns: repeat(3, 1fr); }
 .sim-escopo-grid .option-card { flex-direction: column; gap: 4px; padding: 10px 6px; min-height: unset; }
-.sim-escopo-grid .option-label { font-size: .72rem; text-align: center; }
+.sim-escopo-grid .option-label { font-size: var(--fs-mini); text-align: center; }
 
 .sim-resultado { margin-top: 18px; padding: 16px; border-radius: var(--r-md); background: var(--cream-deep); text-align: center; }
 .sim-resultado-num { font-size: 2.2rem; font-weight: 800; color: var(--brown); line-height: 1; }
 .sim-resultado-label { font-size: .85rem; color: var(--brown-mid); font-weight: 600; margin-top: 4px; }
-.sim-resultado-sobra { font-size: .78rem; color: var(--muted); margin-top: 8px; }
+.sim-resultado-sobra { font-size: var(--fs-mini); color: var(--muted); margin-top: 8px; }
 .sim-resultado-vazio { font-size: .85rem; color: var(--muted); display: flex; align-items: center; gap: 8px; justify-content: center; padding: 8px 0; }
 
 .sim-complemento { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); text-align: left; }
-.sim-complemento-titulo { font-size: .78rem; font-weight: 700; color: var(--brown-mid); margin-bottom: 6px; }
+.sim-complemento-titulo { font-size: var(--fs-mini); font-weight: 700; color: var(--brown-mid); margin-bottom: 6px; }
 .sim-complemento-item { display: flex; justify-content: space-between; font-size: .85rem; color: var(--text); padding: 4px 0; }
 
 .cp-check { display: flex; align-items: center; gap: 9px; margin-top: 9px; color: var(--text); font-size: .84rem; font-weight: 600; }
@@ -1005,7 +1005,7 @@ async function confirmarAjuste() {
 .valor-toggle-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .valor-toggle-txt strong { font-size: .83rem; color: var(--text); }
 .valor-toggle.active .valor-toggle-txt strong { color: var(--brown-dark); }
-.valor-toggle-txt span { font-size: .74rem; color: var(--muted); line-height: 1.3; }
+.valor-toggle-txt span { font-size: var(--fs-mini); color: var(--muted); line-height: 1.3; }
 .switch {
   width: 38px; height: 22px; border-radius: 20px; flex-shrink: 0;
   background: var(--border2); position: relative; transition: background .15s;
@@ -1027,13 +1027,13 @@ async function confirmarAjuste() {
 .aj-prev > div { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:.85rem; }
 .aj-prev span { color:var(--muted); font-weight:700; }
 .aj-prev strong { font-family:var(--mono); color:var(--brown-dark); font-variant-numeric:tabular-nums; }
-.aj-prev small { color:var(--muted); font-size:.76rem; }
+.aj-prev small { color:var(--muted); font-size: var(--fs-mini); }
 .aj-hist { display:flex; flex-direction:column; gap:6px; margin-top:4px; }
 .aj-hist-tit { display:flex; flex-direction:column; gap:2px; font-size:.82rem; font-weight:800; color:var(--brown-dark); }
 .aj-hist-tit small { font-weight:600; color:var(--muted); }
 .aj-hist-row { flex-wrap:wrap; row-gap:3px; }
-.aj-hist-sub { flex-basis:100%; font-size:.72rem; color:var(--muted); }
-.aj-delta { font-size:.8rem; font-weight:800; font-family:var(--mono); }
+.aj-hist-sub { flex-basis:100%; font-size: var(--fs-mini); color:var(--muted); }
+.aj-delta { font-size: var(--fs-mini); font-weight:800; font-family:var(--mono); }
 .aj-neg { color:var(--red, #dc2626); }
 .aj-pos { color:var(--green, #2e7d32); }
 
@@ -1047,11 +1047,11 @@ async function confirmarAjuste() {
 .estoque-foto-fechar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--brown-mid); box-shadow: var(--shadow-sm); font-size: 1rem; cursor: pointer; }
 .item-nome { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .item-nome strong { font-size: 1.1rem; color: var(--brown-dark); }
-.item-nome span { font-size: .8rem; color: var(--muted); }
+.item-nome span { font-size: var(--fs-mini); color: var(--muted); }
 .item-foto-menu { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px; background: var(--surface); }
 .item-foto-info { padding: 0 16px 8px; background: var(--surface); margin: 0; }
 .item-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); margin: 0; padding: 10px 8px; background: var(--gold-bg); border-bottom: 8px solid var(--bg); text-align: center; }
-.item-resumo dt { font-size: .7rem; color: var(--muted); }
+.item-resumo dt { font-size: var(--fs-mini); color: var(--muted); }
 .item-resumo dd { margin: 0; font-size: .85rem; font-weight: 800; color: var(--brown-dark); }
 .item-resumo .alerta dd { color: var(--red); }
 </style>

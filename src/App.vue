@@ -15,20 +15,20 @@
       <AppHeader />
 
       <main class="main">
-        <TabReceitas     v-if="abasVisitadas.receitas" v-show="s.tab === 'receitas'" />
-        <TabProducao     v-if="abasVisitadas.producao" v-show="s.tab === 'producao'" />
-        <TabPainel       v-if="abasVisitadas.painel" v-show="s.tab === 'painel'" :modulos="perfilInfo.modulos" />
-        <TabInsumos      v-if="abasVisitadas.insumos" v-show="s.tab === 'insumos'" />
-        <TabInteligencia v-if="abasVisitadas.inteligencia" v-show="s.tab === 'inteligencia'" />
-        <TabFinanceiro   v-if="abasVisitadas.financeiro" v-show="s.tab === 'financeiro'" />
-        <TabCozinha      v-if="abasVisitadas.cozinha" v-show="s.tab === 'cozinha'" />
-        <TabBriefing     v-if="abasVisitadas.briefing" v-show="s.tab === 'briefing'" />
-        <TabClientes     v-if="abasVisitadas.clientes" v-show="s.tab === 'clientes'" />
-        <TabAjustes      v-if="abasVisitadas.ajustes" v-show="s.tab === 'ajustes'" />
-        <TabEtiquetas    v-if="abasVisitadas.etiquetas" v-show="s.tab === 'etiquetas'" />
+        <TabReceitas     v-if="abasVisitadas.receitas" v-show="abaVisivel === 'receitas'" />
+        <TabProducao     v-if="abasVisitadas.producao" v-show="abaVisivel === 'producao'" />
+        <TabPainel       v-if="abasVisitadas.painel" v-show="abaVisivel === 'painel'" :modulos="perfilInfo.modulos" />
+        <TabInsumos      v-if="abasVisitadas.insumos" v-show="abaVisivel === 'insumos'" />
+        <TabInteligencia v-if="abasVisitadas.inteligencia" v-show="abaVisivel === 'inteligencia'" />
+        <TabFinanceiro   v-if="abasVisitadas.financeiro" v-show="abaVisivel === 'financeiro'" />
+        <TabCozinha      v-if="abasVisitadas.cozinha" v-show="abaVisivel === 'cozinha'" />
+        <TabBriefing     v-if="abasVisitadas.briefing" v-show="abaVisivel === 'briefing'" />
+        <TabClientes     v-if="abasVisitadas.clientes" v-show="abaVisivel === 'clientes'" />
+        <TabAjustes      v-if="abasVisitadas.ajustes" v-show="abaVisivel === 'ajustes'" />
+        <TabEtiquetas    v-if="abasVisitadas.etiquetas" v-show="abaVisivel === 'etiquetas'" />
         <TabCardapio
           v-if="abasVisitadas.cardapio || abasVisitadas.pedidos || abasVisitadas.kits"
-          v-show="['cardapio', 'pedidos', 'kits'].includes(s.tab)"
+          v-show="abaVisivel === 'cardapio'"
           :abrir-pedidos="s.tab === 'pedidos'"
         />
       </main>
@@ -176,12 +176,25 @@ const perfilInfo = computed(() => {
 // (filtros, formulários, rascunhos) não se perde ao trocar de aba.
 // Ao sair do perfil (volta pra seleção), zera: o próximo perfil começa leve.
 const abasVisitadas = reactive({})
+
+// 'Montar Kits' e 'Pedidos' são painéis (modais) que vivem dentro do componente do Cardápio.
+// Antes, abrir um deles mostrava o Cardápio inteiro e só depois o painel por cima.
+// Agora, enquanto o painel está aberto, a tela que aparece por baixo é a de ORIGEM
+// (Painel, Cardápio...), então a pessoa vê só: tela onde estava → painel.
+const ABAS_PAINEL = ['kits', 'pedidos']
+const abaVisivel = computed(() => {
+  if (!ABAS_PAINEL.includes(s.tab)) return s.tab
+  const origem = s.abaAnterior
+  return origem && !ABAS_PAINEL.includes(origem) ? origem : 'painel'
+})
+
 watch([() => s.tab, perfilInfo], ([tab, info]) => {
   if (info?.tipo !== 'admin') {
     for (const k of Object.keys(abasVisitadas)) delete abasVisitadas[k]
     return
   }
   abasVisitadas[tab] = true
+  abasVisitadas[abaVisivel.value] = true // a tela de origem precisa estar montada atrás do painel
 }, { immediate: true })
 
 async function onSelecionarPerfil(p) {

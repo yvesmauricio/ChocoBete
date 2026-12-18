@@ -220,7 +220,7 @@ async function outrosApps() {
 .ecs-cartao-ico { width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; color: var(--gold-light); background: linear-gradient(145deg, var(--brown-dark), var(--brown)); }
 .ecs-cartao-txt { min-width: 0; display: flex; flex-direction: column; }
 .ecs-cartao-txt strong { font-size: .9rem; font-weight: 800; color: var(--brown-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ecs-cartao-txt small { font-size: .76rem; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ecs-cartao-txt small { font-size: var(--fs-mini); font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Botão principal */
 .ecs-zap {
@@ -246,13 +246,13 @@ async function outrosApps() {
 
 /* Número (opcional) */
 .ecs-numero { display: flex; flex-direction: column; gap: 6px; }
-.ecs-numero-lbl { font-size: .8rem; font-weight: 700; color: var(--muted); }
+.ecs-numero-lbl { font-size: var(--fs-mini); font-weight: 700; color: var(--muted); }
 .ecs-numero-linha { display: flex; gap: 8px; }
 .ecs-input { flex: 1; min-width: 0; min-height: 52px; padding: 0 14px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font-family: var(--font); font-size: 1.05rem; font-weight: 600; outline: none; }
 .ecs-input:focus { border-color: var(--green); }
 .ecs-agenda { width: 52px; min-height: 52px; border: none; border-radius: 14px; background: var(--cream); color: var(--brown-mid); font-size: 1.15rem; cursor: pointer; flex-shrink: 0; }
 .ecs-agenda:active { background: var(--cream-deep); }
-.ecs-numero-dica { margin: 0; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.ecs-numero-dica { margin: 0; font-size: var(--fs-mini); font-weight: 600; color: var(--muted); }
 
 /* Ações secundárias */
 .ecs-outros { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }

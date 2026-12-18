@@ -94,6 +94,6 @@ defineExpose({
 }
 .swipe-saldo--ok { background: var(--green-bg, #f0fdf4); color: var(--green, #16a34a); }
 .swipe-saldo i { font-size: 16px; }
-.swipe-saldo-label { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.swipe-saldo-label { font-size: var(--fs-mini); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .swipe-saldo-valor { font-size: 14px; font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 </style>

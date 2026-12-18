@@ -1,15 +1,6 @@
 <template>
   <div class="tab-inteligencia">
-    <div class="tab-hdr">
-      <div class="tab-hdr-top">
-        <h2 class="tab-title"><i class="fas fa-brain"></i> Inteligência</h2>
-        <div class="tab-actions">
-          <button class="btn btn-secondary btn-sm" @click="s.setTab('painel')">
-            <i class="fas fa-arrow-left"></i>
-          </button>
-        </div>
-      </div>
-
+    <TelaHeader titulo="Inteligência" icone="fas fa-brain" voltar>
       <!-- ── Seções da aba (mesmo padrão de navegação do Financeiro) ── -->
       <div ref="abaStripEl" class="aba-nav">
         <button v-for="a in ABAS" :key="a.id" type="button" class="aba-btn"
@@ -17,7 +8,7 @@
           <i :class="a.icon"></i> {{ a.label }}
         </button>
       </div>
-    </div>
+    </TelaHeader>
 
     <section class="tab-content">
       <div v-if="s.loading" class="loading-box">
@@ -48,7 +39,7 @@
                 <div class="ia-btn-titulo-int">{{ p.titulo }}</div>
                 <div class="ia-btn-sub-int">{{ p.sub }}</div>
               </div>
-              <i class="fas fa-chevron-right" style="color:var(--muted);font-size:.72rem;flex-shrink:0"></i>
+              <i class="fas fa-chevron-right" style="color:var(--muted);font-size: var(--fs-mini);flex-shrink:0"></i>
             </button>
           </div>
           <div class="ia-hint-int">
@@ -83,6 +74,7 @@
 </template>
 
 <script setup>
+import TelaHeader from '../components/TelaHeader.vue'
 import { nextTick, ref, watch } from 'vue'
 import { useStore } from '../store.js'
 import { useTabScroll } from '../composables/useTabScroll.js'
@@ -238,7 +230,7 @@ function abrirIA(ai) {
 }
 
 .int-bloco-titulo {
-  font-size: .68rem;
+  font-size: var(--fs-mini);
   font-weight: 800;
   text-transform: uppercase;
   color: var(--muted);
@@ -323,14 +315,14 @@ function abrirIA(ai) {
 }
 
 .alerta-ganho {
-  font-size: .68rem;
+  font-size: var(--fs-mini);
   color: var(--green);
   font-weight: 700;
   margin-top: 1px;
 }
 
 .alerta-badge {
-  font-size: .6rem;
+  font-size: var(--fs-mini);
   font-weight: 800;
   text-transform: uppercase;
   padding: 2px 7px;
@@ -365,7 +357,7 @@ function abrirIA(ai) {
 }
 
 .alerta-desc {
-  font-size: .73rem;
+  font-size: var(--fs-mini);
   color: var(--muted);
   line-height: 1.45;
 }
@@ -384,7 +376,7 @@ function abrirIA(ai) {
 }
 
 .ef-mes {
-  font-size: .72rem;
+  font-size: var(--fs-mini);
   font-weight: 700;
   color: var(--muted);
   width: 44px;
@@ -399,7 +391,7 @@ function abrirIA(ai) {
   gap: 2px;
 }
 .ef-sub {
-  font-size: .62rem;
+  font-size: var(--fs-mini);
   color: var(--muted);
 }
 
@@ -441,12 +433,12 @@ function abrirIA(ai) {
 }
 
 .ef-pct {
-  font-size: .78rem;
+  font-size: var(--fs-mini);
   font-weight: 800;
 }
 
 .ef-lucro {
-  font-size: .65rem;
+  font-size: var(--fs-mini);
   font-weight: 700;
   font-family: var(--mono);
   color: var(--muted);
@@ -456,7 +448,7 @@ function abrirIA(ai) {
   display: flex;
   gap: 12px;
   padding: 8px 14px;
-  font-size: .62rem;
+  font-size: var(--fs-mini);
   color: var(--muted);
   border-top: 1px solid var(--border);
 }
@@ -554,7 +546,7 @@ function abrirIA(ai) {
 }
 
 .rank-lucro-int {
-  font-size: .65rem;
+  font-size: var(--fs-mini);
   color: var(--muted);
   font-family: var(--mono);
 }
@@ -608,7 +600,7 @@ function abrirIA(ai) {
 
 .diag-margem {
   margin-left: auto;
-  font-size: .78rem;
+  font-size: var(--fs-mini);
   font-weight: 800;
   font-family: var(--mono);
 }
@@ -627,7 +619,7 @@ function abrirIA(ai) {
 }
 
 .diag-m-lbl {
-  font-size: .6rem;
+  font-size: var(--fs-mini);
   color: var(--muted);
   font-weight: 700;
   text-transform: uppercase;
@@ -652,7 +644,7 @@ function abrirIA(ai) {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: .72rem;
+  font-size: var(--fs-mini);
   color: var(--blue);
   font-weight: 700;
   margin-bottom: 8px;
@@ -670,7 +662,7 @@ function abrirIA(ai) {
 }
 
 .preco-min-lbl {
-  font-size: .6rem;
+  font-size: var(--fs-mini);
   color: var(--muted);
   font-weight: 700;
   text-transform: uppercase;
@@ -726,12 +718,12 @@ function abrirIA(ai) {
 }
 
 .combo-margem-int {
-  font-size: .72rem;
+  font-size: var(--fs-mini);
   font-weight: 700;
 }
 
 .combo-desc-int {
-  font-size: .7rem;
+  font-size: var(--fs-mini);
   color: var(--muted);
   line-height: 1.4;
 }
@@ -786,7 +778,7 @@ function abrirIA(ai) {
 }
 
 .ia-btn-sub-int {
-  font-size: .63rem;
+  font-size: var(--fs-mini);
   color: var(--muted);
   margin-top: 2px;
 }
@@ -799,7 +791,7 @@ function abrirIA(ai) {
   background: var(--blue-bg);
   border: 1px solid #bfdbfe;
   border-radius: var(--r-sm);
-  font-size: .65rem;
+  font-size: var(--fs-mini);
   color: var(--blue);
   line-height: 1.4;
 }
@@ -838,7 +830,7 @@ function abrirIA(ai) {
   background: var(--cream);
   border: 1.5px dashed var(--border2);
   border-radius: var(--r-md);
-  font-size: 0.78rem;
+  font-size: var(--fs-mini);
   color: var(--muted);
   cursor: pointer;
   transition: all var(--t);

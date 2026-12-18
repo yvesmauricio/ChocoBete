@@ -35,10 +35,16 @@ export function itemVisivel(id, modulos) {
   return EXIGEM_CARDAPIO.includes(id) ? modulos.includes('cardapio') : modulos.includes(id)
 }
 
-export const GRUPOS_NAV = [
-  { id: 'vender',   label: 'Vender',   icon: 'fas fa-bag-shopping', ids: ['pedidos', 'cardapio', 'clientes', 'kits'] },
-  { id: 'produzir', label: 'Produzir', icon: 'fas fa-utensils',     ids: ['cozinha', 'producao', 'receitas', 'etiquetas'] },
-  { id: 'gerir',    label: 'Gerir',    icon: 'fas fa-chart-line',   ids: ['insumos', 'financeiro', 'inteligencia'] },
+// "Compras" não é uma tela da NAV: é a segunda aba do Painel. Aparece nos grupos do Painel
+// (abre a aba) e fica de fora do menu "Mais".
+export const ITEM_COMPRAS = { id: 'compras', icon: 'fas fa-basket-shopping', label: 'Compras', local: true }
+
+// Mapa único de áreas (Painel › Minhas áreas e menu "Mais"). Só agrupa ids que já existem.
+export const NAV_GRUPOS = [
+  { id: 'vender',   label: 'Vender',   icon: 'fas fa-bag-shopping', ids: ['pedidos', 'cardapio', 'clientes'] },
+  { id: 'produzir', label: 'Produzir', icon: 'fas fa-industry',     ids: ['producao', 'kits', 'etiquetas'] },
+  { id: 'dinheiro', label: 'Dinheiro', icon: 'fas fa-coins',        ids: ['financeiro', 'inteligencia'] },
+  { id: 'cuidar',   label: 'Cuidar',   icon: 'fas fa-heart',        ids: ['insumos', 'compras', 'ajustes'] },
 ]
 
 // Barra inferior do celular (o resto fica em "Mais").
@@ -47,20 +53,32 @@ export const NAV_BARRA_MOBILE = ['painel', 'cozinha', 'receitas', 'insumos']
 // Telas sem item próprio na NAV acendem o item de onde são abertas.
 export const ABA_PAI = { briefing: 'producao' }
 
-const porId = (id) => NAV_TODOS.find(n => n.id === id)
+const porId = (id) => (id === 'compras' ? ITEM_COMPRAS : NAV_TODOS.find(n => n.id === id))
 
 export function obterBarraMobile(modulos) {
   return NAV_BARRA_MOBILE.filter(id => itemVisivel(id, modulos)).map(porId)
 }
 
-// Grupos com só os itens que o perfil pode ver; `excluir` tira ids (ex.: os que já estão na barra).
-export function obterGruposVisiveis(modulos, excluir = []) {
-  return GRUPOS_NAV
-    .map(g => ({ ...g, itens: g.ids.filter(id => !excluir.includes(id) && itemVisivel(id, modulos)).map(porId) }))
+// Grupos com só os itens que o perfil pode ver.
+// `excluir`: ids a tirar (ex.: os que já estão na barra). `comCompras`: inclui o atalho local de Compras.
+export function obterGruposVisiveis(modulos, { excluir = [], comCompras = false } = {}) {
+  const ok = (id) => !excluir.includes(id) && (id === 'compras' ? comCompras && modulos.includes('painel') : itemVisivel(id, modulos))
+  return NAV_GRUPOS
+    .map(g => ({ ...g, itens: g.ids.filter(ok).map(porId) }))
     .filter(g => g.itens.length)
 }
 
 export function grupoDaAba(aba) {
   const id = ABA_PAI[aba] || aba
-  return GRUPOS_NAV.find(g => g.ids.includes(id))?.id || null
+  return NAV_GRUPOS.find(g => g.ids.includes(id))?.id || null
+}
+
+// ── Voltar das telas secundárias ──
+// Telas-raiz: ficam na barra de baixo, não têm seta de voltar.
+export const ABAS_RAIZ = ['painel', 'cozinha', 'receitas', 'insumos', 'financeiro']
+
+// Para onde a seta "voltar" leva: a tela de origem quando ela é uma raiz; senão o Painel.
+// (Origem que não é raiz levaria a um vai-e-volta entre duas telas secundárias.)
+export function destinoVoltar(origem) {
+  return ABAS_RAIZ.includes(origem) ? origem : 'painel'
 }

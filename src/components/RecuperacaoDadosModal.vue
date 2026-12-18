@@ -140,12 +140,12 @@ const s = useStore()
 }
 .rec-opcao-info { flex: 1; min-width: 0; }
 .rec-opcao-nome { font-size: 13.5px; font-weight: 800; color: var(--text); }
-.rec-opcao-desc { font-size: 11px; color: var(--muted); margin-top: 1px; }
-.rec-opcao-seta { color: var(--brown-light); font-size: 12px; flex-shrink: 0; }
+.rec-opcao-desc { font-size: var(--fs-mini); color: var(--muted); margin-top: 1px; }
+.rec-opcao-seta { color: var(--brown-light); font-size: var(--fs-mini); flex-shrink: 0; }
 
 .rec-carregando {
   display: flex; align-items: center; gap: 8px;
-  font-size: 12.5px; font-weight: 700; color: var(--muted);
+  font-size: var(--fs-mini); font-weight: 700; color: var(--muted);
   margin-top: 2px;
 }
 .spinner-sm {
@@ -162,7 +162,7 @@ const s = useStore()
   background: none;
   border: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-mini);
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;

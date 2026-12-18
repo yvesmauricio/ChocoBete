@@ -195,6 +195,6 @@ async function excluir() {
 .cf-bloco { padding: 18px 18px 6px; }
 .cf-ficha { margin: 0; }
 .cf-ficha > div { padding: 10px 0; border-top: 1px solid var(--border); }
-.cf-ficha dt { font-size: .78rem; color: var(--muted); }
+.cf-ficha dt { font-size: var(--fs-mini); color: var(--muted); }
 .cf-ficha dd { margin: 2px 0 0; font-size: .95rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
 </style>
