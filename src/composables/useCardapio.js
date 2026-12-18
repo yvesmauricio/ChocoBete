@@ -1207,6 +1207,7 @@ const CSS_PEDIDO = `
     background: var(--creme); border-radius: 16px; overflow-x: hidden;
   }
   .ip-foto-imagem { position: relative; }
+  .ip-foto-emoji { align-items: center; justify-content: center; aspect-ratio: 16 / 10; font-size: 96px; line-height: 1; background: linear-gradient(145deg, #fdeef2 0%, #fbdbe3 100%); }
   .ip-foto-card img { width: 100%; aspect-ratio: 1 / 1; max-height: 58vh; max-height: 58dvh; object-fit: cover; display: block; }
   .ip-foto-fechar {
     position: absolute; top: 10px; right: 10px; z-index: 1; width: 32px; height: 32px;
@@ -1353,6 +1354,84 @@ export function dadosPixDoCardapio({ config, empresa }) {
  * Nada disso depende de internet, servidor ou conta — só do WhatsApp já
  * instalado no celular de quem for pedir.
  */
+// Grade de produtos — igual no cardápio online e no balcão. Vai DEPOIS do tema e do CSS do online,
+// com seletores mais específicos, pra o layout não depender do que o tema define pra .ip-item.
+const CSS_GRADE_PRODUTOS = `
+  html body .categoria-bloco.aberta .categoria-itens.ip-grade { display: grid !important; }
+  html body .categoria-bloco:not(.aberta) .categoria-itens.ip-grade { display: none !important; }
+  html body .categoria-itens.ip-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px !important; align-items: stretch;
+    background: #fffaf8;
+  }
+  @media (min-width: 640px) { html body .categoria-itens.ip-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 16px !important; } }
+  @media (min-width: 1000px) { html body .categoria-itens.ip-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  /* Cartão do produto */
+  html body .ip-grade .ip-item {
+    position: relative; display: flex !important; flex-direction: column; min-width: 0; width: auto !important; max-width: none !important;
+    margin: 0 !important; padding: 0 !important; overflow: hidden; background: #fff !important;
+    border: 1px solid var(--borda) !important; border-radius: 18px !important;
+    box-shadow: 0 2px 10px rgba(95,45,47,.06) !important; transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  html body .ip-grade .ip-item:last-child { border-bottom: 1px solid var(--borda) !important; }
+  html body .ip-grade .ip-item:has(.ip-qtd.tem-qtd) {
+    background: #fff7f9 !important; border-color: var(--terracota) !important;
+    box-shadow: 0 0 0 2px rgba(212,100,132,.32), 0 6px 16px rgba(95,45,47,.10) !important;
+  }
+  html body .ip-grade .ip-item-topo { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important; flex: 1; min-height: 0; }
+
+  /* Foto quadrada em cima (ou o emoji, quando o produto não tem foto) */
+  html body .ip-grade .ip-item-avatar {
+    position: relative; display: flex !important; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 100% !important; height: auto !important; aspect-ratio: 1 / 1; margin: 0; padding: 0; border: 0;
+    border-radius: 0 !important; overflow: hidden; font-size: 54px; line-height: 1;
+    background: linear-gradient(145deg, #fdeef2 0%, #fbdbe3 100%);
+  }
+  html body .ip-grade .ip-item-avatar img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover; border-radius: 0 !important; display: block; }
+  html body .ip-grade .ip-item-semfoto { opacity: .9; }
+  html body .ip-grade .ip-item-avatar--foto::after {
+    content: '⤢' !important; right: 8px !important; bottom: 8px !important; left: auto !important; top: auto !important;
+    width: 28px !important; height: 28px !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important;
+    display: flex !important; align-items: center; justify-content: center; font-size: 15px !important; color: #fff;
+    background: rgba(63,28,30,.62) !important; box-shadow: none !important;
+  }
+  /* Sem foto ligada em Exibição: só texto, sem o quadro */
+  html body .ip-grade--sem-foto .ip-item-avatar { display: none !important; }
+
+  /* Corpo: nome, preço, detalhes e o botão sempre na base do cartão */
+  html body .ip-grade .ip-item-corpo { display: flex !important; flex-direction: column !important; flex: 1; gap: 10px !important; min-width: 0; padding: 10px 12px 12px !important; }
+  html body .ip-grade .ip-item-info { display: block !important; flex: 1 1 auto !important; min-width: 0; }
+  html body .ip-grade .ip-item-linha1 { display: block !important; }
+  html body .ip-grade .ip-item-pontos { display: none !important; }
+  html body .ip-grade .ip-item .ip-item-nome {
+    display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+    min-height: 2.6em; margin: 0; font: 700 14.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif !important; color: var(--marrom) !important;
+  }
+  html body .ip-grade .ip-item-nome::before { content: none !important; }
+  html body .ip-grade .ip-item .ip-item-preco { display: block; margin-top: 4px; font: 800 15px/1.2 'Plus Jakarta Sans', system-ui, sans-serif !important; color: var(--terracota-escuro) !important; }
+  html body .ip-grade .ip-item-meta { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 6px 0 0 !important; font: 600 11.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif !important; color: var(--terracota-desc) !important; }
+  html body .ip-grade .ip-item-meta .item-selo-destaque {
+    position: absolute !important; top: 8px; left: 8px; z-index: 2; margin: 0 !important; padding: 3px 9px !important;
+    border-radius: 999px; background: #d46484 !important; color: #fff !important; font: 800 11px/1.3 'Plus Jakarta Sans', system-ui, sans-serif !important; box-shadow: 0 1px 4px rgba(63,28,30,.3) !important;
+  }
+  html body .ip-grade--sem-foto .ip-item-meta .item-selo-destaque { position: static !important; box-shadow: none !important; }
+  html body .ip-grade .ip-item-info-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 6px; padding: 0;
+    vertical-align: middle; border-radius: 50%; border: 1px solid var(--terracota-claro); background: #fff; color: var(--terracota);
+    font: 700 12px/1 system-ui, sans-serif; cursor: pointer;
+  }
+
+  /* Quantidade: "Adicionar" ocupa a largura toda; depois vira  −  N  + */
+  html body .ip-grade .ip-qtd { display: flex !important; align-items: center; justify-content: space-between; gap: 6px; width: 100%; margin: 0 !important; align-self: stretch !important; }
+  html body .ip-grade .ip-qtd:not(.tem-qtd) .ip-qtd-btn:last-child {
+    display: flex; align-items: center; justify-content: center; width: 100% !important; height: 42px !important; padding: 0 12px;
+    border-radius: 12px !important; font-size: 14px !important; font-weight: 800;
+  }
+  html body .ip-grade .ip-qtd.tem-qtd .ip-qtd-btn { width: 42px !important; height: 42px !important; border-radius: 12px !important; }
+  html body .ip-grade .ip-qtd.tem-qtd .ip-qtd-valor { flex: 1; width: auto !important; min-width: 0; height: 42px !important; font-size: 16px; }
+`
+
+
 // Só no cardápio online (o balcão não muda). O prefixo body.ip-online vence o tema-atelier.css.
 const CSS_MEU_PEDIDO = `
   body.ip-online .ip-item--compacto .ip-item-desc { display: none; }
@@ -1886,8 +1965,9 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     </div>
   </div>`
 
-  // Vitrine (2 por linha, foto grande): só no cardápio online e com fotos ligadas em Exibição
-  const vitrine = !modoBalcao && config?.mostrar_foto_itens !== false
+  // Grade (2 por linha, foto em cima): online e balcão, igual nos dois. Com "Mostrar foto" ligado
+  // em Exibição todo produto ganha o quadro da foto (sem foto = emoji), pra grade ficar alinhada.
+  const fotosLigadas = config?.mostrar_foto_itens !== false
 
   const gruposHtml = grupos.map((g, catIdx) => {
     const minimo = minimosPorCategoria[g.categoria]
@@ -1921,7 +2001,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         </span>
         <span class="categoria-chevron">▾</span>
       </button>
-      <div class="categoria-itens${vitrine ? ' vitrine' : ''}" id="ip-cat-itens-${catIdx}">
+      <div class="categoria-itens ip-grade${fotosLigadas ? '' : ' ip-grade--sem-foto'}" id="ip-cat-itens-${catIdx}">
       ${g.itens.map(item => {
         // Online, dentro de "Cone" o sabor aparece sem repetir "Cone" (o pedido leva o nome completo)
         const nomeAutomatico = removerPrefixoCategoria(item.nome, g.categoria)
@@ -1936,13 +2016,19 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
                   <button type="button" class="ip-qtd-btn" onclick="alterarQtd(${idx}, 1)">+<span class="ip-qtd-add-txt">Adicionar</span></button>
                 </div>
         `
-        // A foto por sabor respeita a opção de Exibição e abre no lightbox com
-        // nome, descrição e preço. O preço continua visível também na lista.
-        const fotoHtml = config?.mostrar_foto_itens !== false && item.foto
-          ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto" data-nome="${escHtml(nomeNaLista)}" data-preco="${escHtml(R$(item.preco))}" data-descricao="${escHtml(item.descricao || '')}" data-peso="${escHtml(item.descricaoTipo || formatarPeso(item.peso))}" data-destaque="${item.destaque ? 'true' : 'false'}" data-sob-encomenda="${item.sobEncomenda ? 'true' : 'false'}" aria-label="Ampliar foto de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><img src="${escHtml(item.foto)}" alt=""></button>`
-          // Na vitrine, item sem foto ganha um quadro com o emoji (o card não fica vazio)
-          : vitrine ? `<div class="ip-item-avatar ip-item-semfoto" aria-hidden="true">${escHtml(item.emoji || '🍫')}</div>` : ''
-        const descricaoVisivel = config?.mostrar_descricao_itens !== false && !!item.descricao
+        // Descrição só aparece ao AMPLIAR (toque na foto, ou no quadro do emoji quando não há foto),
+        // pra lista ficar enxuta. Sem fotos em Exibição, um ⓘ ao lado do nome abre a mesma janela.
+        const emojiItem = item.emoji || '🍫'
+        const attrsAmpliar = `data-nome="${escHtml(nomeNaLista)}" data-preco="${escHtml(R$(item.preco))}" data-descricao="${escHtml(item.descricao || '')}" data-peso="${escHtml(item.descricaoTipo || formatarPeso(item.peso))}" data-destaque="${item.destaque ? 'true' : 'false'}" data-sob-encomenda="${item.sobEncomenda ? 'true' : 'false'}" data-emoji="${escHtml(emojiItem)}"`
+        const fotoHtml = !fotosLigadas ? ''
+          : item.foto
+            ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto" ${attrsAmpliar} aria-label="Ampliar foto de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><img src="${escHtml(item.foto)}" alt="" loading="lazy" decoding="async"></button>`
+            : item.descricao
+              ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto ip-item-semfoto" ${attrsAmpliar} aria-label="Ver detalhes de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)">${escHtml(emojiItem)}</button>`
+              : `<div class="ip-item-avatar ip-item-semfoto" aria-hidden="true">${escHtml(emojiItem)}</div>`
+        const infoBtn = !fotosLigadas && item.descricao
+          ? `<button type="button" class="ip-item-info-btn" ${attrsAmpliar} aria-label="Ver detalhes de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)">ⓘ</button>`
+          : ''
         const pesoTxt = config?.mostrar_peso ? formatarPeso(item.peso) : ''
         const detalhes = [
           item.destaque ? '<span class="item-selo-destaque">★ Mais pedido</span>' : '',
@@ -1950,18 +2036,17 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
           item.sobEncomenda ? '<span class="ip-item-encomenda">🕒 sob encomenda</span>' : ''
         ].filter(Boolean)
         return `
-        <div class="ip-item ip-item--compacto${descricaoVisivel ? ' tem-desc' : ''}">
+        <div class="ip-item ip-item--compacto">
           <div class="ip-item-topo">
             ${fotoHtml}
             <div class="ip-item-corpo">
-              <div class="ip-item-info"${descricaoVisivel ? ' onclick="this.closest(\'.ip-item\').classList.toggle(\'desc-aberta\')"' : ''}>
+              <div class="ip-item-info">
                 <div class="ip-item-linha1">
-                <span class="ip-item-nome">${escHtml(nomeNaLista)}${descricaoVisivel && !modoBalcao ? '<span class="ip-item-mais" aria-hidden="true">ⓘ</span>' : ''}</span>
+                <span class="ip-item-nome">${escHtml(nomeNaLista)}${infoBtn}</span>
                 <span class="ip-item-pontos" aria-hidden="true"></span>
                 <span class="ip-item-preco">${R$(item.preco)}</span>
                 </div>
                 ${detalhes.length ? `<div class="ip-item-meta">${detalhes.join('')}</div>` : ''}
-                ${descricaoVisivel ? `<div class="ip-item-desc">${escHtml(item.descricao)}</div>` : ''}
               </div>
               ${qtdHtml}
             </div>
@@ -1994,6 +2079,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 ${!modoBalcao ? `<style>${CSS_MEU_PEDIDO}
   .ip-voltar { position: absolute; z-index: 2; left: 14px; top: max(12px, env(safe-area-inset-top)); display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: #fff; border: 1px solid #f3c9d5; color: #5f2d2f; font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; text-decoration: none; }
 </style>` : ''}
+<style>${CSS_GRADE_PRODUTOS}</style>
 ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
 </head>
 <body${modoBalcao ? '' : ' class="ip-online"'}>
@@ -2252,6 +2338,7 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     <div class="ip-foto-card">
       <div class="ip-foto-imagem">
         <img id="ip-foto-img" src="" alt="">
+        <div id="ip-foto-emoji" class="ip-foto-emoji" style="display:none;" aria-hidden="true"></div>
         <div class="ip-foto-tags">
           <span id="ip-foto-peso" class="ip-foto-tag ip-foto-tag--peso"></span>
           <span id="ip-foto-destaque" class="ip-foto-tag ip-foto-tag--destaque">★ Mais pedido</span>
@@ -2403,11 +2490,21 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     // ── Lightbox da foto do item: toque no avatar abre a foto ampliada. ──
     function abrirFotoItem(el) {
       var img = el.querySelector('img');
-      if (!img) return;
+      var emojiItem = el.getAttribute('data-emoji') || '';
+      if (!img && !emojiItem) return;
       var nome = el.getAttribute('data-nome') || '';
       var fotoGrande = document.getElementById('ip-foto-img');
-      fotoGrande.src = img.src;
-      fotoGrande.alt = nome ? nome + ' ampliada' : 'Foto do produto ampliada';
+      var emojiBox = document.getElementById('ip-foto-emoji');
+      if (img) {
+        fotoGrande.src = img.src;
+        fotoGrande.alt = nome ? nome + ' ampliada' : 'Foto do produto ampliada';
+        fotoGrande.style.display = 'block';
+        emojiBox.style.display = 'none';
+      } else {
+        fotoGrande.style.display = 'none';
+        emojiBox.textContent = emojiItem;
+        emojiBox.style.display = 'flex';
+      }
       document.getElementById('ip-foto-nome').textContent = nome;
       var descricao = el.getAttribute('data-descricao') || '';
       var descricaoEl = document.getElementById('ip-foto-desc');

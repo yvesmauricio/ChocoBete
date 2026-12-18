@@ -526,7 +526,7 @@
                 <span class="cp-switch" :class="{ on: config.mostrar_foto_itens !== false }"><span class="cp-switch-bola"></span></span>
               </button>
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="config.mostrar_descricao_itens !== false" @click="config.mostrar_descricao_itens = config.mostrar_descricao_itens === false; salvar()">
-                <span class="cx-linha-txt"><strong><i class="fas fa-align-left"></i> Mostrar descrição dos sabores</strong><small>Desligado, a lista fica mais compacta. A descrição continua na ampliação da foto.</small></span>
+                <span class="cx-linha-txt"><strong><i class="fas fa-align-left"></i> Mostrar descrição dos sabores</strong><small>Vale para o PDF e a imagem. No cardápio digital (online e balcão) a descrição só aparece ao ampliar a foto.</small></span>
                 <span class="cp-switch" :class="{ on: config.mostrar_descricao_itens !== false }"><span class="cp-switch-bola"></span></span>
               </button>
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="!!config.mostrar_peso" @click="config.mostrar_peso = !config.mostrar_peso; salvar()">
