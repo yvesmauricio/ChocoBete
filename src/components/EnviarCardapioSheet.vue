@@ -116,7 +116,7 @@ const qrSvg = computed(() => gerarQrSvg(props.link, { cellSize: 8, margin: 2 }))
 // Sem emojis de propósito: dentro do link do WhatsApp eles chegam quebrados (�) em alguns aparelhos.
 const textoMensagem = computed(() => {
   const primeiro = nomeCliente.value.trim().split(/\s+/)[0]
-  return `Oi${primeiro ? ', ' + primeiro : ''}! Aqui está o cardápio da ${props.nomeLoja}. É só escolher e fazer seu pedido por lá.`
+  return `Oi${primeiro ? ', ' + primeiro : ''}! Aqui está o cardápio da ${props.nomeLoja}. Escolha o que você quer e toque no botão no final: o seu pedido chega direto pra mim aqui no WhatsApp e a gente combina entrega e pagamento por aqui.`
 })
 const mensagemCompleta = computed(() => `${textoMensagem.value}\n\n${props.link}`)
 
