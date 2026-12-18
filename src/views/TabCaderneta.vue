@@ -1253,6 +1253,8 @@
             </div>
           </div>
 
+          <CampoQuandoPagou v-model="dataPagamento" />
+
           <div class="cad-receber-feedback" aria-live="polite">
             <div v-if="receberExcede" class="cad-quitar-aviso">
               <i class="fas fa-circle-info"></i> Passa do saldo. Serão registrados só <strong>R$ {{ fmt(fiadoReceber.saldo) }}</strong>.
@@ -1352,6 +1354,8 @@
               <div v-else class="cad-quitar-nota">O valor pago abate as compras da mais antiga para a mais nova.</div>
             </div>
           </template>
+
+          <CampoQuandoPagou v-model="dataPagamento" />
 
           <button
             v-if="quitarModo === 'total'"
@@ -1725,6 +1729,7 @@ import CadernetaSwipeItem from '../components/CadernetaSwipeItem.vue'
 import DescontoCampo from '../components/DescontoCampo.vue'
 import TabCardapio from './TabCardapio.vue'
 import CartaoHoje from '../components/CartaoHoje.vue'
+import CampoQuandoPagou from '../components/CampoQuandoPagou.vue'
 import TabClientes from './TabClientes.vue'
 import EnviarCardapioSheet from '../components/EnviarCardapioSheet.vue'
 import {
@@ -3640,7 +3645,12 @@ function preencherValorReceberTudo() {
   if (!fiadoReceber.value) return
   rawValorReceber.value = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(fiadoReceber.value.saldo)
 }
+// Dia em que o cliente de fato pagou (padrão: hoje). Vale para os 3 jeitos de receber, para o atraso
+// do cliente não depender do dia em que o pagamento foi lançado no app.
+const dataPagamento = ref(hoje())
+const extraDataPagamento = () => (dataPagamento.value && dataPagamento.value !== hoje() ? { data: dataPagamento.value } : {})
 function abrirReceber(f) {
+  dataPagamento.value = hoje()
   salvandoReceber.value = false
   fiadoReceber.value = f
   rawValorReceber.value = f.saldo ? new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(f.saldo) : ''
@@ -3658,7 +3668,7 @@ async function confirmarReceber() {
   salvandoReceber.value = true   // evita toque duplo registrar o pagamento duas vezes
   try {
     const pago = Math.min(valor, f.saldo)
-    await atualizarFiado(f.id, aplicarPagamento(f, pago))
+    await atualizarFiado(f.id, aplicarPagamento(f, pago, extraDataPagamento()))
     fiadoReceber.value = null
     s.notify('Pagamento registrado!')
     s.syncImediato()   // sync imediato no Drive
@@ -3708,6 +3718,7 @@ function setChipRestante(id) {
   dataVencRestante.value = calcChipDate(id, new Date())
 }
 function abrirQuitarTudo(c) {
+  dataPagamento.value = hoje()
   quitarModo.value = 'total'
   rawValorQuitarParcial.value = ''
   dataVencRestante.value = ''
@@ -3730,7 +3741,7 @@ async function quitarTudo() {
   if (!c || salvandoQuitar.value) return
   salvandoQuitar.value = true
   try {
-    await Promise.all(c.fiados.map(f => atualizarFiado(f.id, aplicarPagamento(f, f.saldo))))
+    await Promise.all(c.fiados.map(f => atualizarFiado(f.id, aplicarPagamento(f, f.saldo, extraDataPagamento()))))
     clienteQuitar.value = null
     s.notify(`${c.clienteNome} quitado!`)
     await atualizarAposQuitar()
@@ -3746,7 +3757,7 @@ async function confirmarReceberParcial() {
   if (!c || salvandoQuitar.value || !quitarParcialPronto.value) return
   salvandoQuitar.value = true
   try {
-    const r = await receberParcialCliente(c.fiados.map(f => f.id), valorQuitarParcialNum.value, dataVencRestante.value)
+    const r = await receberParcialCliente(c.fiados.map(f => f.id), valorQuitarParcialNum.value, dataVencRestante.value, extraDataPagamento())
     clienteQuitar.value = null
     s.notify(r.quitouTudo
       ? `${c.clienteNome} quitado!`
