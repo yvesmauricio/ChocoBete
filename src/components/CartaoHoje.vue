@@ -1,5 +1,5 @@
 <template>
-  <button type="button" class="hoje" @click="$emit('abrir')">
+  <button type="button" class="hoje" :class="{ 'hoje--tile': compacto }" @click="$emit('abrir')">
     <span class="hoje-ico"><i class="fas fa-basket-shopping"></i></span>
     <span class="hoje-txt">
       <strong>O que tenho hoje</strong>
@@ -14,6 +14,7 @@ import { ref, computed, onMounted, onActivated } from 'vue'
 import { useStore } from '../store.js'
 import { carregarConfigCardapio, montarItensCardapio } from '../composables/useCardapio.js'
 
+defineProps({ compacto: { type: Boolean, default: false } }) // true = bloco quadrado, para ficar lado a lado com outro
 defineEmits(['abrir'])
 const s = useStore()
 const config = ref(null)
@@ -39,4 +40,12 @@ const resumo = computed(() => {
 .hoje-txt strong { font: 400 1.15rem/1.2 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
 .hoje-txt small { color: var(--gold-dark); font-size: .84rem; font-weight: 700; }
 .hoje-seta { color: var(--gold-dark); font-size: var(--fs-mini); }
+
+/* Bloco quadrado (tela inicial da vendedora): ícone em cima, texto embaixo */
+.hoje--tile { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; min-height: 112px; padding: 12px; }
+.hoje--tile .hoje-ico { width: 46px; height: 46px; border-radius: 16px; }
+.hoje--tile .hoje-txt { flex: 0 1 auto; width: 100%; gap: 2px; }
+.hoje--tile .hoje-txt strong { font-size: 1.05rem; line-height: 1.15; }
+.hoje--tile .hoje-txt small { font-size: .78rem; line-height: 1.25; }
+.hoje--tile .hoje-seta { display: none; }
 </style>

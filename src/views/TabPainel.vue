@@ -31,6 +31,9 @@
           <!-- Depois: o que pode esperar (o que é para agora fica em Hoje) -->
           <PainelMelhorar />
 
+          <!-- Atalho: O que tenho hoje (marca o que há para vender e publica o cardápio do dia a dia) -->
+          <CartaoHoje v-if="props.modulos.includes('cardapio')" @abrir="abrirHoje" />
+
           <!-- Um mapa só, igual ao menu "Mais" (respeita as permissões do perfil) -->
           <PainelAreas :modulos="props.modulos" :pendentes-compras="listaCompras.length - nChecked" @abrir-compras="abrirLista" />
         </div>
@@ -346,10 +349,18 @@ import ModalCompra from '../components/ModalCompra.vue'
 import PainelDia from '../components/PainelDia.vue'
 import PainelMelhorar from '../components/PainelMelhorar.vue'
 import PainelAreas from '../components/PainelAreas.vue'
+import CartaoHoje from '../components/CartaoHoje.vue'
 import { montarItemLista, useModalCompra } from '../composables/useModalCompra.js'
 
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
 const s = useStore()
+
+// "O que tenho hoje": abre o Cardápio (dia a dia) já na tela de marcar o que há para vender.
+// Ao fechar, o Cardápio devolve a pessoa para o Painel (ver TabCardapio › fecharHoje).
+function abrirHoje() {
+  try { sessionStorage.setItem('cb_admin_abrir_hoje', '1') } catch { /* sem storage: abre o Cardápio normal */ }
+  s.setTab('cardapio')
+}
 const { openSwipeId } = useSwipe()
 const aba = ref('painel')
 const menuCompras = ref(false)

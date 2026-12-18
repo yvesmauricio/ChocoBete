@@ -32,31 +32,39 @@
 
       <div class="cd-corpo">
 
-        <!-- Aviso de backup: Drive desconectado ou cópia antiga -->
-        <div v-if="s.alertaBackup" class="cd-aviso cd-aviso--backup">
-          <i class="fas fa-triangle-exclamation"></i>
-          <span>{{ s.alertaBackup.msg }}</span>
-          <button :disabled="fazendoBackup" @click="fazerBackupAgora">
-            {{ fazendoBackup ? 'Salvando…' : (s.googleDriveConfigured ? 'Salvar agora' : 'Baixar backup') }}
+        <!-- Avisos (backup e pedidos): faixas finas, juntas, para não empurrar o resto da tela -->
+        <div v-if="s.alertaBackup || pedidosBalcaoPendentes" class="cd-avisos">
+          <!-- Drive desconectado ou cópia antiga -->
+          <div v-if="s.alertaBackup" class="cd-aviso cd-aviso--backup">
+            <i class="fas fa-triangle-exclamation"></i>
+            <span>{{ s.alertaBackup.msg }}</span>
+            <button :disabled="fazendoBackup" @click="fazerBackupAgora">
+              {{ fazendoBackup ? 'Salvando…' : (s.googleDriveConfigured ? 'Salvar agora' : 'Baixar backup') }}
+            </button>
+          </div>
+
+          <!-- Pedidos do cardápio esperando -->
+          <button v-if="pedidosBalcaoPendentes" class="cd-aviso cd-aviso--pedidos" :class="{ 'cd-aviso--urgente': pedidosBalcaoUrgentes }" @click="irPara('cardapio', { abrirPedidos: true })">
+            <i class="fas fa-clipboard-list"></i>
+            <span>{{ pedidosBalcaoPendentes }} {{ pedidosBalcaoPendentes === 1 ? 'pedido do cardápio aguardando' : 'pedidos do cardápio aguardando' }}</span>
+            <i class="fas fa-chevron-right cd-aviso-seta"></i>
           </button>
         </div>
 
-        <!-- Pedidos do cardápio esperando (antes só aparecia como número no botão de baixo) -->
-        <button v-if="pedidosBalcaoPendentes" class="cd-aviso cd-aviso--pedidos" :class="{ 'cd-aviso--urgente': pedidosBalcaoUrgentes }" @click="irPara('cardapio', { abrirPedidos: true })">
-          <i class="fas fa-clipboard-list"></i>
-          <span>{{ pedidosBalcaoPendentes }} {{ pedidosBalcaoPendentes === 1 ? 'pedido do cardápio aguardando' : 'pedidos do cardápio aguardando' }}</span>
-          <i class="fas fa-chevron-right cd-aviso-seta"></i>
-        </button>
+        <!-- ══ Vender: as duas ações de cardápio lado a lado ══ -->
+        <div class="cd-duo">
+          <!-- Enviar cardápio: cliente pediu, um toque abre a folha de envio -->
+          <button type="button" class="cd-enviar" @click="modalEnviarCardapio = true">
+            <span class="cd-enviar-ico"><i class="fab fa-whatsapp"></i></span>
+            <span class="cd-enviar-txt">
+              <strong>Enviar cardápio</strong>
+              <small>Mande em 1 toque</small>
+            </span>
+          </button>
 
-        <!-- ══ Enviar cardápio: cliente pediu, um toque abre a folha de envio ══ -->
-        <button class="cd-enviar" @click="modalEnviarCardapio = true">
-          <span class="cd-enviar-ico"><i class="fab fa-whatsapp"></i></span>
-          <span class="cd-enviar-txt">
-            <strong>Enviar cardápio</strong>
-            <small>Cliente pediu? Mande em 1 toque</small>
-          </span>
-          <span class="cd-enviar-seta"><i class="fas fa-paper-plane"></i></span>
-        </button>
+          <!-- O que tenho hoje: marca o que há para vender e publica o cardápio do dia a dia -->
+          <CartaoHoje compacto @abrir="irPara('cardapio', { abrirHoje: true })" />
+        </div>
 
         <!-- ══ Cobrar com Pix: o valor é o protagonista; QR e copia-e-cola logo abaixo -->
         <section class="cd-pix">
@@ -177,7 +185,7 @@
          Cardápio Digital foi feito pra rolar junto com o scroll ambiente da
          página (mesmo esquema do perfil do Yves), não com scroll interno
          próprio como as outras telas da Bete. -->
-    <TabCardapio v-else-if="tela === 'cardapio'" standalone :forcar-edicao="cardapioForcarEdicao" :abrir-pedidos="cardapioAbrirPedidos" @fechar="irPara('dashboard')" />
+    <TabCardapio v-else-if="tela === 'cardapio'" standalone :forcar-edicao="cardapioForcarEdicao" :abrir-pedidos="cardapioAbrirPedidos" :abrir-hoje="cardapioAbrirHoje" @fechar="irPara('dashboard')" />
 
     <TabClientes v-else-if="tela === 'clientes'" somente-leitura @voltar="irPara('dashboard')" />
 
@@ -1716,6 +1724,7 @@ import { ref, computed, reactive, onMounted, onBeforeUnmount, watch, nextTick } 
 import CadernetaSwipeItem from '../components/CadernetaSwipeItem.vue'
 import DescontoCampo from '../components/DescontoCampo.vue'
 import TabCardapio from './TabCardapio.vue'
+import CartaoHoje from '../components/CartaoHoje.vue'
 import TabClientes from './TabClientes.vue'
 import EnviarCardapioSheet from '../components/EnviarCardapioSheet.vue'
 import {
@@ -1767,11 +1776,15 @@ const cardapioForcarEdicao = ref(false)
 // true = a próxima vez que a tela 'cardapio' montar deve pular direto pro
 // painel "Pedidos do balcão" — atalho de acesso rápido do dashboard.
 const cardapioAbrirPedidos = ref(false)
+// true = a próxima vez que a tela 'cardapio' montar deve abrir direto "O que tenho hoje"
+// (botão do dashboard). Ao fechar/publicar, o Cardápio emite 'fechar' e volta pro dashboard.
+const cardapioAbrirHoje = ref(false)
 
 function irPara(dest, opts = {}) {
   tela.value = dest
   cardapioForcarEdicao.value = dest === 'cardapio' ? !!opts.forcarEdicao : false
   cardapioAbrirPedidos.value = dest === 'cardapio' ? !!opts.abrirPedidos : false
+  cardapioAbrirHoje.value = dest === 'cardapio' ? !!opts.abrirHoje : false
 
   // Garante o carregamento dos dados ao trocar de tela
   if (dest === 'lojas')       carregarLojas()
@@ -5650,30 +5663,32 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
 .cd-corpo > * { flex-shrink: 0; }
 
-/* Avisos */
-.cd-aviso { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: none; border-radius: var(--r-md); font-family: var(--font); font-size: .86rem; font-weight: 700; line-height: 1.35; text-align: left; }
-.cd-aviso > span { flex: 1; min-width: 0; }
+/* Avisos: faixas finas e coladas entre si */
+.cd-avisos { display: flex; flex-direction: column; gap: 6px; }
+.cd-aviso { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: none; border-radius: var(--r-md); font-family: var(--font); font-size: .8rem; font-weight: 700; line-height: 1.3; text-align: left; }
+.cd-aviso > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .cd-aviso--backup { background: #fff4e0; color: #8a4b00; }
-.cd-aviso--backup button { flex-shrink: 0; min-height: 40px; padding: 0 14px; border: none; border-radius: var(--r-sm); background: #8a4b00; color: #fff; font-family: var(--font); font-size: .84rem; font-weight: 800; cursor: pointer; }
+.cd-aviso--backup button { flex-shrink: 0; min-height: 36px; padding: 0 12px; border: none; border-radius: var(--r-sm); background: #8a4b00; color: #fff; font-family: var(--font); font-size: .8rem; font-weight: 800; cursor: pointer; }
 .cd-aviso--backup button:disabled { opacity: .6; }
-.cd-aviso--pedidos { background: var(--blue-bg); color: var(--blue); cursor: pointer; min-height: 52px; }
+.cd-aviso--pedidos { background: var(--blue-bg); color: var(--blue); cursor: pointer; min-height: 44px; }
 .cd-aviso--urgente { background: var(--red-bg); color: var(--red); }
 .cd-aviso-seta { font-size: var(--fs-mini); opacity: .7; }
 
-/* Enviar cardápio: um toque, sempre à vista */
+/* Vender: Enviar cardápio + O que tenho hoje, dois blocos iguais lado a lado */
+.cd-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.cd-duo > * { min-width: 0; }
 .cd-enviar {
-  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 14px 12px 12px;
-  border: 1px solid var(--border); border-radius: 22px; cursor: pointer; text-align: left; font-family: var(--font);
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; width: 100%; min-height: 112px; padding: 12px;
+  border: 1px solid var(--border); border-radius: 20px; cursor: pointer; text-align: left; font-family: var(--font);
   background: linear-gradient(135deg, #fffaf0 0%, var(--cream) 100%); box-shadow: var(--shadow-md);
   transition: transform .1s ease;
 }
 .cd-enviar:active { transform: scale(.985); }
 .cd-enviar:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
-.cd-enviar-ico { width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; color: #fff; background: linear-gradient(135deg, #25a95f, var(--green)); box-shadow: 0 4px 10px rgba(26, 122, 69, .3); }
-.cd-enviar-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cd-enviar-txt strong { font-size: 1.12rem; font-weight: 800; color: var(--brown-dark); line-height: 1.15; }
-.cd-enviar-txt small { font-size: .84rem; font-weight: 600; color: var(--muted); }
-.cd-enviar-seta { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .95rem; color: var(--green); background: var(--green-bg); }
+.cd-enviar-ico { width: 46px; height: 46px; border-radius: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; color: #fff; background: linear-gradient(135deg, #25a95f, var(--green)); box-shadow: 0 4px 10px rgba(26, 122, 69, .3); }
+.cd-enviar-txt { width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cd-enviar-txt strong { font-size: 1.05rem; font-weight: 800; color: var(--brown-dark); line-height: 1.15; }
+.cd-enviar-txt small { font-size: .78rem; font-weight: 700; line-height: 1.25; color: var(--green); }
 
 /* Cartão do Pix */
 .cd-pix { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow-md); overflow: hidden; }
