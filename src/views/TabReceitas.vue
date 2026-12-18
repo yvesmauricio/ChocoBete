@@ -4,45 +4,63 @@
       <div class="tab-hdr-top">
         <h2 class="tab-title"><i class="fas fa-book-open"></i> Receitas</h2>
         <div class="tab-actions">
-          <button
-            class="btn-icon filtro-toggle-btn"
-            :class="{ active: filtrosAbertos }"
-            title="Buscar e filtrar"
-            @click="filtrosAbertos = !filtrosAbertos"
-          >
-            <i class="fas fa-filter"></i>
-            <span v-if="filtrosAtivos" class="filtro-toggle-dot"></span>
-          </button>
-          <button class="btn-icon" @click="abrirModal('menu-receitas')" title="Mais ações" aria-label="Mais ações">
+          <button class="btn-icon" @click="abrirModal('menu-receitas')" title="Ferramentas" aria-label="Ferramentas">
             <i class="fas fa-ellipsis-vertical"></i>
-            <span v-if="alertasAnalise.length" class="badge-alerta">{{ alertasAnalise.length }}</span>
           </button>
         </div>
       </div>
-      <Transition name="slide-down">
-      <div v-if="filtrosAbertos">
-        <div class="search-wrap">
-          <i class="fas fa-search search-icon"></i>
-          <input v-model="busca" class="search-input" type="search" placeholder="Buscar receita…" />
-        </div>
-        <CategoryFilter v-model="categoriaAtiva" :items="categoriasFiltro" />
-        <div class="tamanho-seg-wrap">
-          <div class="tamanho-seg">
-            <button
-              v-for="opt in tamanhoOpcoes"
-              :key="opt.value"
-              class="tamanho-seg-btn"
-              :class="[{ active: tamanhoAtivo === opt.value }, opt.value]"
-              @click="tamanhoAtivo = opt.value"
-            >
-              <i :class="opt.icon"></i>
-              <span>{{ opt.label }}</span>
-              <span v-if="opt.value !== 'todos'" class="tamanho-seg-count">{{ contagemPorTamanho[opt.value] }}</span>
-            </button>
-          </div>
+
+      <div class="search-wrap rec-busca">
+        <i class="fas fa-search search-icon"></i>
+        <input v-model="busca" class="search-input" type="search" placeholder="Buscar receita…" />
+      </div>
+
+      <!-- Tipo: Produtos | Bases | Kits -->
+      <div class="tamanho-seg-wrap">
+        <div class="tamanho-seg" role="tablist">
+          <button
+            v-for="t in tiposAba"
+            :key="t.value"
+            type="button"
+            role="tab"
+            :aria-selected="tipoAtivo === t.value"
+            class="tamanho-seg-btn todos"
+            :class="{ active: tipoAtivo === t.value }"
+            @click="tipoAtivo = t.value"
+          >
+            <i :class="t.icon"></i>
+            <span>{{ t.label }}</span>
+            <span class="tamanho-seg-count">{{ contagemPorTipo[t.value] }}</span>
+          </button>
         </div>
       </div>
-      </Transition>
+
+      <!-- Categoria (só faz sentido para Produtos) -->
+      <CategoryFilter v-if="tipoAtivo === 'produtos'" v-model="categoriaAtiva" :items="categoriasLista" />
+
+      <!-- Tamanho: Todos | Padrão | Festa (só Produtos) -->
+      <div v-if="tipoAtivo === 'produtos'" class="tamanho-seg-wrap">
+        <div class="tamanho-seg">
+          <button
+            v-for="opt in tamanhoOpcoes"
+            :key="opt.value"
+            class="tamanho-seg-btn"
+            :class="[{ active: tamanhoAtivo === opt.value }, opt.value]"
+            @click="tamanhoAtivo = opt.value"
+          >
+            <i :class="opt.icon"></i>
+            <span>{{ opt.label }}</span>
+            <span v-if="opt.value !== 'todos'" class="tamanho-seg-count">{{ contagemPorTamanho[opt.value] }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Análise: sempre visível, abre o relatório de discrepâncias -->
+      <button v-if="analiseCarregada" type="button" class="rec-analise" :class="{ 'tem-alerta': alertasAnalise.length }" @click="rodarAnaliseReceitas">
+        <i :class="alertasAnalise.length ? 'fas fa-triangle-exclamation' : 'fas fa-circle-check'"></i>
+        <span>{{ alertasAnalise.length ? 'Análise: ' + alertasAnalise.length + (alertasAnalise.length === 1 ? ' alerta' : ' alertas') : 'Análise: sem alertas' }}</span>
+        <i class="fas fa-chevron-right rec-analise-seta"></i>
+      </button>
     </div>
 
     <section class="tab-content">
@@ -52,7 +70,7 @@
         <!-- Cabeçalho de colunas (só aparece no layout de desktop) -->
         <div class="tbl-head tbl-head--receitas" aria-hidden="true">
           <span class="th-main">Receita</span>
-          <span class="th-cols"><span>Venda</span><span>Lucro</span><span>Margem</span></span>
+          <span class="th-cols"><span>Custo</span><span>Venda</span><span>Margem</span></span>
         </div>
         <AppListRow
           v-for="r in listaFiltrada"
@@ -81,33 +99,28 @@
             <span v-if="r.tamanho" class="recipe-tamanho-badge">{{ r.tamanho }}<template v-if="r.peso_unitario"> · {{ r.peso_unitario }}g</template></span>
           </template>
           <template #sub>
-            <span class="recipe-price">Venda: {{ R$(r.preco_sugerido || 0) }}</span>
+            <span class="rec-sub-num">Custo {{ R$(infoLinha(r).custo) }}</span>
             <span class="ing-dot">•</span>
-            <span class="recipe-profit" :class="{ 
-              negative: s.getLucroInfo(r).valor < 0,
-              'profit-low': s.getLucroInfo(r).percentual < 40 && s.getLucroInfo(r).valor >= 0,
-              'profit-high': s.getLucroInfo(r).percentual > 65 }">
-              Lucro: {{ R$(s.getLucroInfo(r).valor) }} ({{ s.getLucroInfo(r).percentual.toFixed(0) }}%)
+            <span class="rec-sub-num">Venda {{ R$(infoLinha(r).venda) }}</span>
+            <span class="ing-dot">•</span>
+            <span class="recipe-profit" :class="'margem-txt--' + infoLinha(r).nivel">
+              Margem {{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' }}
             </span>
           </template>
 
           <!-- Colunas da tabela (desktop) -->
           <template #right>
             <div class="row-cols row-cols--receitas">
-              <span class="rc rc-num">{{ R$(r.preco_sugerido || 0) }}</span>
-              <span class="rc rc-num" :class="{ 'c-red': s.getLucroInfo(r).valor < 0 }">{{ R$(s.getLucroInfo(r).valor) }}</span>
+              <span class="rc rc-num">{{ R$(infoLinha(r).custo) }}</span>
+              <span class="rc rc-num">{{ R$(infoLinha(r).venda) }}</span>
               <span class="rc">
-                <span class="badge" :class="s.getLucroInfo(r).valor < 0 ? 'badge-red' : s.getLucroInfo(r).percentual < 40 ? 'badge-orange' : 'badge-green'">{{ s.getLucroInfo(r).percentual.toFixed(0) }}%</span>
+                <span class="badge" :class="'margem-bd--' + infoLinha(r).nivel" :title="MARGEM_NIVEIS[infoLinha(r).nivel]?.rotulo || 'Sem preço de venda'">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' }}</span>
               </span>
             </div>
           </template>
 
           <!-- Ações da linha (botão ⋯ abre a folha; no desktop aparecem ao passar o mouse) -->
           <template #actions>
-            <button class="swipe-btn edit" @click="abrir(r)">
-              <i class="fas fa-pencil"></i>
-              <span>Editar</span>
-            </button>
             <button class="swipe-btn copy" @click="duplicarReceita(r)">
               <i class="fas fa-copy"></i>
               <span>Duplicar</span>
@@ -132,10 +145,18 @@
         </AppListRow>
       </template>
 
+      <div v-else-if="filtrosAtivos" class="empty">
+        <i class="fas fa-filter-circle-xmark"></i>
+        <h3>Nada neste filtro</h3>
+        <button class="btn btn-secondary mt-12" @click="limparFiltros">
+          <i class="fas fa-rotate-left"></i> Limpar filtros
+        </button>
+      </div>
+
       <div v-else class="empty">
         <i class="fas fa-book-open"></i>
-        <h3>{{ busca ? 'Nenhum resultado' : 'Nenhuma receita ainda' }}</h3>
-        <button v-if="!busca" class="btn btn-primary mt-12" @click="abrir(null)">
+        <h3>{{ tipoAtivo === 'bases' ? 'Nenhuma base ainda' : tipoAtivo === 'kits' ? 'Nenhum kit ainda' : 'Nenhuma receita ainda' }}</h3>
+        <button class="btn btn-primary mt-12" @click="abrir(null)">
           <i class="fas fa-plus"></i> Nova Receita
         </button>
       </div>
@@ -143,6 +164,9 @@
 
     <!-- ─── Modal Receita ──────────────────────────────────────── -->
     <BaseModal v-if="modal === 'receita'" :title="form.uuid ? 'Editar Receita' : 'Nova Receita'" @close="fecharModal">
+      <template v-if="form.uuid" #acao>
+        <button type="button" class="btn-icon" aria-label="Mais ações da receita" title="Mais ações" @click="menuReceitaAberto = true"><i class="fas fa-ellipsis-vertical"></i></button>
+      </template>
 
       <!-- ── Topo: foto e identificação, depois o resumo de consulta ── -->
       <div class="rec-topo">
@@ -162,21 +186,18 @@
         <button v-if="form.foto" type="button" class="btn btn-ghost btn-sm" @click="form.foto = ''">Remover</button>
       </div>
       <dl class="rec-resumo">
-        <div><dt>Rende</dt><dd>{{ form.rendimento ? form.rendimento + ' ' + (form.unidade_rendimento || '') : '-' }}</dd></div>
-        <div><dt>Custo/un</dt><dd>{{ s.getCustoTotal(form) > 0 ? R$(s.getCustoTotal(form) / (form.rendimento || 1)) : '-' }}</dd></div>
+        <div><dt>Custo/un</dt><dd>{{ s.getCustoTotal(form) > 0 ? R$(lucro.custoUnit) : '-' }}</dd></div>
         <div><dt>Venda</dt><dd>{{ form.preco_sugerido ? R$(form.preco_sugerido) : '-' }}</dd></div>
-        <div><dt>Margem</dt><dd>{{ form.preco_sugerido && s.getCustoTotal(form) > 0 ? lucro.percentual.toFixed(0) + '%' : '-' }}</dd></div>
-        <div><dt>Validade</dt><dd>{{ form.validade_dias ? form.validade_dias + ' d' : '-' }}</dd></div>
+        <div><dt>Margem</dt><dd :class="'margem-txt--' + nivelForm">{{ form.preco_sugerido && s.getCustoTotal(form) > 0 ? lucro.percentual.toFixed(0) + '%' : '-' }}</dd></div>
       </dl>
 
-      <!-- ── Seção: O que é ── -->
       <div class="form-section">
-        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('identidade') }" @click="toggleSec('identidade')">
-          <span><i class="fas fa-tag"></i> O que é</span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('identidade') && form.nome">{{ form.nome }}</span>
-          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('identidade') }"></i>
+        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('basico') }" @click="toggleSec('basico')">
+          <span><i class="fas fa-tag"></i> 1 · Básico</span>
+          <span class="sec-summary" v-if="!secoesAbertas.has('basico')">{{ form.nome || 'Sem nome' }}</span>
+          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('basico') }"></i>
         </div>
-        <div v-show="secoesAbertas.has('identidade')" class="sec-body">
+        <div v-show="secoesAbertas.has('basico')" class="sec-body">
           <div class="fg">
             <label class="label label-req">Nome da receita</label>
             <input v-model="form.nome" class="input" placeholder="Ex: Trufa Tradicional" autocomplete="off" />
@@ -233,11 +254,10 @@
         </div>
       </div>
 
-      <!-- ── Seção: Ingredientes ── -->
       <div class="form-section" id="section-ingredientes">
         <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('ingredientes') }" @click="toggleSec('ingredientes')">
-          <span><i class="fas fa-list-ul"></i> Ingredientes</span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('ingredientes')">{{ form.ingredientes.length ? form.ingredientes.length + ' item(s)' : 'Nenhum' }}</span>
+          <span><i class="fas fa-list-ul"></i> 2 · Ingredientes e rendimento</span>
+          <span class="sec-summary" v-if="!secoesAbertas.has('ingredientes')">{{ form.ingredientes.length ? form.ingredientes.length + ' item(s)' : 'Nenhum' }}{{ form.rendimento ? ' · rende ' + form.rendimento + ' ' + (form.unidade_rendimento || '') : '' }}</span>
           <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('ingredientes') }"></i>
         </div>
         <div v-show="secoesAbertas.has('ingredientes')" class="sec-body">
@@ -332,51 +352,9 @@
           <button v-if="form.ingredientes.length" class="btn-ing-detail" @click="abrirModal('ingredientes-detalhes')">
             <i class="fas fa-table"></i> Ver custo detalhado
           </button>
-        </div><!-- /sec-body ingredientes -->
-      </div>
+        
+          <div class="bloco-sep"></div>
 
-      <div class="form-section">
-        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('preparo') }" @click="toggleSec('preparo')">
-          <span><i class="fas fa-book-open"></i> Modo de preparo</span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('preparo')">{{ form.modo_preparo ? 'Preenchido' : 'Vazio' }}</span>
-          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('preparo') }"></i>
-        </div>
-        <div v-show="secoesAbertas.has('preparo')" class="sec-body">
-          <div class="fg">
-            <textarea v-model="form.modo_preparo" class="input textarea-preparo" rows="7" aria-label="Modo de preparo" placeholder="Descreva o passo a passo da receita…"></textarea>
-          </div>
-        </div>
-      </div>
-
-      <!-- ── Seção: Forma (uma linha; toque para ver foto e detalhes) ── -->
-      <div v-if="formas.length" class="form-section">
-        <div class="form-section-label"><i class="fas fa-shapes"></i> Forma</div>
-        <div v-if="formaSelecionada" class="forma-linha">
-          <button v-if="formaSelecionada.foto" type="button" class="forma-foto-btn" aria-label="Ampliar foto da forma" @click.stop="fotoAmpliada = { src: formaSelecionada.foto, alt: 'Foto da forma ' + formaSelecionada.nome }">
-            <img :src="formaSelecionada.foto" :alt="'Foto da forma ' + formaSelecionada.nome" />
-          </button>
-          <button type="button" class="forma-linha-info" :aria-expanded="formaAmpliada" @click="formaAmpliada = !formaAmpliada">
-            <span><strong>{{ formaSelecionada.codigo || formaSelecionada.nome }}</strong><small>{{ formaSelecionada.nome }}</small></span>
-            <i class="fas" :class="formaAmpliada ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-          </button>
-        </div>
-        <div v-if="formaSelecionada && formaAmpliada" class="forma-aberta">
-          <p class="hint">{{ resumoDoItem(formaSelecionada) }}<br v-if="formaSelecionada.obs" />{{ formaSelecionada.obs }}</p>
-        </div>
-        <select v-if="!formaSelecionada || formaAmpliada" v-model="form.forma_id" class="input" aria-label="Forma usada">
-          <option value="">{{ formaSelecionada ? 'Nenhuma' : 'Escolher a forma desta receita' }}</option>
-          <option v-for="f in formas" :key="f.id" :value="f.id">{{ f.codigo ? f.codigo + ' · ' : '' }}{{ f.nome }}</option>
-        </select>
-      </div>
-
-      <!-- ── Seção: Rendimento e tempo ── -->
-      <div class="form-section">
-        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('rendimento') }" @click="toggleSec('rendimento')">
-          <span><i class="fas fa-layer-group"></i> Rendimento e tempo</span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('rendimento') && form.rendimento">{{ form.rendimento }} {{ form.unidade_rendimento }}{{ form.tempo_preparo_min ? ' · ' + form.tempo_preparo_min + ' min' : '' }}</span>
-          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('rendimento') }"></i>
-        </div>
-        <div v-show="secoesAbertas.has('rendimento')" class="sec-body">
           <div class="render-row-slim">
             <div class="fg">
               <label class="label">Rendimento</label>
@@ -393,19 +371,33 @@
             </div>
           </div>
 
+
           <div class="fg">
-            <label class="label">Tempo de preparo (minutos)</label>
-            <input v-model.number="form.tempo_preparo_min" class="input" type="number" inputmode="numeric" placeholder="Ex: 150" />
-            <div class="hint">Some preparo, espera e limpeza (150 = 2h30). Tempo de referência para organizar o preparo; não altera o custo da receita.</div>
+            <label class="label">Peso de cada unidade <span class="label-opt">(em gramas)</span></label>
+            <input v-model.number="form.peso_unitario" class="input" type="number" inputmode="decimal" placeholder="Ex: 30" />
           </div>
-        </div>
+
+          <div v-if="!form.eh_intermediaria && pesoEsperado && totalIngredientesG > 0" class="hint peso-diff" :class="{ 'peso-alerta': Math.abs(diferencaPeso) > PESO_TOLERANCIA_G }">
+            <i class="fas" :class="Math.abs(diferencaPeso) > PESO_TOLERANCIA_G ? 'fa-triangle-exclamation' : 'fa-circle-check'"></i>
+            Ingredientes somam {{ totalIngredientesG.toFixed(0) }} g · esperado {{ pesoEsperado.toFixed(0) }} g ({{ diferencaPeso > 0 ? '+' : '' }}{{ diferencaPeso.toFixed(0) }} g)
+            <template v-if="Math.abs(diferencaPeso) > PESO_TOLERANCIA_G"> — o app vai pedir confirmação ao salvar.</template>
+          </div>
+          <div class="fg">
+            <label class="label">Tamanho <span class="label-opt">(só se houver mais de um)</span></label>
+            <input v-model="form.tamanho" class="input" type="text" placeholder="Ex: Festa, Mini — vazio = tamanho padrão" />
+            <div class="hint">
+              Use quando o mesmo sabor tem tamanhos diferentes (Trufa 30g "Padrão" e Trufa 19g "Festa").
+              Eles são comparados separadamente na Análise de Receitas.
+            </div>
+          </div>
+
+</div>
       </div>
 
-      <!-- ── Seção: Preço e lucro ── -->
       <div class="form-section">
         <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('preco') }" @click="toggleSec('preco')">
-          <span><i class="fas fa-coins"></i> Preço e lucro</span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('preco')">{{ form.preco_sugerido ? 'R$ ' + maskMoney(form.preco_sugerido) : 'Sem preço' }}</span>
+          <span><i class="fas fa-coins"></i> 3 · Custo e preço</span>
+          <span class="sec-summary" v-if="!secoesAbertas.has('preco')">{{ form.preco_sugerido ? 'R$ ' + maskMoney(form.preco_sugerido) + (lucro.custoUnit > 0 ? ' · margem ' + lucro.percentual.toFixed(0) + '%' : '') : 'Sem preço' }}</span>
           <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('preco') }"></i>
         </div>
         <div v-show="secoesAbertas.has('preco')" class="sec-body">
@@ -424,15 +416,15 @@
           <label class="label">Qual preço cobrar?</label>
           <div class="markup-grid">
             <button
-              v-for="m in MARKUPS"
-              :key="m"
+              v-for="sg in MARGEM_SUGESTOES"
+              :key="sg.nivel"
               type="button"
               class="markup-btn"
-              :class="{ highlight: m === 4 }"
-              :title="`Preço = ${m.toFixed(1).replace('.', ',')}x o custo`"
-              @click="form.preco_sugerido = precoPorMarkup(m)"
+              :class="{ highlight: sg.nivel === 'boa' }"
+              :title="`Preço para ${sg.margem}% de margem (${sg.rotulo.toLowerCase()})`"
+              @click="form.preco_sugerido = precoPorMargem(sg.margem)"
             >
-              <span>{{ R$(precoPorMarkup(m)) }}</span><small>{{ Math.round((1 - 1 / m) * 100) }}% de margem</small>
+              <span>{{ R$(precoPorMargem(sg.margem)) }}</span><small>{{ sg.rotulo }} · {{ sg.margem }}% de margem</small>
             </button>
           </div>
           <div class="hint">Toque numa sugestão para preencher o preço, ou digite o seu abaixo.</div>
@@ -459,48 +451,88 @@
 
         <!-- Painel de lucratividade -->
         <div v-if="s.getCustoTotal(form) > 0" class="profit-panel">
+          <div class="profit-grupo">Por lote <small>(rende {{ form.rendimento || 1 }} {{ form.unidade_rendimento }})</small></div>
           <div class="profit-row">
-            <span class="profit-label">Custo Ingredientes (Total)</span>
+            <span class="profit-label">Ingredientes</span>
             <span class="profit-val cost">{{ R$(s.getCustoTotal(form) - custoMaoDeObraTotal) }}</span>
-          </div>
-          <div class="profit-row">
-            <span class="profit-label">Ingredientes / {{ form.unidade_rendimento }}</span>
-            <span class="profit-val cost">{{ R$((s.getCustoTotal(form) - custoMaoDeObraTotal) / (form.rendimento || 1)) }}</span>
           </div>
           <div class="profit-row" v-if="custoMaoDeObraTotal > 0">
             <span class="profit-label">Mão de obra fixa</span>
             <span class="profit-val">{{ R$(custoMaoDeObraTotal) }}</span>
           </div>
-          <div v-if="totalIngredientesG > 0" class="profit-row">
-            <span class="profit-label">Total ingredientes</span>
-            <span class="profit-val">{{ totalIngredientesG.toFixed(0) }} g</span>
-          </div>
-          <div v-if="form.preco_sugerido" class="profit-divider"></div>
           <div class="profit-row" v-if="custoMaoDeObraTotal > 0">
-            <span class="profit-label">Custo Total (Ingr. + M.O)</span>
+            <span class="profit-label">Custo total do lote</span>
             <span class="profit-val" style="color: var(--text)">{{ R$(s.getCustoTotal(form)) }}</span>
           </div>
-          <div v-if="form.preco_sugerido" class="profit-row profit-row-total">
-            <span class="profit-label">Lucro (sobre custo total)</span>
-            <span class="profit-val" :class="s.getLucroInfo(form).valor >= 0 ? 'gain' : 'loss'">
-              {{ R$(s.getLucroInfo(form).valor) }}
-            </span>
+          <div v-if="totalIngredientesG > 0" class="profit-row">
+            <span class="profit-label">Peso dos ingredientes</span>
+            <span class="profit-val">{{ totalIngredientesG.toFixed(0) }} g</span>
           </div>
-          <div v-if="form.preco_sugerido" class="profit-row">
-            <span class="profit-label">Margem · Markup</span>
-            <span class="profit-val">{{ lucro.percentual.toFixed(0) }}% · {{ markupReal.toFixed(1).replace('.', ',') }}x</span>
+          <div class="profit-divider"></div>
+          <div class="profit-grupo">Por unidade</div>
+          <div class="profit-row">
+            <span class="profit-label">Ingredientes / {{ form.unidade_rendimento }}</span>
+            <span class="profit-val cost">{{ R$((s.getCustoTotal(form) - custoMaoDeObraTotal) / (form.rendimento || 1)) }}</span>
           </div>
+          <div class="profit-row">
+            <span class="profit-label">Custo / {{ form.unidade_rendimento }}</span>
+            <span class="profit-val" style="color: var(--text)">{{ R$(lucro.custoUnit) }}</span>
+          </div>
+          <template v-if="form.preco_sugerido">
+            <div class="profit-row profit-row-total">
+              <span class="profit-label">Lucro / {{ form.unidade_rendimento }}</span>
+              <span class="profit-val" :class="lucro.valor >= 0 ? 'gain' : 'loss'">{{ R$(lucro.valor) }}</span>
+            </div>
+            <div class="profit-row">
+              <span class="profit-label">Margem <small>(sobre a venda)</small></span>
+              <span class="profit-val" :class="'margem-txt--' + nivelForm">{{ lucro.percentual.toFixed(0) }}% · {{ MARGEM_NIVEIS[nivelForm]?.rotulo }}</span>
+            </div>
+            <div class="profit-row">
+              <span class="profit-label">Markup <small>(sobre o custo)</small></span>
+              <span class="profit-val">{{ markupReal.toFixed(1).replace('.', ',') }}x</span>
+            </div>
+          </template>
         </div>
         </div>
       </div>
 
       <div class="form-section">
-        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('validade') }" @click="toggleSec('validade')">
-          <span><i class="fas fa-calendar-check"></i> Validade e conservação</span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('validade')">{{ form.validade_dias ? form.validade_dias + ' dias' : 'Sem validade' }}</span>
-          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('validade') }"></i>
+        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('preparo') }" @click="toggleSec('preparo')">
+          <span><i class="fas fa-book-open"></i> 4 · Preparo e conservação</span>
+          <span class="sec-summary" v-if="!secoesAbertas.has('preparo')">{{ form.validade_dias ? 'Validade ' + form.validade_dias + ' dias' : (form.modo_preparo ? 'Preparo preenchido' : 'Vazio') }}</span>
+          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('preparo') }"></i>
         </div>
-        <div v-show="secoesAbertas.has('validade')" class="sec-body">
+        <div v-show="secoesAbertas.has('preparo')" class="sec-body">
+          <div class="fg">
+            <textarea v-model="form.modo_preparo" class="input textarea-preparo" rows="7" aria-label="Modo de preparo" placeholder="Descreva o passo a passo da receita…"></textarea>
+          </div>
+        
+          <div class="fg">
+            <label class="label">Tempo de preparo (minutos)</label>
+            <input v-model.number="form.tempo_preparo_min" class="input" type="number" inputmode="numeric" placeholder="Ex: 150" />
+            <div class="hint">Some preparo, espera e limpeza (150 = 2h30). Tempo de referência para organizar o preparo; não altera o custo da receita.</div>
+          </div>
+        
+          <div v-if="formas.length" class="fg">
+        <label class="label"><i class="fas fa-shapes"></i> Forma</label>
+        <div v-if="formaSelecionada" class="forma-linha">
+          <button v-if="formaSelecionada.foto" type="button" class="forma-foto-btn" aria-label="Ampliar foto da forma" @click.stop="fotoAmpliada = { src: formaSelecionada.foto, alt: 'Foto da forma ' + formaSelecionada.nome }">
+            <img :src="formaSelecionada.foto" :alt="'Foto da forma ' + formaSelecionada.nome" />
+          </button>
+          <button type="button" class="forma-linha-info" :aria-expanded="formaAmpliada" @click="formaAmpliada = !formaAmpliada">
+            <span><strong>{{ formaSelecionada.codigo || formaSelecionada.nome }}</strong><small>{{ formaSelecionada.nome }}</small></span>
+            <i class="fas" :class="formaAmpliada ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+          </button>
+        </div>
+        <div v-if="formaSelecionada && formaAmpliada" class="forma-aberta">
+          <p class="hint">{{ resumoDoItem(formaSelecionada) }}<br v-if="formaSelecionada.obs" />{{ formaSelecionada.obs }}</p>
+        </div>
+        <select v-if="!formaSelecionada || formaAmpliada" v-model="form.forma_id" class="input" aria-label="Forma usada">
+          <option value="">{{ formaSelecionada ? 'Nenhuma' : 'Escolher a forma desta receita' }}</option>
+          <option v-for="f in formas" :key="f.id" :value="f.id">{{ f.codigo ? f.codigo + ' · ' : '' }}{{ f.nome }}</option>
+        </select>
+      </div>
+
           <div class="fg">
             <label class="label">Validade (dias)</label>
             <input v-model.number="form.validade_dias" class="input" type="number" inputmode="numeric" min="1" step="1" placeholder="Ex: 5" />
@@ -512,31 +544,7 @@
             <label class="label">Conservação</label>
             <input v-model="form.conservacao" class="input" type="text" :placeholder="'Ex: ' + CONSERVACAO_PADRAO" />
           </div>
-        </div>
-      </div>
-
-      <!-- ── Seção: Mais opções (tudo opcional) ── -->
-      <div class="form-section">
-        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('mais') }" @click="toggleSec('mais')">
-          <span><i class="fas fa-sliders"></i> Mais opções <span class="label-opt">(opcional)</span></span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('mais') && (form.tamanho || form.peso_unitario || form.nome_etiqueta)">Preenchido</span>
-          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('mais') }"></i>
-        </div>
-        <div v-show="secoesAbertas.has('mais')" class="sec-body">
-          <div class="fg">
-            <label class="label">Peso de cada unidade <span class="label-opt">(em gramas)</span></label>
-            <input v-model.number="form.peso_unitario" class="input" type="number" inputmode="decimal" placeholder="Ex: 30" />
-          </div>
-
-          <div class="fg">
-            <label class="label">Tamanho <span class="label-opt">(só se houver mais de um)</span></label>
-            <input v-model="form.tamanho" class="input" type="text" placeholder="Ex: Festa, Mini — vazio = tamanho padrão" />
-            <div class="hint">
-              Use quando o mesmo sabor tem tamanhos diferentes (Trufa 30g "Padrão" e Trufa 19g "Festa").
-              Eles são comparados separadamente na Análise de Receitas.
-            </div>
-          </div>
-
+        
           <div class="fg">
             <label class="label">Texto da etiqueta <span class="label-opt">(opcional)</span></label>
             <input v-model="form.nome_etiqueta" class="input" placeholder="Ex: Tradicional" autocomplete="off" />
@@ -554,9 +562,6 @@
       </div>
 
       <template #foot>
-        <button v-if="form.uuid" class="btn btn-danger btn-icon-only" @click="excluir" title="Excluir receita">
-          <i class="fas fa-trash"></i>
-        </button>
         <button v-if="form.uuid" class="btn btn-secondary btn-icon-only" @click="compartilharReceita(form)" title="Compartilhar">
           <i class="fas fa-share-nodes"></i>
         </button>
@@ -713,12 +718,8 @@
       </div>
     </BaseModal>
 
-    <BaseModal v-if="modal === 'menu-receitas'" title="Mais ações" @close="fecharModal">
+    <BaseModal v-if="modal === 'menu-receitas'" title="Ferramentas" @close="fecharModal">
       <div class="sheet-card" style="margin:16px">
-        <button type="button" class="list-row menu-linha" @click="rodarAnaliseReceitas">
-          <span class="recipe-icon badge-gold"><i class="fas fa-magnifying-glass-chart"></i></span>
-          <span class="row-info"><span class="row-name">Analisar receitas</span><span class="row-sub">{{ alertasAnalise.length ? alertasAnalise.length + ' alerta(s)' : 'Comparar discrepâncias' }}</span></span>
-        </button>
         <button type="button" class="list-row menu-linha" @click="abrirModal('catalogo-formas')">
           <span class="recipe-icon badge-gold"><i class="fas fa-shapes"></i></span>
           <span class="row-info"><span class="row-name">Formas e embalagens</span><span class="row-sub">Catálogo com fotos</span></span>
@@ -727,6 +728,9 @@
           <span class="recipe-icon badge-gold"><i class="fas fa-file-lines"></i></span>
           <span class="row-info"><span class="row-name">Relatório</span><span class="row-sub">PDF ou Markdown</span></span>
         </button>
+      </div>
+      <div class="menu-grupo-titulo">Manutenção</div>
+      <div class="sheet-card" style="margin:0 16px 16px">
         <button type="button" class="list-row menu-linha" @click="preencherValidades">
           <span class="recipe-icon badge-gold"><i class="fas fa-calendar-check"></i></span>
           <span class="row-info"><span class="row-name">Preencher validades</span><span class="row-sub">Trufas sem validade</span></span>
@@ -748,6 +752,14 @@
         </button>
       </div>
     </BaseModal>
+
+    <MenuAcoes
+      :aberto="menuReceitaAberto && modal === 'receita'"
+      :titulo="form.nome || 'Receita'"
+      :acoes="[{ id: 'excluir', rotulo: 'Excluir receita', icone: 'fas fa-trash', perigo: true }]"
+      @fechar="menuReceitaAberto = false"
+      @escolher="id => { menuReceitaAberto = false; if (id === 'excluir') excluir() }"
+    />
 
     <EditorFoto v-if="fotoEmEdicao && modal" :src="fotoEmEdicao" :saida="480" @cancelar="fotoEmEdicao = ''" @aplicar="foto => { form.foto = foto; fotoEmEdicao = '' }" />
 
@@ -933,6 +945,7 @@ import EditorFoto from '../components/EditorFoto.vue'
 import CatalogoFormasModal from '../components/CatalogoFormasModal.vue'
 import { carregarCatalogo, resumoDoItem } from '../modules/catalogoFormas.js'
 import AppListRow from '../components/AppListRow.vue'
+import MenuAcoes from '../components/MenuAcoes.vue'
 import CategoryFilter from '../components/CategoryFilter.vue'
 import { useModalStack } from '../composables/useModalStack.js'
 import { useConfirm } from '../composables/useConfirm.js'
@@ -941,6 +954,7 @@ import { useSwipe } from '../composables/useSwipe.js'
 import { useListFilter } from '../composables/useListFilter.js'
 import { gerarRelatorioReceitas, gerarRelatorioReceitasMd } from '../composables/useGerarDocumento.js'
 import { analisarReceitas } from '../composables/useAnaliseReceitas.js'
+import { nivelMargem, MARGEM_NIVEIS, MARGEM_SUGESTOES, precoParaMargem } from '../modules/margem.js'
 
 const s = useStore()
 const { modal, abrirModal, fecharModal } = useModalStack()
@@ -984,8 +998,10 @@ async function abrirHistorico(item) {
 
 // ── Seções colapsáveis ──────────────────────────────────────────
 // Abre só "O que é" + "Ingredientes" (fluxo mais comum); as demais mostram um resumo no cabeçalho
-const secoesAbertas = reactive(new Set(['identidade', 'ingredientes', 'preparo']))
-const abrirSecoesPadrao = () => { secoesAbertas.clear(); secoesAbertas.add('identidade'); secoesAbertas.add('ingredientes') }
+// 4 blocos: Básico · Ingredientes e rendimento · Custo e preço · Preparo e conservação
+const secoesAbertas = reactive(new Set(['basico', 'ingredientes']))
+const abrirSecoesPadrao = () => { secoesAbertas.clear(); secoesAbertas.add('basico'); secoesAbertas.add('ingredientes') }
+const menuReceitaAberto = ref(false)
 
 function toggleSec(nome) {
   if (secoesAbertas.has(nome)) secoesAbertas.delete(nome)
@@ -1033,35 +1049,60 @@ const categoryMap = categoriasFiltro.reduce((acc, cat) => {
   return acc
 }, {})
 
+// Tipo da receita (um só critério): Base e Kit têm aba própria; o resto é Produto.
+function tipoDe(r) {
+  if (Number(r.eh_intermediaria) === 1) return 'bases'
+  if (r.eh_kit) return 'kits'
+  return 'produtos'
+}
+const tiposAba = [
+  { value: 'produtos', label: 'Produtos', icon: 'fas fa-cookie-bite' },
+  { value: 'bases',    label: 'Bases',    icon: 'fas fa-blender' },
+  { value: 'kits',     label: 'Kits',     icon: 'fas fa-gift' },
+]
+const tipoAtivo = ref('produtos')
+const contagemPorTipo = computed(() => {
+  const c = { produtos: 0, bases: 0, kits: 0 }
+  for (const r of s.receitas) c[tipoDe(r)]++
+  return c
+})
+// Categoria vira filtro secundário (só Produtos). "Base" tem aba própria.
+const categoriasLista = categoriasFiltro.filter(c => c !== 'Base')
+
 const { busca, categoriaAtiva, listaFiltrada: listaFiltradaPorCategoria } = useListFilter(
-  computed(() => s.receitas.map(r => ({ ...r, tipo: r.eh_intermediaria ? 'Base' : r.categoria }))),
+  computed(() => s.receitas.filter(r => tipoDe(r) === tipoAtivo.value).map(r => ({ ...r, tipo: r.categoria }))),
   categoryMap,
-  'Trufa'
+  'Todas'
 )
+watch(tipoAtivo, () => { categoriaAtiva.value = 'Todas' })
 
 // Filtro adicional: Padrão x Festa, para não misturar as duas variantes na
 // mesma listagem. Usa o campo `tamanho` (já existente, preenchido por
 // duplicarComoTamanhoFesta) em vez de depender de categoria.
 const tamanhoOpcoes = [
-  { value: 'todos',  label: 'Todas',  icon: 'fas fa-layer-group' },
+  { value: 'todos',  label: 'Todos',  icon: 'fas fa-layer-group' },
   { value: 'padrao', label: 'Padrão', icon: 'fas fa-cookie-bite' },
   { value: 'festa',  label: 'Festa',  icon: 'fas fa-champagne-glasses' },
 ]
-const tamanhoAtivo = ref('padrao')
+const tamanhoAtivo = ref('todos')
 
-// ── Cabeçalho colapsável: busca/categoria/tamanho ocultos por padrão ──
-const filtrosAbertos = ref(false)
+// Há algum filtro restringindo a lista? (busca, categoria ou tamanho)
 const filtrosAtivos = computed(() =>
-  !!busca.value.trim() || categoriaAtiva.value !== 'Trufa' || tamanhoAtivo.value !== 'padrao'
+  !!busca.value.trim() || categoriaAtiva.value !== 'Todas' || (tipoAtivo.value === 'produtos' && tamanhoAtivo.value !== 'todos')
 )
-watch(filtrosAtivos, ativo => { if (ativo) filtrosAbertos.value = true }, { immediate: true })
+function limparFiltros() {
+  busca.value = ''
+  categoriaAtiva.value = 'Todas'
+  tamanhoAtivo.value = 'todos'
+}
 
 function ehFesta(r) {
   return normalizar(r.tamanho) === 'festa'
 }
 
 const listaFiltrada = computed(() => {
-  if (tamanhoAtivo.value === 'todos') return listaFiltradaPorCategoria.value
+  // Tamanho só se aplica a Produtos
+  if (tipoAtivo.value !== 'produtos' || tamanhoAtivo.value === 'todos') return listaFiltradaPorCategoria.value
   if (tamanhoAtivo.value === 'festa') {
     return listaFiltradaPorCategoria.value.filter(ehFesta)
   }
@@ -1078,6 +1119,15 @@ const contagemPorTamanho = computed(() => {
     padrao: total.filter(r => !ehFesta(r)).length,
   }
 })
+
+// Dados de uma linha da lista (custo, venda, margem e nível), calculados pela
+// mesma getLucroInfo de sempre; a classificação vem de modules/margem.js.
+function infoLinha(r) {
+  const l = s.getLucroInfo(r)
+  const venda = Number(r.preco_sugerido || 0)
+  const semPreco = !(venda > 0)
+  return { custo: l.custoUnit, venda, pct: l.percentual, semPreco, nivel: semPreco ? 'sempreco' : nivelMargem(l.percentual) }
+}
 
 const getEmptyForm = () => ({
   uuid: null,
@@ -1378,6 +1428,9 @@ const detalhesIngredientes = computed(() =>
 
 const totalIngredientesG = computed(() => s.getPesoTotal(form))
 const lucro = computed(() => s.getLucroInfo(form))
+const nivelForm = computed(() => (Number(form.preco_sugerido) > 0 && lucro.value.custoUnit > 0) ? nivelMargem(lucro.value.percentual) : 'sempreco')
+// Tolerância (g) entre a soma dos ingredientes e o peso esperado; usada ao vivo e no salvar
+const PESO_TOLERANCIA_G = 5
 
 const pesoEsperado  = computed(() => (!form.rendimento || !form.peso_unitario) ? null : form.rendimento * form.peso_unitario)
 const diferencaPeso = computed(() => !pesoEsperado.value ? 0 : totalIngredientesG.value - pesoEsperado.value)
@@ -1395,10 +1448,10 @@ function arredondarPrecoSugerido(valor) {
   return Math.round(Math.ceil(n) * passo * 100) / 100
 }
 
-const MARKUPS = [2, 3, 4]
-// Preço por unidade = custo total ÷ rendimento × markup, arredondado
-function precoPorMarkup(mult) {
-  return arredondarPrecoSugerido(lucro.value.custoUnit * mult)
+// Sugestão de preço por MARGEM-alvo (faixas centralizadas em modules/margem.js):
+// preço = custo unitário ÷ (1 − margem), arredondado PARA CIMA.
+function precoPorMargem(margemPct) {
+  return arredondarPrecoSugerido(precoParaMargem(lucro.value.custoUnit, margemPct))
 }
 
 // Markup (×) e margem (%) REAIS do preço que está digitado, depois do arredondamento
@@ -1794,17 +1847,32 @@ function aplicarAlertasAnalise(todas, ignorados = []) {
   alertasOcultos.value = todasAlertasAnalise.value.filter(a => ignoradas.has(chaveAviso(a)))
 }
 
-async function rodarAnaliseReceitas() {
+async function calcularAnalise() {
   const todas = analisarReceitas(s)
-  mostrarOcultos.value = false
   try {
     const ignorados = await s.getAnaliseIgnorados()
     aplicarAlertasAnalise(todas, ignorados)
   } catch (e) {
     aplicarAlertasAnalise(todas, [])
   }
+  analiseCarregada.value = true
+}
+
+async function rodarAnaliseReceitas() {
+  mostrarOcultos.value = false
+  await calcularAnalise()
   abrirModal('analise-receitas')
 }
+
+// A faixa "Análise" da tela mostra a contagem sem precisar abrir o menu:
+// calcula quando os dados carregam e de novo quando um modal fecha (ex.: após salvar).
+const analiseCarregada = ref(false)
+function atualizarFaixaAnalise() {
+  if (s.loading) return
+  calcularAnalise().catch(() => { analiseCarregada.value = false })
+}
+watch(() => s.loading, atualizarFaixaAnalise, { immediate: true })
+watch(modal, m => { if (!m) atualizarFaixaAnalise() })
 
 // Fechar um modal é assíncrono aqui: fecharModal() aciona o botão "Voltar" do
 // navegador e só troca `modal` quando o evento popstate chega. Por isso não dá
@@ -1934,7 +2002,7 @@ async function preencherValidades() {
 }
 
 async function salvar() {
-  if (!form.eh_intermediaria && pesoEsperado.value && Math.abs(diferencaPeso.value) > 5) {
+  if (!form.eh_intermediaria && pesoEsperado.value && Math.abs(diferencaPeso.value) > PESO_TOLERANCIA_G) {
     const ok = await confirm.ask(
       `A soma dos ingredientes (${totalIngredientesG.value.toFixed(0)}g) difere do peso esperado (${pesoEsperado.value.toFixed(0)}g). Deseja salvar assim mesmo?`,
       { title: 'Divergência de Peso', type: 'warning', confirmLabel: 'Salvar mesmo assim' }
@@ -2048,6 +2116,32 @@ async function excluirDireto(r) {
 .tamanho-seg-btn:not(.active) .tamanho-seg-count {
   background: var(--border); color: var(--muted);
 }
+
+/* ── Cabeçalho da lista: busca, abas, faixa de análise ── */
+.rec-busca { padding: 0 16px; }
+.rec-analise {
+  display: flex; align-items: center; gap: 8px;
+  width: calc(100% - 32px); margin: 0 16px 10px;
+  padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--surface); color: var(--muted);
+  font: inherit; font-size: .78rem; font-weight: 700; text-align: left; cursor: pointer;
+}
+.rec-analise i:first-child { color: var(--green); }
+.rec-analise.tem-alerta { background: var(--orange-bg); border-color: var(--orange-dim); color: var(--orange); }
+.rec-analise.tem-alerta i:first-child { color: var(--orange); }
+.rec-analise span { flex: 1; }
+.rec-analise-seta { font-size: .7rem; opacity: .6; }
+.rec-sub-num { font-family: var(--mono); font-size: .75rem; color: var(--brown-mid); }
+.menu-grupo-titulo { margin: 4px 20px 6px; font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+
+/* ── Cadastro em 4 blocos ── */
+.rec-resumo { position: sticky; top: 0; z-index: 5; }
+.bloco-sep { height: 1px; background: var(--border); margin: 14px 0; }
+.peso-diff { display: flex; gap: 6px; align-items: baseline; }
+.peso-diff.peso-alerta { color: var(--orange); font-weight: 700; }
+.profit-grupo { font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+.profit-grupo small { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.profit-label small { color: var(--muted); font-weight: 600; }
 
 /* Badge "Festa" no título da receita, dentro da lista */
 .recipe-tamanho-badge {

@@ -562,6 +562,19 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .recipe-profit.negative { color:var(--red) }
 .recipe-profit.profit-low { color: var(--orange); }
 .recipe-profit.profit-high { color: var(--green); font-weight: 800; }
+/* Faixas de margem (limites em src/modules/margem.js) */
+.margem-txt--prejuizo { color: var(--red); }
+.margem-txt--baixa    { color: var(--orange); }
+.margem-txt--atencao  { color: #8a6500; }
+.margem-txt--boa      { color: var(--green); }
+.margem-txt--excelente{ color: var(--green); font-weight: 800; }
+.margem-txt--sempreco { color: var(--muted); }
+.badge.margem-bd--prejuizo { background: var(--red-bg); color: var(--red); }
+.badge.margem-bd--baixa    { background: var(--orange-bg); color: var(--orange); }
+.badge.margem-bd--atencao  { background: #fff8dc; color: #8a6500; }
+.badge.margem-bd--boa      { background: var(--green-bg); color: var(--green); }
+.badge.margem-bd--excelente{ background: var(--green); color: #fff; }
+.badge.margem-bd--sempreco { background: var(--bg); color: var(--muted); }
 .recipe-tamanho-badge {
   display: inline-block;
   margin-left: 6px;

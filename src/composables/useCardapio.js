@@ -1083,12 +1083,13 @@ const CSS_PEDIDO = `
   .ip-item-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
   .ip-item-avatar--foto { cursor: pointer; position: relative; border: 0; padding: 0; }
   .ip-item-avatar--foto::after {
-    content: '⤢'; position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px;
-    border-radius: 50%; background: var(--terracota); color: #fff; font-size: 11px; font-weight: 700;
+    content: '⤢ Ver foto'; position: absolute; right: 4px; bottom: 4px; width: auto; height: 20px; padding: 0 6px;
+    border-radius: 999px; background: var(--terracota); color: #fff; font-size: 9px; font-weight: 700; white-space: nowrap;
     display: flex; align-items: center; justify-content: center; border: 2px solid #fff;
     box-shadow: 0 1px 3px rgba(0,0,0,.3); line-height: 1;
   }
   .ip-item-avatar--foto:active { opacity: .85; }
+  .ip-item-avatar--foto:focus-visible { outline: 3px solid var(--terracota-claro); outline-offset: 3px; }
   .ip-item-corpo { flex: 1; min-width: 0; }
   .ip-item-linha1 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
   .ip-item-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 13pt; color: var(--marrom); }
@@ -1136,24 +1137,30 @@ const CSS_PEDIDO = `
     padding: 2px 10px; flex-shrink: 0;
   }
   .ip-item--compacto { padding: 13px 16px; margin: 0; }
-  .ip-item--compacto .ip-item-topo { align-items: center; gap: 10px; }
-  .ip-item--compacto .ip-item-avatar { width: 40px; height: 40px; font-size: 18px; }
-  .ip-item--compacto .ip-item-corpo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ip-item--compacto .ip-item-topo { align-items: flex-start; gap: 12px; }
+  .ip-item--compacto .ip-item-avatar { width: 64px; height: 64px; border-radius: 15px; font-size: 23px; }
+  .ip-item--compacto .ip-item-avatar img { border-radius: 12px; }
+  .ip-item--compacto .ip-item-corpo { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: stretch; gap: 8px; }
   .ip-item--compacto .ip-item-info { flex: 1; min-width: 0; }
-  .ip-item--compacto .ip-item-nome { font-size: 11.5pt; font-weight: 700; line-height: 1.3; }
+  .ip-item--compacto .ip-item-linha1 { align-items: flex-start; gap: 8px; }
+  .ip-item--compacto .ip-item-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 12pt; font-weight: 700; line-height: 1.3; }
+  .ip-item--compacto .ip-item-pontos { display: none; }
   .ip-item--compacto.tem-desc .ip-item-info { cursor: pointer; }
-  .ip-item--compacto.tem-desc .ip-item-nome::before { content: '▸ '; font-size: 10px; color: var(--terracota-claro); }
-  .ip-item--compacto.tem-desc.desc-aberta .ip-item-nome::before { content: '▾ '; }
-  .ip-item--compacto .ip-item-nome { font-size: 11.5pt; font-weight: 700; }
-  .ip-item--compacto .ip-item-meta { margin-top: 3px; font-size: 10pt; color: var(--terracota-desc); line-height: 1.35; }
-  .ip-item--compacto .ip-item-preco { font-weight: 800; color: var(--terracota-escuro); font-size: 11pt; }
+  .ip-item--compacto.tem-desc .ip-item-nome::before { content: '▾ '; font-size: 10px; color: var(--terracota-claro); }
+  .ip-item--compacto.tem-desc.desc-aberta .ip-item-nome::before { content: '▴ '; }
+  .ip-item--compacto .ip-item-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; font-size: 9.5pt; color: var(--terracota-desc); line-height: 1.4; }
+  .ip-item--compacto .ip-item-preco { flex-shrink: 0; white-space: nowrap; font-weight: 800; color: var(--terracota-escuro); font-size: 11.5pt; }
+  .ip-item--compacto .ip-qtd { align-self: flex-end; }
   .ip-item--compacto .ip-item-encomenda { font-weight: 500; }
   .ip-item--compacto .item-selo-destaque {
     background: none; box-shadow: none; border: none; padding: 0; margin-left: 5px;
     color: #d46484; font-size: 12pt; line-height: 1;
   }
-  .ip-item--compacto .ip-item-desc { display: none; }
-  .ip-item--compacto.desc-aberta .ip-item-desc { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ip-item--compacto .ip-item-desc {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    margin-top: 4px; color: var(--terracota-desc); font-size: 9.5pt; line-height: 1.4; white-space: normal; overflow-wrap: anywhere;
+  }
+  .ip-item--compacto.desc-aberta .ip-item-desc { display: block; overflow: visible; }
 
   .ip-politica { margin: 8px 14px 0; border: 1px solid var(--borda); border-radius: 20px; padding: 16px; background: #fff; box-shadow: 0 6px 20px rgba(95,45,47,.06); }
   .ip-politica--alerta { border-color: #c0463a; background: #fbe7e3; }
@@ -1196,19 +1203,19 @@ const CSS_PEDIDO = `
     display: flex; align-items: center; justify-content: center; padding: 22px;
   }
   .ip-foto-card {
-    position: relative; width: 100%; max-width: 420px;
-    background: var(--creme); border-radius: 16px; overflow: hidden;
+    position: relative; width: 100%; max-width: 420px; max-height: calc(100vh - 44px); max-height: calc(100dvh - 44px); overflow-y: auto;
+    background: var(--creme); border-radius: 16px; overflow-x: hidden;
   }
   .ip-foto-imagem { position: relative; }
-  .ip-foto-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+  .ip-foto-card img { width: 100%; aspect-ratio: 1 / 1; max-height: 58vh; max-height: 58dvh; object-fit: cover; display: block; }
   .ip-foto-fechar {
     position: absolute; top: 10px; right: 10px; z-index: 1; width: 32px; height: 32px;
     border-radius: 50%; border: none; background: rgba(0,0,0,.45); color: #fff; font-size: 15px;
     display: flex; align-items: center; justify-content: center;
   }
   .ip-foto-legenda { padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); text-align: center; }
-  .ip-foto-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14pt; color: var(--marrom); }
-  .ip-foto-desc { margin-top: 6px; font-size: 11pt; line-height: 1.45; color: var(--marrom-medio); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ip-foto-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14pt; line-height: 1.3; color: var(--marrom); overflow-wrap: anywhere; }
+  .ip-foto-desc { margin-top: 6px; font-size: 11pt; line-height: 1.45; color: var(--marrom-medio); white-space: normal; overflow-wrap: anywhere; }
   .ip-foto-preco { font-weight: 800; font-size: 12pt; color: var(--terracota-escuro); margin-top: 4px; }
   .ip-foto-tags { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
   .ip-foto-tag { display: none; border: 1px solid rgba(255,255,255,.82); border-radius: 999px; padding: 6px 10px; background: rgba(255,251,250,.94); box-shadow: 0 2px 8px rgba(48,22,23,.18); backdrop-filter: blur(6px); color: var(--marrom); font-size: 10.5pt; line-height: 1; font-weight: 700; }
@@ -1792,8 +1799,13 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   <style>
     /* Cada formato de kit usa as MESMAS classes dos itens das categorias (.ip-item): mesma fonte, tamanhos e cores */
     .kit-itens { padding: 2px 0 6px; }
-    .kit-linha .ip-item-avatar { width: 52px; height: 52px; font-size: 22px; }
-    .kit-linha .ip-item-preco { white-space: nowrap; text-align: right; }
+    .kit-linha .ip-item-avatar { width: 64px; height: 64px; font-size: 23px; }
+    .kit-linha .ip-item-corpo { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+    .kit-linha .ip-item-info { flex: 1; min-width: 0; }
+    .kit-linha .kit-acao { display: flex; flex-shrink: 0; align-items: center; gap: 10px; }
+    .kit-linha .ip-item-preco { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; white-space: nowrap; text-align: right; }
+    .kit-linha .kit-apartir { margin: 0; }
+    .kit-linha .ip-qtd { align-self: auto; }
     .kit-apartir { display: block; width: fit-content; margin: 0 0 3px auto; padding: 2px 8px; border-radius: 999px; background: #f4a9bd; color: #5f2d2f; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.5; }
     .kit-montar { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1.5px solid var(--terracota); background: var(--terracota); color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 700; line-height: 1; flex-shrink: 0; touch-action: manipulation; cursor: pointer; }
     .kit-montar:active { background: #3f1c1e; }
@@ -1845,17 +1857,19 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       ${kitsAtivos.map((k, i) => `
       <div class="ip-item ip-item--compacto kit-linha">
         <div class="ip-item-topo">
-          ${k.foto ? `<div class="ip-item-avatar"><img src="${k.foto}" alt=""></div>` : ''}
+          ${config?.mostrar_foto_itens !== false && k.foto ? `<div class="ip-item-avatar"><img src="${k.foto}" alt=""></div>` : ''}
           <div class="ip-item-corpo">
             <div class="ip-item-info">
               <div class="ip-item-linha1">
                 <span class="ip-item-nome">${escHtml(k.nome)}</span>
                 <span class="ip-item-pontos" aria-hidden="true"></span>
-                <span class="ip-item-preco">${kitAPartir(k)}${escHtml(kitPrecoTxt(k))}</span>
               </div>
               <div class="ip-item-meta">${escHtml(kitMeta(k))}</div>
             </div>
-            <div class="ip-qtd"><button type="button" class="kit-montar" title="Montar este kit" aria-label="Montar ${escHtml(k.nome)}" onclick="abrirKit(${i})">+</button></div>
+            <div class="kit-acao">
+              <span class="ip-item-preco">${kitAPartir(k)}${escHtml(kitPrecoTxt(k))}</span>
+              <div class="ip-qtd"><button type="button" class="kit-montar" title="Montar este kit" aria-label="Montar ${escHtml(k.nome)}" onclick="abrirKit(${i})">+</button></div>
+            </div>
           </div>
         </div>
       </div>`).join('')}
@@ -1871,6 +1885,9 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       <div class="kit-rod"><button type="button" class="kit-cancel" onclick="fecharKit()">Cancelar</button><button type="button" class="kit-ok" id="kit-ok" onclick="kitAdicionar()">Adicionar ao pedido</button></div>
     </div>
   </div>`
+
+  // Vitrine (2 por linha, foto grande): só no cardápio online e com fotos ligadas em Exibição
+  const vitrine = !modoBalcao && config?.mostrar_foto_itens !== false
 
   const gruposHtml = grupos.map((g, catIdx) => {
     const minimo = minimosPorCategoria[g.categoria]
@@ -1904,7 +1921,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         </span>
         <span class="categoria-chevron">▾</span>
       </button>
-      <div class="categoria-itens" id="ip-cat-itens-${catIdx}">
+      <div class="categoria-itens${vitrine ? ' vitrine' : ''}" id="ip-cat-itens-${catIdx}">
       ${g.itens.map(item => {
         // Online, dentro de "Cone" o sabor aparece sem repetir "Cone" (o pedido leva o nome completo)
         const nomeAutomatico = removerPrefixoCategoria(item.nome, g.categoria)
@@ -1923,7 +1940,8 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         // nome, descrição e preço. O preço continua visível também na lista.
         const fotoHtml = config?.mostrar_foto_itens !== false && item.foto
           ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto" data-nome="${escHtml(nomeNaLista)}" data-preco="${escHtml(R$(item.preco))}" data-descricao="${escHtml(item.descricao || '')}" data-peso="${escHtml(item.descricaoTipo || formatarPeso(item.peso))}" data-destaque="${item.destaque ? 'true' : 'false'}" data-sob-encomenda="${item.sobEncomenda ? 'true' : 'false'}" aria-label="Ampliar foto de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><img src="${escHtml(item.foto)}" alt=""></button>`
-          : ''
+          // Na vitrine, item sem foto ganha um quadro com o emoji (o card não fica vazio)
+          : vitrine ? `<div class="ip-item-avatar ip-item-semfoto" aria-hidden="true">${escHtml(item.emoji || '🍫')}</div>` : ''
         const descricaoVisivel = config?.mostrar_descricao_itens !== false && !!item.descricao
         const pesoTxt = config?.mostrar_peso ? formatarPeso(item.peso) : ''
         const detalhes = [
@@ -2386,8 +2404,11 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     function abrirFotoItem(el) {
       var img = el.querySelector('img');
       if (!img) return;
-      document.getElementById('ip-foto-img').src = img.src;
-      document.getElementById('ip-foto-nome').textContent = el.getAttribute('data-nome') || '';
+      var nome = el.getAttribute('data-nome') || '';
+      var fotoGrande = document.getElementById('ip-foto-img');
+      fotoGrande.src = img.src;
+      fotoGrande.alt = nome ? nome + ' ampliada' : 'Foto do produto ampliada';
+      document.getElementById('ip-foto-nome').textContent = nome;
       var descricao = el.getAttribute('data-descricao') || '';
       var descricaoEl = document.getElementById('ip-foto-desc');
       descricaoEl.textContent = descricao;

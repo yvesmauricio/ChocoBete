@@ -27,29 +27,14 @@
         <!-- Abre com o painel de cacau: o que fazer hoje -->
         <PainelDia />
 
+        <!-- Atalhos para as áreas mais usadas (respeitam as permissões do perfil) -->
+        <nav v-if="atalhos.length" class="pn-chips" aria-label="Atalhos">
+          <button v-for="a in atalhos" :key="a.id" type="button" class="pn-chip" @click="s.setTab(a.id)">
+            <i :class="a.icon" aria-hidden="true"></i>{{ a.label }}
+          </button>
+        </nav>
+
         <div class="pn-corpo">
-          <section class="pn-atalhos" aria-label="Acesso rápido a outras áreas">
-            <header class="pn-atalhos-head">
-              <div>
-                <h3>Acesso rápido</h3>
-                <p>Outras áreas do seu negócio</p>
-              </div>
-              <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
-            </header>
-            <div class="pn-atalhos-grid">
-              <button
-                v-for="item in atalhosExtras"
-                :key="item.id"
-                type="button"
-                class="pn-atalho"
-                @click="s.setTab(item.id)"
-              >
-                <span class="pn-atalho-icone"><i :class="item.icon" aria-hidden="true"></i></span>
-                <span class="pn-atalho-nome">{{ item.label }}</span>
-                <i class="fas fa-chevron-right pn-atalho-seta" aria-hidden="true"></i>
-              </button>
-            </div>
-          </section>
           <PainelMelhorar />
         </div>
 
@@ -84,24 +69,32 @@
               {{ nChecked > 0 ? R$(totalSelecionado) : R$(totalEstimado) }}
             </strong>
           </div>
+          <div class="lc-menu-wrap">
+            <button class="lc-menu-btn" type="button" aria-label="Mais ações" :aria-expanded="menuCompras" @click="menuCompras = !menuCompras">
+              <i class="fas fa-ellipsis"></i>
+            </button>
+            <div v-if="menuCompras" class="lc-menu-fundo" @click="menuCompras = false"></div>
+            <div v-if="menuCompras" class="lc-menu" role="menu">
+              <button type="button" role="menuitem" @click="menuCompras = false; atualizarSugestoes()">
+                <i class="fas fa-rotate"></i> Atualizar sugestões
+              </button>
+              <button type="button" role="menuitem" :disabled="!nChecked" @click="menuCompras = false; limparComprados()">
+                <i class="fas fa-broom"></i> Limpar comprados{{ nChecked ? ` (${nChecked})` : '' }}
+              </button>
+              <button type="button" role="menuitem" :disabled="!nChecked" @click="menuCompras = false; desmarcarTodos()">
+                <i class="fas fa-rotate-left"></i> Desmarcar todos
+              </button>
+            </div>
+          </div>
           <button class="btn-add-fab" @click="mostrarSeletorItem = true" title="Adicionar item">
             <i class="fas fa-plus"></i>
           </button>
         </div>
 
-        <div v-if="mesesUsados < 2" class="lc-aviso">
-          <i class="fas fa-triangle-exclamation"></i>
-          Poucos dados — registre mais produções para melhorar a projeção.
-        </div>
+        <p v-if="mesesUsados < 2" class="lc-dica">
+          Poucos dados ainda: registre mais produções para melhorar a previsão.
+        </p>
 
-        <div class="lc-acoes">
-          <button class="lc-acao-btn" @click="atualizarSugestoes">
-            <i class="fas fa-rotate"></i> Atualizar sugestões
-          </button>
-          <button class="lc-acao-btn" :disabled="!nChecked" @click="limparComprados">
-            <i class="fas fa-broom"></i> Limpar comprados{{ nChecked ? ` (${nChecked})` : '' }}
-          </button>
-        </div>
         <div v-if="snapshotAntesSugestao" class="lc-desfazer">
           <i class="fas fa-clock-rotate-left"></i>
           <span>Sugestões atualizadas.</span>
@@ -315,24 +308,8 @@
         </div>
         </Teleport>
 
-        <!-- Rodapé discreto: progresso inline + botões -->
-        <div v-if="listaCompras.length" class="lc-footer">
-          <div class="lc-footer-top">
-            <span class="lc-prog-inline">
-              <span class="lc-prog-dots">
-                <span
-                  v-for="(_, i) in listaCompras" :key="i"
-                  class="lc-dot"
-                  :class="{ 'lc-dot-on': i < nChecked }"
-                ></span>
-              </span>
-              {{ nChecked }}/{{ listaCompras.length }}
-            </span>
-            <button class="btn-txt-sm" @click="desmarcarTodos">
-              <i class="fas fa-rotate-left"></i> Limpar
-            </button>
-          </div>
-        </div>
+        <!-- Rodapé: apenas o contador -->
+        <p v-if="listaCompras.length" class="lc-contador">{{ nChecked }}/{{ listaCompras.length }} comprados</p>
       </template>
     </div>
 
@@ -350,13 +327,17 @@ import ModalCompra from '../components/ModalCompra.vue'
 import PainelDia from '../components/PainelDia.vue'
 import PainelMelhorar from '../components/PainelMelhorar.vue'
 import { montarItemLista, useModalCompra } from '../composables/useModalCompra.js'
-import { obterNavExtraVisiveis } from '../modules/navegacao.js'
+import { NAV_TODOS, itemVisivel } from '../modules/navegacao.js'
 
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
 const s = useStore()
 const { openSwipeId } = useSwipe()
 const aba = ref('painel')
-const atalhosExtras = computed(() => obterNavExtraVisiveis(props.modulos))
+const menuCompras = ref(false)
+// Atalhos fixos do Painel: só aparecem se o perfil tem acesso à tela.
+const atalhos = computed(() => ['pedidos', 'financeiro', 'cardapio']
+  .filter(id => itemVisivel(id, props.modulos))
+  .map(id => NAV_TODOS.find(n => n.id === id)))
 onMounted(() => s.carregarProducoes(0))
 // Carrega a lista de compras salva assim que o Painel abre, em segundo
 // plano, sem trocar de aba — é o que faz o número aparecer no seletor sem
@@ -878,16 +859,18 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .lc-ctx-lbl { font-size: .58rem; text-transform: uppercase; font-weight: 800; color: var(--muted); letter-spacing: .4px; display: block; }
 .lc-ctx-val { font-size: .95rem; font-weight: 800; color: var(--green); font-family: var(--mono); }
 
-/* ── Barra de ações: atualizar sugestões / limpar comprados ── */
-.lc-acoes { display: flex; gap: 8px; margin-top: 10px; }
-.lc-acao-btn {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 8px 10px; border: 1.5px solid var(--border); border-radius: var(--r-sm);
-  background: var(--surface); color: var(--brown-mid); font-size: .74rem; font-weight: 700;
-  cursor: pointer;
-}
-.lc-acao-btn:active:not(:disabled) { background: var(--cream); }
-.lc-acao-btn:disabled { opacity: .45; cursor: default; }
+/* ── Menu ⋯ da lista de compras ── */
+.lc-menu-wrap { position: relative; flex-shrink: 0; }
+.lc-menu-btn { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--brown-mid); cursor: pointer; }
+.lc-menu-btn:active { background: var(--cream); }
+.lc-menu-fundo { position: fixed; inset: 0; z-index: 20; }
+.lc-menu { position: absolute; right: 0; top: 42px; z-index: 21; min-width: 210px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(0,0,0,.14); display: flex; flex-direction: column; }
+.lc-menu button { display: flex; align-items: center; gap: 10px; padding: 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--brown-dark); font: 700 .8rem var(--font); text-align: left; cursor: pointer; }
+.lc-menu button:active:not(:disabled) { background: var(--cream); }
+.lc-menu button:disabled { opacity: .45; cursor: default; }
+.lc-menu i { width: 16px; color: var(--brown-light); }
+.lc-dica { margin: 8px 14px 0; font-size: .72rem; color: var(--muted); line-height: 1.4; }
+.lc-contador { margin: 8px 14px 0; font-size: .7rem; font-weight: 700; color: var(--muted); text-align: center; }
 
 .lc-desfazer {
   display: flex; align-items: center; gap: 8px; margin-top: 8px;
@@ -911,10 +894,6 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .btn-add-fab:active { background: var(--brown); }
 
 /* ── Lista ── */
-.lc-aviso {
-  display: flex; gap: 8px; margin: 8px 12px 0; padding: 10px 12px; background: var(--gold-bg);
-  border: 1px solid #f3c9d5; border-radius: var(--r-sm); font-size: .72rem; color: var(--gold-dark); line-height: 1.4;
-}
 .lc-lista { display: flex; flex-direction: column; gap: 0; padding-top: 4px; }
 
 /* Item: altura fixa, sem quebra de linha */
@@ -965,11 +944,6 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 
 /* Rodapé */
 .qtd-entrada-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-.lc-footer { margin: 4px 12px 0; padding: 10px 0 0; border-top: 1px solid var(--border); }
-.lc-footer-top { display: flex; align-items: center; justify-content: space-between; }
-.lc-prog-inline { font-size: .68rem; font-weight: 700; color: var(--muted); }
-.btn-txt-sm { font-size: .7rem; color: var(--muted); background: none; border: none; cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 4px 0; }
-.btn-txt-sm:active { color: var(--brown); }
 
 /* Botões de swipe */
 .sw-btn {
@@ -1038,15 +1012,12 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 
 /* Painel › Resumo */
 .pn-corpo { display: flex; flex-direction: column; gap: 32px; padding: 28px 16px 0; }
-.pn-atalhos-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.pn-atalhos-head h3 { margin: 0; color: var(--brown-dark); font: 400 1.15rem/1.2 var(--font-display); }
-.pn-atalhos-head p { margin: 3px 0 0; color: var(--muted); font-size: .74rem; }
-.pn-atalhos-head > i { color: var(--brown-light); font-size: .9rem; }
-.pn-atalhos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.pn-atalho { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 64px; padding: 9px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--brown-dark); text-align: left; font: 700 .76rem/1.25 var(--font); cursor: pointer; transition: background var(--t), border-color var(--t), transform var(--t); }
-.pn-atalho:active { transform: scale(.98); background: var(--gold-bg); }
-.pn-atalho-icone { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px; background: var(--cream); color: var(--brown-mid); font-size: .9rem; }
-.pn-atalho-nome { flex: 1; min-width: 0; }
-.pn-atalho-seta { flex-shrink: 0; color: var(--border2); font-size: .62rem; }
-.pn-atalho:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
+
+/* Atalhos do Painel: uma fila só, rola na horizontal se faltar espaço */
+.pn-chips { display: flex; gap: 8px; padding: 14px 16px 0; overflow-x: auto; scrollbar-width: none; }
+.pn-chips::-webkit-scrollbar { display: none; }
+.pn-chip { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 40px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--brown-dark); font: 700 .78rem var(--font); cursor: pointer; transition: background var(--t), transform var(--t); }
+.pn-chip i { color: var(--brown-light); font-size: .85rem; }
+.pn-chip:active { transform: scale(.97); background: var(--gold-bg); }
+.pn-chip:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
 </style>

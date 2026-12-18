@@ -19,15 +19,16 @@
 import { computed } from 'vue'
 import { useStore } from '../store.js'
 import { analisarReceitas } from '../composables/useAnaliseReceitas.js'
+import { MARGEM_LIMITES, margemAbaixoDoMinimo } from '../modules/margem.js'
 
 const s = useStore()
-const MARGEM_MINIMA = 30 // % — abaixo disso o produto aparece como ponto de atenção
+const MARGEM_MINIMA = MARGEM_LIMITES.atencao // % — abaixo disso a margem é "baixa" (modules/margem.js)
 
 const vendaveis = computed(() => (s.receitas || []).filter(r => !r.eh_intermediaria && Number(r.preco_sugerido) > 0 && Number(r.rendimento) > 0))
 
 const margemBaixa = computed(() => vendaveis.value
   .map(r => ({ r, pct: s.getLucroInfo(r).percentual }))
-  .filter(x => x.pct < MARGEM_MINIMA)
+  .filter(x => margemAbaixoDoMinimo(x.pct))
   .sort((a, b) => a.pct - b.pct))
 
 const estoqueBaixo = computed(() => (s.produtos || []).filter(p => Number(p.estoque_minimo) > 0 && Number(p.estoque_atual || 0) <= Number(p.estoque_minimo)))

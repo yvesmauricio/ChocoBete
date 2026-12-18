@@ -1,28 +1,58 @@
 <template>
-  <nav class="nav">
-    <button v-for="n in itensBarra" :key="n.id"
-      class="nav-btn" :class="{ active: s.tab === n.id, 'nav-btn--extra-first': n.extra === 'primeiro' }"
-      :title="n.label"
-      @click="s.setTab(n.id); menuAberto = false">
-      <i :class="n.icon"></i>
-      <span>{{ n.label }}</span>
-    </button>
+  <nav class="nav" aria-label="Navegação principal">
 
-    <!-- Botão "Mais" — só no celular. No desktop o menu lateral já lista
-         todos os módulos, então não precisa de overflow. -->
-    <button v-if="!isDesktop" class="nav-btn" :class="{ active: menuAberto || navExtraVisiveis.some(n => s.tab === n.id) }"
-      aria-label="Abrir outras áreas"
-      aria-controls="nav-overflow-menu"
-      :aria-expanded="menuAberto"
-      @click="menuAberto = !menuAberto">
-      <i class="fas fa-ellipsis"></i>
-      <span>Mais</span>
-    </button>
+    <!-- CELULAR: barra com 4 atalhos + Mais -->
+    <template v-if="!isDesktop">
+      <button v-for="n in barraMobile" :key="n.id"
+        class="nav-btn" :class="{ active: abaAtiva === n.id }"
+        :title="n.label"
+        @click="ir(n.id)">
+        <i :class="n.icon"></i>
+        <span>{{ n.label }}</span>
+      </button>
 
-    <!-- Menu de overflow e backdrop são levados pro <body>: a .nav cria a própria camada
-         (z-index 100), então, dentro dela, o menu ficava SOB qualquer barra fixa de tela
-         (ex.: "Voltar/Continuar" das Etiquetas, z-index 101). Fora dela, o z-index do menu
-         (110) passa a valer de verdade e ele fica acima dessas barras. -->
+      <button v-if="gruposSheet.length" class="nav-btn" :class="{ active: menuAberto || maisAtivo }"
+        aria-label="Abrir outras áreas"
+        aria-controls="nav-overflow-menu"
+        :aria-expanded="menuAberto"
+        @click="menuAberto = !menuAberto">
+        <i class="fas fa-ellipsis"></i>
+        <span>Mais</span>
+      </button>
+    </template>
+
+    <!-- DESKTOP: Painel fixo, grupos recolhíveis e Ajustes fixo -->
+    <template v-else>
+      <button v-if="painelVisivel" class="nav-btn" :class="{ active: abaAtiva === 'painel' }" title="Painel" @click="ir('painel')">
+        <i class="fas fa-chart-pie"></i>
+        <span>Painel</span>
+      </button>
+
+      <div v-for="g in gruposDesktop" :key="g.id" class="nav-grupo">
+        <button type="button" class="nav-grupo-cab" :class="{ 'tem-ativo': g.itens.some(n => n.id === abaAtiva) }"
+          :aria-expanded="abertos.has(g.id)" :aria-controls="'nav-grupo-' + g.id"
+          @click="alternarGrupo(g.id)">
+          <i :class="g.icon" aria-hidden="true"></i>
+          <span>{{ g.label }}</span>
+          <i class="fas fa-chevron-down nav-grupo-seta" :class="{ aberto: abertos.has(g.id) }" aria-hidden="true"></i>
+        </button>
+        <div v-show="abertos.has(g.id)" :id="'nav-grupo-' + g.id" class="nav-grupo-itens">
+          <button v-for="n in g.itens" :key="n.id" class="nav-btn nav-btn--sub" :class="{ active: abaAtiva === n.id }"
+            :title="n.label" @click="ir(n.id)">
+            <i :class="n.icon"></i>
+            <span>{{ n.label }}</span>
+          </button>
+        </div>
+      </div>
+
+      <button v-if="ajustesVisivel" class="nav-btn nav-btn--rodape" :class="{ active: abaAtiva === 'ajustes' }" title="Ajustes" @click="ir('ajustes')">
+        <i class="fas fa-cog"></i>
+        <span>Ajustes</span>
+      </button>
+    </template>
+
+    <!-- Menu "Mais" e backdrop vão para o <body>: a .nav cria a própria camada (z-index 100),
+         e dentro dela o menu ficaria sob barras fixas de tela (ex.: "Voltar/Continuar" das Etiquetas). -->
     <Teleport to="body">
       <Transition name="menu-pop">
         <section
@@ -37,7 +67,7 @@
               <span class="nav-overflow-mark"><i class="fas fa-layer-group" aria-hidden="true"></i></span>
               <div>
                 <h2 id="nav-overflow-title">Mais áreas</h2>
-                <p>Outros espaços do seu negócio</p>
+                <p>Organizadas por assunto</p>
               </div>
             </div>
             <button type="button" class="nav-overflow-close" aria-label="Fechar menu" @click="menuAberto = false">
@@ -45,14 +75,17 @@
             </button>
           </header>
 
-          <div class="nav-overflow-grid">
-            <button v-for="n in navExtraVisiveis" :key="n.id"
-              class="nav-overflow-item" :class="{ active: s.tab === n.id }"
-              :aria-current="s.tab === n.id ? 'page' : undefined"
-              @click="s.setTab(n.id); menuAberto = false">
-              <span class="nav-overflow-icon"><i :class="n.icon" aria-hidden="true"></i></span>
-              <span class="nav-overflow-label">{{ n.label }}</span>
-            </button>
+          <div v-for="g in gruposSheet" :key="g.id" class="nav-overflow-grupo">
+            <h3 class="nav-overflow-titulo">{{ g.label }}</h3>
+            <div class="nav-overflow-grid">
+              <button v-for="n in g.itens" :key="n.id"
+                class="nav-overflow-item" :class="{ active: abaAtiva === n.id }"
+                :aria-current="abaAtiva === n.id ? 'page' : undefined"
+                @click="ir(n.id)">
+                <span class="nav-overflow-icon"><i :class="n.icon" aria-hidden="true"></i></span>
+                <span class="nav-overflow-label">{{ n.label }}</span>
+              </button>
+            </div>
           </div>
         </section>
       </Transition>
@@ -64,27 +97,44 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useStore } from '../store.js'
 import { useLayoutMode } from '../composables/useLayoutMode.js'
-import { NAV_PRINCIPAL, obterNavExtraVisiveis } from '../modules/navegacao.js'
+import { itemVisivel, obterBarraMobile, obterGruposVisiveis, grupoDaAba, ABA_PAI, NAV_BARRA_MOBILE } from '../modules/navegacao.js'
 const s = useStore()
 const { isDesktop } = useLayoutMode()
 // 'modulos' é a lista de ids de tela que o Admin pode ver (Ajustes → Perfis).
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
 const menuAberto = ref(false)
 
-const navPrincipalVisiveis = computed(() => NAV_PRINCIPAL.filter(n => props.modulos.includes(n.id)))
-const navExtraVisiveis = computed(() => obterNavExtraVisiveis(props.modulos))
+const abaAtiva = computed(() => ABA_PAI[s.tab] || s.tab)
+const painelVisivel = computed(() => itemVisivel('painel', props.modulos))
+const ajustesVisivel = computed(() => itemVisivel('ajustes', props.modulos))
 
-// Celular: só os 5 principais na barra (o resto fica em "Mais").
-// Desktop: menu lateral com todos os módulos do perfil, os extras separados
-// por uma linha (a marca `extra` é usada pelo CSS pra desenhar o divisor).
-const itensBarra = computed(() => {
-  if (!isDesktop.value) return navPrincipalVisiveis.value
-  const extras = navExtraVisiveis.value.map((n, i) => ({ ...n, extra: i === 0 ? 'primeiro' : true }))
-  return [...navPrincipalVisiveis.value, ...extras]
+// Celular: barra enxuta + "Mais" (grupos com o que não está na barra, e Ajustes).
+const barraMobile = computed(() => obterBarraMobile(props.modulos))
+const gruposMais = computed(() => obterGruposVisiveis(props.modulos, NAV_BARRA_MOBILE))
+const gruposSheet = computed(() => {
+  const g = [...gruposMais.value]
+  if (ajustesVisivel.value) g.push({ id: 'sistema', label: 'Sistema', itens: [{ id: 'ajustes', icon: 'fas fa-cog', label: 'Ajustes' }] })
+  return g
 })
+const maisAtivo = computed(() => gruposSheet.value.some(g => g.itens.some(n => n.id === abaAtiva.value)))
+
+// Desktop: grupos recolhíveis; o grupo da tela atual abre sozinho (estado só em memória).
+const gruposDesktop = computed(() => obterGruposVisiveis(props.modulos))
+const abertos = ref(new Set())
+watch(() => s.tab, (aba) => {
+  const g = grupoDaAba(aba)
+  if (g && !abertos.value.has(g)) abertos.value = new Set([...abertos.value, g])
+}, { immediate: true })
+function alternarGrupo(id) {
+  const n = new Set(abertos.value)
+  n.has(id) ? n.delete(id) : n.add(id)
+  abertos.value = n
+}
+
+function ir(id) { s.setTab(id); menuAberto.value = false }
 </script>
 
 <style scoped>
@@ -150,4 +200,26 @@ const itensBarra = computed(() => {
   to   { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) { .menu-pop-enter-active, .menu-pop-leave-active { animation: none; } }
+
+.nav-overflow-grupo + .nav-overflow-grupo { margin-top: 14px; }
+.nav-overflow-titulo { margin: 0 2px 8px; color: var(--muted); font: 800 .66rem/1 var(--font); letter-spacing: .6px; text-transform: uppercase; }
+
+/* Desktop: grupos do menu lateral */
+html.is-desktop .nav-grupo { display: flex; flex-direction: column; margin-top: 6px; }
+html.is-desktop .nav-grupo-cab {
+  display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 14px;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--brown-mid);
+  font: 800 .78rem var(--font); letter-spacing: .3px; text-align: left; cursor: pointer;
+}
+html.is-desktop .nav-grupo-cab > i:first-child { width: 22px; text-align: center; font-size: 1rem; color: var(--brown-light); }
+html.is-desktop .nav-grupo-cab span { flex: 1; }
+html.is-desktop .nav-grupo-cab:hover { background: var(--cream); color: var(--brown); }
+html.is-desktop .nav-grupo-cab.tem-ativo { color: var(--brown-dark); }
+html.is-desktop .nav-grupo-cab.tem-ativo > i:first-child { color: var(--gold-dark); }
+html.is-desktop .nav-grupo-cab:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: -2px; }
+html.is-desktop .nav-grupo-seta { width: auto !important; font-size: .62rem !important; color: var(--muted) !important; transition: transform var(--t); }
+html.is-desktop .nav-grupo-seta.aberto { transform: rotate(180deg); }
+html.is-desktop .nav-grupo-itens { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 4px 14px; padding-left: 6px; border-left: 1px solid var(--border); }
+html.is-desktop .nav-btn--sub { min-height: 38px; padding-top: 8px; padding-bottom: 8px; font-size: .84rem; }
+html.is-desktop .nav-btn--rodape { margin-top: auto; }
 </style>

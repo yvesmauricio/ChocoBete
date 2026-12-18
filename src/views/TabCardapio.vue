@@ -192,7 +192,7 @@
             <div class="cp-item-topo">
               <!-- Indicador de situação (o controle fica no painel, um só): toque abre o painel -->
               <button class="cp-status-btn" :title="OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).label + ' — toque para editar'" :aria-label="'Situação: ' + OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).label"
-                @click="alternarItem(r.uuid, $event, true)">
+                @click="abrirItem(r.uuid)">
                 <span class="cp-status-dot" :class="estadoItem(r.uuid)"></span>
               </button>
 
@@ -204,7 +204,7 @@
                 <span class="cx-avatar-cam"><i class="fas fa-camera"></i></span>
               </label>
 
-              <button class="cp-item-corpo" @click="alternarItem(r.uuid, $event)">
+              <button class="cp-item-corpo" @click="abrirItem(r.uuid)">
                 <div class="cp-item-linha1">
                   <span class="cp-item-nome">{{ r.nomeCardapio || r.nome }}</span>
                   <span class="cp-item-preco">{{ R$(precoExibido(r)) }}<span v-if="infoMargem(r)" class="cp-margem" :class="infoMargem(r).nivel" :title="infoMargem(r).titulo">{{ infoMargem(r).texto }}</span></span>
@@ -235,165 +235,9 @@
                 ><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
               </div>
 
-              <button class="cp-item-expand" @click="alternarItem(r.uuid, $event)">
-                <i class="fas" :class="expandido === r.uuid ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-              </button>
             </div>
 
-<!-- Painel expandido: o que mais se mexe primeiro (preço), foto por último -->
-            <div v-if="expandido === r.uuid" class="cp-item-painel cx-painel">
 
-              <div class="cx-painel-topo">
-                <span class="cx-painel-nome">{{ r.nome }}</span>
-                <span class="cx-salvo" :class="statusSalvo" aria-live="polite">
-                  <template v-if="statusSalvo === 'salvando'"><i class="fas fa-spinner fa-spin"></i> Salvando…</template>
-                  <template v-else-if="statusSalvo === 'salvo'"><i class="fas fa-circle-check"></i> Salvo</template>
-                  <template v-else-if="statusSalvo === 'erro'"><i class="fas fa-triangle-exclamation"></i> Não salvou</template>
-                </span>
-              </div>
-
-              <!-- 1) O que mais se mexe: situação e preço -->
-              <div class="cx-bloco">
-                <div class="cx-estado" :data-estado="estadoItem(r.uuid)" :style="{ '--i': OPCOES_ESTADO.findIndex(o => o.id === estadoItem(r.uuid)) }" role="radiogroup" aria-label="Situação do item no cardápio">
-                  <button v-for="op in OPCOES_ESTADO" :key="op.id" type="button" role="radio" :aria-checked="estadoItem(r.uuid) === op.id"
-                    class="cx-estado-btn" :class="[op.id, { on: estadoItem(r.uuid) === op.id }]" @click="definirEstadoItem(r.uuid, op.id)">
-                    <i class="fas" :class="op.icone"></i><span>{{ op.label }}</span>
-                  </button>
-                </div>
-                <p class="cx-estado-dica">{{ OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).dica }}</p>
-              </div>
-
-              <div class="cx-bloco">
-                <label class="cp-field">
-                  <span class="cx-bloco-tit">
-                    <i class="fas fa-tag"></i> Preço no cardápio
-                    <button type="button" class="cp-hist-preco-btn" title="Ver histórico de preços" aria-label="Ver histórico de preços" @click="abrirHistoricoPreco(r)">
-                      <i class="fas fa-clock-rotate-left"></i>
-                    </button>
-                  </span>
-                  <div class="input-with-prefix">
-                    <span class="input-prefix">R$</span>
-                    <input
-                      :value="maskMoney(precoExibido(r))"
-                      @input="e => digitarPreco(r, e.target.value)"
-                      @change="confirmarPreco(r)"
-                      @blur="confirmarPreco(r)"
-                      @keyup.enter="e => e.target.blur()"
-                      @focus="e => e.target.select()"
-                      class="input input-prefixed" type="text" inputmode="numeric" placeholder="0,00"
-                    >
-                  </div>
-                  <div v-if="infoMargem(r)" class="cx-margem-linha" :class="infoMargem(r).nivel"><i class="fas" :class="infoMargem(r).nivel === 'prejuizo' ? 'fa-triangle-exclamation' : 'fa-chart-line'"></i> {{ infoMargem(r).titulo }}</div>
-                  <div v-if="!r.precoPropio" class="cx-nota">Também atualiza o preço de venda da receita.</div>
-                  <template v-else>
-                    <div class="cx-nota">Preço de varejo, só do Dia a dia. Não altera a receita nem o preço da Festa.</div>
-                    <div class="cx-nota">
-                      Preço da Festa: <b>{{ R$(avisoPreco19g(r).festa) }}</b>
-                    </div>
-                    <div v-if="avisoPreco19g(r).alerta" class="cx-nota cx-nota--alerta">
-                      <i class="fas fa-triangle-exclamation"></i> {{ avisoPreco19g(r).alerta }}
-                    </div>
-                  </template>
-                </label>
-              </div>
-
-
-              <button type="button" class="cx-chip" :class="{ on: itemCfg(r.uuid).destaque }" :aria-pressed="!!itemCfg(r.uuid).destaque"
-                @click="itemCfg(r.uuid).destaque = !itemCfg(r.uuid).destaque; salvar()">
-                <i class="fas fa-star"></i> Mais pedido <small>{{ itemCfg(r.uuid).destaque ? 'marcado' : 'estrelinha no cardápio' }}</small>
-              </button>
-
-              <!-- 2) Como o cliente vai ver (atualiza enquanto você edita) -->
-              <div class="cx-previa" :class="{ 'cx-previa--oculto': estadoItem(r.uuid) === 'oculto' }">
-                <span class="cx-previa-rot"><i class="fas fa-mobile-screen"></i> Como o cliente vê</span>
-                <div class="cx-previa-card">
-                  <div v-if="fotoItem(r)" class="cx-previa-avatar"><img :src="fotoItem(r)" alt=""></div>
-                  <div class="cx-previa-corpo">
-                    <div class="cx-previa-linha1">
-                      <span class="cx-previa-nome">{{ r.nomeCardapio || r.nome }}</span>
-                      <span class="cx-previa-pontos"></span>
-                      <span class="cx-previa-preco">{{ R$(precoExibido(r)) }}</span>
-                    </div>
-                    <div v-if="itemCfg(r.uuid).destaque || estadoItem(r.uuid) === 'encomenda'" class="cx-previa-selos">
-                      <span v-if="itemCfg(r.uuid).destaque" class="cx-previa-selo cx-previa-selo--d">★ Mais pedido</span>
-                      <span v-if="estadoItem(r.uuid) === 'encomenda'" class="cx-previa-selo cx-previa-selo--e">🕒 sob encomenda</span>
-                    </div>
-                    <div v-if="config.mostrar_descricao_itens !== false && r.descricao" class="cx-previa-desc">{{ r.descricao }}</div>
-                  </div>
-                </div>
-                <span v-if="estadoItem(r.uuid) === 'oculto'" class="cx-previa-aviso"><i class="fas fa-eye-slash"></i> Oculto: o cliente não vê este item.</span>
-              </div>
-
-              <!-- 3) Detalhes: descrição, foto/emoji e posição (recolhido pra não ocupar a tela) -->
-              <details class="cx-detalhes">
-                <summary><span><i class="fas fa-sliders"></i> Detalhes</span><small>descrição · foto · posição</small><i class="fas fa-chevron-down cx-detalhes-seta"></i></summary>
-                <div class="cx-detalhes-corpo">
-              <div class="cx-bloco">
-                <label class="cp-field">
-                  <span class="cx-bloco-tit"><i class="fas fa-signature"></i> Nome exibido no cardápio</span>
-                  <input v-model="itemCfg(r.uuid).nome_exibicao" class="input" placeholder="Automático conforme a categoria" maxlength="70" @change="salvar">
-                  <div class="cx-nota">Em branco, mostra “{{ r.nomeCardapio }}”. Esse nome curto vale só neste cardápio; pedidos e relatórios usam “{{ r.nome }}”.</div>
-                </label>
-              </div>
-              <div class="cx-bloco">
-                <div class="cp-field-cabecalho">
-                  <div class="cx-bloco-tit"><i class="fas fa-align-left"></i> Descrição curta</div>
-                  <span class="cx-contador">{{ (itemCfg(r.uuid).descricao || '').length }}/80</span>
-                </div>
-                <textarea v-model="itemCfg(r.uuid).descricao" maxlength="80" rows="2" class="cx-textarea"
-                  placeholder="Ex: um sabor marcante de Amarula"
-                  @change="salvar"></textarea>
-                <p class="cx-nota">Escolha abaixo se cada formato usa a descrição da receita ou a personalizada acima. As escolhas do Cardápio Digital e do PDF são independentes.</p>
-                <div class="cx-origem-descricoes">
-                  <label class="cp-field">
-                    <span class="cx-bloco-tit"><i class="fas fa-mobile-screen"></i> Cardápio Digital</span>
-                    <select class="input" :value="origemDescricao(r.uuid, 'digital')"
-                      @change="alterarOrigemDescricao(r.uuid, 'digital', $event.target.value)">
-                      <option value="receita">Descrição de Receitas</option>
-                      <option value="cardapio">Personalizada neste cardápio</option>
-                    </select>
-                  </label>
-                  <label class="cp-field">
-                    <span class="cx-bloco-tit"><i class="fas fa-file-pdf"></i> PDF impresso</span>
-                    <select class="input" :value="origemDescricao(r.uuid, 'pdf')"
-                      @change="alterarOrigemDescricao(r.uuid, 'pdf', $event.target.value)">
-                      <option value="receita">Descrição de Receitas</option>
-                      <option value="cardapio">Personalizada neste cardápio</option>
-                    </select>
-                  </label>
-                </div>
-                <p class="cx-nota">Descrição selecionada para o PDF: {{ r.descricaoPdf || 'nenhuma' }}</p>
-                <div class="cp-field-cabecalho-btns">
-                  <button type="button" class="cp-copiar-btn" @click="abrirCopiarDeOutroItem(r)">
-                    <i class="fas fa-copy"></i> Copiar de outro item
-                  </button>
-                  <button type="button" class="cp-ia-btn" @click="copiarPromptDescricao(r)">
-                    <i class="fas fa-wand-magic-sparkles"></i> Pedir ideia à IA
-                  </button>
-                </div>
-              </div>
-
-
-
-                  <div class="cx-linha-mini">
-                    <div class="cx-mini-prev">
-                      <img v-if="fotoItem(r)" :src="fotoItem(r)" alt="">
-                      <span v-else>{{ itemCfg(r.uuid).emoji || '🍫' }}</span>
-                    </div>
-                    <label class="cx-mini-btn" title="JPG, PNG ou WEBP. A foto é recortada em quadrado e reduzida sozinha. Foto HEIC do iPhone pode falhar: exporte como JPG.">
-                      <input type="file" accept="image/*" hidden @change="e => onFotoSelecionada(r, e)">
-                      <i class="fas fa-camera"></i> {{ itemCfg(r.uuid).foto ? 'Trocar foto' : r.foto ? 'Personalizar foto' : 'Adicionar foto' }}
-                    </label>
-                    <button v-if="itemCfg(r.uuid).foto" type="button" class="cx-icon-btn cx-icon-btn--perigo" title="Remover foto" aria-label="Remover foto" @click="itemCfg(r.uuid).foto = null; salvar()"><i class="fas fa-trash"></i></button>
-                  </div>
-                  <div v-if="!itemCfg(r.uuid).foto" class="cx-emojis" role="listbox" aria-label="Emoji do item (usado quando não há foto)">
-                    <button v-for="em in EMOJIS_ITEM" :key="em" type="button" class="cx-emoji" :class="{ on: itemCfg(r.uuid).emoji === em }" :aria-label="'Emoji ' + em"
-                      @click="itemCfg(r.uuid).emoji = em; salvar()">{{ em }}</button>
-                  </div>
-
-                </div>
-              </details>
-            </div>
           </div>
         </div>
       </div>
@@ -403,6 +247,177 @@
     <!-- ══ CONFIGURAÇÕES DO CARDÁPIO (modal) ══════════════════════════
          Tudo que se configura uma vez e raramente se mexe de novo — fica
          separado da lista de itens, que é o que se usa no dia a dia. -->
+    <!-- ─── Edição de item: modal (a lista fica só com o essencial) ─── -->
+    <BaseModal v-if="itemAberto" :title="itemAberto.nomeCardapio || itemAberto.nome" @close="fecharItem">
+      <template #acao>
+        <span class="cx-salvo" :class="statusSalvo" aria-live="polite">
+          <template v-if="statusSalvo === 'salvando'"><i class="fas fa-spinner fa-spin"></i> Salvando…</template>
+          <template v-else-if="statusSalvo === 'salvo'"><i class="fas fa-circle-check"></i> Salvo</template>
+          <template v-else-if="statusSalvo === 'erro'"><i class="fas fa-triangle-exclamation"></i> Não salvou</template>
+        </span>
+      </template>
+
+      <template v-for="r in [itemAberto]" :key="r.uuid">
+        <div class="cx-modal">
+
+          <!-- Prévia fixa no topo: mostra o efeito de cada mudança -->
+          <div class="cx-previa cx-previa--fixa" :class="{ 'cx-previa--oculto': estadoItem(r.uuid) === 'oculto' }">
+            <span class="cx-previa-rot"><i class="fas fa-mobile-screen"></i> Como o cliente vê</span>
+            <div class="cx-previa-card">
+              <div v-if="fotoItem(r)" class="cx-previa-avatar"><img :src="fotoItem(r)" alt=""></div>
+              <div class="cx-previa-corpo">
+                <div class="cx-previa-linha1">
+                  <span class="cx-previa-nome">{{ r.nomeCardapio || r.nome }}</span>
+                  <span class="cx-previa-pontos"></span>
+                  <span class="cx-previa-preco">{{ R$(precoExibido(r)) }}</span>
+                </div>
+                <div v-if="itemCfg(r.uuid).destaque || estadoItem(r.uuid) === 'encomenda'" class="cx-previa-selos">
+                  <span v-if="itemCfg(r.uuid).destaque" class="cx-previa-selo cx-previa-selo--d">★ Mais pedido</span>
+                  <span v-if="estadoItem(r.uuid) === 'encomenda'" class="cx-previa-selo cx-previa-selo--e">🕒 sob encomenda</span>
+                </div>
+                <div v-if="config.mostrar_descricao_itens !== false && r.descricao" class="cx-previa-desc">{{ r.descricao }}</div>
+              </div>
+            </div>
+            <span v-if="estadoItem(r.uuid) === 'oculto'" class="cx-previa-aviso"><i class="fas fa-eye-slash"></i> Oculto: o cliente não vê este item.</span>
+          </div>
+
+          <!-- 1 · Situação e destaque -->
+          <section class="cx-card">
+            <h4 class="cx-card-tit"><i class="fas fa-eye"></i> Situação</h4>
+            <div class="cx-estado" :data-estado="estadoItem(r.uuid)" :style="{ '--i': OPCOES_ESTADO.findIndex(o => o.id === estadoItem(r.uuid)) }" role="radiogroup" aria-label="Situação do item no cardápio">
+              <button v-for="op in OPCOES_ESTADO" :key="op.id" type="button" role="radio" :aria-checked="estadoItem(r.uuid) === op.id"
+                class="cx-estado-btn" :class="[op.id, { on: estadoItem(r.uuid) === op.id }]" @click="definirEstadoItem(r.uuid, op.id)">
+                <i class="fas" :class="op.icone"></i><span>{{ op.label }}</span>
+              </button>
+            </div>
+            <p class="cx-estado-dica">{{ OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).dica }}</p>
+            <button type="button" class="cx-chip" :class="{ on: itemCfg(r.uuid).destaque }" :aria-pressed="!!itemCfg(r.uuid).destaque"
+              @click="itemCfg(r.uuid).destaque = !itemCfg(r.uuid).destaque; salvar()">
+              <i class="fas fa-star"></i> Mais pedido <small>{{ itemCfg(r.uuid).destaque ? 'marcado' : 'estrelinha no cardápio' }}</small>
+            </button>
+          </section>
+
+          <!-- 2 · Preço -->
+          <section class="cx-card">
+            <label class="cp-field">
+              <span class="cx-card-tit">
+                <i class="fas fa-tag"></i> Preço no cardápio
+                <button type="button" class="cp-hist-preco-btn" title="Ver histórico de preços" aria-label="Ver histórico de preços" @click="abrirHistoricoPreco(r)">
+                  <i class="fas fa-clock-rotate-left"></i>
+                </button>
+              </span>
+              <div class="input-with-prefix">
+                <span class="input-prefix">R$</span>
+                <input
+                  :value="maskMoney(precoExibido(r))"
+                  @input="e => digitarPreco(r, e.target.value)"
+                  @change="confirmarPreco(r)"
+                  @blur="confirmarPreco(r)"
+                  @keyup.enter="e => e.target.blur()"
+                  @focus="e => e.target.select()"
+                  class="input input-prefixed" type="text" inputmode="numeric" placeholder="0,00"
+                >
+              </div>
+              <div v-if="infoMargem(r)" class="cx-margem-linha" :class="infoMargem(r).nivel"><i class="fas" :class="infoMargem(r).nivel === 'prejuizo' ? 'fa-triangle-exclamation' : 'fa-chart-line'"></i> {{ infoMargem(r).titulo }}</div>
+              <div v-if="!r.precoPropio" class="cx-nota">Também atualiza o preço de venda da receita.</div>
+              <template v-else>
+                <div class="cx-nota">Preço de varejo, só do Dia a dia. Não altera a receita. Preço da Festa: <b>{{ R$(avisoPreco19g(r).festa) }}</b></div>
+                <div v-if="avisoPreco19g(r).alerta" class="cx-nota cx-nota--alerta">
+                  <i class="fas fa-triangle-exclamation"></i> {{ avisoPreco19g(r).alerta }}
+                </div>
+              </template>
+            </label>
+          </section>
+
+          <!-- 3 · Textos -->
+          <details class="cx-detalhes" open>
+            <summary><span><i class="fas fa-align-left"></i> Textos</span><small>nome e descrição</small><i class="fas fa-chevron-down cx-detalhes-seta"></i></summary>
+            <div class="cx-detalhes-corpo">
+              <label class="cp-field">
+                <span class="cx-bloco-tit"><i class="fas fa-signature"></i> Nome exibido</span>
+                <input v-model="itemCfg(r.uuid).nome_exibicao" class="input" placeholder="Automático conforme a categoria" maxlength="70" @change="salvar">
+                <div class="cx-nota">Em branco, mostra “{{ r.nomeCardapio }}”. Vale só neste cardápio; pedidos e relatórios usam “{{ r.nome }}”.</div>
+              </label>
+
+              <div class="cx-bloco">
+                <div class="cp-field-cabecalho">
+                  <div class="cx-bloco-tit"><i class="fas fa-align-left"></i> Descrição curta</div>
+                  <span class="cx-contador">{{ (itemCfg(r.uuid).descricao || '').length }}/80</span>
+                </div>
+                <div class="cx-origem" role="radiogroup" aria-label="Qual descrição usar">
+                  <button type="button" role="radio" :aria-checked="origemUnica(r.uuid) === 'receita'" class="cx-origem-btn" :class="{ on: origemUnica(r.uuid) === 'receita' }" @click="definirOrigemDescricao(r.uuid, 'receita')">Da receita</button>
+                  <button type="button" role="radio" :aria-checked="origemUnica(r.uuid) === 'cardapio'" class="cx-origem-btn" :class="{ on: origemUnica(r.uuid) === 'cardapio' }" @click="definirOrigemDescricao(r.uuid, 'cardapio')">Personalizada</button>
+                </div>
+                <textarea v-model="itemCfg(r.uuid).descricao" maxlength="80" rows="2" class="cx-textarea"
+                  placeholder="Ex: um sabor marcante de Amarula"
+                  @change="salvar"></textarea>
+                <p v-if="origemUnica(r.uuid) === 'misto'" class="cx-nota cx-nota--alerta"><i class="fas fa-circle-info"></i> Digital e PDF usam origens diferentes (veja em Avançado).</p>
+                <p v-else class="cx-nota">Texto usado: {{ origemUnica(r.uuid) === 'receita' ? (r.descricao || 'nenhum') : (itemCfg(r.uuid).descricao || 'nenhum') }}</p>
+                <div class="cp-field-cabecalho-btns">
+                  <button type="button" class="cp-copiar-btn" @click="abrirCopiarDeOutroItem(r)">
+                    <i class="fas fa-copy"></i> Copiar de outro item
+                  </button>
+                  <button type="button" class="cp-ia-btn" @click="copiarPromptDescricao(r)">
+                    <i class="fas fa-wand-magic-sparkles"></i> Pedir ideia à IA
+                  </button>
+                </div>
+
+                <details class="cx-avancado" :open="origemUnica(r.uuid) === 'misto'">
+                  <summary>Avançado: Digital e PDF diferentes</summary>
+                  <div class="cx-origem-descricoes">
+                    <label class="cp-field">
+                      <span class="cx-bloco-tit"><i class="fas fa-mobile-screen"></i> Cardápio Digital</span>
+                      <select class="input" :value="origemDescricao(r.uuid, 'digital')"
+                        @change="alterarOrigemDescricao(r.uuid, 'digital', $event.target.value)">
+                        <option value="receita">Descrição de Receitas</option>
+                        <option value="cardapio">Personalizada neste cardápio</option>
+                      </select>
+                    </label>
+                    <label class="cp-field">
+                      <span class="cx-bloco-tit"><i class="fas fa-file-pdf"></i> PDF impresso</span>
+                      <select class="input" :value="origemDescricao(r.uuid, 'pdf')"
+                        @change="alterarOrigemDescricao(r.uuid, 'pdf', $event.target.value)">
+                        <option value="receita">Descrição de Receitas</option>
+                        <option value="cardapio">Personalizada neste cardápio</option>
+                      </select>
+                    </label>
+                  </div>
+                  <p class="cx-nota">Descrição selecionada para o PDF: {{ r.descricaoPdf || 'nenhuma' }}</p>
+                </details>
+              </div>
+            </div>
+          </details>
+
+          <!-- 4 · Imagem -->
+          <details class="cx-detalhes">
+            <summary><span><i class="fas fa-image"></i> Imagem</span><small>foto ou emoji</small><i class="fas fa-chevron-down cx-detalhes-seta"></i></summary>
+            <div class="cx-detalhes-corpo">
+              <div class="cx-linha-mini">
+                <div class="cx-mini-prev">
+                  <img v-if="fotoItem(r)" :src="fotoItem(r)" alt="">
+                  <span v-else>{{ itemCfg(r.uuid).emoji || '🍫' }}</span>
+                </div>
+                <label class="cx-mini-btn" title="JPG, PNG ou WEBP. A foto é recortada em quadrado e reduzida sozinha. Foto HEIC do iPhone pode falhar: exporte como JPG.">
+                  <input type="file" accept="image/*" hidden @change="e => onFotoSelecionada(r, e)">
+                  <i class="fas fa-camera"></i> {{ itemCfg(r.uuid).foto ? 'Trocar foto' : r.foto ? 'Personalizar foto' : 'Adicionar foto' }}
+                </label>
+                <button v-if="itemCfg(r.uuid).foto" type="button" class="cx-icon-btn cx-icon-btn--perigo" title="Remover foto" aria-label="Remover foto" @click="itemCfg(r.uuid).foto = null; salvar()"><i class="fas fa-trash"></i></button>
+              </div>
+              <div v-if="!itemCfg(r.uuid).foto" class="cx-emojis" role="listbox" aria-label="Emoji do item (usado quando não há foto)">
+                <button v-for="em in EMOJIS_ITEM" :key="em" type="button" class="cx-emoji" :class="{ on: itemCfg(r.uuid).emoji === em }" :aria-label="'Emoji ' + em"
+                  @click="itemCfg(r.uuid).emoji = em; salvar()">{{ em }}</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </template>
+
+      <template #foot>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" @click="fecharItem">Concluído</button>
+      </template>
+    </BaseModal>
+
     <KitsMontaveisModal v-if="kitsModalAberto" :itens="itensParaKits" @close="fecharKits" @salvo="(k, c) => { kitsMontaveis = k; capaKits = c || '' }" />
     <BaseModal v-if="configModalAberto" @close="configModalAberto = false">
       <template #title>
@@ -1134,6 +1149,7 @@ import BaseModal from '../components/BaseModal.vue'
 import KitsMontaveisModal from '../components/KitsMontaveisModal.vue'
 import { carregarKits, carregarCapaKits } from '../modules/kitsMontaveis.js'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
+import { nivelMargem, MARGEM_NIVEIS } from '../modules/margem.js'
 import '../assets/lista-padrao.css'
 
 const s = useStore()
@@ -1302,10 +1318,10 @@ function infoMargem(r) {
   const preco = precoExibido(r)
   if (!(custo > 0) || !(preco > 0)) return null
   const margem = ((preco - custo) / preco) * 100
-  const nivel = preco < custo ? 'prejuizo' : margem < 30 ? 'baixa' : 'ok'
+  const nivel = preco < custo ? 'prejuizo' : nivelMargem(margem)
   const titulo = nivel === 'prejuizo'
     ? `Abaixo do custo (${R$(custo)}): prejuízo em cada unidade`
-    : `Margem ${margem.toFixed(0)}% · custo ${R$(custo)} · lucro ${R$(preco - custo)} por unidade`
+    : `Margem ${margem.toFixed(0)}% (${MARGEM_NIVEIS[nivel].rotulo.toLowerCase()}) · custo ${R$(custo)} · lucro ${R$(preco - custo)} por unidade`
   return { margem, nivel, titulo, texto: nivel === 'prejuizo' ? 'prejuízo' : `${margem.toFixed(0)}%` }
 }
 
@@ -2067,15 +2083,33 @@ function alterarOrigemDescricao(uuid, formato, origem) {
   salvar()
 }
 
-async function alternarItem(uuid, evento, abrirSempre = false) {
-  const card = evento?.currentTarget?.closest('.cp-item')
-  if (!abrirSempre && expandido.value === uuid) {
-    expandido.value = null
-    return
+// Edição do item em modal: `expandido` guarda o uuid do item aberto (null = fechado)
+function abrirItem(uuid) { expandido.value = uuid }
+const itemAberto = computed(() => {
+  if (!expandido.value) return null
+  for (const g of todosGrupos.value) {
+    const r = g.itens.find(i => i.uuid === expandido.value)
+    if (r) return r
   }
-  expandido.value = uuid
-  await nextTick()
-  card?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  return null
+})
+async function fecharItem() {
+  expandido.value = null
+  copiarDeAberto.value = null
+  modalHistoricoPreco.value = null
+  try { await flushSalvar() } catch { /* o status "Não salvou" já é mostrado por salvar() */ }
+}
+
+// Origem da descrição: 'receita' ou 'cardapio' quando Digital e PDF concordam; 'misto' quando diferem
+function origemUnica(uuid) {
+  const d = origemDescricao(uuid, 'digital'), f = origemDescricao(uuid, 'pdf')
+  return d === f ? d : 'misto'
+}
+function definirOrigemDescricao(uuid, origem) {
+  const cfg = itemCfg(uuid)
+  cfg.descricao_origem_digital = origem
+  cfg.descricao_origem_pdf = origem
+  salvar()
 }
 
 function fotoItem(r) {
@@ -2821,6 +2855,12 @@ async function publicarLinkCardapioInterativo() {
   }
 }
 
+
+// Voltar do Android: fecha primeiro o que foi aberto por último (histórico/copiar > item).
+// Fica no fim do script porque lê variáveis declaradas acima.
+useVoltarAndroid(computed(() => !!itemAberto.value), () => { expandido.value = null; copiarDeAberto.value = null; modalHistoricoPreco.value = null })
+useVoltarAndroid(computed(() => !!copiarDeAberto.value), () => { copiarDeAberto.value = null })
+useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHistoricoPreco.value = null })
 </script>
 
 <style scoped>
@@ -3498,12 +3538,16 @@ async function publicarLinkCardapioInterativo() {
 .cp-status-dot.encomenda { background: #d99a1e; }
 .cp-status-dot.oculto { background: #b5b0a8; }
 .cp-margem { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: .68rem; font-weight: 800; vertical-align: middle; }
-.cp-margem.ok { background: #e7f5e9; color: #25692e; }
-.cp-margem.baixa { background: #fdf0d5; color: #8a5a00; }
+.cp-margem.boa { background: #e7f5e9; color: #25692e; }
+.cp-margem.excelente { background: #cdeed2; color: #1b5a24; }
+.cp-margem.atencao { background: #fdf0d5; color: #8a5a00; }
+.cp-margem.baixa { background: #fde3cf; color: #9a4a00; }
 .cp-margem.prejuizo { background: #fde7e5; color: #b3261e; }
 .cx-margem-linha { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: var(--cx-ctl); font-size: .78rem; font-weight: 700; line-height: 1.3; }
-.cx-margem-linha.ok { background: #e7f5e9; color: #25692e; }
-.cx-margem-linha.baixa { background: #fdf0d5; color: #8a5a00; }
+.cx-margem-linha.boa { background: #e7f5e9; color: #25692e; }
+.cx-margem-linha.excelente { background: #cdeed2; color: #1b5a24; }
+.cx-margem-linha.atencao { background: #fdf0d5; color: #8a5a00; }
+.cx-margem-linha.baixa { background: #fde3cf; color: #9a4a00; }
 .cx-margem-linha.prejuizo { background: #fde7e5; color: #b3261e; }
 .cx-nota--alerta { color: #b3261e; font-weight: 700; }
 
@@ -3599,7 +3643,6 @@ async function publicarLinkCardapioInterativo() {
 .cp-item-nome { font-size: .97rem; max-width: 100%; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
 .cp-item-preco { font-size: .92rem; }
 .cp-item-desc { font-size: .82rem; white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; }
-.cp-item-expand { width: 40px; height: 40px; }
 .cp-tab { padding: 14px 6px; font-size: .92rem; }
 .cp-aba-padrao-btn { min-height: 40px; font-size: .84rem; padding: 0 14px; }
 @media (prefers-reduced-motion: reduce) { .cx-switch, .cx-switch::after, .cx-balcao, .cx-btn-enviar { transition: none; } }
@@ -3676,4 +3719,16 @@ async function publicarLinkCardapioInterativo() {
 .pd-prod-acoes .cp-acao--principal { flex: 1.5; }
 .pd-acoes-linha .cp-acao { flex: 1; justify-content: center; min-height: 44px; }
 .pd-acoes-linha--perigo { margin-top: 4px; }
+
+/* ── Modal de edição do item ── */
+.cx-modal { --cx-ctl: 12px; --cx-card: 16px; --cx-apoio: #6b5a48; display: flex; flex-direction: column; gap: 12px; padding: 0 12px 16px; }
+.cx-previa--fixa { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 8px; }
+.cx-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--cx-card); background: var(--surface); }
+.cx-card-tit { display: flex; align-items: center; gap: 7px; margin: 0; font-size: .9rem; font-weight: 800; color: var(--brown-dark); }
+.cx-card-tit > i { color: var(--gold-dark); font-size: .85rem; }
+.cx-origem { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); }
+.cx-origem-btn { flex: 1; min-height: 36px; border: none; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: .78rem; font-weight: 700; }
+.cx-origem-btn.on { background: var(--brown-dark); color: var(--cream); }
+.cx-avancado { margin-top: 4px; }
+.cx-avancado > summary { cursor: pointer; font-size: .78rem; font-weight: 700; color: var(--cx-apoio); min-height: 36px; display: flex; align-items: center; }
 </style>

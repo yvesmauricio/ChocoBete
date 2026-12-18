@@ -153,3 +153,16 @@
   .ip-capa .subtitulo { color: #a83e5e; }
   .ip-capa-selos li, .ip-capa .ip-capa-insta { color: #5f2d2f; background: #fff; border: 1px solid #f3c9d5; }
   .ip-capa .ip-capa-insta { border-radius: 999px; padding: 5px 14px; }
+
+  /* ── Vitrine (cardápio online): 2 produtos por linha, foto grande ── */
+  body.ip-online .categoria-bloco.aberta .categoria-itens.vitrine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px; }
+  body.ip-online .categoria-itens.vitrine .ip-item { min-width: 0; padding: 0; border: 1px solid #f3dde1; border-radius: 16px; overflow: hidden; background: #fff; }
+  body.ip-online .categoria-itens.vitrine .ip-item:has(.ip-qtd.tem-qtd) { border-color: #d46484; box-shadow: 0 0 0 1px #d46484; }
+  body.ip-online .categoria-itens.vitrine .ip-item-topo { flex-direction: column; align-items: stretch; gap: 0; height: 100%; }
+  body.ip-online .categoria-itens.vitrine .ip-item-avatar { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 0; font-size: 56px; }
+  body.ip-online .categoria-itens.vitrine .ip-item-avatar img { border-radius: 0; }
+  body.ip-online .categoria-itens.vitrine .ip-item-corpo { align-items: stretch; justify-content: space-between; gap: 10px; padding: 10px; }
+  body.ip-online .categoria-itens.vitrine .ip-item .ip-item-info { flex: 0 0 auto; align-content: flex-start; }
+  body.ip-online .categoria-itens.vitrine .ip-item .ip-item-info .ip-item-nome { font-size: 15.5px; overflow-wrap: anywhere; }
+  body.ip-online .categoria-itens.vitrine .ip-item.desc-aberta .ip-item-desc { white-space: normal; font-size: 13px; }
+  body.ip-online .categoria-itens.vitrine .ip-qtd { align-self: flex-end; }
