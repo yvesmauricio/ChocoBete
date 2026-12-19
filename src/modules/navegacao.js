@@ -94,7 +94,7 @@ export function obterGruposMais(modulos) {
 
 // Painel › Acesso rápido: só atalhos que NÃO estão na barra de baixo (ver NAV_BARRA_MOBILE).
 // 'compras' é local (abre a lista de compras dentro do próprio Painel).
-export const ACESSO_RAPIDO = ['pedidos', 'cardapio', 'clientes', 'kits', 'etiquetas', 'compras']
+export const ACESSO_RAPIDO = ['pedidos', 'cardapio', 'clientes', 'kits', 'producao', 'etiquetas', 'inteligencia', 'compras']
 
 export function obterAcessoRapido(modulos) {
   return ACESSO_RAPIDO
