@@ -1,8 +1,11 @@
 <template>
-  <div>
+  <div class="pd-root">
     <TelaHeader titulo="Produções" icone="fas fa-industry" voltar>
       <template #acoes>
-        <button class="btn btn-primary btn-sm" @click="s.setTab('cozinha')">Produzir</button>
+        <!-- Nova produção avulsa (pronta-entrega / Dia a Dia): abre a tela Produzir -->
+        <button type="button" class="pd-avulsa" aria-label="Nova produção avulsa" @click="s.setTab('cozinha')">
+          <i class="fas fa-plus" aria-hidden="true"></i> Avulsa
+        </button>
       </template>
     </TelaHeader>
 
@@ -26,10 +29,10 @@
               <div class="lote-hdr-row">
                 <div class="lote-info">
                   <h4 class="lote-titulo">{{ tituloGrupo(grupo) }}</h4>
-                  <p class="lote-meta--apoio">{{ apoioGrupo(grupo) }}</p>
+                  <p class="lote-meta--apoio">{{ apoioGrupo(grupo) }} • {{ resumoQtd(grupo) }}</p>
                 </div>
                 <span v-if="travado(grupo)" class="lbadge lbadge-scheduled"><i class="fas fa-pencil" aria-hidden="true"></i> Em edição na Cozinha</span>
-                <span v-else class="lbadge" :class="grupoAtrasado(grupo) ? 'lbadge-warning' : 'lbadge-scheduled'">{{ grupoAtrasado(grupo) ? 'Atrasado' : 'A produzir' }}</span>
+                <span v-else class="lbadge pd-pilula-status" :class="{ 'lbadge-warning': grupoAtrasado(grupo) }">{{ grupoAtrasado(grupo) ? 'Atrasado' : 'A produzir' }}</span>
               </div>
 
               <template v-if="travado(grupo)">
@@ -43,7 +46,7 @@
                   <span v-for="receita in receitasResumoGrupo(grupo)" :key="receita.nome + receita.unidade" class="pd-receita-chip"><b>{{ receita.qtd }}</b> {{ receita.nome }}</span>
                 </div>
                 <div class="pd-card-actions">
-                  <button type="button" class="btn btn-primary pd-produzir" @click="abrirResumoLote(grupo)">Produzir</button>
+                  <button type="button" class="btn btn-primary pd-produzir" @click="abrirResumoLote(grupo)">Iniciar produção <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
                   <button type="button" class="btn btn-secondary pd-mais" :aria-label="'Mais ações de ' + tituloGrupo(grupo)" aria-haspopup="dialog" @click="abrirMenuLote(grupo)"><i class="fas fa-ellipsis" aria-hidden="true"></i></button>
                 </div>
               </template>
@@ -55,29 +58,42 @@
 
       <!-- ─── Feitos ─── -->
       <section aria-labelledby="pd-h-feitos">
-        <h3 id="pd-h-feitos" class="pd-section-title">Feitos</h3>
+        <div class="pd-feitos-head">
+          <h3 id="pd-h-feitos" class="pd-section-title">Feitos</h3>
+          <span class="pd-contador">{{ contadorFeitos }}</span>
+        </div>
         <label v-if="gruposFeitos.length" class="search-wrap pd-feitos-busca">
           <i class="fas fa-search search-icon" aria-hidden="true"></i>
           <input v-model="busca" class="search-input" type="search" placeholder="Buscar por nome, cliente ou receita" aria-label="Buscar entre os lotes feitos" />
         </label>
 
         <div v-if="gruposFeitosExibidos.length" class="production-groups pd-feitos">
-          <div v-for="grupo in gruposFeitosExibidos" :key="grupo.id" class="production-card card-feito" :class="{ 'card-locked': travado(grupo) }">
-            <div class="lote-card-content">
-              <div class="lote-hdr-row">
-                <button type="button" class="lote-hdr pd-feito-toggle" :aria-expanded="isGrupoAberto(grupo.id)" @click="toggleGrupo(grupo.id)">
-                  <span class="lote-info">
-                    <span class="lote-titulo">{{ tituloGrupo(grupo) }}</span>
-                    <span class="lote-meta--apoio pd-linha">{{ apoioGrupo(grupo) }}. {{ resumoFeitoGrupo(grupo) }}</span>
-                  </span>
-                </button>
-              </div>
-              <div v-if="travado(grupo)" class="pd-card-actions pd-feito-travado">
-                <span class="lbadge lbadge-scheduled"><i class="fas fa-pencil" aria-hidden="true"></i> Em edição na Cozinha</span>
-                <button type="button" class="btn btn-primary pd-produzir" @click="continuarEdicao">Continuar</button>
-                <button type="button" class="btn btn-secondary pd-cancelar-edicao" @click="cancelarEdicao">Cancelar edição</button>
-              </div>
+          <article v-for="grupo in gruposFeitosExibidos" :key="grupo.id" class="production-card card-feito" :class="{ 'card-locked': travado(grupo) }">
+            <button type="button" class="pd-feito-toggle" :aria-expanded="isGrupoAberto(grupo.id)" @click="toggleGrupo(grupo.id)">
+              <span class="pd-feito-l1">
+                <span class="pd-feito-titulo">{{ tituloGrupo(grupo) }}</span>
+                <span class="pd-total-badge">{{ badgeTotal(grupo) }}</span>
+              </span>
+              <span class="pd-feito-l2">{{ apoioGrupo(grupo) }} • {{ textoSabores(totaisGrupo(grupo).sabores) }}</span>
+              <span class="pd-feito-l3">{{ resumoFeitoGrupo(grupo) }}</span>
+            </button>
+
+            <div v-if="travado(grupo)" class="pd-card-actions pd-feito-travado">
+              <span class="lbadge lbadge-scheduled"><i class="fas fa-pencil" aria-hidden="true"></i> Em edição na Cozinha</span>
+              <button type="button" class="btn btn-primary pd-produzir" @click="continuarEdicao">Continuar</button>
+              <button type="button" class="btn btn-secondary pd-cancelar-edicao" @click="cancelarEdicao">Cancelar edição</button>
             </div>
+            <footer v-else class="pd-feito-rodape">
+              <button type="button" class="pd-rodape-btn pd-rodape-btn--detalhes" :aria-expanded="isGrupoAberto(grupo.id)" @click="toggleGrupo(grupo.id)">
+                Itens <i class="fas" :class="isGrupoAberto(grupo.id) ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="pd-rodape-btn" :aria-label="'Enviar ' + tituloGrupo(grupo) + ' para etiquetas'" @click="enviarLoteParaEtiquetas(grupo)">
+                <i class="fas fa-tags" aria-hidden="true"></i> Etiquetas
+              </button>
+              <button type="button" class="pd-rodape-btn" :disabled="repetindoId === grupo.id" :aria-label="'Repetir ' + tituloGrupo(grupo) + ' como nova produção'" @click="repetirProducao(grupo)">
+                <i class="fas fa-rotate-right" aria-hidden="true"></i> Repetir
+              </button>
+            </footer>
 
             <!-- Detalhe do lote: itens com quantidade e menu por item -->
             <div v-if="isGrupoAberto(grupo.id) && !travado(grupo)" class="lote-body">
@@ -98,7 +114,7 @@
                 <button type="button" class="btn btn-secondary" aria-haspopup="dialog" @click="abrirMenuLote(grupo)"><i class="fas fa-ellipsis" aria-hidden="true"></i> Ações do lote</button>
               </div>
             </div>
-          </div>
+          </article>
         </div>
         <p v-else class="pd-vazio">{{ busca.trim() ? 'Nenhum resultado entre os feitos.' : 'Nenhuma produção feita ainda.' }}</p>
 
@@ -372,6 +388,29 @@ function resumoFeitoGrupo(grupo) {
   return receitasResumoGrupo(grupo).map(item => `${item.nome} ${item.qtd}`).join(', ')
 }
 
+// ── Totais do lote (somados dos itens, sempre atualizados) ────────────────────
+// Unidades = soma só dos itens contados em "un" (g/kg/ml não viram "unidades"); sabores = receitas distintas.
+function totaisGrupo(grupo) {
+  const itens = grupo.itens || []
+  const sabores = new Set(itens.map(i => limpar(i.nome_receita || i.receita_nome)).filter(Boolean)).size
+  const un = itens.reduce((t, i) => (i.unidade_rendimento || 'un') === 'un' ? t + Number(i.quantidade_produzida || i.quantidade || 0) : t, 0)
+  return { un, sabores }
+}
+const textoSabores = (n) => `${n} ${n === 1 ? 'sabor' : 'sabores'}`
+// "50 un (6 sabores)" — ou só "6 sabores" quando o lote não tem itens em unidades
+function resumoQtd(grupo) {
+  const { un, sabores } = totaisGrupo(grupo)
+  return un > 0 ? `${fmtQ(un)} un (${textoSabores(sabores)})` : textoSabores(sabores)
+}
+function badgeTotal(grupo) {
+  const { un } = totaisGrupo(grupo)
+  return un > 0 ? `${fmtQ(un)} un` : fmtQ(grupo.quantidadeTotalNum, grupo.unidadeResumo)
+}
+const contadorFeitos = computed(() => {
+  if (busca.value.trim()) return `${gruposFeitosFiltrados.value.length} ${gruposFeitosFiltrados.value.length === 1 ? 'resultado' : 'resultados'}`
+  return mostrarTodosFeitos.value ? `${gruposFeitos.value.length} lotes` : 'Últimos lotes'
+})
+
 function grupoAtrasado(grupo) {
   return !!grupo.agendado && String(grupo.data || '').slice(0, 10) < hojeIso
 }
@@ -446,6 +485,67 @@ async function imprimirProducao(itens) {
 
 async function imprimirEtiqueta(p) {
   await irParaEtiquetas(agruparPorSabor([p]))
+}
+
+// Atalho do card: manda os sabores e quantidades do lote direto para o Gestor de Etiquetas (sem confirmação).
+function enviarLoteParaEtiquetas(grupo) {
+  const lista = agruparPorSabor(grupo.itens || [])
+  if (!lista.length) return s.notify('Não há etiquetas válidas neste lote.', 'error')
+  s.etiquetasPreSelecao = lista
+  s.setTab('etiquetas')
+}
+
+// Atalho do card: duplica o lote como nova produção "A produzir" (hoje). Não baixa estoque —
+// isso só acontece quando a nova produção for concluída (mesmo fluxo de qualquer lote agendado).
+const repetindoId = ref(null)
+
+// Chave única do lote (data_producao). Se já houver lote no mesmo minuto, avança os segundos.
+function novaMarcaDeLote() {
+  const usadas = new Set(s.producoes.map(p => p.data_producao))
+  let marca = getNowLocal()
+  for (let seg = 1; usadas.has(marca) && seg < 60; seg++) marca = `${getNowLocal()}:${String(seg).padStart(2, '0')}`
+  return marca
+}
+
+async function repetirProducao(grupo) {
+  if (repetindoId.value) return
+  repetindoId.value = grupo.id
+  try {
+    const marca = novaMarcaDeLote()
+    const dePedido = ehLotePedido(grupo)
+    const novos = (grupo.itens || []).map(item => {
+      const copia = JSON.parse(JSON.stringify(item))
+      delete copia.uuid          // o store gera um uuid novo
+      delete copia.info_pedidos  // vínculo com pedidos não se repete
+      const qtd = Number(copia.quantidade_produzida || copia.quantidade || 0)
+      const r = s.receitas.find(x => x.uuid === copia.receita_id)
+      const atualizado = r ? {
+        // receita ainda existe: reaproveita ingredientes e custos de hoje
+        rendimento_base: r.rendimento || 1,
+        ingredientes_snapshot: JSON.parse(JSON.stringify(r.ingredientes || [])),
+        custo_unitario_snapshot: s.getCustoProducaoReceita(r, qtd) / (qtd || 1),
+        preco_unitario_snapshot: r.preco_sugerido || 0,
+        custo_snapshot_version: 2,
+      } : {}
+      return {
+        ...copia,
+        ...atualizado,
+        quantidade_produzida: qtd,
+        agendado: true,
+        estoque_baixado: false,
+        data_producao: marca, data_inicio: marca, data_fim: '', tempo_real_min: 0,
+        valor_encomenda: dePedido ? 0 : (Number(copia.valor_encomenda) || 0),
+      }
+    })
+    if (!novos.length) return
+    await s.registrarLoteProducao(novos)
+    s.notify(`"${tituloGrupo(grupo)}" repetido em A produzir.`)
+  } catch (error) {
+    console.error('Erro ao repetir produção:', error)
+    s.notify('Não foi possível repetir o lote.', 'error')
+  } finally {
+    repetindoId.value = null
+  }
 }
 
 async function estornar(p) {
@@ -745,58 +845,75 @@ onMounted(() => {
 .pd-dia-banner b { color: var(--brown-dark); font: 400 19px/1.2 var(--font-display, serif); font-synthesis: none; }
 .pd-dia-banner small { font-size: .8125rem; font-weight: 700; color: var(--gold-dark); }
 
-.pd-section-title { margin: 22px 16px 12px; color: var(--brown-dark); font: 400 23px var(--font-display, serif); font-synthesis: none; }
-.pd-feitos-busca { margin: 0 16px 8px; }
+.pd-root {
+  --pd-bg: #FAF7F5; --pd-choco: #3E1F1B; --pd-berry: #9E3B55; --pd-tinta: #F5E6EA;
+  max-width: 100%; overflow-x: hidden;
+}
+
+/* Botão "+ Avulsa" do cabeçalho */
+.pd-avulsa { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--pd-choco); color: #fff; font: 800 .875rem var(--font); white-space: nowrap; cursor: pointer; }
+.pd-avulsa i { font-size: .75rem; }
+.pd-avulsa:active { transform: scale(.97); }
+
+.pd-section-title { margin: 22px 16px 12px; color: var(--pd-choco); font: 400 23px var(--font-display, serif); font-synthesis: none; }
+.pd-feitos-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-right: 16px; }
+.pd-feitos-head .pd-section-title { margin-right: 0; }
+.pd-contador { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: var(--pd-tinta); color: var(--pd-berry); font-size: .78rem; font-weight: 700; margin-top: 10px; }
+.pd-feitos-busca { margin: 0 16px 10px; }
 .pd-vazio { margin: 0 16px 8px; color: var(--ink-soft); font-size: .9375rem; }
 .pd-ver-mais { display: flex; margin: 12px 16px 0; border-radius: 999px; }
 
-/* ── Cartão "A produzir": branco, borda fina, raio 20 ── */
-.production-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; margin: 0 16px; overflow: hidden; }
+/* ── Cartões: brancos, borda fina, raio 16 ── */
+.production-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; margin: 0 16px; overflow: hidden; }
 .card-agendado { margin-bottom: 12px; }
 .card-locked { opacity: .8; border-style: dashed; }
-.lote-card-content { display: grid; gap: 10px; padding: 16px; }
+.lote-card-content { display: grid; gap: 10px; padding: 14px; }
 .lote-hdr-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; width: 100%; }
-.lote-hdr { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0; cursor: pointer; user-select: none; }
-.lote-hdr:active { background: transparent; }
 .lote-info { flex: 1; min-width: 0; }
-.lote-titulo { display: block; margin: 0; font: 400 1.3125rem/1.25 var(--font-display, serif); font-synthesis: none; color: var(--brown-dark); white-space: normal; overflow-wrap: anywhere; }
-.lote-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.lote-titulo { display: block; margin: 0; font: 400 1.3125rem/1.25 var(--font-display, serif); font-synthesis: none; color: var(--pd-choco); white-space: normal; overflow-wrap: anywhere; }
 .lote-meta--apoio { margin: 2px 0 0; color: var(--ink-soft); font-size: .8125rem; line-height: 1.4; overflow-wrap: anywhere; }
-.pd-linha { display: block; }
 
-/* Chips de estado (sem verde: só framboesa, neutro e alerta) */
+/* Pílulas de estado */
 .lbadge { flex-shrink: 0; max-width: 100%; white-space: nowrap; font-size: .8125rem; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 0; display: inline-flex; align-items: center; gap: 5px; }
-.lbadge-scheduled { background: var(--gold-bg); color: var(--gold-dark); }
+.lbadge-scheduled { background: var(--pd-tinta); color: var(--pd-berry); }
+.pd-pilula-status { background: var(--pd-tinta); color: var(--pd-berry); }
 .lbadge-warning { background: var(--red-bg); color: var(--red); }
 
-/* Quantidades por receita */
+/* Sabores do lote */
 .pd-receitas-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pd-receita-chip { background: var(--cream-deep); color: var(--brown-dark); border-radius: 9px; padding: 5px 10px; font-size: .8125rem; line-height: 1.3; }
+.pd-receita-chip { max-width: 100%; background: var(--pd-tinta); color: var(--pd-choco); border-radius: 999px; padding: 5px 10px; font-size: .8125rem; line-height: 1.3; overflow-wrap: anywhere; }
 .pd-receita-chip b { font-weight: 800; font-variant-numeric: tabular-nums; }
 
-/* Botões em pílula, 48px; "⋯" é um quadrado de 48px */
+/* Ações: botão largo + "⋯" circular */
 .pd-card-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.pd-card-actions .btn:not(.pd-produzir):not(.pd-mais) { flex: 0 0 auto; }
-.pd-mais { width: 48px; min-width: 48px; padding: 0; border: 1px solid var(--border2); background: var(--surface); color: var(--brown-dark); font-size: 1.05rem; flex-shrink: 0; }
-.pd-mais-item { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: transparent; color: var(--brown-mid); font-size: 1rem; cursor: pointer; }
-.pd-mais-item:active { background: var(--gold-bg); }
 .pd-card-actions .btn { min-height: 48px; border-radius: 999px; }
-.pd-card-actions .pd-mais { border-radius: 999px; }
-.pd-produzir { flex: 1; }
+.pd-card-actions .btn-primary { background: var(--pd-choco); }
+.pd-card-actions .pd-mais { width: 48px; min-width: 48px; padding: 0; border-radius: 50%; border: 1px solid var(--border2); background: #fff; color: var(--pd-choco); font-size: 1.05rem; flex-shrink: 0; }
+.pd-produzir { flex: 1; gap: 8px; }
 .pd-cancelar-edicao { min-width: 96px; }
+.pd-mais-item { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: transparent; color: var(--brown-mid); font-size: 1rem; cursor: pointer; }
+.pd-mais-item:active { background: var(--pd-tinta); }
 
-/* ── "Feitos": linhas simples separadas por filete ── */
-.card-feito { background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; margin: 0 16px; overflow: visible; }
-.card-feito:last-child { border-bottom: 0; }
-.card-feito .lote-card-content { padding: 14px 0; gap: 0; }
-.card-feito .lote-titulo { font: 800 1rem/1.3 var(--font-body, inherit); }
-.pd-feito-toggle { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
-.pd-feito-toggle .lote-info { display: block; }
+/* ── "Feitos": cartões escaneáveis (título + total / data + sabores / resumo / atalhos) ── */
+.pd-feitos { gap: 8px; }
+.card-feito { margin-bottom: 0; }
+.pd-feito-toggle { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 14px 14px 10px; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.pd-feito-l1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.pd-feito-titulo { flex: 1; min-width: 0; color: var(--pd-choco); font: 800 1rem/1.3 var(--font); overflow-wrap: anywhere; }
+.pd-total-badge { flex-shrink: 0; padding: 3px 10px; border-radius: 999px; background: var(--pd-tinta); color: var(--pd-berry); font-size: .8125rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pd-feito-l2 { color: var(--ink-soft); font-size: .8125rem; font-weight: 600; }
+.pd-feito-l3 { color: var(--ink-soft); font-size: .8125rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; }
+.pd-feito-travado { padding: 0 14px 14px; }
+
+.pd-feito-rodape { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 4px 8px; border-top: 1px solid var(--border); }
+.pd-rodape-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--pd-berry); font: 700 .8125rem var(--font); white-space: nowrap; cursor: pointer; }
+.pd-rodape-btn:active { background: var(--pd-tinta); }
+.pd-rodape-btn:disabled { opacity: .5; cursor: default; }
+.pd-rodape-btn--detalhes { margin-right: auto; color: var(--ink-soft); }
+.pd-rodape-btn i { font-size: .8rem; }
+
 .pd-detalhe-acoes { padding: 10px 14px 14px; }
 .pd-detalhe-acoes .btn { min-height: 48px; border-radius: 999px; }
-.pd-feito-travado { margin-top: 10px; }
-.card-feito .lote-meta--apoio { margin-top: 3px; }
-
 
 /* ── Itens do lote ── */
 .lote-body { border-top: 1px solid var(--border); background: var(--bg); }
@@ -813,7 +930,7 @@ onMounted(() => {
 
 
 /* ── Foco visível e movimento reduzido ── */
-.pd-dia-banner:focus-visible, .pd-feito-toggle:focus-visible, .pd-detalhe-acoes .btn:focus-visible, .pd-mais-item:focus-visible,
+.pd-dia-banner:focus-visible, .pd-feito-toggle:focus-visible, .pd-avulsa:focus-visible, .pd-rodape-btn:focus-visible, .pd-detalhe-acoes .btn:focus-visible, .pd-mais-item:focus-visible,
 .pd-card-actions .btn:focus-visible, .pd-ver-mais:focus-visible, .item-edit-ok:focus-visible {
   outline: 3px solid var(--gold-dark); outline-offset: 2px;
 }
