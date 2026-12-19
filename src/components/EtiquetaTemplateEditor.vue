@@ -43,10 +43,10 @@
           <input id="te-sabor" v-model="saborTeste" class="input" maxlength="60" />
         </div>
         <div>
-          <label class="label" for="te-amostra">Campos</label>
-          <select id="te-amostra" v-model="amostra" class="input">
-            <option value="completo">Todos preenchidos</option>
-            <option value="minimo">Só nome e contato (vazios somem)</option>
+          <label class="label" for="te-amostra">Preenchidos</label>
+          <select id="te-amostra" v-model="amostra" class="input te-amostra" title="Quais campos aparecem na prévia: com os vazios, o bloco some">
+            <option value="completo">Todos</option>
+            <option value="minimo">Só nome/contato</option>
           </select>
         </div>
       </div>
@@ -480,9 +480,20 @@ function inserirCampo(ev) {
   if (!id || !sel.value) return
   sel.value.texto = `${sel.value.texto || ''}{${id}}`
 }
+// Nome da camada na faixa de blocos: campo puro vira o nome do campo ({instagram} → "Instagram");
+// texto livre troca cada {campo} pelo nome dele e corta numa palavra inteira (nunca no meio dela).
 function rotuloBloco(b) {
-  if (b.tipo === 'texto') return String(b.texto || 'Texto').replace(/[{}]/g, '').slice(0, 14) || 'Texto'
-  return NOME[b.tipo]
+  if (b.tipo !== 'texto') return NOME[b.tipo]
+  const bruto = String(b.texto || '').trim()
+  if (!bruto) return 'Texto'
+  const campo = (id) => CAMPOS.find(c => c.id === id.toLowerCase())?.rotulo
+  const unico = bruto.match(/^\{([a-z_][a-z0-9_]*)\}$/i)
+  if (unico && campo(unico[1])) return campo(unico[1])
+  const limpo = bruto.replace(/\{([a-z_][a-z0-9_]*)\}/gi, (_, id) => campo(id) || id).replace(/\s+/g, ' ')
+  if (limpo.length <= 18) return limpo
+  const corte = limpo.slice(0, 18)
+  const ate = corte.lastIndexOf(' ')
+  return (ate > 5 ? corte.slice(0, ate) : corte).trim()
 }
 
 // ── Salvar / sair ───────────────────────────────────────────────────────────
@@ -519,7 +530,8 @@ async function sair() {
 .te-grupo { margin-bottom: 14px; }
 .te-grupo .label, .te-campo .label { display: block; margin-bottom: 6px; }
 .te-grupo .input, .te-campo .input { width: 100%; }
-.te-teste { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.te-teste { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 10px; }
+.te-amostra { padding-right: 28px; }
 
 .te-barra { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 4px 0 8px; }
 .te-rotulo { margin: 0; }

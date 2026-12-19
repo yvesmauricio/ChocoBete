@@ -12,7 +12,8 @@
 
     <!-- ══ MODO ADMIN ═══════════════════════════════════════════ -->
     <template v-if="perfilInfo?.tipo === 'admin'">
-      <AppHeader />
+      <!-- Etiquetas tem a sua própria barra de topo (voltar, título, folha e passos) -->
+      <AppHeader v-if="abaVisivel !== 'etiquetas'" />
 
       <main ref="mainEl" class="main" :data-nav="s.navDir">
         <TabReceitas     v-if="abasVisitadas.receitas" v-show="abaVisivel === 'receitas'" />

@@ -138,7 +138,7 @@
               <i class="fas fa-clipboard-list"></i><span>Pedidos</span>
               <span v-if="pedidosBalcaoPendentes" class="cd-badge" :class="{ 'cd-badge--info': !pedidosBalcaoUrgentes }">{{ pedidosBalcaoPendentes }}</span>
             </button>
-            <button class="cd-atalho" @click="irPara('clientes')">
+            <button class="cd-atalho" @click="irPara('cadastroClientes')">
               <i class="fas fa-address-book"></i><span>Clientes</span>
             </button>
             <button class="cd-atalho" @click="abrirCalculadora">
@@ -170,7 +170,10 @@
          próprio como as outras telas da Bete. -->
     <TabCardapio v-else-if="tela === 'cardapio'" standalone :forcar-edicao="cardapioForcarEdicao" :abrir-pedidos="cardapioAbrirPedidos" :abrir-hoje="cardapioAbrirHoje" @fechar="irPara('dashboard')" />
 
-    <TabClientes v-else-if="tela === 'clientes'" somente-leitura @voltar="irPara('dashboard')" />
+    <!-- Cadastro de clientes (atalho do dashboard). Tem nome próprio de propósito: 'clientes' é a
+         lista de clientes DA LOJA no fluxo do fiado (Loja → Cliente → Venda) e os dois não podem
+         dividir o mesmo nome, senão o primeiro v-else-if engole o outro. -->
+    <TabClientes v-else-if="tela === 'cadastroClientes'" somente-leitura @voltar="irPara('dashboard')" />
 
     <!-- ══ TELA: LOJAS ══════════════════════════════════════ -->
     <div v-else-if="tela === 'lojas'" class="cad-tela">

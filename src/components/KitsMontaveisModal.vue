@@ -1,5 +1,5 @@
 <template>
-  <BaseModal :title="kitAberto ? kitAberto.nome || 'Novo kit' : 'Montar Kits'" @close="voltar">
+  <BaseModal :title="kitAberto ? (ehSalvo(kitAberto.id) ? 'Editar kit' : 'Novo kit') : 'Montar Kits'" @close="voltar">
     <div class="km-corpo">
       <p v-if="!kitAberto" class="hint">Toque em um kit para editar. Os preços de venda são sempre em reais inteiros.</p>
 
@@ -7,10 +7,16 @@
         <button v-if="!kitAberto" type="button" class="km-cab" @click="abrir(f.id)">
           <span class="km-cab-txt">
             <strong>{{ f.nome || 'Novo kit' }}</strong>
-            <small>{{ f.capacidade }} unidades · {{ analise(f).situacao }}</small>
+            <small>{{ unidades(f.capacidade) }}</small>
           </span>
-          <span class="km-ponto" :class="analise(f).cor"></span>
-          <i class="fas fa-chevron-right"></i>
+          <span class="km-cab-dir">
+            <span v-if="analise(f).precoMin != null" class="km-preco">
+              <small v-if="analise(f).precoMax > analise(f).precoMin">a partir de</small>
+              <b>{{ rs(analise(f).precoMin) }}</b>
+            </span>
+            <span class="km-badge" :class="'km-badge--' + (analise(f).cor || 'neutro')">{{ ROTULO_BADGE[analise(f).situacao] }}</span>
+          </span>
+          <i class="fas fa-chevron-right" aria-hidden="true"></i>
         </button>
 
         <div v-if="aberto === f.id" class="km-dentro">
@@ -20,7 +26,10 @@
             </div>
             <div class="km-placar">
               <span class="km-ponto" :class="analise(f).cor"></span>
-              <span>Venda {{ R$(analise(f).preco) }}, lucro {{ R$(analise(f).lucro) }}<template v-if="analise(f).n !== Number(f.capacidade)"> (pior caso)</template></span>
+              <span class="km-placar-txt">
+                <b>{{ resumo(f).venda }}</b>
+                <span v-if="resumo(f).detalhe" class="km-placar-det" :class="resumo(f).tom">• {{ resumo(f).detalhe }}</span>
+              </span>
             </div>
           </div>
           <div v-show="passo === 'caixa'" class="km-passo">
@@ -117,7 +126,13 @@
             </div>
 
             <div class="km-res">
-              <p class="hint">{{ analise(f).n === f.capacidade ? 'Caixa que você montou' : 'Pior caso: caixa cheia do sabor que dá menos lucro' }}</p>
+              <div class="km-res-tit">
+                <b v-if="analise(f).n === f.capacidade">Caixa que você montou</b>
+                <template v-else>
+                  <b>Simulação de segurança (cenário de maior custo)</b>
+                  <small>Calculado como se toda a caixa fosse preenchida com o item que deixa menos lucro (em geral, o mais caro).</small>
+                </template>
+              </div>
               <div class="km-res-linha"><span>Custo real</span><b>{{ R$(analise(f).custo) }}</b></div>
               <div class="km-res-linha"><span>Mínimo sem prejuízo (inteiro)</span><b>{{ R$(Math.ceil(analise(f).custo)) }}</b></div>
               <div class="km-res-linha"><span>Preço de venda</span><b>{{ R$(analise(f).preco) }}</b></div>
@@ -132,32 +147,36 @@
           </div>
           <template v-else>
             <button type="button" class="btn btn-secondary btn-full" :disabled="analise(f).n !== normalizarFormato(f).capacidade" @click="prepararPresente(f)"><i class="fas fa-gift"></i> Salvar como presente</button>
-            <p v-if="analise(f).n !== normalizarFormato(f).capacidade" class="hint">Para salvar como presente, complete a caixa em "Simular a caixa".</p>
+            <p v-if="analise(f).n !== normalizarFormato(f).capacidade" class="hint">Complete a caixa em "Simular a caixa" ({{ analise(f).n }} de {{ normalizarFormato(f).capacidade }}) para liberar este botão.</p>
           </template>
 
           </div>
 
-          <button v-show="passo === 'caixa'" type="button" class="km-excluir" @click="lista.splice(i, 1); aberto = null"><i class="fas fa-trash"></i> Excluir este kit</button>
+          <button v-show="passo === 'caixa'" type="button" class="km-excluir" @click="excluirKit(f)"><i class="fas fa-trash"></i> Excluir este kit</button>
         </div>
       </div>
 
-      <button v-if="!kitAberto" type="button" class="btn btn-secondary btn-full" @click="adicionarKit"><i class="fas fa-plus"></i> Novo kit</button>
+      <div v-if="!kitAberto && !lista.length" class="sheet-card km-vazio">
+        <i class="fas fa-gift" aria-hidden="true"></i>
+        <strong>Nenhum kit ainda</strong>
+        <small>Toque em "Novo kit" para criar a primeira caixa.</small>
+      </div>
 
       <div v-if="!kitAberto" class="sheet-card sheet-body">
         <div class="fg">
           <span class="label">Imagem do bloco "Monte seu kit"</span>
-          <p class="hint">Aparece como banner no cardápio do balcão, igual às outras categorias. Sem imagem, usa a foto de um sabor permitido.</p>
+          <p class="hint">Banner do bloco no cardápio do balcão. Sem imagem, usa a foto de um sabor. A imagem é salva assim que você escolhe.</p>
           <div class="km-capa" :class="{ 'km-capa--vazia': !capa }">
             <img v-if="capa" :src="capa" alt="" />
             <div v-else class="km-capa-vazio"><i class="fas fa-image"></i><span>Sem imagem escolhida</span></div>
             <div class="km-capa-titulo">🎁 Monte seu kit</div>
           </div>
           <div class="km-linha">
-            <label class="btn btn-secondary btn-sm">
-              <input type="file" accept="image/*" hidden @change="aoEscolherCapa" />
+            <label class="btn btn-secondary btn-sm" :class="{ 'km-off': salvandoCapa }">
+              <input type="file" accept="image/*" hidden :disabled="salvandoCapa" @change="aoEscolherCapa" />
               <i class="fas fa-camera"></i> {{ capa ? 'Trocar imagem' : 'Escolher imagem' }}
             </label>
-            <button v-if="capa" type="button" class="btn btn-secondary btn-sm" @click="capa = ''"><i class="fas fa-trash"></i> Remover</button>
+            <button v-if="capa" type="button" class="btn btn-secondary btn-sm" :disabled="salvandoCapa" @click="removerCapa"><i class="fas fa-trash"></i> Remover</button>
           </div>
         </div>
       </div>
@@ -165,7 +184,8 @@
     </div>
 
     <template #foot>
-      <button type="button" class="btn btn-primary btn-full" @click="salvar"><i class="fas fa-check"></i> Salvar kits</button>
+      <button v-if="!kitAberto" type="button" class="btn btn-primary btn-full" @click="adicionarKit"><i class="fas fa-plus"></i> Novo kit</button>
+      <button v-else type="button" class="btn btn-primary btn-full" :disabled="salvando" @click="salvarEste(kitAberto)"><i class="fas fa-check"></i> Salvar este kit</button>
     </template>
   </BaseModal>
 </template>
@@ -176,6 +196,7 @@ import BaseModal from './BaseModal.vue'
 import CampoMoeda from './CampoMoeda.vue'
 import { useStore } from '../store.js'
 import { R$ } from '../utils.js'
+import { useConfirm } from '../composables/useConfirm.js'
 import { redimensionarImagem } from '../composables/useCardapio.js'
 import { carregarCapaKits, salvarCapaKits, carregarKits, salvarKits, normalizarFormato, FORMATO_DEFAULT, opcoesDoFormato, precoDoKit, custoDoKit, valorSugerido } from '../modules/kitsMontaveis.js'
 
@@ -184,11 +205,39 @@ const props = defineProps({ itens: { type: Array, default: () => [] } })
 const emit = defineEmits(['close', 'salvo'])
 const s = useStore()
 
-const lista = ref([])
-carregarKits().then(k => { lista.value = k })
+const confirmar = useConfirm()
 
-// Imagem do banner (só grava no "Salvar kits")
+// lista = cópias de trabalho; salvos = o que está gravado; baseline = foto de cada kit para saber se mudou
+const lista = ref([])
+const salvos = ref([])
+const baseline = new Map()
+const clonar = (k) => JSON.parse(JSON.stringify(k))
+const jsonDe = (f) => JSON.stringify(normalizarFormato(f))
+const ehSalvo = (id) => salvos.value.some(k => k.id === id)
+const sujo = (f) => jsonDe(f) !== baseline.get(f.id)
+const salvando = ref(false)
+carregarKits().then(k => {
+  salvos.value = k
+  lista.value = clonar(k)
+  k.forEach(x => baseline.set(x.id, jsonDe(x)))
+})
+
+// Imagem do banner: grava sozinha ao trocar ou remover
 const capa = ref('')
+const salvandoCapa = ref(false)
+async function gravarCapa(aviso) {
+  salvandoCapa.value = true
+  try {
+    await salvarCapaKits(capa.value)
+    emit('salvo', salvos.value, capa.value)
+    s.notify?.(aviso, 'success')
+  } catch (err) {
+    s.notify?.('Não deu para salvar a imagem.', 'error')
+  } finally {
+    salvandoCapa.value = false
+  }
+}
+const removerCapa = () => { capa.value = ''; gravarCapa('Imagem removida.') }
 carregarCapaKits().then(c => { capa.value = c }).catch(() => {})
 // Foto de cada kit: pequena (480px), pra não pesar no backup mesmo com vários kits
 async function aoEscolherFoto(f, e) {
@@ -203,7 +252,8 @@ async function aoEscolherCapa(e) {
   e.target.value = ''
   if (!arquivo) return
   try { capa.value = await redimensionarImagem(arquivo, { maxLado: 900, qualidade: 0.78 }) }
-  catch (err) { s.notify?.(err.message || 'Não foi possível usar essa imagem.', 'error') }
+  catch (err) { return s.notify?.(err.message || 'Não foi possível usar essa imagem.', 'error') }
+  await gravarCapa('Imagem do banner salva!')
 }
 
 const categorias = computed(() => [...new Set(props.itens.map(i => i.categoria))])
@@ -229,8 +279,24 @@ const ABAS = [{ id: 'caixa', nome: 'Caixa' }, { id: 'embalagem', nome: 'Embalage
 const passo = ref('caixa')
 const kitAberto = computed(() => lista.value.find(k => k.id === aberto.value))
 const abrir = (id) => { aberto.value = id; passo.value = 'caixa' }
-function adicionarKit() { const k = novo(); lista.value.push(k); abrir(k.id) }
-const voltar = () => { if (kitAberto.value) aberto.value = null; else fechar() }
+function adicionarKit() { const k = novo(); lista.value.push(k); baseline.set(k.id, jsonDe(k)); abrir(k.id) }
+// Voltar da edição: se houver alteração não salva, pergunta antes de descartar
+async function voltar() {
+  const f = kitAberto.value
+  if (!f) return fechar()
+  if (sujo(f)) {
+    const ok = await confirmar.ask('Este kit tem alterações que ainda não foram salvas. Sair sem salvar?', { title: 'Sair sem salvar?', type: 'warning', confirmLabel: 'Sair sem salvar' })
+    if (!ok) return
+  }
+  descartar(f)
+}
+function descartar(f) {
+  const i = lista.value.findIndex(k => k.id === f.id)
+  const gravado = salvos.value.find(k => k.id === f.id)
+  if (i >= 0) { if (gravado) lista.value[i] = clonar(gravado); else lista.value.splice(i, 1) }
+  if (presente.value?.kit === f.id) presente.value = null
+  aberto.value = null
+}
 const qtd = (f, uuid) => simulacao.value[f.id]?.[uuid] || 0
 function mudar(f, uuid, d) {
   const atual = simulacao.value[f.id] || {}
@@ -263,11 +329,31 @@ function calcular(raw) {
     : lucroPior < 0 ? ['vermelho', 'pode dar prejuízo']
     : lucroPior < preco * f.margem / 100 - 0.005 ? ['amarelo', 'lucro abaixo da meta']
     : ['verde', 'lucro garantido']
-  return { sabores, n, preco, custo, lucro, semCusto, cor, situacao, sugerido: valorSugerido(f, sabores, fixo) }
+  // Faixa de preço sem simular: caixa cheia do sabor mais barato e do mais caro (preço fechado = valor único)
+  const precoCheia = (p) => precoDoKit(f, [{ preco: p, qtd: f.capacidade }])
+  const precos = sabores.map(o => o.preco)
+  const [precoMin, precoMax] = f.preco_modo === 'fixo' ? [precoDoKit(f, []), precoDoKit(f, [])]
+    : precos.length ? [precoCheia(Math.min(...precos)), precoCheia(Math.max(...precos))] : [null, null]
+  return { sabores, n, preco, custo, lucro, semCusto, cor, situacao, precoMin, precoMax, sugerido: valorSugerido(f, sabores, fixo) }
 }
 // Uma conta por kit a cada mudança; a tela consulta várias vezes o mesmo resultado
 const analises = computed(() => new Map(lista.value.map(f => [f.id, calcular(f)])))
 const analise = (f) => analises.value.get(f.id)
+const rs = (v) => 'R$ ' + R$(v)
+const unidades = (n) => Number(n) === 1 ? '1 unidade' : `${Number(n) || 0} unidades`
+const ROTULO_BADGE = { 'lucro garantido': 'Lucro OK', 'lucro abaixo da meta': 'Lucro baixo', 'falta custo': 'Falta custo', 'pode dar prejuízo': 'Risco de prejuízo', 'sem sabores': 'Sem sabores' }
+const capitalizar = (t) => t.charAt(0).toUpperCase() + t.slice(1)
+// Barra de resumo das abas: estimativa logo que há categorias; valor exato quando a caixa é simulada cheia
+function resumo(f) {
+  const a = analise(f)
+  const cheia = a.sabores.length && a.n === normalizarFormato(f).capacidade
+  if (cheia) return { venda: `Caixa montada: venda ${rs(a.preco)}`, detalhe: `lucro ${rs(a.lucro)}`, tom: a.lucro < 0 ? 'km-neg' : 'km-pos' }
+  if (a.precoMin == null) return { venda: 'Escolha as categorias para estimar o preço', detalhe: '', tom: '' }
+  const fixo = f.preco_modo === 'fixo'
+  const faixa = a.precoMin === a.precoMax ? rs(a.precoMin) : `${rs(a.precoMin)} a ${rs(a.precoMax)}`
+  const detalhe = !a.sabores.length ? 'escolha as categorias para ver o lucro' : capitalizar(a.situacao)
+  return { venda: fixo ? `Venda: ${faixa}` : `Venda est.: ${faixa}`, detalhe, tom: a.cor === 'verde' ? 'km-pos' : a.cor === 'vermelho' ? 'km-neg' : '' }
+}
 function aplicar(f) { f[f.preco_modo === 'fixo' ? 'preco_fixo' : 'adicional'] = analise(f).sugerido }
 
 // Presente fixo: vira uma receita em "Presentes" com a combinação da simulação
@@ -303,13 +389,44 @@ async function criarPresente(raw) {
   }
 }
 
-async function salvar() {
-  const ok = lista.value.map(normalizarFormato).filter(f => f.nome)
-  await salvarKits(ok)
-  await salvarCapaKits(capa.value)
-  s.notify?.('Kits salvos!', 'success')
-  emit('salvo', ok, capa.value)
-  emit('close')
+// Grava só o kit em edição; os demais ficam como já estavam gravados
+async function salvarEste(raw) {
+  const f = normalizarFormato(raw)
+  if (!f.nome) { passo.value = 'caixa'; return s.notify?.('Dê um nome ao kit antes de salvar.', 'error') }
+  const nova = lista.value
+    .filter(k => k.id === f.id || ehSalvo(k.id))
+    .map(k => k.id === f.id ? f : salvos.value.find(x => x.id === k.id))
+  salvando.value = true
+  try {
+    await salvarKits(nova)
+  } catch (err) {
+    salvando.value = false
+    return s.notify?.('Não deu para salvar o kit.', 'error')
+  }
+  salvando.value = false
+  salvos.value = nova
+  Object.assign(raw, clonar(f))
+  baseline.set(f.id, jsonDe(f))
+  s.notify?.('Kit salvo!', 'success')
+  emit('salvo', salvos.value, capa.value)
+  aberto.value = null
+}
+async function excluirKit(f) {
+  const ok = await confirmar.ask(`Excluir "${f.nome || 'este kit'}"? Não dá para desfazer.`, { title: 'Excluir kit?', confirmLabel: 'Excluir', type: 'danger' })
+  if (!ok) return
+  const gravado = ehSalvo(f.id)
+  lista.value = lista.value.filter(k => k.id !== f.id)
+  aberto.value = null
+  if (!gravado) return
+  const nova = salvos.value.filter(k => k.id !== f.id)
+  try {
+    await salvarKits(nova)
+    salvos.value = nova
+    emit('salvo', salvos.value, capa.value)
+    s.notify?.('Kit excluído.', 'success')
+  } catch (err) {
+    s.notify?.('Não deu para excluir o kit.', 'error')
+  }
 }
 const fechar = () => emit('close')
 </script>
@@ -336,7 +453,24 @@ const fechar = () => emit('close')
 .km-cab { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border: 0; background: none; color: inherit; text-align: left; }
 .km-cab-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .km-cab-txt small, .km-sabor small { color: var(--muted); font-size: var(--fs-mini); }
-.km-ponto { width: 10px; height: 10px; border-radius: 50%; }
+.km-cab > i { flex-shrink: 0; color: var(--muted); font-size: .8rem; }
+.km-cab-txt strong { overflow-wrap: anywhere; line-height: 1.25; }
+.km-cab-dir { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.km-preco { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.km-preco small { font-size: .7rem; color: var(--muted); }
+.km-preco b { font-size: .98rem; color: #3E1F1B; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.km-badge { padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 800; white-space: nowrap; background: var(--gold-bg); color: var(--muted); }
+.km-badge--verde { background: var(--green-bg); color: var(--green); }
+.km-badge--amarelo { background: var(--orange-bg); color: var(--orange); }
+.km-badge--vermelho { background: var(--red-bg, #fde3df); color: var(--red); }
+.km-vazio { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; text-align: center; color: var(--muted); }
+.km-vazio i { font-size: 1.6rem; color: #9E3B55; margin-bottom: 4px; }
+.km-vazio strong { color: #3E1F1B; }
+.km-off { opacity: .5; pointer-events: none; }
+.km-res-tit { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+.km-res-tit b { color: #3E1F1B; }
+.km-res-tit small { color: var(--muted); line-height: 1.4; }
+.km-ponto { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .km-ponto.verde { background: var(--green); } .km-ponto.amarelo { background: var(--gold); } .km-ponto.vermelho { background: var(--red); }
 .km-dentro { display: flex; flex-direction: column; gap: 14px; padding: 0 16px 16px; }
 .km-dentro h4 { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--border); color: var(--brown); font-size: .95rem; }
@@ -350,9 +484,13 @@ const fechar = () => emit('close')
 .km-passo { display: flex; flex-direction: column; gap: 14px; }
 .km-topo { position: sticky; top: -16px; z-index: 2; background: var(--card, #fff); padding: 12px 0 8px; border-bottom: 1px solid var(--border); }
 .km-abas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.km-abas button { min-height: 40px; border: 0; border-radius: 10px; background: var(--gold-bg); color: var(--brown); font-weight: 700; font-size: var(--fs-mini); }
+.km-abas button { min-width: 0; padding: 0 2px; white-space: nowrap; min-height: 40px; border: 0; border-radius: 10px; background: var(--gold-bg); color: var(--brown); font-weight: 700; font-size: var(--fs-mini); }
 .km-abas button.on { background: var(--brown); color: #fff; }
-.km-placar { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: .85rem; font-weight: 700; }
+.km-placar { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: .85rem; font-weight: 700; line-height: 1.4; }
+.km-placar .km-ponto { margin-top: 5px; }
+.km-placar-txt { min-width: 0; display: flex; flex-wrap: wrap; gap: 0 6px; }
+.km-placar-det { font-weight: 700; color: var(--muted); }
+.km-placar-det.km-pos { color: var(--green); } .km-placar-det.km-neg { color: var(--red); }
 .km-excluir { min-height: 44px; border: 0; background: none; color: var(--red); font-weight: 700; }
 .km-pos { color: var(--green); }
 .km-neg { color: var(--red); }

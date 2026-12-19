@@ -7,21 +7,19 @@
 
       <div class="tm-lista" role="radiogroup" aria-label="Modelo da etiqueta">
         <div v-for="t in templates" :key="t.id" class="tm-card" :class="{ 'is-ativa': t.id === atualId }">
-          <button type="button" class="tm-main" role="radio" :aria-checked="t.id === atualId" @click="escolher(t.id)">
-            <span class="tm-ico"><i class="fas fa-object-group" aria-hidden="true"></i></span>
+          <button type="button" class="tm-main" role="radio" :aria-checked="t.id === atualId" :aria-label="`Usar o modelo ${t.nome}`" @click="escolher(t.id)">
+            <span class="tm-ico"><EtqMiniModelo :template="t" :folha="folha" /></span>
             <span class="tm-txt">
               <span class="tm-nome">{{ t.nome }}</span>
-              <span class="tm-desc">{{ inicial(t) ? 'Nome do item e contato. Toque em Editar para fazer o seu.' : descreverTemplate(t) }}</span>
-              <span class="tm-tag">{{ inicial(t) ? 'Modelo inicial' : 'Da sua loja' }}</span>
+              <span class="tm-desc">{{ inicial(t) ? 'Nome e contato • modelo inicial' : descreverTemplate(t) }}</span>
+              <span v-if="t.id === atualId" class="tm-tag">Em uso</span>
             </span>
-            <span class="tm-radio" aria-hidden="true"></span>
           </button>
           <div class="tm-acoes">
-            <button type="button" class="btn btn-secondary btn-sm" @click="emit('editar', t)"><i class="fas fa-pen"></i> Editar</button>
-            <template v-if="!inicial(t)">
-              <button type="button" class="btn btn-secondary btn-sm" @click="copiar(t)"><i class="far fa-clone"></i> Duplicar</button>
-              <button type="button" class="btn btn-secondary btn-sm tm-apagar" @click="apagar(t)"><i class="fas fa-trash"></i> Apagar</button>
-            </template>
+            <button type="button" class="btn btn-secondary btn-sm tm-editar" @click="emit('editar', t)">Editar</button>
+            <button v-if="!inicial(t)" type="button" class="tm-mais" :aria-label="`Mais ações do modelo ${t.nome}`" aria-haspopup="dialog" @click="menuAlvo = t">
+              <i class="fas fa-ellipsis-vertical" aria-hidden="true"></i>
+            </button>
           </div>
         </div>
       </div>
@@ -52,12 +50,19 @@
         <p class="hint">Cada tipo de etiqueta guarda o seu modelo. Aqui você escolhe o das etiquetas de controle da produção.</p>
       </div>
     </div>
+
+    <MenuAcoes
+      :aberto="!!menuAlvo" :titulo="menuAlvo?.nome || ''" :subtitulo="menuAlvo ? descreverTemplate(menuAlvo) : ''"
+      :acoes="ACOES_MODELO" @fechar="menuAlvo = null" @escolher="escolherAcao"
+    />
   </BaseModal>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import BaseModal from './BaseModal.vue'
+import MenuAcoes from './MenuAcoes.vue'
+import EtqMiniModelo from './etiquetas/EtqMiniModelo.vue'
 import { useStore } from '../store.js'
 import { useConfirm as useAppConfirm } from '../composables/useConfirm.js'
 import {
@@ -68,7 +73,8 @@ import { TIPOS_PRESET } from '../composables/etiquetasPresets.js'
 const props = defineProps({
   atualId: { type: String, default: '' },
   uso: { type: String, default: 'produto' },      // tipo de etiqueta que está sendo configurado
-  usoNome: { type: String, default: 'Produto' }
+  usoNome: { type: String, default: 'Produto' },
+  folha: { type: Object, default: null }          // folha em uso: dá a proporção dos mini-diagramas
 })
 const emit = defineEmits(['close', 'editar', 'preset'])
 
@@ -81,6 +87,20 @@ const inicial = (t) => ehModeloInicial(s.company, t)
 function escolher(id) {
   s.saveCompany(patchEscolherTemplate(id, props.uso, s.company))
   emit('close')
+}
+
+// Menu "⋮" do modelo: Duplicar e Apagar
+const menuAlvo = ref(null)
+const ACOES_MODELO = [
+  { id: 'duplicar', rotulo: 'Duplicar', icone: 'far fa-clone' },
+  { id: 'apagar', rotulo: 'Apagar', icone: 'fas fa-trash', perigo: true },
+]
+function escolherAcao(id) {
+  const t = menuAlvo.value
+  menuAlvo.value = null
+  if (!t) return
+  if (id === 'duplicar') copiar(t)
+  else if (id === 'apagar') apagar(t)
 }
 
 const idProducao = computed(() => idDoUso(s.company, 'producao'))
@@ -108,25 +128,25 @@ async function apagar(t) {
 
 <style scoped>
 .tm { padding: 0 16px 24px; }
-.tm-intro { margin: 4px 0 12px; }
+.tm-intro { margin: 4px 0 10px; }
 .tm-dica { margin: 12px 0 0; }
-.tm-lista { display: flex; flex-direction: column; gap: 10px; }
-.tm-card { border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden; transition: border-color .15s, background .15s; }
-.tm-card.is-ativa { border-color: var(--brown); background: var(--gold-bg); }
-.tm-main { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border: none; background: transparent; text-align: left; cursor: pointer; min-height: 64px; }
-.tm-ico { width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--r-sm); background: var(--bg); display: flex; align-items: center; justify-content: center; color: var(--gold-dark); }
+.tm-lista { display: flex; flex-direction: column; gap: 8px; }
+.tm-card { display: flex; align-items: center; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; transition: border-color .15s, background .15s; }
+.tm-card.is-ativa { border-color: #3E1F1B; background: #F5E6EA; }
+.tm-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 10px; border: none; background: transparent; text-align: left; cursor: pointer; min-height: 60px; }
+.tm-ico { width: 52px; height: 40px; flex-shrink: 0; padding: 3px; border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; }
 .tm-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.tm-nome { font-size: .92rem; font-weight: 800; color: var(--brown-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tm-desc { font-size: .8rem; color: var(--muted); }
-.tm-tag { align-self: flex-start; margin-top: 2px; font-size: .7rem; font-weight: 800; color: var(--gold-dark); background: var(--gold-bg); border: 1px solid var(--gold-dark); border-radius: 999px; padding: 1px 8px; }
-.tm-radio { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--border2); background: var(--surface); position: relative; }
-.tm-card.is-ativa .tm-radio { border-color: var(--brown); }
-.tm-card.is-ativa .tm-radio::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--brown); }
-.tm-acoes { display: flex; gap: 8px; padding: 0 12px 12px; flex-wrap: wrap; }
-.tm-apagar { color: var(--red); }
-.tm-prontos { margin-top: 18px; }
+.tm-nome { font-size: .92rem; font-weight: 800; color: #3E1F1B; line-height: 1.2; overflow-wrap: anywhere; }
+.tm-desc { font-size: .76rem; line-height: 1.3; color: var(--muted); }
+.tm-tag { align-self: flex-start; margin-top: 2px; font-size: .68rem; font-weight: 800; color: #9E3B55; background: #fff; border: 1px solid #E8C3CC; border-radius: 999px; padding: 0 8px; }
+.tm-acoes { flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 0; }
+.tm-editar { min-height: 40px; padding: 0 12px; }
+.tm-mais { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: #3E1F1B; font-size: 1.05rem; cursor: pointer; }
+.tm-mais:active { background: #EFD3DA; }
+.tm-mais:focus-visible, .tm-main:focus-visible { outline: 3px solid #9E3B55; outline-offset: -3px; }
+.tm-prontos { margin-top: 14px; }
 .tm-prontos-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tm-pronto { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 12px; border: 1.5px solid var(--border2); border-radius: var(--r-md); background: var(--surface); cursor: pointer; min-height: 96px; color: var(--gold-dark); }
+.tm-pronto { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1.5px solid var(--border2); border-radius: 14px; background: var(--surface); cursor: pointer; min-height: 88px; color: #9E3B55; }
 .tm-pronto:active { background: var(--gold-bg); }
 .tm-pronto-nome { font-size: .86rem; font-weight: 800; color: var(--brown-dark); }
 .tm-pronto-desc { font-size: .76rem; color: var(--muted); line-height: 1.3; }
