@@ -117,6 +117,9 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 7px;border:none;background:transparent;color:var(--muted);font-size:.75rem;font-weight:700;letter-spacing:0;border-radius:0;position:relative;min-height:60px;min-width:0;transition:color var(--t)}
 .nav-btn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* 12px: exceção à escala (6 abas em 360px) */
 .nav-btn i{font-size:1.3rem;transition:transform var(--t-spring),color var(--t)}
+/* Celular (6 abas em 360px): rótulos curtos que cabem inteiros, sem reticências */
+html:not(.is-desktop) .nav-btn{padding-inline:1px;font-size:.656rem;letter-spacing:-.2px;gap:4px}
+html:not(.is-desktop) .nav-btn span{overflow:visible;text-overflow:clip}
 .nav-btn.active{color:var(--brown);background:transparent}
 .nav-btn.active::before{content:'';position:absolute;top:0;left:22%;right:22%;height:2.5px;background:var(--gold);border-radius:0 0 3px 3px}
 .nav-btn.active i{transform:scale(1.05);color:var(--gold-dark)}

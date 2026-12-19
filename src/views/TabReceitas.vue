@@ -2525,9 +2525,13 @@ async function excluirDireto(r) {
 .rec-chips { margin: 0 -16px; padding: 0 16px 2px; }
 
 /* Padrão físico */
-.rec-fisico { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: end; }
+.rec-fisico { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: start; }
 .rec-unidades { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.rec-unidades .unit-pill { min-height: 44px; padding: 0 2px; }
+/* Mesma altura do campo Rendimento (.input = 48px) — antes as pílulas tinham 44px e ficavam 4px mais baixas/desalinhadas. */
+.rec-unidades { height: 48px; }
+.rec-unidades .unit-pill { height: 48px; min-height: 48px; padding: 0 2px; display: flex; align-items: center; justify-content: center; }
+.rec-fisico .fg { margin-bottom: 0; }
+.rec-fisico + .fg, .rec-fisico { margin-bottom: 16px; }
 
 /* Conferência de peso */
 .rec-peso { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 12px; border-radius: var(--r-md); background: var(--green-bg); color: var(--green); font-size: var(--fs-mini); font-weight: 700; }

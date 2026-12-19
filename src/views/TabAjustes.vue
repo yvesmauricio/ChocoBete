@@ -1113,6 +1113,13 @@ watch(() => s.company, (novoValor) => {
 
 const { preferencia: preferenciaLayout, isDesktop, definirModo: definirModoLayout } = useLayoutMode()
 const abaAtiva = ref('perfil')
+// Atalho "Backup" da gaveta Mais áreas: abre Ajustes já na aba Backup.
+function consumirAtalho() {
+  if (s.atalhoAba !== 'backup') return
+  s.atalhoAba = null
+  abaAtiva.value = 'backup'
+}
+watch(() => s.atalhoAba, consumirAtalho, { immediate: true })
 
 // ── Impressão de etiquetas (por aparelho) ─────────────────────────
 // Só o resumo mora aqui; escolher a forma e calibrar é feito no AjusteImpressaoModal.

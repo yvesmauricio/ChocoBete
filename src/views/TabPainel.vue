@@ -349,6 +349,14 @@ onMounted(() => s.carregarProducoes(0))
 // plano, sem trocar de aba — é o que faz o número aparecer no seletor sem
 // precisar clicar em "Compras" antes.
 onMounted(carregarListaSalva)
+// Atalho "Compras" da gaveta Mais áreas: abre a lista direto (também quando o Painel ainda nem tinha sido aberto).
+function consumirAtalho() {
+  if (s.atalhoAba !== 'compras') return
+  s.atalhoAba = null
+  abrirLista()
+}
+onMounted(consumirAtalho)
+watch(() => s.atalhoAba, consumirAtalho)
 onMounted(carregarIgnorados)
 
 // Lista de Compras

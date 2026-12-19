@@ -3,7 +3,7 @@ export const NAV_PRINCIPAL = [
   { id: 'cozinha',    icon: 'fas fa-utensils',             label: 'Produzir' },
   { id: 'receitas',   icon: 'fas fa-book-open',            label: 'Receitas' },
   { id: 'insumos',    icon: 'fas fa-boxes',                label: 'Estoque' },
-  { id: 'financeiro', icon: 'fas fa-money-check-dollar',   label: 'Financeiro' },
+  { id: 'financeiro', icon: 'fas fa-money-check-dollar',   label: 'Financeiro', curto: 'Finanças' },
 ]
 
 export const NAV_EXTRA = [
@@ -37,7 +37,7 @@ export function itemVisivel(id, modulos) {
 
 // "Compras" não é uma tela da NAV: é a segunda aba do Painel. Aparece nos grupos do Painel
 // (abre a aba) e fica de fora do menu "Mais".
-export const ITEM_COMPRAS = { id: 'compras', icon: 'fas fa-basket-shopping', label: 'Compras', local: true }
+export const ITEM_COMPRAS = { id: 'compras', icon: 'fas fa-basket-shopping', label: 'Compras', local: true, destino: 'painel', aba: 'compras' }
 
 // Mapa único de áreas (Painel › Minhas áreas e menu "Mais"). Só agrupa ids que já existem.
 export const NAV_GRUPOS = [
@@ -47,13 +47,24 @@ export const NAV_GRUPOS = [
   { id: 'cuidar',   label: 'Cuidar',   icon: 'fas fa-heart',        ids: ['insumos', 'compras', 'ajustes'] },
 ]
 
+// "Backup" também não é uma tela: abre Ajustes direto na aba Backup.
+export const ITEM_BACKUP = { id: 'backup', icon: 'fas fa-cloud-arrow-up', label: 'Backup', local: true, destino: 'ajustes', aba: 'backup' }
+
+// Gaveta "Mais áreas" (celular): grades pares (2×2, 2×1, 2×2) — sem buraco no fim da linha.
+// O Painel › Minhas áreas continua usando NAV_GRUPOS.
+export const NAV_GRUPOS_MAIS = [
+  { id: 'vender',   label: 'Vender',          ids: ['pedidos', 'cardapio', 'clientes', 'kits'] },
+  { id: 'produzir', label: 'Produzir',        ids: ['etiquetas', 'producao'] },
+  { id: 'gestao',   label: 'Gestão & Cuidar', ids: ['compras', 'inteligencia', 'backup', 'ajustes'] },
+]
+
 // Barra inferior do celular (o resto fica em "Mais").
 export const NAV_BARRA_MOBILE = ['painel', 'cozinha', 'receitas', 'insumos']
 
 // Telas sem item próprio na NAV acendem o item de onde são abertas.
 export const ABA_PAI = { briefing: 'producao' }
 
-const porId = (id) => (id === 'compras' ? ITEM_COMPRAS : NAV_TODOS.find(n => n.id === id))
+const porId = (id) => (id === 'compras' ? ITEM_COMPRAS : id === 'backup' ? ITEM_BACKUP : NAV_TODOS.find(n => n.id === id))
 
 export function obterBarraMobile(modulos) {
   return NAV_BARRA_MOBILE.filter(id => itemVisivel(id, modulos)).map(porId)
@@ -65,6 +76,19 @@ export function obterGruposVisiveis(modulos, { excluir = [], comCompras = false 
   const ok = (id) => !excluir.includes(id) && (id === 'compras' ? comCompras && modulos.includes('painel') : itemVisivel(id, modulos))
   return NAV_GRUPOS
     .map(g => ({ ...g, itens: g.ids.filter(ok).map(porId) }))
+    .filter(g => g.itens.length)
+}
+
+// Itens locais da gaveta: Compras segue a permissão do Painel; Backup, a de Ajustes.
+function itemMaisVisivel(id, modulos) {
+  if (id === 'compras') return modulos.includes('painel')
+  if (id === 'backup') return modulos.includes('ajustes')
+  return itemVisivel(id, modulos)
+}
+
+export function obterGruposMais(modulos) {
+  return NAV_GRUPOS_MAIS
+    .map(g => ({ ...g, itens: g.ids.filter(id => itemMaisVisivel(id, modulos)).map(porId) }))
     .filter(g => g.itens.length)
 }
 

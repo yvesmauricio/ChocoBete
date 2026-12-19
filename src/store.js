@@ -134,6 +134,8 @@ export const useStore = defineStore('choco', () => {
   // A lista de compras em si (itens, marcados, valores ajustados) — fica
   // salva de verdade, não é recalculada do zero toda vez que abre o app.
   const listaComprasSalva = ref(null)
+  // Atalho pendente da gaveta "Mais áreas": a tela de destino consome e zera (ex.: 'compras' no Painel, 'backup' em Ajustes).
+  const atalhoAba = ref(null)
 
 
   const googleDriveConnected = ref(isGoogleDriveBackupConnected())
@@ -2136,7 +2138,7 @@ async function registrarProducaoFantasma(dados) {
 
   return {
     // UI
-    tab, producaoVisao, loading, toast, etiquetasPreSelecao,
+    tab, producaoVisao, loading, toast, etiquetasPreSelecao, atalhoAba,
     setTab, voltar, notify, abaAnterior, navDir,
 
     // Dados
