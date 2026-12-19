@@ -12,7 +12,7 @@
         <i v-if="sub.tipo === 'receita'" class="fas fa-mortar-pestle sub-ico"></i>
         {{ sub.nome }}
       </span>
-      <span>{{ fmtQ(sub.total, sub.unidade) }}</span>
+      <span>{{ formatar ? formatar(sub.total, sub.unidade) : fmtQ(sub.total, sub.unidade) }}</span>
     </div>
   </div>
 </template>
@@ -21,7 +21,8 @@
 import { fmtQtd as fmtQ } from '../utils.js'
 
 defineProps({
-  subs: { type: Array, default: () => [] }
+  subs: { type: Array, default: () => [] },
+  formatar: { type: Function, default: null }   // opcional: (total, unidade) => texto
 })
 </script>
 

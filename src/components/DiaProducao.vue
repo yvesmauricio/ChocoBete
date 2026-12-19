@@ -2,65 +2,96 @@
   <Teleport to="body">
     <div v-if="aberto" class="dp-tela">
       <section ref="folha" class="dp-pagina" role="dialog" aria-modal="true" aria-labelledby="dp-title" tabindex="-1" @keydown.esc="$emit('fechar')">
-        <header class="dp-head">
-          <button type="button" class="dp-voltar" aria-label="Voltar" @click="$emit('fechar')"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
-          <div>
-            <h1 id="dp-title">Dia de produção</h1>
-            <p>{{ dataTexto }}</p>
-          </div>
-        </header>
+        <div class="dp-topo">
+          <header class="dp-head">
+            <button type="button" class="dp-voltar" aria-label="Voltar" @click="$emit('fechar')"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+            <div class="dp-head-txt">
+              <h1 id="dp-title">Dia de produção</h1>
+              <p>{{ dataTexto }}</p>
+            </div>
+          </header>
 
-        <section v-if="lotes.length > 1" class="pr-secao">
-          <h2 class="pr-titulo">Lotes juntos</h2>
-          <div class="pr-cartao">
-            <label v-for="lote in lotes" :key="lote.id" class="pr-item pr-linha dp-lote">
+          <div class="dp-prog" :class="{ 'dp-prog--ok': totalEtapas > 0 && percentual === 100 }" role="group" aria-label="Progresso da produção">
+            <div class="dp-prog-linha">
+              <span>Progresso: <b>{{ feitasEtapas }}/{{ totalEtapas }}</b> etapas</span>
+              <b class="dp-prog-pct">{{ percentual }}%</b>
+            </div>
+            <div class="dp-prog-trilho" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="percentual">
+              <div class="dp-prog-barra" :style="{ width: percentual + '%' }"></div>
+            </div>
+          </div>
+
+          <div class="dp-abas" role="tablist" aria-label="Etapas da produção">
+            <button type="button" role="tab" class="dp-aba" :class="{ 'dp-aba--ativa': aba === 'pesar' }" :aria-selected="aba === 'pesar'" @click="aba = 'pesar'">
+              Para pesar<span class="dp-aba-n"> ({{ totalPesar }})</span>
+            </button>
+            <button type="button" role="tab" class="dp-aba" :class="{ 'dp-aba--ativa': aba === 'montar' }" :aria-selected="aba === 'montar'" @click="aba = 'montar'">
+              Para montar<span class="dp-aba-n"> ({{ totalMontar }})</span>
+            </button>
+          </div>
+        </div>
+
+        <section v-if="lotes.length > 1" class="dp-secao">
+          <h2 class="dp-titulo">Lotes juntos</h2>
+          <div class="dp-cartao">
+            <label v-for="lote in lotes" :key="lote.id" class="dp-lote">
               <input v-model="incluidos[lote.id]" type="checkbox">
-              <span class="pr-nome">{{ lote.titulo }}<small>{{ subtituloLote(lote) }}</small></span>
+              <span class="dp-nome">{{ lote.titulo }}<small>{{ subtituloLote(lote) }}</small></span>
             </label>
           </div>
         </section>
 
-        <section class="pr-secao">
-          <h2 class="pr-titulo">O que produzir</h2>
-          <ul v-if="receitas.length" class="pr-cartao">
-            <li v-for="receita in receitas" :key="receita.key" class="pr-item pr-linha">
-              <span class="pr-nome">{{ receita.nome }}<small v-if="selecionados.length > 1">{{ receita.origens.map(o => `${o.lote}: ${fmtQtd(o.qtd)}`).join(', ') }}</small></span>
-              <strong class="pr-qtd">{{ fmtQtd(receita.qtd) }} {{ receita.unidade }}</strong>
-            </li>
-          </ul>
-          <p v-else class="dp-empty">Marque ao menos um lote.</p>
-        </section>
-
-        <section class="pr-secao">
-          <h2 class="pr-titulo">Para pesar</h2>
+        <!-- Aba 1: Para pesar -->
+        <section v-show="aba === 'pesar'" class="dp-secao" role="tabpanel">
           <template v-for="grupo in gruposInsumos" :key="grupo.nome">
-            <h3 class="pr-rotulo">{{ grupo.nome }}</h3>
-            <ul class="pr-cartao" :class="{ 'pr-cartao--choco': grupo.id === 0 }">
-              <li v-for="ing in grupo.itens" :key="ing.id" class="pr-item">
-                <div class="pr-linha">
-                  <span class="pr-nome">{{ ing.nome }}<small v-if="selecionados.length > 1">{{ ing.origens.join(', ') }}</small></span>
-                  <strong class="pr-qtd">{{ formatarQtd(ing.total, ing.unidade) }}</strong>
-                </div>
-                <div v-if="ing.subIngredientes.length" class="pr-sub"><SubComposicao :subs="ing.subIngredientes" /></div>
+            <h3 class="dp-rotulo">{{ grupo.nome }}</h3>
+            <ul class="dp-cartao" :class="{ 'dp-cartao--choco': grupo.id === 0 }">
+              <li v-for="ing in grupo.itens" :key="ing.id" class="dp-item" :class="{ 'dp-item--feito': marcados[idPesar(ing)] }">
+                <button type="button" role="checkbox" class="dp-linha" :aria-checked="!!marcados[idPesar(ing)]" @click="alternar(idPesar(ing))">
+                  <span class="dp-box" aria-hidden="true"><i class="fas fa-check"></i></span>
+                  <span class="dp-nome">{{ ing.nome }}<small v-if="selecionados.length > 1">{{ ing.origens.join(', ') }}</small></span>
+                  <strong class="dp-qtd">{{ formatarPesagem(ing.total, ing.unidade) }}</strong>
+                </button>
+                <div v-if="ing.subIngredientes.length" class="dp-sub"><SubComposicao :subs="ing.subIngredientes" :formatar="formatarPesagem" /></div>
               </li>
             </ul>
           </template>
           <p v-if="!insumos.length" class="dp-empty">Nenhum insumo cadastrado nestas receitas.</p>
         </section>
 
-        <section v-if="pedidosPorCliente.length" class="pr-secao">
-          <h2 class="pr-titulo">Quem pediu o quê</h2>
-          <ul class="pr-cartao">
-            <li v-for="pedido in pedidosPorCliente" :key="pedido.id" class="pr-item pr-linha">
-              <span class="pr-nome">{{ pedido.cliente }}<small v-for="(item, i) in pedido.itens" :key="i">{{ item }}</small></span>
+        <!-- Aba 2: Para montar -->
+        <section v-show="aba === 'montar'" class="dp-secao" role="tabpanel">
+          <ul v-if="montar.length" class="dp-cartao">
+            <li v-for="receita in montar" :key="receita.key" class="dp-item" :class="{ 'dp-item--feito': marcados[idMontar(receita)] }">
+              <button type="button" role="checkbox" class="dp-linha" :aria-checked="!!marcados[idMontar(receita)]" @click="alternar(idMontar(receita))">
+                <span class="dp-box" aria-hidden="true"><i class="fas fa-check"></i></span>
+                <span class="dp-nome">{{ receita.nome }}<small v-if="selecionados.length > 1">{{ receita.origens.map(o => `${o.lote}: ${fmtQtd(o.qtd)}`).join(', ') }}</small></span>
+                <strong class="dp-qtd">{{ fmtQtd(receita.qtd) }} {{ receita.unidade }}</strong>
+              </button>
             </li>
           </ul>
+          <p v-else class="dp-empty">Marque ao menos um lote.</p>
+
+          <template v-if="pedidosPorCliente.length">
+            <h3 class="dp-rotulo">Quem pediu o quê</h3>
+            <ul class="dp-cartao">
+              <li v-for="pedido in pedidosPorCliente" :key="pedido.id" class="dp-item dp-pedido">
+                <span class="dp-nome">{{ pedido.cliente }}<small v-for="(item, i) in pedido.itens" :key="i">{{ item }}</small></span>
+              </li>
+            </ul>
+          </template>
         </section>
 
         <footer class="dp-foot">
-          <button v-for="(lote, i) in selecionados" :key="lote.id" type="button" class="dp-produzir" :class="{ 'dp-produzir--sec': i > 0 }" @click="$emit('concluir', lote)">
-            Concluir produção: {{ lote.titulo }}
-          </button>
+          <div v-if="escolhendoLote" class="dp-escolha" role="menu">
+            <button v-for="lote in selecionados" :key="lote.id" type="button" role="menuitem" class="dp-escolha-btn" @click="$emit('concluir', lote)">
+              Concluir: {{ lote.titulo }}
+            </button>
+          </div>
+          <div class="dp-acoes">
+            <button type="button" class="dp-btn dp-btn--sec" :disabled="!selecionados.length" @click="irParaEtiquetas"><span aria-hidden="true">🏷️</span> Etiquetas</button>
+            <button type="button" class="dp-btn dp-btn--pri" :disabled="!selecionados.length" :aria-expanded="selecionados.length > 1 ? escolhendoLote : undefined" @click="concluirProducao">Concluir produção</button>
+          </div>
         </footer>
       </section>
     </div>
@@ -69,7 +100,7 @@
 
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
-import { fmtQtd, getNowLocal } from '../utils.js'
+import { fmtQtd, getNowLocal, textoEtiquetaReceita, limparApenasSabor } from '../utils.js'
 import { useStore } from '../store.js'
 import SubComposicao from './SubComposicao.vue'
 import { listarPedidosCardapio } from '../db.js'
@@ -79,7 +110,7 @@ import { diaMesCurto } from '../modules/diaCurto.js'
 import { componentesKitPedido } from '../modules/pedidoItens.js'
 
 const props = defineProps({ aberto: Boolean, lotes: { type: Array, default: () => [] }, dataTexto: { type: String, default: '' } })
-defineEmits(['fechar', 'concluir'])
+const emit = defineEmits(['fechar', 'concluir'])
 const s = useStore()
 const incluidos = reactive({})
 const folha = ref(null)
@@ -109,6 +140,8 @@ watch(() => props.lotes, (lotes) => {
 }, { immediate: true })
 watch(() => props.aberto, async (aberto) => {
   if (!aberto) return
+  aba.value = 'pesar'
+  escolhendoLote.value = false
   for (const lote of props.lotes) incluidos[lote.id] = true // sempre abre com tudo marcado
   nextTick(() => folha.value?.focus())
   try { pedidos.value = await listarPedidosCardapio() } catch { pedidos.value = [] }
@@ -122,7 +155,7 @@ const receitas = computed(() => {
     const unidade = item.unidade_rendimento || 'un'
     const key = `${nome}|${unidade}`
     const qtd = Number(item.quantidade_produzida || item.quantidade) || 0
-    const entry = mapa.get(key) || { nome, unidade, qtd: 0, origens: {} }
+    const entry = mapa.get(key) || { nome, unidade, qtd: 0, origens: {}, intermediaria: !!(item.eh_intermediaria || s.receitas.find(r => r.uuid === item.receita_id)?.eh_intermediaria) }
     entry.qtd += qtd
     entry.origens[rotuloOrigem(lote)] = (entry.origens[rotuloOrigem(lote)] || 0) + qtd
     mapa.set(key, entry)
@@ -196,22 +229,188 @@ const gruposInsumos = computed(() => ['Chocolate', 'Recheios', 'Outros insumos']
 function emArvore(lista, pai = '') {
   return lista.filter(x => (x.paiChave || '') === pai).flatMap(x => [x, ...emArvore(lista, x.chave)])
 }
+
+// ── Prancheta: arredondamento para balança de cozinha ──
+// g/ml: inteiro a partir de 10; uma casa só abaixo disso. 1000 g+ vira kg (como antes).
+function formatarPesagem(total, unidade) {
+  const n = Number(total) || 0
+  if (unidade === 'g' && n >= 1000) return fmtQtd(n / 1000, 'kg')
+  if (unidade === 'g' || unidade === 'ml') {
+    if (n >= 10) return `${Math.round(n).toLocaleString('pt-BR')} ${unidade}`
+    return `${(Math.round(n * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${unidade}`
+  }
+  return fmtQtd(n, unidade)
+}
+
+// ── Abas e listas ──
+const aba = ref('pesar')
+const escolhendoLote = ref(false)
+// "Para montar": produtos finais (receitas intermediárias já aparecem em "Para pesar" como recheio/base).
+// Se o lote só tem intermediárias, mostra todas para a aba não ficar vazia.
+const montar = computed(() => {
+  const finais = receitas.value.filter(r => !r.intermediaria)
+  return finais.length ? finais : receitas.value
+})
+
+// ── Progresso salvo no aparelho (sobrevive a minimizar o app / recarregar) ──
+const CHAVE_PROGRESSO = 'cb_dia_producao_progresso_v1'
+const VALIDADE_MS = 48 * 3600 * 1000
+const marcados = reactive({})
+const lerProgresso = () => { try { return JSON.parse(localStorage.getItem(CHAVE_PROGRESSO)) || {} } catch { return {} } }
+const sessao = computed(() => selecionados.value.length
+  ? `${props.dataTexto}|${selecionados.value.map(l => l.id).sort().join(',')}`
+  : '')
+let carregando = false
+watch([sessao, () => props.aberto], ([chave, aberto]) => {
+  if (!aberto || !chave) return
+  carregando = true
+  for (const k of Object.keys(marcados)) delete marcados[k]
+  Object.assign(marcados, lerProgresso()[chave]?.marcados || {})
+  nextTick(() => { carregando = false })
+}, { immediate: true })
+watch(marcados, () => {
+  if (carregando || !sessao.value) return
+  try {
+    const tudo = lerProgresso()
+    const agora = Date.now()
+    for (const [k, v] of Object.entries(tudo)) if (!v?.t || agora - v.t > VALIDADE_MS) delete tudo[k]
+    const feitos = Object.fromEntries(Object.entries(marcados).filter(([, v]) => v))
+    if (Object.keys(feitos).length) tudo[sessao.value] = { t: agora, marcados: feitos }
+    else delete tudo[sessao.value]
+    localStorage.setItem(CHAVE_PROGRESSO, JSON.stringify(tudo))
+  } catch { /* sem espaço: o progresso segue só na tela */ }
+}, { deep: true })
+
+const alternar = (id) => { marcados[id] = !marcados[id] }
+const idPesar = (ing) => `p:${ing.id}`
+const idMontar = (r) => `m:${r.key}`
+const totalPesar = computed(() => insumos.value.length)
+const totalMontar = computed(() => montar.value.length)
+const feitosPesar = computed(() => insumos.value.filter(i => marcados[idPesar(i)]).length)
+const feitosMontar = computed(() => montar.value.filter(r => marcados[idMontar(r)]).length)
+const totalEtapas = computed(() => totalPesar.value + totalMontar.value)
+const feitasEtapas = computed(() => feitosPesar.value + feitosMontar.value)
+const percentual = computed(() => totalEtapas.value ? Math.round(feitasEtapas.value / totalEtapas.value * 100) : 0)
+
+// ── Rodapé ──
+// Manda os produtos e quantidades desta produção para a fila do Gestor de Etiquetas
+// (mesmo sinal que o botão "Etiqueta" da tela de Produção usa) e abre a tela de Etiquetas.
+function irParaEtiquetas() {
+  const mapa = new Map()
+  for (const lote of selecionados.value) for (const item of lote.itens) {
+    const receita = s.receitas.find(r => r.uuid === item.receita_id)
+    if (item.eh_intermediaria || receita?.eh_intermediaria) continue
+    const texto = receita ? textoEtiquetaReceita(receita) : limparApenasSabor(item.nome_receita || item.receita_nome)
+    const qtd = Number(item.quantidade_produzida || item.quantidade) || 0
+    if (!texto || qtd <= 0) continue
+    mapa.set(texto, (mapa.get(texto) || 0) + qtd)
+  }
+  if (!mapa.size) return s.notify('Não há produtos para etiquetar nesta produção.', 'error')
+  s.etiquetasPreSelecao = [...mapa.entries()].map(([texto, qtd]) => ({ texto, qtd }))
+  emit('fechar')
+  s.setTab('etiquetas')
+}
+function concluirProducao() {
+  if (selecionados.value.length === 1) emit('concluir', selecionados.value[0])
+  else if (selecionados.value.length > 1) escolhendoLote.value = !escolhendoLote.value
+}
 </script>
 
-<style src="../assets/producao-pesagem.css"></style>
 <style scoped>
 .dp-tela { position: fixed; inset: 0; z-index: 1200; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.dp-pagina { width: 100%; max-width: 520px; min-height: 100%; margin: 0 auto; box-sizing: border-box; padding: 0 20px; display: flex; flex-direction: column; gap: 32px; color: var(--brown-dark); outline: none; }
-.dp-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 -20px -12px; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 12px; background: var(--bg); }
+.dp-pagina { --dp-choc: #3E1F1B; width: 100%; max-width: 520px; min-height: 100%; margin: 0 auto; box-sizing: border-box; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; color: var(--brown-dark); outline: none; }
+
+/* Topo fixo: título + progresso + abas */
+.dp-topo { position: sticky; top: 0; z-index: 3; margin: 0 -16px; padding: 0 16px; background: var(--bg); }
+.dp-head { display: flex; align-items: center; gap: 4px; padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px; }
 .dp-voltar { width: 48px; height: 48px; flex-shrink: 0; margin-left: -12px; border: 0; border-radius: 50%; background: transparent; color: var(--brown); font-size: 1.25rem; cursor: pointer; }
 .dp-voltar:active { background: var(--gold-bg); }
-.dp-head h1 { margin: 0; font: 400 1.75rem/1.15 var(--font-display, serif); font-synthesis: none; }
-.dp-head p { margin: 2px 0 0; font-size: .875rem; color: var(--ink-soft); }
-.dp-empty { margin: 0; font-size: .9375rem; color: var(--ink-soft); }
-.dp-lote { justify-content: flex-start; cursor: pointer; }
-.dp-lote input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--brown); }
-.dp-foot { position: sticky; bottom: 0; margin: auto -20px 0; padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; background: var(--bg); border-top: 1px solid var(--border); }
-.dp-produzir { min-height: 54px; padding: 0 20px; border: 1px solid var(--brown); border-radius: 999px; background: var(--brown); color: #fff; font: 800 1rem var(--font-body, inherit); cursor: pointer; }
-.dp-produzir--sec { background: var(--surface); border-color: var(--border2); color: var(--brown-dark); }
-.dp-voltar:focus-visible, .dp-produzir:focus-visible, .dp-lote:focus-within { outline: 3px solid var(--gold-dark); outline-offset: -3px; }
+.dp-head-txt { min-width: 0; }
+.dp-head h1 { margin: 0; font: 400 1.5rem/1.15 var(--font-display, serif); font-synthesis: none; }
+.dp-head p { margin: 2px 0 0; font-size: .875rem; color: var(--muted); }
+
+.dp-prog { padding: 10px 14px 12px; background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-sm); }
+.dp-prog-linha { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: .875rem; font-weight: 600; color: var(--muted); }
+.dp-prog-linha b { color: var(--dp-choc); }
+.dp-prog-pct { font-family: var(--mono); font-size: 1rem; }
+.dp-prog-trilho { height: 8px; margin-top: 8px; border-radius: 999px; background: var(--cream-deep); overflow: hidden; }
+.dp-prog-barra { height: 100%; border-radius: 999px; background: var(--dp-choc); transition: width .3s ease, background-color .3s; }
+.dp-prog--ok .dp-prog-barra { background: var(--green); }
+.dp-prog--ok .dp-prog-pct { color: var(--green); }
+
+.dp-abas { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; border-bottom: 1px solid var(--border); }
+.dp-aba {
+  position: relative; min-height: 48px; padding: 0 4px; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: .9375rem; font-weight: 700; color: var(--muted); white-space: nowrap; transition: color var(--t);
+}
+.dp-aba-n { font-weight: 600; opacity: .8; }
+.dp-aba::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--dp-choc); transform: scaleX(0); transition: transform .2s ease; }
+.dp-aba--ativa { color: var(--dp-choc); }
+.dp-aba--ativa::after { transform: scaleX(1); }
+.dp-aba:active { background: rgba(62, 31, 27, .05); }
+
+/* Listas */
+.dp-secao { display: flex; flex-direction: column; gap: 10px; }
+.dp-titulo { margin: 0; font: 400 1.25rem/1.2 var(--font-display, serif); font-synthesis: none; }
+.dp-rotulo { margin: 6px 0 0; font-size: .875rem; font-weight: 700; color: var(--muted); }
+.dp-empty { margin: 0; font-size: .9375rem; color: var(--muted); }
+.dp-cartao { margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.dp-item + .dp-item { border-top: 1px solid var(--border); }
+.dp-linha {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px 14px; box-sizing: border-box;
+  border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background-color var(--t);
+}
+.dp-linha:active { background: rgba(62, 31, 27, .06); }
+.dp-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 1rem; font-weight: 700; line-height: 1.3; color: var(--brown-dark); overflow-wrap: anywhere; }
+.dp-nome small { font-size: .8125rem; font-weight: 500; line-height: 1.4; color: var(--muted); }
+.dp-qtd { flex: none; max-width: 45%; text-align: right; font-size: 1.125rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--brown-dark); }
+
+/* Checkbox grande (28px) */
+.dp-box { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid var(--border2); border-radius: 8px; background: #fff; color: transparent; font-size: .85rem; transition: background-color .15s, border-color .15s, color .15s; }
+.dp-item--feito { background: rgba(26, 122, 69, .07); }
+.dp-item--feito .dp-box { background: var(--green); border-color: var(--green); color: #fff; }
+.dp-item--feito .dp-nome > :first-child, .dp-item--feito .dp-qtd { text-decoration: line-through; text-decoration-thickness: 1px; }
+.dp-item--feito .dp-nome, .dp-item--feito .dp-qtd { color: var(--muted); }
+
+/* Chocolate: card escuro */
+.dp-cartao--choco { background: var(--dp-choc); border-color: var(--dp-choc); }
+.dp-cartao--choco .dp-item + .dp-item { border-color: rgba(244, 169, 189, .22); }
+.dp-cartao--choco .dp-linha { min-height: 72px; }
+.dp-cartao--choco .dp-linha:active { background: rgba(255, 255, 255, .08); }
+.dp-cartao--choco .dp-nome, .dp-cartao--choco .dp-qtd { color: #fff; }
+.dp-cartao--choco .dp-qtd { color: var(--gold-light); font-size: 1.375rem; }
+.dp-cartao--choco .dp-nome small { color: #e6c3cb; }
+.dp-cartao--choco .dp-box { background: transparent; border-color: rgba(255, 255, 255, .6); }
+.dp-cartao--choco .dp-item--feito { background: rgba(26, 122, 69, .28); }
+.dp-cartao--choco .dp-item--feito .dp-box { background: #3fbf7f; border-color: #3fbf7f; }
+.dp-cartao--choco .dp-item--feito .dp-nome, .dp-cartao--choco .dp-item--feito .dp-qtd { color: rgba(255, 255, 255, .6); }
+
+/* Sub-ingredientes do recheio (indentados sob o checkbox) */
+.dp-sub { padding: 0 14px 12px 54px; }
+.dp-sub :deep(.sub-composicao) { margin: 0; padding: 8px 12px; gap: 4px; background: var(--cream-deep); border-radius: 12px; }
+.dp-sub :deep(.plan-sub-item) { align-items: baseline; font-size: .875rem; line-height: 1.4; color: var(--brown); }
+.dp-sub :deep(.plan-sub-item > span:first-child) { min-width: 0; overflow-wrap: anywhere; }
+.dp-sub :deep(.plan-sub-item > span:last-child) { flex: none; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dp-sub :deep(.c-brown) { display: none; }
+.dp-item--feito .dp-sub { opacity: .55; }
+
+.dp-pedido { padding: 12px 14px; }
+.dp-lote { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; cursor: pointer; }
+.dp-lote + .dp-lote { border-top: 1px solid var(--border); }
+.dp-lote input { width: 24px; height: 24px; flex-shrink: 0; accent-color: var(--dp-choc); }
+
+/* Rodapé fixo */
+.dp-foot { position: sticky; bottom: 0; z-index: 3; margin: auto -16px 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; background: var(--bg); border-top: 1px solid var(--border); box-shadow: 0 -4px 14px rgba(62, 31, 27, .06); }
+.dp-acoes { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+.dp-btn { min-height: 52px; min-width: 0; padding: 0 12px; border-radius: 999px; font: 800 .9375rem var(--font-body, inherit); white-space: nowrap; cursor: pointer; }
+.dp-btn:disabled { opacity: .5; cursor: default; }
+.dp-btn--sec { background: #fff; color: var(--dp-choc); border: 1.5px solid var(--dp-choc); }
+.dp-btn--pri { background: var(--dp-choc); color: #fff; border: 1.5px solid var(--dp-choc); }
+.dp-btn:active:not(:disabled) { transform: scale(.97); }
+.dp-escolha { display: flex; flex-direction: column; gap: 6px; }
+.dp-escolha-btn { min-height: 48px; padding: 0 16px; border: 1px solid var(--border2); border-radius: 14px; background: #fff; color: var(--dp-choc); font: 700 .9375rem var(--font-body, inherit); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+
+.dp-voltar:focus-visible, .dp-btn:focus-visible, .dp-aba:focus-visible, .dp-linha:focus-visible, .dp-escolha-btn:focus-visible, .dp-lote:focus-within { outline: 3px solid #9E3B55; outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) { .dp-prog-barra, .dp-aba::after, .dp-box { transition: none; } }
 </style>
