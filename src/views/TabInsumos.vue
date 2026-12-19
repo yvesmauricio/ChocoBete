@@ -1,29 +1,9 @@
 <template>
   <div class="tab-insumos">
-    <div class="tab-hdr">
-      <div class="tab-hdr-top">
-        <h2 class="tab-title"><i class="fas fa-boxes"></i> Estoque</h2>
-        <div class="tab-actions">
-          <button
-            class="btn-icon filtro-toggle-btn"
-            :class="{ active: filtrosAbertos }"
-            title="Buscar e filtrar"
-            @click="filtrosAbertos = !filtrosAbertos"
-          >
-            <i class="fas fa-filter"></i>
-            <span v-if="filtrosAtivos" class="filtro-toggle-dot"></span>
-          </button>
-        </div>
-      </div>
-      <Transition name="slide-down">
-      <div v-if="filtrosAbertos">
-        <div class="search-wrap">
-          <i class="fas fa-search search-icon"></i>
-          <input v-model="busca" class="search-input" type="search" placeholder="Buscar ingrediente ou embalagem..." />
-        </div>
-        <CategoryFilter v-model="catAtiva" :items="categorias" />
-      </div>
-      </Transition>
+    <div class="tab-hdr est-hdr">
+      <EstoqueTitulo :carregado="!s.loading" :qtd-repor="qtdRepor" @ver-repor="filtro = 'acabando'" />
+      <EstoqueBusca v-model="busca" />
+      <EstoqueChips :itens="chipsFiltro" :model-value="filtro" @alternar="alternarFiltro" />
     </div>
 
     <section class="tab-content">
@@ -33,7 +13,7 @@
         <!-- Cabeçalho de colunas (só aparece no layout de desktop) -->
         <div class="tbl-head tbl-head--insumos" aria-hidden="true">
           <span class="th-main">Ingrediente</span>
-          <span class="th-cols"><span>Custo</span><span>Estoque</span><span>Mínimo</span><span>Status</span></span>
+          <span class="th-cols"><span>Compra</span><span>Estoque</span><span>Mínimo</span><span>Status</span></span>
         </div>
         <AppListRow
           v-for="p in listaFiltrada"
@@ -70,9 +50,9 @@
           </template>
           <template #title>{{ p.nome }}</template>
           <template #sub>
-            <span class="ing-preco">{{ R$(p.custo_por_unidade || 0) }}</span>
+            <span class="ing-preco">{{ RS(p.custo_por_unidade || 0) }}</span>
             <span class="ing-dot">•</span>
-            <span :class="{'c-red fw700': (p.estoque_atual || 0) <= (p.estoque_minimo || 0)}">
+            <span :class="{'c-red fw700': precisaRepor(p)}">
               Estoque: {{ fmtQ(p.estoque_atual, p.unidade_base) }}
             </span>
             <template v-if="statusValidade(p)">
@@ -82,14 +62,31 @@
               </span>
             </template>
           </template>
-          <!-- Colunas da tabela (desktop). No celular ficam escondidas: lá vale o resumo em #sub. -->
+          <!-- Direita: no celular só o atalho "+ Repor"; no desktop, as colunas da tabela. -->
           <template #right>
+            <button
+              v-if="precisaRepor(p)"
+              type="button"
+              class="est-repor est-repor--movel"
+              :aria-label="'Repor ' + p.nome"
+              @click.stop="repor(p)"
+              @mousedown.stop
+              @touchstart.stop
+            ><i class="fas fa-plus" aria-hidden="true"></i> Repor</button>
             <div class="row-cols row-cols--insumos">
-              <span class="rc rc-num">{{ R$(p.custo_por_unidade || 0) }}<small>/{{ p.unidade_base }}</small></span>
+              <span class="rc rc-num">{{ RS(p.custo_por_unidade || 0) }}</span>
               <span class="rc rc-num">{{ fmtQ(p.estoque_atual, p.unidade_base) }}</span>
               <span class="rc rc-num rc-muted">{{ fmtQ(p.estoque_minimo || 0, p.unidade_base) }}</span>
               <span class="rc">
-                <span v-if="(p.estoque_atual || 0) <= (p.estoque_minimo || 0)" class="badge badge-red"><i class="fas fa-triangle-exclamation"></i> Repor</span>
+                <button
+                  v-if="precisaRepor(p)"
+                  type="button"
+                  class="est-repor"
+                  :aria-label="'Repor ' + p.nome"
+                  @click.stop="repor(p)"
+                  @mousedown.stop
+                  @touchstart.stop
+                ><i class="fas fa-plus" aria-hidden="true"></i> Repor</button>
                 <span v-else class="badge badge-green"><i class="fas fa-check"></i> Ok</span>
                 <span v-if="statusValidade(p)" class="badge" :class="statusValidade(p).nivel === 'vencido' ? 'badge-red' : 'badge-orange'" style="margin-left:4px">
                   <i class="fas fa-hourglass-end"></i> {{ statusValidade(p).texto }}
@@ -126,10 +123,18 @@
         </AppListRow>
       </template>
 
+      <div v-else-if="filtrosAtivos" class="empty">
+        <i class="fas fa-filter-circle-xmark"></i>
+        <h3>Nada neste filtro</h3>
+        <button class="btn btn-secondary mt-12" @click="limparFiltros">
+          <i class="fas fa-rotate-left"></i> Limpar filtros
+        </button>
+      </div>
+
       <div v-else class="empty">
         <i class="fas fa-box-open"></i>
-        <h3>{{ busca ? 'Nenhum resultado' : 'Nenhum item no estoque' }}</h3>
-        <button v-if="!busca" class="btn btn-primary mt-12" @click="abrir(null)">
+        <h3>Nenhum item no estoque</h3>
+        <button class="btn btn-primary mt-12" @click="abrir(null)">
           <i class="fas fa-plus"></i> Novo Ingrediente
         </button>
       </div>
@@ -137,132 +142,141 @@
 
     <!-- Modal Detalhe/Edição -->
     <BaseModal v-if="modal === 'detalhe'" :title="form.uuid ? 'Editar Item' : 'Novo Item'" @close="fecharModal">
-      <!-- ── Topo: foto e nome; resumo para consulta rápida ── -->
-      <div class="item-topo">
-        <button type="button" class="item-foto" aria-label="Foto do item" @click="menuFoto = !menuFoto">
-              <img v-if="fotoPrevia" :src="fotoPrevia" alt="Foto do item" />
-              <FotoInsumo v-else-if="form.uuid && form.foto_v && !fotoRemover" :uuid="form.uuid" :v="form.foto_v" :tamanho="96">
-                <i class="fas fa-camera"></i>
-              </FotoInsumo>
-              <i v-else class="fas fa-camera"></i>
-        </button>
-        <div class="item-nome">
-          <strong>{{ form.nome || 'Novo item' }}</strong>
-          <span>{{ form.tipo === 'embalagem' ? 'Embalagem' : 'Ingrediente' }} · toque na foto para alterar</span>
+      <!-- ── Topo fixo: foto, nome e indicadores ao vivo (mesmo padrão do cadastro de Receitas) ── -->
+      <div class="item-fixo">
+        <div class="item-topo">
+          <button type="button" class="item-foto" aria-label="Foto do item" @click="menuFoto = !menuFoto">
+            <img v-if="fotoPrevia" :src="fotoPrevia" alt="Foto do item" />
+            <FotoInsumo v-else-if="form.uuid && form.foto_v && !fotoRemover" :uuid="form.uuid" :v="form.foto_v" :tamanho="56">
+              <i class="fas fa-camera"></i>
+            </FotoInsumo>
+            <i v-else class="fas fa-camera"></i>
+          </button>
+          <div class="item-nome">
+            <strong>{{ form.nome || 'Novo item' }}</strong>
+            <span>{{ form.tipo === 'embalagem' ? 'Embalagem' : 'Ingrediente' }} · toque na foto para alterar</span>
+          </div>
         </div>
+        <dl v-if="form.uuid" class="item-resumo">
+          <div :class="{ alerta: Number(form.estoque_minimo) > 0 && Number(form.estoque_atual) <= Number(form.estoque_minimo) }"><dt>Em estoque</dt><dd>{{ fmtQ(form.estoque_atual || 0) }} {{ form.unidade_base }}</dd></div>
+          <div><dt>Mínimo</dt><dd>{{ fmtQ(form.estoque_minimo || 0) }} {{ form.unidade_base }}</dd></div>
+          <div><dt>Custo/{{ form.unidade_base }}</dt><dd>{{ fmtCustoUn(custoUnitario) }}</dd></div>
+          <div :class="{ alerta: form.validade && form.validade < new Date().toLocaleDateString('sv-SE') }"><dt>Validade</dt><dd>{{ form.validade ? form.validade.split('-').reverse().join('/') : '-' }}</dd></div>
+        </dl>
       </div>
-            <div v-show="menuFoto" class="foto-campo-acoes item-foto-menu">
-              <!-- capture="environment": no celular abre direto a câmera traseira -->
-              <input ref="inputCamera" type="file" accept="image/*" capture="environment" hidden @change="aoEscolherFoto" />
-              <input ref="inputGaleria" type="file" accept="image/*" hidden @change="aoEscolherFoto" />
-              <button type="button" class="btn btn-secondary btn-sm" :disabled="processandoFoto" @click="inputCamera.click()">
-                <i class="fas fa-camera"></i> Tirar foto
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" :disabled="processandoFoto" @click="inputGaleria.click()">
-                <i class="fas fa-image"></i> Galeria
-              </button>
-              <button v-if="temFotoNaTela" type="button" class="btn btn-secondary btn-sm" @click="removerFotoDoForm">
-                <i class="fas fa-trash"></i> Remover
-              </button>
-            </div>
+
+      <div v-show="menuFoto" class="foto-campo-acoes item-foto-menu">
+        <!-- capture="environment": no celular abre direto a câmera traseira -->
+        <input ref="inputCamera" type="file" accept="image/*" capture="environment" hidden @change="aoEscolherFoto" />
+        <input ref="inputGaleria" type="file" accept="image/*" hidden @change="aoEscolherFoto" />
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="processandoFoto" @click="inputCamera.click()">
+          <i class="fas fa-camera"></i> Tirar foto
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="processandoFoto" @click="inputGaleria.click()">
+          <i class="fas fa-image"></i> Galeria
+        </button>
+        <button v-if="temFotoNaTela" type="button" class="btn btn-secondary btn-sm" @click="removerFotoDoForm">
+          <i class="fas fa-trash"></i> Remover
+        </button>
+      </div>
       <p v-if="processandoFoto" class="hint item-foto-info">Preparando a foto…</p>
       <p v-else-if="fotoInfo" class="hint item-foto-info">{{ fotoInfo }}</p>
-      <dl v-if="form.uuid" class="item-resumo">
-        <div :class="{ alerta: Number(form.estoque_minimo) > 0 && Number(form.estoque_atual) <= Number(form.estoque_minimo) }"><dt>Em estoque</dt><dd>{{ fmtQ(form.estoque_atual || 0) }} {{ form.unidade_base }}</dd></div>
-        <div><dt>Mínimo</dt><dd>{{ fmtQ(form.estoque_minimo || 0) }} {{ form.unidade_base }}</dd></div>
-        <div><dt>Custo/{{ form.unidade_base }}</dt><dd>{{ R$(s.getPrecoUnitarioInsumo(form)) }}</dd></div>
-        <div :class="{ alerta: form.validade && form.validade < new Date().toLocaleDateString('sv-SE') }"><dt>Validade</dt><dd>{{ form.validade ? form.validade.split('-').reverse().join('/') : '-' }}</dd></div>
-      </dl>
 
-      <div class="form-section">
-        <div class="form-section-label"><i class="fas fa-tag"></i> Identificação</div>
-        <div class="fg">
-          <label class="label label-req">Nome</label>
-          <input v-model="form.nome" class="input" placeholder="Ex: Chocolate Meio Amargo" />
-        </div>
-        <div class="fg">
-          <label class="label">Tipo</label>
-          <div class="option-grid option-grid-2">
-            <button type="button" class="option-card" :class="{ active: form.tipo === 'insumo' }" @click="form.tipo = 'insumo'">
-              <i class="fas fa-mortar-pestle option-ico"></i>
-              <span class="option-label">Ingrediente</span>
-            </button>
-            <button type="button" class="option-card" :class="{ active: form.tipo === 'embalagem' }" @click="form.tipo = 'embalagem'">
-              <i class="fas fa-box option-ico"></i>
-              <span class="option-label">Embalagem</span>
-            </button>
+      <!-- Ordem por frequência de uso: Gestão de Estoque → Unidades & Custos → Identificação.
+           Em item novo, Identificação sobe para o topo (é preciso dar o nome antes de tudo). -->
+      <div class="item-blocos" :class="{ 'item-blocos--novo': !form.uuid }">
+        <div class="form-section bloco-gestao">
+          <div class="form-section-label">
+            <i class="fas fa-warehouse"></i> Gestão de Estoque
+            <CampoAjuda>O estoque é baixado automaticamente ao finalizar produções na tela Produzir. Aumentar o saldo aqui conta como compra no histórico de preços; para corrigir o saldo sem lançar compra, use Ajustar estoque.</CampoAjuda>
           </div>
-        </div>
-      </div>
-
-      <div class="form-section">
-        <div class="form-section-label"><i class="fas fa-balance-scale"></i> Unidades & Custos</div>
-        <div class="fg">
-          <label class="label">Preço de compra</label>
-          <div class="input-with-prefix">
-            <span class="input-prefix">R$</span>
-            <input :value="maskMoney(form.custo_por_unidade)" @input="e => form.custo_por_unidade = parseMoney(e.target.value)" inputmode="numeric" class="input input-prefixed" />
+          <div class="grid-2">
+            <div class="fg">
+              <label class="label" for="est-atual">Estoque atual</label>
+              <input id="est-atual" v-model.number="form.estoque_atual" class="input" type="number" inputmode="decimal" step="any" />
+            </div>
+            <div class="fg">
+              <label class="label" for="est-min">Mínimo ideal</label>
+              <input id="est-min" v-model.number="form.estoque_minimo" class="input" type="number" inputmode="decimal" step="any" />
+            </div>
           </div>
-        </div>
-        <div class="grid-2">
-          <div class="fg">
-            <label class="label">Qtd na embalagem</label>
-            <input v-model.number="form.fator_conversao" class="input" type="number" inputmode="decimal" step="any" />
+          <div class="fg mt-8">
+            <label class="label" for="est-validade">Validade do estoque atual <span class="label-opt">(opcional)</span></label>
+            <input id="est-validade" v-model="form.validade" class="input" type="date" />
           </div>
-          <div class="fg">
-            <label class="label">Unidade base</label>
-            <select v-model="form.unidade_base" class="input">
-              <option value="g">gramas (g)</option>
-              <option value="ml">mililitros (ml)</option>
-              <option value="un">unidade (un)</option>
-              <option value="cm">centímetros (cm)</option>
-              <option value="kg">quilos (kg)</option>
-            </select>
-          </div>
-        </div>
-        <div class="custo-card valor-hint" v-if="form.unidade_base === 'cm'">
-          <i class="fas fa-ruler custo-ico"></i>
-          <span>Para fita/barbante: em <strong>Qtd na embalagem</strong> coloque os centímetros do rolo (ex.: rolo de 10 m = <strong>1000</strong>). Na receita você informa só quanto usa (ex.: 30 cm).</span>
-        </div>
-        <div class="custo-card" v-if="form.custo_por_unidade > 0">
-          <i class="fas fa-calculator custo-ico"></i>
-          <span>Custo calculado: <strong>{{ R$(s.getPrecoUnitarioInsumo(form)) }}</strong> por {{ form.unidade_base }}</span>
+          <button v-if="form.uuid" type="button" class="btn btn-secondary btn-sm mt-8" @click="ajustarDoFormulario">
+            <i class="fas fa-sliders"></i> Ajustar estoque (sem lançar compra)
+          </button>
         </div>
 
-        <button type="button" class="valor-toggle" :class="{ active: form.compra_por_valor }" @click="form.compra_por_valor = !form.compra_por_valor">
-          <div class="valor-toggle-ico"><i class="fas fa-money-bill-wave"></i></div>
-          <div class="valor-toggle-txt">
-            <strong>Eu peço por valor</strong>
-            <span>Ex.: "R$ 30 de {{ form.nome || 'Amendoim' }}", não por peso</span>
+        <div class="form-section bloco-custos">
+          <div class="form-section-label"><i class="fas fa-balance-scale"></i> Unidades & Custos</div>
+          <div class="fg">
+            <label class="label">Preço de compra</label>
+            <div class="input-with-prefix">
+              <span class="input-prefix">R$</span>
+              <input :value="maskMoney(form.custo_por_unidade)" @input="e => form.custo_por_unidade = parseMoney(e.target.value)" inputmode="numeric" class="input input-prefixed" />
+            </div>
           </div>
-          <span class="switch"><span class="switch-knob"></span></span>
-        </button>
-        <div v-if="form.compra_por_valor" class="custo-card valor-hint">
-          <i class="fas fa-circle-info custo-ico"></i>
-          <span>Na lista de compras, esse item aparece como <strong>"peça ~R$ X"</strong> em vez de gramas — calculado pelo preço cadastrado acima.</span>
-        </div>
-      </div>
+          <div class="grid-2">
+            <div class="fg">
+              <label class="label">Qtd na embalagem</label>
+              <input v-model.number="form.fator_conversao" class="input" type="number" inputmode="decimal" step="any" />
+            </div>
+            <div class="fg">
+              <label class="label">Unidade base</label>
+              <select v-model="form.unidade_base" class="input">
+                <option value="g">gramas (g)</option>
+                <option value="ml">mililitros (ml)</option>
+                <option value="un">unidade (un)</option>
+                <option value="cm">centímetros (cm)</option>
+                <option value="kg">quilos (kg)</option>
+              </select>
+            </div>
+          </div>
+          <div class="custo-card valor-hint" v-if="form.unidade_base === 'cm'">
+            <i class="fas fa-ruler custo-ico"></i>
+            <span>Para fita/barbante: em <strong>Qtd na embalagem</strong> coloque os centímetros do rolo (ex.: rolo de 10 m = <strong>1000</strong>). Na receita você informa só quanto usa (ex.: 30 cm).</span>
+          </div>
+          <div class="custo-card" v-if="form.custo_por_unidade > 0">
+            <i class="fas fa-calculator custo-ico"></i>
+            <span>Custo calculado: <strong>{{ fmtCustoUn(custoUnitario) }}</strong> por {{ form.unidade_base }}<template v-if="custoPor100"> ({{ RS(custoPor100) }} / 100{{ form.unidade_base }})</template></span>
+          </div>
 
-      <div class="form-section">
-        <div class="form-section-label"><i class="fas fa-warehouse"></i> Gestão de Estoque</div>
-        <div class="grid-2">
-          <div class="fg">
-            <label class="label">Estoque atual</label>
-            <input v-model.number="form.estoque_atual" class="input" type="number" inputmode="decimal" step="any" />
-          </div>
-          <div class="fg">
-            <label class="label">Mínimo ideal</label>
-            <input v-model.number="form.estoque_minimo" class="input" type="number" inputmode="decimal" step="any" />
+          <button type="button" class="valor-toggle" :class="{ active: form.compra_por_valor }" @click="form.compra_por_valor = !form.compra_por_valor">
+            <div class="valor-toggle-ico"><i class="fas fa-money-bill-wave"></i></div>
+            <div class="valor-toggle-txt">
+              <strong>Eu peço por valor</strong>
+              <span>Ex.: "R$ 30 de {{ form.nome || 'Amendoim' }}", não por peso</span>
+            </div>
+            <span class="switch"><span class="switch-knob"></span></span>
+          </button>
+          <div v-if="form.compra_por_valor" class="custo-card valor-hint">
+            <i class="fas fa-circle-info custo-ico"></i>
+            <span>Na lista de compras, esse item aparece como <strong>"peça ~R$ X"</strong> em vez de gramas — calculado pelo preço cadastrado acima.</span>
           </div>
         </div>
-        <div class="fg mt-8">
-          <label class="label">Validade do estoque atual <span style="font-weight:500;color:var(--muted)">(opcional)</span></label>
-          <input v-model="form.validade" class="input" type="date" />
+
+        <div class="form-section bloco-ident">
+          <div class="form-section-label"><i class="fas fa-tag"></i> Identificação</div>
+          <div class="fg">
+            <label class="label label-req" for="est-nome">Nome</label>
+            <input id="est-nome" v-model="form.nome" class="input" placeholder="Ex: Chocolate Meio Amargo" autocomplete="off" />
+          </div>
+          <div class="fg">
+            <span class="label">Tipo</span>
+            <div class="option-grid option-grid-2">
+              <button type="button" class="option-card" :class="{ active: form.tipo === 'insumo' }" @click="form.tipo = 'insumo'">
+                <i class="fas fa-mortar-pestle option-ico"></i>
+                <span class="option-label">Ingrediente</span>
+              </button>
+              <button type="button" class="option-card" :class="{ active: form.tipo === 'embalagem' }" @click="form.tipo = 'embalagem'">
+                <i class="fas fa-box option-ico"></i>
+                <span class="option-label">Embalagem</span>
+              </button>
+            </div>
+          </div>
         </div>
-        <p class="hint mt-8">O estoque é baixado automaticamente ao finalizar produções na tela Produzir. Aumentar o saldo aqui conta como compra no histórico de preços; para corrigir o saldo sem lançar compra, use Ajustar estoque.</p>
-        <button v-if="form.uuid" type="button" class="btn btn-secondary btn-sm mt-8" @click="ajustarDoFormulario">
-          <i class="fas fa-sliders"></i> Ajustar estoque (sem lançar compra)
-        </button>
       </div>
 
       <template #foot>
@@ -544,7 +558,10 @@ import { useStore } from '../store.js'
 import { R$, normalizar, maskMoney, parseMoney, fmtQtd as fmtQ, precoBaseHistorico, fmtPrecoBase } from '../utils.js'
 import BaseModal from '../components/BaseModal.vue'
 import AppListRow from '../components/AppListRow.vue'
-import CategoryFilter from '../components/CategoryFilter.vue'
+import EstoqueTitulo from '../components/estoque/EstoqueTitulo.vue'
+import EstoqueBusca from '../components/estoque/EstoqueBusca.vue'
+import EstoqueChips from '../components/estoque/EstoqueChips.vue'
+import CampoAjuda from '../components/receitas/CampoAjuda.vue'
 import { useModalStack } from '../composables/useModalStack.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import ModalCompra from '../components/ModalCompra.vue'
@@ -589,24 +606,64 @@ const {
 } = useModalCompra()
 
 const busca = ref('')
-const catAtiva = ref('Todas')
-const categorias = ['Todas', 'Ingrediente', 'Embalagem']
+const filtro = ref('todos')   // todos | acabando | vencendo | insumo | embalagem
 
-// ── Cabeçalho colapsável: busca/categoria ocultos por padrão ──
-const filtrosAbertos = ref(false)
-const filtrosAtivos = computed(() => !!busca.value.trim() || catAtiva.value !== 'Todas')
-watch(filtrosAtivos, ativo => { if (ativo) filtrosAbertos.value = true }, { immediate: true })
-const tipoInsumoMap = { 'Ingrediente': 'insumo', 'Embalagem': 'embalagem' }
+// Moeda com o prefixo (R$() devolve só o número) e custo unitário com precisão:
+// R$ 3,95 por 1.000 g = R$ 0,00395/g, que aparecia como "0,00" com 2 casas.
+const RS = (v) => 'R$\u00a0' + R$(v)
+const fmtCustoUn = (v) => {
+  const n = Number(v) || 0
+  const dec = n > 0 && n < 1 ? 4 : 2
+  return 'R$\u00a0' + n.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec })
+}
+const custoUnitario = computed(() => s.getPrecoUnitarioInsumo(form))
+const custoPor100 = computed(() =>
+  ['g', 'ml'].includes(form.unidade_base) && custoUnitario.value > 0 ? custoUnitario.value * 100 : 0
+)
+
+// Estoque no mínimo (ou zerado) = precisa repor
+const precisaRepor = (p) => (p.estoque_atual || 0) <= (p.estoque_minimo || 0)
+
+const FILTROS = [
+  { valor: 'todos',     rotulo: 'Todos',        ok: () => true },
+  { valor: 'acabando',  rotulo: 'Acabando',     ok: precisaRepor, tom: 'alerta' },
+  { valor: 'vencendo',  rotulo: 'Vencendo',     ok: p => !!statusValidade(p), tom: 'aviso' },
+  { valor: 'insumo',    rotulo: 'Ingredientes', ok: p => p.tipo !== 'embalagem' },
+  { valor: 'embalagem', rotulo: 'Embalagens',   ok: p => p.tipo === 'embalagem' },
+]
+
+const porBusca = computed(() => {
+  const q = normalizar(busca.value.trim())
+  return q ? s.produtos.filter(p => normalizar(p.nome).includes(q)) : s.produtos
+})
+
+// Contadores respeitam a busca; chip vazio some, exceto o que está selecionado.
+const chipsFiltro = computed(() =>
+  FILTROS
+    .map(f => ({ valor: f.valor, rotulo: f.rotulo, tom: f.tom, total: porBusca.value.filter(f.ok).length }))
+    .filter(c => c.valor === 'todos' || c.total > 0 || c.valor === filtro.value)
+)
 
 const listaFiltrada = computed(() => {
-  const q = normalizar(busca.value)
-  const tipoAlvo = tipoInsumoMap[catAtiva.value]
-  return s.produtos.filter(p => {
-    const matchBusca = !q || normalizar(p.nome).includes(q)
-    const matchCat = catAtiva.value === 'Todas' || p.tipo === tipoAlvo
-    return matchBusca && matchCat
-  }).sort((a,b) => a.nome.localeCompare(b.nome))
+  const ok = (FILTROS.find(f => f.valor === filtro.value) || FILTROS[0]).ok
+  return porBusca.value.filter(ok).slice().sort((a, b) => a.nome.localeCompare(b.nome))
 })
+
+const qtdRepor = computed(() => s.produtos.filter(precisaRepor).length)
+const filtrosAtivos = computed(() => !!busca.value.trim() || filtro.value !== 'todos')
+
+function alternarFiltro(valor) { filtro.value = filtro.value === valor ? 'todos' : valor }
+function limparFiltros() { busca.value = ''; filtro.value = 'todos' }
+
+// "+ Repor": abre a entrada de compra (a mesma do toque longo na linha)
+function repor(p) {
+  lpCancel()
+  modalHistorico.value = null
+  modalSimulador.value = null
+  modalAjuste.value = null
+  if (modal.value === 'detalhe') fecharModal()
+  abrirModalPreco(p)
+}
 
 const form = reactive({ uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, validade: '', compra_por_valor: false, foto_v: null })
 
@@ -962,6 +1019,29 @@ async function confirmarAjuste() {
 .foto-campo-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .tab-content { padding-top: 12px; }
 
+/* ── Cabeçalho da lista (tokens do ChocoBete, mesmos de Receitas) ── */
+.est-hdr {
+  --rc-choc: #3E1F1B;
+  --rc-berry: #9E3B55;
+  padding: 4px 0 0;
+  background: #FAF7F5;
+}
+
+/* Atalho "+ Repor" */
+.est-repor {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  height: 32px; padding: 0 12px; border: 1.5px solid #E8C3CC; border-radius: var(--r-full);
+  background: #F5E6EA; color: #9E3B55;
+  font: inherit; font-size: var(--fs-mini); font-weight: 800; white-space: nowrap; cursor: pointer;
+  transition: transform var(--t), background var(--t);
+}
+.est-repor::after { content: ''; position: absolute; inset: -6px -2px; }   /* alvo de toque de 44px */
+.est-repor i { font-size: .68rem; }
+.est-repor:active { transform: scale(.95); background: #EFD3DA; }
+.est-repor:focus-visible { outline: 3px solid #9E3B55; outline-offset: 1px; }
+.est-repor--movel { margin-right: 2px; }
+html.is-desktop .est-repor--movel { display: none; }
+
 .input-with-suffix { display:flex; align-items:stretch; border:1.5px solid var(--border); border-radius:var(--r-sm); overflow:hidden; transition:border-color var(--t); }
 .input-with-suffix:focus-within { border-color:var(--brown-mid); box-shadow:0 0 0 3px rgba(138,72,76,.12); }
 .input-with-suffix .input { border:none; box-shadow:none; flex:1; min-width:0; }
@@ -1037,8 +1117,10 @@ async function confirmarAjuste() {
 .aj-neg { color:var(--red, #dc2626); }
 .aj-pos { color:var(--green, #2e7d32); }
 
-.item-topo { display: flex; gap: 12px; align-items: center; padding: 14px 16px; background: var(--surface); }
-.item-foto { width: 80px; height: 80px; flex-shrink: 0; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--cream); color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+/* Topo fixo do cadastro: fica visível enquanto o formulário rola */
+.item-fixo { position: sticky; top: 0; z-index: 5; box-shadow: 0 2px 8px rgba(62, 31, 27, .06); }
+.item-topo { display: flex; gap: 12px; align-items: center; padding: 8px 16px; background: var(--surface); }
+.item-foto { width: 56px; height: 56px; flex-shrink: 0; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--cream); color: var(--muted); font-size: 1.3rem; cursor: pointer; }
 .item-foto img { width: 100%; height: 100%; object-fit: cover; }
 .estoque-foto-preview { cursor: zoom-in; }
 .estoque-foto-overlay { position: fixed; inset: 0; z-index: calc(var(--z-modal) + 10); display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(43,21,22,.58); }
@@ -1046,12 +1128,23 @@ async function confirmarAjuste() {
 .estoque-foto-visualizador img { display: block; width: auto; height: auto; max-width: calc(92vw - 20px); max-height: calc(86vh - 20px); object-fit: contain; border-radius: 12px; }
 .estoque-foto-fechar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--brown-mid); box-shadow: var(--shadow-sm); font-size: 1rem; cursor: pointer; }
 .item-nome { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.item-nome strong { font-size: 1.1rem; color: var(--brown-dark); }
+.item-nome strong { font-size: 1.05rem; color: var(--brown-dark); }
 .item-nome span { font-size: var(--fs-mini); color: var(--muted); }
 .item-foto-menu { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px; background: var(--surface); }
 .item-foto-info { padding: 0 16px 8px; background: var(--surface); margin: 0; }
-.item-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); margin: 0; padding: 10px 8px; background: var(--gold-bg); border-bottom: 8px solid var(--bg); text-align: center; }
+.item-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 8px 4px; background: #F5E6EA; text-align: center; }
+.item-resumo > div { min-width: 0; }
 .item-resumo dt { font-size: var(--fs-mini); color: var(--muted); }
-.item-resumo dd { margin: 0; font-size: .85rem; font-weight: 800; color: var(--brown-dark); }
+.item-resumo dd { margin: 0; font-size: .85rem; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .item-resumo .alerta dd { color: var(--red); }
+
+/* ── Blocos do cadastro: ordem por frequência de uso ── */
+.item-blocos { display: flex; flex-direction: column; margin-top: 8px; }
+.item-blocos .form-section { margin-bottom: 0; }
+.item-blocos .form-section-label { flex-wrap: wrap; }
+.item-blocos--novo .bloco-ident  { order: 1; }
+.item-blocos--novo .bloco-custos { order: 2; }
+.item-blocos--novo .bloco-gestao { order: 3; }
+.item-blocos .grid-2 > .fg { min-width: 0; }
+.item-blocos .input { max-width: 100%; }
 </style>
