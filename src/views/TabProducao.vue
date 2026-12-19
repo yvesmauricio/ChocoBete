@@ -22,12 +22,24 @@
 
       <!-- ─── A produzir ─── -->
       <section aria-labelledby="pd-h-produzir">
-        <h3 id="pd-h-produzir" class="pd-section-title">A produzir</h3>
+        <div class="pd-produzir-head">
+          <h3 id="pd-h-produzir" class="pd-section-title">A produzir</h3>
+          <div v-if="gruposSelecionaveis.length > 1 || selecionando" class="pd-sel-acoes">
+            <button v-if="selecionando" type="button" class="pd-sel-btn" @click="alternarTodos">{{ todosSelecionados ? 'Limpar' : 'Todos' }}</button>
+            <button type="button" class="pd-sel-btn pd-sel-btn--pri" :aria-pressed="selecionando" @click="alternarSelecao">
+              <i class="fas" :class="selecionando ? 'fa-xmark' : 'fa-list-check'" aria-hidden="true"></i> {{ selecionando ? 'Cancelar' : 'Selecionar' }}
+            </button>
+          </div>
+        </div>
         <div v-if="gruposAgendados.length" class="production-groups">
-          <article v-for="grupo in gruposAgendados" :key="grupo.id" class="production-card card-agendado" :class="{ 'card-locked': travado(grupo) }">
+          <article v-for="grupo in gruposAgendados" :key="grupo.id" class="production-card card-agendado" :class="{ 'card-locked': travado(grupo), 'card-sel': selecionando && estaSelecionado(grupo) }">
             <div class="lote-card-content">
               <div class="lote-hdr-row">
-                <div class="lote-info">
+                <button v-if="selecionando" type="button" role="checkbox" class="pd-sel-box" :class="{ 'pd-sel-box--on': estaSelecionado(grupo) }"
+                  :aria-checked="estaSelecionado(grupo)" :disabled="travado(grupo)" :aria-label="'Selecionar ' + tituloGrupo(grupo)" @click="alternarGrupo(grupo)">
+                  <i class="fas fa-check" aria-hidden="true"></i>
+                </button>
+                <div class="lote-info" @click="selecionando && alternarGrupo(grupo)">
                   <h4 class="lote-titulo">{{ tituloGrupo(grupo) }}</h4>
                   <p class="lote-meta--apoio">{{ apoioGrupo(grupo) }} • {{ resumoQtd(grupo) }}</p>
                 </div>
@@ -42,10 +54,10 @@
                 </div>
               </template>
               <template v-else>
-                <div class="pd-receitas-chips">
+                <div class="pd-receitas-chips" @click="selecionando && alternarGrupo(grupo)">
                   <span v-for="receita in receitasResumoGrupo(grupo)" :key="receita.nome + receita.unidade" class="pd-receita-chip"><b>{{ receita.qtd }}</b> {{ receita.nome }}</span>
                 </div>
-                <div class="pd-card-actions">
+                <div v-if="!selecionando" class="pd-card-actions">
                   <button type="button" class="btn btn-primary pd-produzir" @click="abrirResumoLote(grupo)">Iniciar produção <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
                   <button type="button" class="btn btn-secondary pd-mais" :aria-label="'Mais ações de ' + tituloGrupo(grupo)" aria-haspopup="dialog" @click="abrirMenuLote(grupo)"><i class="fas fa-ellipsis" aria-hidden="true"></i></button>
                 </div>
@@ -159,6 +171,19 @@
     <MenuAcoes :aberto="!!menuLoteAlvo" :titulo="menuLoteAlvo ? tituloGrupo(menuLoteAlvo) : ''" :subtitulo="menuLoteAlvo ? apoioGrupo(menuLoteAlvo) : ''" :acoes="acoesLote" @fechar="menuLoteId = null" @escolher="escolherAcaoLote" />
     <MenuAcoes :aberto="!!menuItemAlvo" :titulo="menuItemAlvo ? limpar(menuItemAlvo.nome_receita || menuItemAlvo.receita_nome) : ''" :acoes="acoesItem" @fechar="menuItemAlvo = null" @escolher="escolherAcaoItem" />
 
+    <!-- Barra do modo seleção: soma só os lotes marcados -->
+    <Transition name="pd-barra">
+      <div v-if="selecionando" class="pd-sel-barra" role="region" aria-label="Soma das produções selecionadas">
+        <span class="pd-sel-resumo">
+          <b>{{ selecionadosGrupos.length }} {{ selecionadosGrupos.length === 1 ? 'lote' : 'lotes' }}</b>
+          <small>{{ resumoSelecao }}</small>
+        </span>
+        <button type="button" class="btn btn-primary pd-sel-somar" :disabled="!selecionadosGrupos.length" @click="abrirSomaSelecionados">
+          Somar produções <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </Transition>
+
     <DiaProducao
       :aberto="diaProducaoAberto"
       :lotes="lotesResumo"
@@ -219,6 +244,47 @@ function abrirResumoLote(grupo) {
 function fecharResumoDia() {
   diaProducaoAberto.value = false
   lotesResumoAtivos.value = null
+}
+
+// ── Seleção de produções para somar (Dia de produção) ──
+// Escolhe lotes "A produzir" de qualquer data e abre o Dia de produção só com eles:
+// insumos para pesar e receitas para montar já vêm somados.
+const selecionando = ref(false)
+const idsSelecionados = ref([])
+const gruposSelecionaveis = computed(() => gruposAgendados.value.filter(g => !travado(g)))
+const selecionadosGrupos = computed(() => gruposSelecionaveis.value.filter(g => idsSelecionados.value.includes(g.id)))
+const estaSelecionado = (grupo) => idsSelecionados.value.includes(grupo.id)
+const todosSelecionados = computed(() => gruposSelecionaveis.value.length > 0 && selecionadosGrupos.value.length === gruposSelecionaveis.value.length)
+function alternarSelecao() {
+  selecionando.value = !selecionando.value
+  idsSelecionados.value = []
+}
+function alternarGrupo(grupo) {
+  if (travado(grupo)) return
+  idsSelecionados.value = estaSelecionado(grupo)
+    ? idsSelecionados.value.filter(id => id !== grupo.id)
+    : [...idsSelecionados.value, grupo.id]
+}
+function alternarTodos() {
+  idsSelecionados.value = todosSelecionados.value ? [] : gruposSelecionaveis.value.map(g => g.id)
+}
+// "120 un • 8 sabores" — soma das unidades e dos sabores distintos dos lotes marcados
+const resumoSelecao = computed(() => {
+  const lotes = selecionadosGrupos.value
+  if (!lotes.length) return 'Toque nos lotes para somar'
+  const un = lotes.reduce((t, g) => t + totaisGrupo(g).un, 0)
+  const sabores = new Set(lotes.flatMap(g => (g.itens || []).map(i => limpar(i.nome_receita || i.receita_nome)).filter(Boolean))).size
+  return un > 0 ? `${fmtQ(un)} un • ${textoSabores(sabores)}` : textoSabores(sabores)
+})
+function abrirSomaSelecionados() {
+  const lotes = selecionadosGrupos.value
+  if (!lotes.length) return
+  lotesResumoAtivos.value = lotes.map(l => ({ ...l, titulo: tituloGrupo(l) }))
+  const datas = [...new Set(lotes.map(l => String(l.data || '').slice(0, 10)).filter(Boolean))]
+  diaResumoTexto.value = datas.length === 1 ? textoDiaLongo(datas[0]) : `Soma de ${lotes.length} produções`
+  selecionando.value = false
+  idsSelecionados.value = []
+  diaProducaoAberto.value = true
 }
 
 async function concluirLoteDoDia(grupo) {
@@ -856,6 +922,27 @@ onMounted(() => {
 .pd-avulsa:active { transform: scale(.97); }
 
 .pd-section-title { margin: 22px 16px 12px; color: var(--pd-choco); font: 400 23px var(--font-display, serif); font-synthesis: none; }
+.pd-produzir-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-right: 16px; }
+.pd-produzir-head .pd-section-title { margin-right: 0; }
+.pd-sel-acoes { display: flex; gap: 8px; flex-shrink: 0; margin-top: 10px; }
+.pd-sel-btn { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border2); background: #fff; color: var(--pd-choco); font: inherit; font-size: .8125rem; font-weight: 800; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.pd-sel-btn--pri[aria-pressed="false"] { background: var(--pd-tinta); color: var(--pd-berry); border-color: transparent; }
+.pd-sel-btn:active { transform: scale(.97); }
+.pd-sel-box { flex-shrink: 0; width: 28px; height: 28px; margin-top: 2px; display: grid; place-items: center; border-radius: 8px; border: 2px solid var(--border2); background: #fff; color: transparent; font-size: .8rem; cursor: pointer; padding: 0; }
+.pd-sel-box--on { background: var(--pd-choco); border-color: var(--pd-choco); color: #fff; }
+.pd-sel-box:disabled { opacity: .4; cursor: not-allowed; }
+.card-sel { border-color: var(--pd-choco); box-shadow: 0 0 0 1px var(--pd-choco); }
+.pd-sel-barra {
+  position: fixed; left: 12px; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: calc(var(--z-header) + 6);
+  max-width: 456px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 10px 10px 16px; border-radius: 18px; background: #fff; border: 1px solid var(--border2); box-shadow: 0 6px 20px rgba(62,31,27,.22);
+}
+.pd-sel-resumo { display: grid; gap: 1px; min-width: 0; }
+.pd-sel-resumo b { color: var(--pd-choco); font-size: .9375rem; }
+.pd-sel-resumo small { color: var(--ink-soft); font-size: .75rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-sel-somar { flex-shrink: 0; min-height: 48px; border-radius: 999px; background: var(--pd-choco); white-space: nowrap; }
+.pd-barra-enter-active, .pd-barra-leave-active { transition: transform .18s ease, opacity .18s ease; }
+.pd-barra-enter-from, .pd-barra-leave-to { transform: translateY(16px); opacity: 0; }
 .pd-feitos-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-right: 16px; }
 .pd-feitos-head .pd-section-title { margin-right: 0; }
 .pd-contador { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: var(--pd-tinta); color: var(--pd-berry); font-size: .78rem; font-weight: 700; margin-top: 10px; }

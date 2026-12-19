@@ -88,7 +88,10 @@ export async function comprimirFoto(arquivo, { maxLado = 640, qualidade = 0.72 }
 }
 
 // ── Nuvem (Cloudflare R2) — opcional ────────────────────────────────────
-const baseServidor = () => String(import.meta.env.VITE_GH_DOMINIO || '').trim().replace(/\/+$/, '')
+// No computador (npm run dev) a chamada vai pelo próprio localhost e o Vite repassa ao site publicado
+// (ver `server.proxy` no vite.config.js). Chamar https://chocobete.pages.dev direto do localhost é
+// bloqueado pelo navegador (CORS) e dava "net::ERR_FAILED". Mesmo padrão do d1Publish.js.
+const baseServidor = () => import.meta.env.DEV ? '' : String(import.meta.env.VITE_GH_DOMINIO || '').trim().replace(/\/+$/, '')
 
 async function tokenServidor() {
   const c = await carregarConfigD1().catch(() => null)
