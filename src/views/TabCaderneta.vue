@@ -4,10 +4,13 @@
     <!-- ══ TELA: DASHBOARD ══════════════════════════════════ -->
     <div v-if="tela === 'dashboard'" class="cad-tela cd-tela">
 
-      <!-- Cabeçalho: saudação grande e três botões fáceis de tocar -->
+      <!-- Cabeçalho: saudação + pílula do perfil, data e botões fáceis de tocar -->
       <header class="cd-hdr">
         <div class="cd-hdr-txt">
-          <h2 class="cd-saud">{{ saudacao }} <i class="fas" :class="saudacaoIcone"></i></h2>
+          <div class="cd-saud-linha">
+            <h2 class="cd-saud">{{ saudacao }}</h2>
+            <span class="cd-modo">Modo Vendas</span>
+          </div>
           <p class="cd-data">{{ dataBR }}</p>
         </div>
         <div class="cd-hdr-btns">
@@ -32,7 +35,7 @@
 
       <div class="cd-corpo">
 
-        <!-- Avisos (backup e pedidos): faixas finas, juntas, para não empurrar o resto da tela -->
+        <!-- Avisos (backup e pedidos): faixas finas e compactas, para não empurrar o resto da tela -->
         <div v-if="s.alertaBackup || pedidosBalcaoPendentes" class="cd-avisos">
           <!-- Drive desconectado ou cópia antiga -->
           <div v-if="s.alertaBackup" class="cd-aviso cd-aviso--backup">
@@ -66,7 +69,7 @@
           <CartaoHoje compacto @abrir="irPara('cardapio', { abrirHoje: true })" />
         </div>
 
-        <!-- ══ Cobrar com Pix: o valor é o protagonista; QR e copia-e-cola logo abaixo -->
+        <!-- ══ Cobrar com Pix: por padrão, QR aberto (sem valor); "Definir valor" é opcional ══ -->
         <section class="cd-pix">
           <div v-if="!chavePixVendedor" class="cd-pix-vazio">
             <i class="fas fa-circle-info"></i>
@@ -76,28 +79,29 @@
           <template v-else>
             <div class="cd-pix-topo">
               <div class="cd-pix-titulo"><i class="fas fa-qrcode"></i> Cobrar com Pix</div>
-              <label class="cd-pix-valor" :class="{ 'cd-pix-valor--vazio': !valorCobrancaTexto }">
-                <span class="cd-pix-rs">R$</span>
-                <input
-                  class="cd-pix-input"
-                  type="text"
-                  :value="valorCobrancaTexto"
-                  :style="{ width: Math.max(valorCobrancaTexto.length, 4) + 'ch' }"
-                  aria-label="Valor da cobrança"
-                  @input="onInputValorCobranca"
-                  @keydown="bloquearLetrasValor"
-                  inputmode="numeric"
-                  placeholder="0,00"
-                >
-              </label>
-              <button v-if="valorCobrancaTexto" class="cd-pix-limpar" @click="valorCobrancaTexto = ''">
-                <i class="fas fa-xmark"></i> Limpar valor
+              <button type="button" class="cd-pix-definir" :aria-expanded="definindoValor" aria-controls="cd-pix-valor-campo" @click="alternarDefinirValor">
+                {{ definindoValor ? 'Sem valor' : (valorCobrancaNum > 0 ? 'Alterar valor' : 'Definir valor') }}
               </button>
-              <p v-else class="cd-pix-dica">Toque no valor e digite</p>
             </div>
 
+            <!-- Campo de valor: só aparece depois de tocar em "Definir valor" -->
+            <label v-if="definindoValor" id="cd-pix-valor-campo" class="cd-pix-valor">
+              <span class="cd-pix-rs">R$</span>
+              <input
+                ref="inputValorPix"
+                class="cd-pix-input"
+                type="text"
+                :value="valorCobrancaTexto"
+                aria-label="Valor da cobrança"
+                @input="onInputValorCobranca"
+                @keydown="bloquearLetrasValor"
+                inputmode="numeric"
+                placeholder="0,00"
+              >
+            </label>
+
             <div class="cd-pix-corpo">
-              <!-- O próprio QR é o botão: tocar nele copia o código Pix (some o botão "Copiar" e sobra tela pros botões de baixo) -->
+              <!-- O próprio QR também é botão: tocar nele copia o código Pix -->
               <button
                 type="button"
                 class="cd-pix-qr-wrap"
@@ -108,44 +112,22 @@
               >
                 <span v-if="qrPixSvg" class="cd-pix-qr" v-html="qrPixSvg"></span>
                 <span v-else class="cd-pix-qr-erro"><i class="fas fa-triangle-exclamation"></i> Não deu pra gerar o QR</span>
-                <span v-if="qrPixSvg" class="cd-pix-qr-selo" :class="{ ok: pixCopiado }" aria-live="polite">
-                  <i class="fas" :class="pixCopiado ? 'fa-check' : 'fa-hand-pointer'"></i>
-                  {{ pixCopiado ? 'Código copiado!' : 'Toque para copiar' }}
-                </span>
               </button>
 
-              <p class="cd-pix-recebe"><i class="fas fa-building-columns"></i> Recebe em {{ chavePixMascarada }}</p>
-              <p class="cd-pix-hint">
-                {{ valorCobrancaNum > 0
-                  ? `Cliente paga exatamente R$ ${fmt(valorCobrancaNum)} ao escanear`
-                  : 'Sem valor definido — o cliente digita o valor no banco dele' }}
-              </p>
+              <div class="cd-pix-info">
+                <p class="cd-pix-status">{{ valorCobrancaNum > 0 ? 'R$ ' + fmt(valorCobrancaNum) : 'Sem valor definido' }}</p>
+                <p class="cd-pix-hint">{{ valorCobrancaNum > 0 ? 'o cliente paga esse valor ao escanear' : 'o cliente digita no banco dele' }}</p>
+                <button type="button" class="cd-pix-copiar" :class="{ ok: pixCopiado }" :disabled="!qrPixSvg" aria-live="polite" @click="copiarCodigoPixCobranca">
+                  <i class="fas" :class="pixCopiado ? 'fa-check' : 'fa-copy'"></i>
+                  {{ pixCopiado ? 'Copiado!' : 'Copiar código' }}
+                </button>
+                <p class="cd-pix-recebe"><i class="fas fa-building-columns"></i> Recebe em {{ chavePixMascarada }}</p>
+              </div>
             </div>
           </template>
         </section>
 
-        <!-- Cobranças de hoje -->
-        <section v-if="alertasDia.length" class="cd-bloco">
-          <header class="cd-bloco-cab">
-            <h3>Cobranças de hoje</h3>
-            <span class="cd-contagem">{{ alertasDia.length }}</span>
-          </header>
-          <div class="cd-card cd-card--lista">
-            <button v-for="a in alertasDiaVisiveis" :key="a.clienteId" class="cd-cob" @click="irParaResumo()">
-              <span class="cd-cob-avatar">{{ iniciais(a.clienteNome) }}</span>
-              <span class="cd-cob-info">
-                <span class="cd-cob-nome">{{ a.clienteNome }}<span v-if="a.clienteFuncao" class="cad-funcao-tag">{{ a.clienteFuncao }}</span></span>
-                <span class="cd-cob-sub">{{ a.lojaNome }}<template v-if="lojaLocal(a.lojaId)"> · {{ lojaLocal(a.lojaId) }}</template><template v-if="a.compras > 1"> · {{ a.compras }} compras</template></span>
-              </span>
-              <span class="cd-cob-val">R$ {{ fmt(a.saldo) }}</span>
-            </button>
-            <button v-if="alertasDia.length > alertasDiaVisiveis.length" class="cd-cob-mais" @click="irParaResumo()">
-              Ver mais {{ alertasDia.length - alertasDiaVisiveis.length }} {{ alertasDia.length - alertasDiaVisiveis.length === 1 ? 'cobrança' : 'cobranças' }} <i class="fas fa-chevron-right"></i>
-            </button>
-          </div>
-        </section>
-
-        <!-- Atalhos de uso menos frequente -->
+        <!-- Atalhos: grade 2×2 simétrica -->
         <section class="cd-bloco">
           <header class="cd-bloco-cab"><h3>Outros atalhos</h3></header>
           <div class="cd-atalhos">
@@ -157,7 +139,7 @@
               <span v-if="pedidosBalcaoPendentes" class="cd-badge" :class="{ 'cd-badge--info': !pedidosBalcaoUrgentes }">{{ pedidosBalcaoPendentes }}</span>
             </button>
             <button class="cd-atalho" @click="irPara('clientes')">
-              <i class="fas fa-address-book"></i><span>Clientes de pedidos</span>
+              <i class="fas fa-address-book"></i><span>Clientes</span>
             </button>
             <button class="cd-atalho" @click="abrirCalculadora">
               <i class="fas fa-calculator"></i><span>Calculadora</span>
@@ -167,7 +149,7 @@
 
       </div>
 
-      <!-- Barra de baixo: só as duas ações do dia a dia, grandes e sempre à mão -->
+      <!-- Barra de baixo: as duas ações do dia a dia, sempre à mão -->
       <nav class="cd-barra" aria-label="Ações principais">
         <button class="cd-acao cd-acao--fiado" @click="irParaNovaVenda">
           <span class="cd-acao-topo"><i class="fas fa-plus"></i><strong>Lançar fiado</strong></span>
@@ -175,7 +157,8 @@
         </button>
         <button class="cd-acao cd-acao--cobrar" @click="irParaResumo()">
           <span class="cd-acao-topo"><i class="fas fa-book-bookmark"></i><strong>Cobranças</strong></span>
-          <small>{{ alertasDia.length ? alertasDia.length + ' para hoje' : 'Quem me deve' }}</small>
+          <span v-if="stats.qtdAbertos > 0" class="cd-acao-pend">• {{ stats.qtdAbertos }} {{ stats.qtdAbertos === 1 ? 'pendente' : 'pendentes' }}</span>
+          <small>Quem me deve</small>
         </button>
       </nav>
     </div>
@@ -1886,6 +1869,20 @@ async function carregarDashboard() {
 // pessoa não precisa cadastrar a mesma informação duas vezes.
 const valorCobrancaTexto = ref('') // já formatado (ex: "25,90") — mesmo padrão "bancário" usado no resto do app
 const pixCopiado = ref(false)
+// Valor da cobrança é opcional: começa fechado (QR sem valor); "Definir valor" expande o campo.
+const definindoValor = ref(false)
+const inputValorPix = ref(null)
+async function alternarDefinirValor() {
+  if (definindoValor.value) {
+    // "Sem valor": volta ao QR aberto
+    definindoValor.value = false
+    valorCobrancaTexto.value = ''
+    return
+  }
+  definindoValor.value = true
+  await nextTick()
+  inputValorPix.value?.focus()
+}
 
 // Mesmo padrão de digitação "bancária" já usado em Insumos/Compras
 // (ver onFracValorInput em useModalCompra.js): a pessoa digita só números,
@@ -5651,134 +5648,126 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 /* ══════════════════════════════════════════════════════════════
    Caderneta › Início do vendedor (classes cd-*)
 ══════════════════════════════════════════════════════════════ */
-.cd-tela { background: var(--bg); }
+.cd-tela { --cd-bg: #FAF7F5; --cd-choco: #3E1F1B; --cd-berry: #9E3B55; --cd-tinta: #F5E6EA; background: var(--cd-bg); }
 
 /* Cabeçalho */
-.cd-hdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 10px; background: var(--surface); flex-shrink: 0; }
-.cd-hdr-txt { min-width: 0; }
-.cd-saud { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1.45rem; font-weight: 800; line-height: 1.15; color: var(--brown-dark); }
-.cd-saud i { font-size: 1.1rem; color: var(--gold); }
-.cd-data { margin: 2px 0 0; font-size: .82rem; font-weight: 600; color: var(--muted); }
+.cd-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px 8px; background: var(--surface); flex-shrink: 0; }
+.cd-hdr-txt { min-width: 0; flex: 1; }
+.cd-saud-linha { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cd-saud { margin: 0; font-size: 1.3rem; font-weight: 800; line-height: 1.15; color: var(--cd-choco); white-space: nowrap; }
+.cd-modo { min-width: 0; padding: 3px 9px; border-radius: 999px; background: var(--cd-tinta); color: var(--cd-berry); font-size: .72rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-data { margin: 2px 0 0; font-size: .8rem; font-weight: 600; color: var(--muted); }
 .cd-data::first-letter { text-transform: uppercase; }
 .cd-hdr-btns { display: flex; gap: 8px; flex-shrink: 0; }
-.cd-icbtn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 14px; background: var(--cream); color: var(--brown-mid); font-size: 1.05rem; cursor: pointer; padding: 0; transition: background var(--t); }
-.cd-icbtn:active { background: var(--cream-deep); }
-.cd-icbtn:focus-visible, .cd-atalho:focus-visible, .cd-acao:focus-visible, .cd-cob:focus-visible, .cd-aviso:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
+.cd-icbtn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 14px; background: var(--cd-tinta); color: var(--cd-berry); font-size: 1.05rem; cursor: pointer; padding: 0; transition: background var(--t); }
+.cd-icbtn:active { background: #EBD3DA; }
+.cd-icbtn:focus-visible, .cd-atalho:focus-visible, .cd-acao:focus-visible, .cd-aviso:focus-visible, .cd-pix-definir:focus-visible, .cd-pix-copiar:focus-visible { outline: 3px solid rgba(158,59,85,.45); outline-offset: 2px; }
 .cd-sync--ok { color: var(--green); background: var(--green-bg); }
 .cd-sync--syncing { background: var(--gold-bg); color: var(--gold-dark); }
 .cd-sync--error { background: var(--red); color: #fff; }
 .cd-sync:disabled { opacity: .9; cursor: default; }
 .cd-sync:not(:disabled) { cursor: pointer; }
 
-/* Corpo com rolagem própria (a barra de baixo fica fixa) */
-.cd-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+/* Corpo: tudo cabe na primeira tela (360×800); se um aviso extra aparecer, rola só aqui dentro */
+.cd-corpo { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
 .cd-corpo > * { flex-shrink: 0; }
 
-/* Avisos: faixas finas e coladas entre si */
+/* Avisos (faixas finas) */
 .cd-avisos { display: flex; flex-direction: column; gap: 6px; }
-.cd-aviso { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: none; border-radius: var(--r-md); font-family: var(--font); font-size: .8rem; font-weight: 700; line-height: 1.3; text-align: left; }
+.cd-aviso { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 12px; border: none; border-radius: 14px; font-family: var(--font); font-size: .8rem; font-weight: 700; line-height: 1.25; text-align: left; }
 .cd-aviso > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .cd-aviso--backup { background: #fff4e0; color: #8a4b00; }
-.cd-aviso--backup button { flex-shrink: 0; min-height: 36px; padding: 0 12px; border: none; border-radius: var(--r-sm); background: #8a4b00; color: #fff; font-family: var(--font); font-size: .8rem; font-weight: 800; cursor: pointer; }
+.cd-aviso--backup button { flex-shrink: 0; min-height: 34px; padding: 0 12px; border: none; border-radius: var(--r-sm); background: #8a4b00; color: #fff; font-family: var(--font); font-size: .8rem; font-weight: 800; cursor: pointer; }
 .cd-aviso--backup button:disabled { opacity: .6; }
-.cd-aviso--pedidos { background: var(--blue-bg); color: var(--blue); cursor: pointer; min-height: 44px; }
+.cd-aviso--pedidos { background: var(--cd-tinta); color: var(--cd-berry); cursor: pointer; min-height: 42px; }
 .cd-aviso--urgente { background: var(--red-bg); color: var(--red); }
 .cd-aviso-seta { font-size: var(--fs-mini); opacity: .7; }
 
-/* Vender: Enviar cardápio + O que tenho hoje, dois blocos iguais lado a lado */
+/* Vender: dois cartões lado a lado */
 .cd-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
 .cd-duo > * { min-width: 0; }
 .cd-enviar {
-  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; width: 100%; min-height: 112px; padding: 12px;
-  border: 1px solid var(--border); border-radius: 20px; cursor: pointer; text-align: left; font-family: var(--font);
-  background: linear-gradient(135deg, #fffaf0 0%, var(--cream) 100%); box-shadow: var(--shadow-md);
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; width: 100%; min-height: 92px; padding: 12px;
+  border: 1px solid var(--border); border-radius: 16px; cursor: pointer; text-align: left; font-family: var(--font);
+  background: #fff; box-shadow: var(--shadow-sm);
   transition: transform .1s ease;
 }
 .cd-enviar:active { transform: scale(.985); }
-.cd-enviar:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
-.cd-enviar-ico { width: 46px; height: 46px; border-radius: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; color: #fff; background: linear-gradient(135deg, #25a95f, var(--green)); box-shadow: 0 4px 10px rgba(26, 122, 69, .3); }
-.cd-enviar-txt { width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cd-enviar-txt strong { font-size: 1.05rem; font-weight: 800; color: var(--brown-dark); line-height: 1.15; }
+.cd-enviar:focus-visible { outline: 3px solid rgba(158,59,85,.45); outline-offset: 2px; }
+.cd-enviar-ico { width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; color: #fff; background: linear-gradient(135deg, #25a95f, var(--green)); box-shadow: 0 3px 8px rgba(26, 122, 69, .28); }
+.cd-enviar-txt { width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cd-enviar-txt strong { font-size: 1rem; font-weight: 800; color: var(--cd-choco); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cd-enviar-txt small { font-size: .78rem; font-weight: 700; line-height: 1.25; color: var(--green); }
 
-/* Cartão do Pix */
-.cd-pix { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow-md); overflow: hidden; }
-.cd-pix-topo { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 16px 16px; background: linear-gradient(155deg, var(--brown-dark) 0%, var(--brown) 70%, var(--brown-mid) 100%); }
-.cd-pix-titulo { display: inline-flex; align-items: center; gap: 8px; font-size: .92rem; font-weight: 700; color: rgba(255, 255, 255, .85); }
-.cd-pix-titulo i { color: var(--gold-light, #f4a9bd); }
-.cd-pix-valor { display: flex; align-items: baseline; justify-content: center; gap: 8px; width: 100%; margin-top: 8px; padding: 6px 0 4px; cursor: text; border-bottom: 2px dashed rgba(255, 255, 255, .28); }
-.cd-pix-valor:focus-within { border-bottom-color: var(--gold-light, #f4a9bd); }
-.cd-pix-rs { font-size: 1.4rem; font-weight: 800; color: rgba(255, 255, 255, .7); }
-.cd-pix-input { max-width: 100%; border: none; outline: none; background: transparent; padding: 0; text-align: center; font-family: var(--mono); font-size: 1.4rem !important; line-height: 1.15; font-weight: 800; color: #fff; caret-color: var(--gold-light, #f4a9bd); }
-.cd-pix-input::placeholder { color: rgba(255, 255, 255, .35); }
-.cd-pix-limpar { margin-top: 10px; min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-full); background: rgba(255, 255, 255, .16); color: #fff; font-family: var(--font); font-size: .84rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.cd-pix-limpar:active { background: rgba(255, 255, 255, .26); }
-.cd-pix-dica { margin: 10px 0 0; font-size: .84rem; font-weight: 600; color: rgba(255, 255, 255, .65); }
-.cd-pix-corpo { display: flex; flex-direction: column; align-items: center; padding: 16px 16px 14px; }
-.cd-pix-qr-wrap { position: relative; display: block; width: 100%; max-width: 200px; aspect-ratio: 1; margin-bottom: 24px; padding: 16px; background: #fff; border: 1.5px solid var(--border); border-radius: 20px; box-shadow: 0 6px 18px rgba(95,45,47, .12); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--t), box-shadow var(--t), transform var(--t); }
+/* Cobrar com Pix: card compacto, QR e texto lado a lado */
+.cd-pix { background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.cd-pix-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 0 12px 0 14px; background: var(--cd-choco); }
+.cd-pix-titulo { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: .92rem; font-weight: 800; color: #fff; white-space: nowrap; }
+.cd-pix-titulo i { color: #f4a9bd; }
+.cd-pix-definir { flex-shrink: 0; min-height: 36px; padding: 0 4px; border: 0; background: transparent; color: rgba(255,255,255,.85); font: 700 .84rem var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cd-pix-valor { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 10px 14px 0; padding: 4px 0; border-bottom: 2px dashed var(--border2); cursor: text; }
+.cd-pix-valor:focus-within { border-bottom-color: var(--cd-berry); }
+.cd-pix-rs { font-size: 1.3rem; font-weight: 800; color: var(--muted); }
+.cd-pix-input { width: 9ch; max-width: 100%; border: none; outline: none; background: transparent; padding: 0; text-align: center; font-family: var(--mono); font-size: 1.4rem !important; line-height: 1.15; font-weight: 800; color: var(--cd-choco); caret-color: var(--cd-berry); }
+.cd-pix-input::placeholder { color: rgba(62,31,27,.28); }
+.cd-pix-corpo { display: flex; align-items: center; gap: 14px; padding: 12px 14px; }
+.cd-pix-qr-wrap { position: relative; flex-shrink: 0; display: block; width: 124px; height: 124px; padding: 6px; background: #fff; border: 1.5px solid var(--border); border-radius: 14px; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--t), box-shadow var(--t), transform var(--t); }
 .cd-pix-qr-wrap:active { transform: scale(.97); }
 .cd-pix-qr-wrap:disabled { cursor: default; }
-.cd-pix-qr-wrap:focus-visible { outline: 3px solid var(--gold-light, #f4a9bd); outline-offset: 3px; }
-.cd-pix-qr-wrap.copiado { border-color: var(--green); box-shadow: 0 0 0 3px rgba(26, 122, 69, .18), 0 6px 18px rgba(26, 122, 69, .18); }
-/* Etiqueta presa na borda de baixo do QR: avisa que o toque copia o código */
-.cd-pix-qr-selo { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 68%); display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 15px; border-radius: var(--r-full); background: var(--brown-dark); color: #fff; font-size: .84rem; font-weight: 800; line-height: 1; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .28); transition: background var(--t); }
-.cd-pix-qr-selo i { color: var(--gold-light, #f4a9bd); font-size: .95em; }
-.cd-pix-qr-selo.ok { background: var(--green); }
-.cd-pix-qr-selo.ok i { color: #fff; }
+.cd-pix-qr-wrap:focus-visible { outline: 3px solid rgba(158,59,85,.45); outline-offset: 3px; }
+.cd-pix-qr-wrap.copiado { border-color: var(--green); box-shadow: 0 0 0 3px rgba(26, 122, 69, .18); }
 .cd-pix-qr { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
 .cd-pix-qr :deep(svg) { width: 100%; height: 100%; display: block; }
-.cd-pix-qr-erro { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; font-size: .86rem; color: var(--muted); }
-.cd-pix-qr-erro i { font-size: 1.3rem; color: var(--red); }
-.cd-pix-hint { margin: 10px 0 0; font-size: .84rem; line-height: 1.45; font-weight: 600; text-align: center; color: var(--muted); }
-.cd-pix-vazio { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 20px; text-align: center; }
-.cd-pix-vazio i { font-size: 1.6rem; color: var(--gold-dark); }
-.cd-pix-vazio p { margin: 0; font-size: .92rem; line-height: 1.55; color: var(--muted); }
-.cd-pix-vazio strong { color: var(--brown-dark); }
+.cd-pix-qr-erro { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; font-size: .78rem; color: var(--muted); }
+.cd-pix-qr-erro i { font-size: 1.2rem; color: var(--red); }
+.cd-pix-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.cd-pix-status { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.2; color: var(--cd-choco); overflow-wrap: anywhere; }
+.cd-pix-hint { margin: 2px 0 0; font-size: .8rem; line-height: 1.3; font-weight: 600; color: var(--muted); }
+.cd-pix-copiar { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin-top: 10px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--cd-tinta); color: var(--cd-berry); font: 800 .86rem var(--font); white-space: nowrap; cursor: pointer; transition: background var(--t), color var(--t); }
+.cd-pix-copiar:active { background: #EBD3DA; }
+.cd-pix-copiar:disabled { opacity: .5; cursor: default; }
+.cd-pix-copiar.ok { background: var(--green-bg); color: var(--green); }
+.cd-pix-recebe { margin: 8px 0 0; font-size: .74rem; font-weight: 700; line-height: 1.2; color: var(--muted); overflow-wrap: anywhere; }
+.cd-pix-recebe i { margin-right: 4px; opacity: .8; }
+.cd-pix-vazio { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px; text-align: center; }
+.cd-pix-vazio i { font-size: 1.5rem; color: var(--cd-berry); }
+.cd-pix-vazio p { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--muted); }
+.cd-pix-vazio strong { color: var(--cd-choco); }
 
-/* Blocos e lista de cobranças */
-.cd-bloco { display: flex; flex-direction: column; gap: 10px; }
+/* Blocos */
+.cd-bloco { display: flex; flex-direction: column; gap: 6px; }
 .cd-bloco-cab { display: flex; align-items: center; gap: 8px; padding: 0 2px; }
-.cd-bloco-cab h3 { margin: 0; font-size: 1.02rem; font-weight: 800; color: var(--brown-dark); }
-.cd-contagem { min-width: 24px; padding: 2px 8px; border-radius: var(--r-full); background: var(--gold-bg); color: var(--gold-dark); font-size: var(--fs-mini); font-weight: 800; text-align: center; }
-.cd-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-sm); overflow: hidden; }
-.cd-card--lista { display: flex; flex-direction: column; }
-.cd-cob { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 12px 16px; border: none; border-top: 1px solid var(--border); background: transparent; font-family: var(--font); text-align: left; cursor: pointer; }
-.cd-cob:first-child { border-top: none; }
-.cd-cob:active { background: var(--cream); }
-.cd-cob-avatar { width: 42px; height: 42px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--gold-bg); color: var(--gold-dark); font-size: .92rem; font-weight: 800; }
-.cd-cob-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cd-cob-nome { font-size: .96rem; font-weight: 800; color: var(--brown-dark); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cd-cob-sub { font-size: var(--fs-mini); color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cd-cob-val { flex-shrink: 0; font-family: var(--mono); font-size: 1rem; font-weight: 800; color: var(--red); font-variant-numeric: tabular-nums; }
-.cd-cob-mais { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: none; border-top: 1px solid var(--border); background: var(--cream); color: var(--brown-mid); font-family: var(--font); font-size: .88rem; font-weight: 800; cursor: pointer; }
-.cd-cob-mais i { font-size: var(--fs-mini); }
+.cd-bloco-cab h3 { margin: 0; font-size: .95rem; font-weight: 800; color: var(--cd-choco); }
 
-/* Atalhos secundários */
-.cd-atalhos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.cd-atalho { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 84px; padding: 12px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-sm); color: var(--brown-mid); font-family: var(--font); cursor: pointer; transition: transform var(--t); }
-.cd-atalho:active { transform: scale(.97); background: var(--cream); }
-.cd-atalho i { font-size: 1.3rem; color: var(--gold-dark); }
-.cd-atalho span { font-size: .84rem; font-weight: 800; color: var(--brown-dark); }
-.cd-badge { position: absolute; top: 8px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-radius: 11px; background: var(--red); color: #fff; font-size: .74rem; font-weight: 800; }
-.cd-badge--info { background: var(--blue, #1d4ed8); }
+/* Atalhos: grade 2×2, botões horizontais de 48px */
+.cd-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cd-atalho { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; height: 48px; padding: 0 12px; background: #fff; border: 1px solid var(--border); border-radius: 14px; color: var(--cd-choco); font-family: var(--font); text-align: left; cursor: pointer; transition: transform var(--t), background var(--t); }
+.cd-atalho:active { transform: scale(.97); background: var(--cd-bg); }
+.cd-atalho i { flex-shrink: 0; width: 20px; text-align: center; font-size: 1.05rem; color: var(--cd-berry); }
+.cd-atalho span { flex: 1; min-width: 0; font-size: .86rem; font-weight: 800; color: var(--cd-choco); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-atalho .cd-badge { flex: 0 0 auto; }
+.cd-badge { min-width: 22px; height: 22px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-radius: 11px; background: var(--red); color: #fff; font-size: .74rem; font-weight: 800; }
+.cd-atalho .cd-badge--info, .cd-badge--info { flex: 0 0 auto; background: var(--cd-berry); color: #fff; }
 
-/* Barra de baixo com as duas ações principais */
-.cd-barra { flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px 14px max(12px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -8px 24px rgba(95,45,47, .06); }
-.cd-acao { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 66px; padding: 10px 14px; border: none; border-radius: 18px; font-family: var(--font); text-align: left; cursor: pointer; transition: transform var(--t); }
+/* Barra de baixo */
+.cd-barra { flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px 14px max(12px, env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -8px 24px rgba(95,45,47, .06); }
+.cd-acao { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 68px; padding: 8px 12px; border: none; border-radius: 16px; font-family: var(--font); text-align: left; cursor: pointer; transition: transform var(--t); }
 .cd-acao:active { transform: scale(.98); }
-.cd-acao-topo { display: flex; align-items: center; gap: 8px; max-width: 100%; }
-.cd-acao-topo i { flex-shrink: 0; font-size: 1rem; }
-.cd-acao-topo strong { min-width: 0; font-size: 1rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cd-acao small { max-width: 100%; font-size: var(--fs-mini); font-weight: 600; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cd-acao--fiado { background: var(--brown-dark); color: #fff; }
-.cd-acao--fiado .cd-acao-topo i { color: var(--gold-light, #f4a9bd); }
-.cd-acao--cobrar { background: var(--gold-bg); color: var(--brown-dark); border: 1px solid var(--gold-light, #f4a9bd); }
-.cd-acao--cobrar .cd-acao-topo i { color: var(--gold-dark); }
+.cd-acao-topo { display: flex; align-items: center; gap: 7px; max-width: 100%; min-width: 0; }
+.cd-acao-topo i { flex-shrink: 0; font-size: .95rem; }
+.cd-acao-topo strong { min-width: 0; font-size: .98rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-acao-pend { max-width: 100%; margin-top: -1px; font-size: .76rem; line-height: 1.2; font-weight: 800; color: var(--cd-berry); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-acao small { max-width: 100%; font-size: .78rem; font-weight: 600; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-acao--fiado { background: var(--cd-choco); color: #fff; }
+.cd-acao--fiado .cd-acao-topo i { color: #f4a9bd; }
+.cd-acao--cobrar { background: #fff; color: var(--cd-choco); border: 1.5px solid var(--border2); }
+.cd-acao--cobrar .cd-acao-topo i { color: var(--cd-berry); }
 @media (max-width: 340px) {
-  .cd-acao { padding: 8px 10px; } .cd-acao small { display: none; } .cd-acao-topo i { display: none; }
-  .cd-icbtn { width: 40px; height: 40px; } .cd-hdr-btns { gap: 6px; } .cd-saud { font-size: 1.2rem; }
+  .cd-acao { padding: 8px 10px; } .cd-acao small, .cd-acao-pend { display: none; } .cd-acao-topo i { display: none; }
+  .cd-icbtn { width: 40px; height: 40px; } .cd-hdr-btns { gap: 6px; } .cd-saud { font-size: 1.15rem; }
+  .cd-pix-qr-wrap { width: 112px; height: 112px; } .cd-pix-corpo { gap: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .cd-atalho, .cd-acao, .cd-pix-qr-wrap, .cd-pix-qr-selo, .cd-icbtn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cd-atalho, .cd-acao, .cd-pix-qr-wrap, .cd-icbtn, .cd-pix-copiar { transition: none; } }
 
 /* ══ Cobranças / Histórico: mesmo visual da consulta de vendas (Admin) ══ */
 .vc-topo { flex-shrink: 0; }
@@ -5945,8 +5934,6 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-corr-opt--perigo > i, .cad-corr-opt--perigo b { color: var(--red, #dc2626); }
 
 /* Pix: onde o dinheiro cai + confirmação de pagamento */
-.cd-pix-recebe { margin: 8px 0 0; text-align: center; font-size: var(--fs-mini); font-weight: 700; color: rgba(255, 255, 255, .7); }
-.cd-pix-recebe i { margin-right: 5px; opacity: .8; }
 .cad-pix-recebe { margin: 4px 0 0; text-align: center; font-size: var(--fs-mini); font-weight: 700; color: var(--muted); }
 .cad-pix-recebe i { margin-right: 5px; }
 .cad-pix-pagou { width: 100%; margin-top: 12px; justify-content: center; min-height: 46px; font-size: 15px; }
