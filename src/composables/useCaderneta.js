@@ -368,6 +368,12 @@ export async function getFiadosDoCliente(clienteId) {
   return db.cad_fiados.where('clienteId').equals(clienteId).toArray()
 }
 
+// Todos os lançamentos de uma loja (índice lojaId) — base do padrão de pagamento da loja.
+export async function getFiadosDaLoja(lojaId) {
+  if (lojaId == null) return []
+  return db.cad_fiados.where('lojaId').equals(lojaId).toArray()
+}
+
 // Carrega apenas fiados abertos usando índice — rápido independente do volume total
 export async function getFiadosAbertos() {
   return db.cad_fiados.where('status').equals('aberto').toArray()

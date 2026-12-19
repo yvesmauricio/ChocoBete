@@ -516,6 +516,7 @@
               @click="setChip(c.id)"
             >{{ c.label }}</button>
           </div>
+          <p v-if="sugestaoVenc?.aviso" class="cad-nv-sugestao"><i class="fas fa-wand-magic-sparkles"></i> {{ sugestaoVenc.aviso }}</p>
           <label class="cad-nv-data" :class="{ 'cad-nv-data--ok': dataVenc }">
             <i class="fas fa-calendar-check"></i>
             <span class="cad-nv-data-txt">
@@ -961,6 +962,13 @@
             <label class="cad-form-label">Bairro (opcional)</label>
             <input class="cad-form-input" v-model="formLoja.bairro" placeholder="Ex: Leblon">
           </div>
+          <div class="cad-form-group">
+            <label class="cad-form-label">Dia em que costuma pagar <span class="cad-form-label-aux">(Automático aprende pelo histórico)</span></label>
+            <div class="cad-funcao-chips">
+              <button v-for="o in opcoesPagaEm" :key="'l' + o.id" type="button" class="cad-funcao-chip"
+                :class="{ ativo: (formLoja.pagaEm || '') === o.id }" @click="formLoja.pagaEm = o.id">{{ o.n }}</button>
+            </div>
+          </div>
           <button class="cad-btn-primary" @click="salvarLoja_" :disabled="!formLoja.nome.trim() || !!avisoLoja.dup || salvandoCadastro">
             {{ editandoLoja ? 'Salvar Alterações' : 'Cadastrar Loja' }}
           </button>
@@ -1030,6 +1038,13 @@
             </div>
             <textarea class="cad-form-input" v-model="formCliente.obs" rows="3" maxlength="600" style="margin-top:8px;resize:vertical"
               placeholder="Anotações: desculpas, combinados, dia que costuma pagar…"></textarea>
+          </div>
+          <div class="cad-form-group">
+            <label class="cad-form-label">Dia em que paga <span class="cad-form-label-aux">(Automático segue a loja e o histórico)</span></label>
+            <div class="cad-funcao-chips">
+              <button v-for="o in opcoesPagaEm" :key="'c' + o.id" type="button" class="cad-funcao-chip"
+                :class="{ ativo: (formCliente.pagaEm || '') === o.id }" @click="formCliente.pagaEm = o.id">{{ o.n }}</button>
+            </div>
           </div>
           <div v-if="editandoCliente && lojas.length > 1" class="cad-form-group">
             <label class="cad-form-label">Loja</label>
@@ -1327,6 +1342,7 @@
               <div class="cad-chip-row cad-chip-row--inicio">
                 <button v-for="c in chipsVenc" :key="c.id" type="button" class="chip" :class="{ ativo: chipRestanteAtivo === c.id }" @click="setChipRestante(c.id)">{{ c.label }}</button>
               </div>
+              <p v-if="sugestaoRestante?.aviso" class="cad-nv-sugestao"><i class="fas fa-wand-magic-sparkles"></i> {{ sugestaoRestante.aviso }}</p>
               <label class="cad-nv-data" :class="{ 'cad-nv-data--ok': dataVencRestante }">
                 <i class="fas fa-calendar-check"></i>
                 <span class="cad-nv-data-txt">
@@ -1725,7 +1741,7 @@ import {
   resumoCliente, arquivarCliente, listarDuplicados, juntarClientes, juntarLojas,
   validarTelefone, centavos,
   getFuncoes, FUNCOES_PADRAO, limparFuncao, mesmaFuncao, observarSaldosClientes,
-  getFiados, getFiadosAbertos, getFiadosVencendoHoje, getFiadosDoCliente, getCliente,
+  getFiados, getFiadosAbertos, getFiadosVencendoHoje, getFiadosDoCliente, getFiadosDaLoja, getCliente,
   salvarFiado as dbSalvarFiado, atualizarFiado, excluirFiado as dbExcluirFiado,
   getStats,
   getTaxas, salvarTaxas,
@@ -1736,6 +1752,7 @@ import {
   hoje, horaAtual
 } from '../composables/useCaderneta.js'
 import { analisarClientes, ROTULO_STATUS } from '../modules/guiaNegocio.js'
+import { sugerirVencimento } from '../modules/padraoPagamento.js'
 import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import {
@@ -1970,7 +1987,13 @@ async function copiarCodigoPixCobranca() {
 const lojas      = ref([])
 const buscaLojas = ref('')
 const modalLoja  = ref(null)
-const formLoja   = ref({ nome: '', referencia: '', bairro: '' })
+const formLoja   = ref({ nome: '', referencia: '', bairro: '', pagaEm: '' })
+const opcoesPagaEm = [
+  { id: '',     n: 'Automático'  },
+  { id: '5dia', n: '5º dia útil' },
+  { id: '15',   n: 'Dia 15'      },
+  { id: 'fim',  n: 'Fim do mês'  },
+]
 // "Local" (campo `referencia`, já existente) + bairro, numa linha só: "Shopping Leblon · Leblon".
 // Local + bairro de cada loja pelo id — usado nas Cobranças pra não confundir de qual loja é a venda.
 const lojasLocal = ref({})
@@ -2078,7 +2101,7 @@ function sincronizarLojaAtual() {
 
 function abrirModalLoja(l = null) {
   editandoLoja.value = l ? l.id : null
-  formLoja.value = { nome: l?.nome || '', referencia: l?.referencia || '', bairro: l?.bairro || '' }
+  formLoja.value = { nome: l?.nome || '', referencia: l?.referencia || '', bairro: l?.bairro || '', pagaEm: l?.pagaEm || '' }
   modalLoja.value = true
 }
 
@@ -2102,7 +2125,7 @@ watch(() => [formLoja.value.nome, modalLoja.value, editandoLoja.value], async ()
 
 async function salvarLoja_() {
   if (salvandoCadastro.value || !formLoja.value.nome.trim()) return
-  const obj = { nome: formLoja.value.nome.trim().replace(/\s+/g, ' '), referencia: formLoja.value.referencia.trim(), bairro: formLoja.value.bairro.trim() }
+  const obj = { nome: formLoja.value.nome.trim().replace(/\s+/g, ' '), referencia: formLoja.value.referencia.trim(), bairro: formLoja.value.bairro.trim(), pagaEm: formLoja.value.pagaEm || null }
   if (editandoLoja.value) obj.id = editandoLoja.value
 
   // Renomear loja que já tem vendas: mostra o que vai ser atualizado e pede confirmação.
@@ -2227,7 +2250,7 @@ const clientes       = ref([])
 const lojaAtual      = ref(null)
 const buscaClientes  = ref('')
 const modalCliente   = ref(null)
-const formCliente    = ref({ nome: '', telefone: '', funcao: '', lojaId: null, obs: '', perfilManual: '' })
+const formCliente    = ref({ nome: '', telefone: '', funcao: '', lojaId: null, obs: '', perfilManual: '', pagaEm: '' })
 
 // ── Função da cliente (Vendedor(a), Gerente, Estoquista… ou uma nova) ──
 const funcoesOpcoes     = ref([...FUNCOES_PADRAO])
@@ -2309,7 +2332,7 @@ function abrirModalCliente(c = null) {
     lojaAtual.value = { ...lojas.value[0] }
   }
   editandoCliente.value = c ? c.id : null
-  formCliente.value = { nome: c?.nome || '', telefone: c?.telefone || '', funcao: c?.funcao || '', lojaId: c?.lojaId ?? lojaAtual.value?.id, obs: c?.obs || '', perfilManual: c?.perfilManual || '' }
+  formCliente.value = { nome: c?.nome || '', telefone: c?.telefone || '', funcao: c?.funcao || '', lojaId: c?.lojaId ?? lojaAtual.value?.id, obs: c?.obs || '', perfilManual: c?.perfilManual || '', pagaEm: c?.pagaEm || '' }
   lojaOriginalCliente.value = c?.lojaId ?? null
   novaFuncaoAberta.value = false
   funcoesOpcoes.value = [...FUNCOES_PADRAO]
@@ -2341,6 +2364,7 @@ async function salvarCliente_() {
     lojaId: lojaDestinoId,
     obs: String(formCliente.value.obs || '').trim(),
     perfilManual: formCliente.value.perfilManual || '',
+    pagaEm: formCliente.value.pagaEm || null,
   }
   if (editando) obj.id = editandoCliente.value
 
@@ -2574,6 +2598,7 @@ const dataVenda     = ref(new Date().toLocaleDateString('sv'))
 const horaVenda     = ref(new Date().toTimeString().slice(0, 5))
 const dataVenc      = ref('')
 const chipAtivo     = ref(null)
+const sugestaoVenc  = ref(null)   // { chip, origem, aviso } — padrão de pagamento da loja/cliente
 const origemLancar  = ref('clientes')
 const salvandoFiado = ref(false)
 const fiadoSalvo    = ref(null)
@@ -2838,7 +2863,9 @@ async function iniciarLancar() {
   fichaCliente.value = null
   perfilExpandido.value = false
   carregarComprasCliente()
-  setChip('fim') // pré-seleciona fim do mês
+  sugestaoVenc.value = null
+  setChip('fim') // pré-seleciona fim do mês; o padrão da loja/cliente troca isso logo em seguida
+  carregarSugestaoVenc()
   await carregarCategoriasVenda()
 }
 
@@ -2985,6 +3012,24 @@ function calcChipDate(id, base) {
     d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(0)   // último dia do mês da venda
   }
   return d.toLocaleDateString('sv')
+}
+
+// Descobre quando esta loja/cliente costuma pagar e já seleciona a data combinada.
+// Só troca o "fim do mês" automático: se a pessoa já mexeu na data, nada muda.
+async function carregarSugestaoVenc() {
+  const cli = clienteAtual.value, loja = lojaAtual.value
+  if (!cli || !loja) return
+  try {
+    const [fiadosCliente, fiadosLoja] = await Promise.all([getFiadosDoCliente(cli.id), getFiadosDaLoja(loja.id)])
+    if (clienteAtual.value?.id !== cli.id || chipAtivo.value !== 'fim') return
+    const ficha = fichaCliente.value || cli
+    const sug = sugerirVencimento({
+      fiadosCliente, fiadosLoja, hoje: hoje(),
+      clienteFixo: ficha?.pagaEm || null, lojaFixa: loja?.pagaEm || null,
+    })
+    sugestaoVenc.value = sug
+    if (sug?.chip && sug.chip !== 'fim') setChip(sug.chip)
+  } catch (e) { console.error(e) }
 }
 
 function setChip(id) {
@@ -3689,6 +3734,7 @@ const quitarModo             = ref('total')   // 'total' | 'parcial' — abre se
 const rawValorQuitarParcial  = ref('')
 const dataVencRestante       = ref('')
 const chipRestanteAtivo      = ref(null)
+const sugestaoRestante       = ref(null)   // padrão de pagamento da loja/cliente para o restante
 const salvandoQuitar         = ref(false)
 
 const valorQuitarParcialNum = computed(() => parseMoney(rawValorQuitarParcial.value))
@@ -3712,7 +3758,26 @@ function onInputValorQuitarParcial(e) {
   })
 }
 // Ao abrir a aba Parcial, o cursor já vai pro campo de valor
-watch(quitarModo, (m) => { if (m === 'parcial') nextTick(() => quitarInput.value?.focus()) })
+watch(quitarModo, (m) => {
+  if (m === 'parcial') { nextTick(() => quitarInput.value?.focus()); carregarSugestaoRestante() }
+})
+// Pré-seleciona a data do restante pelo padrão de pagamento (só se a pessoa ainda não escolheu).
+async function carregarSugestaoRestante() {
+  const c = clienteQuitar.value
+  if (!c) return
+  const clienteId = c.clienteId ?? c.fiados?.[0]?.clienteId
+  const lojaId = c.lojaId ?? c.fiados?.[0]?.lojaId
+  try {
+    const [fiadosCliente, fiadosLoja, cli, todasLojas] = await Promise.all([
+      getFiadosDoCliente(clienteId), getFiadosDaLoja(lojaId), getCliente(clienteId), getLojas({ incluirArquivadas: true }),
+    ])
+    if (clienteQuitar.value !== c) return
+    const loja = todasLojas.find(l => l.id === lojaId)
+    const sug = sugerirVencimento({ fiadosCliente, fiadosLoja, hoje: hoje(), clienteFixo: cli?.pagaEm || null, lojaFixa: loja?.pagaEm || null })
+    sugestaoRestante.value = sug
+    if (sug?.chip && !dataVencRestante.value) setChipRestante(sug.chip)
+  } catch (e) { console.error(e) }
+}
 function setChipRestante(id) {
   chipRestanteAtivo.value = id
   dataVencRestante.value = calcChipDate(id, new Date())
@@ -3723,6 +3788,7 @@ function abrirQuitarTudo(c) {
   rawValorQuitarParcial.value = ''
   dataVencRestante.value = ''
   chipRestanteAtivo.value = null
+  sugestaoRestante.value = null
   salvandoQuitar.value = false
   clienteQuitar.value = c
 }
@@ -4491,6 +4557,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-stepper-btn:active { background: var(--border); }
 .cad-stepper-btn:disabled { color: var(--muted); }
 .cad-stepper-qty { min-width: 34px; text-align: center; font-size: 17px; font-weight: 800; color: var(--text); font-family: var(--mono); }
+.cad-nv-sugestao { margin: 0 0 8px; font-size: 12px; color: var(--brown); opacity: .85; display: flex; align-items: center; gap: 6px; }
 .cad-chip-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
 
 /* Cabeçalho da seção "O que ela levou?" com atalho pra gerenciar produtos */
