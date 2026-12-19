@@ -1,66 +1,34 @@
 <template>
   <div>
-    <div class="tab-hdr">
-      <div class="tab-hdr-top">
-        <h2 class="tab-title"><i class="fas fa-book-open"></i> Receitas</h2>
-        <div class="tab-actions">
-          <button class="btn-icon" @click="abrirModal('menu-receitas')" title="Ferramentas" aria-label="Ferramentas">
-            <i class="fas fa-ellipsis-vertical"></i>
-          </button>
+    <div class="tab-hdr rec-hdr">
+      <ReceitasTitulo
+        :analise-carregada="analiseCarregada"
+        :qtd-alertas="alertasAnalise.length"
+        @abrir-analise="rodarAnaliseReceitas"
+        @abrir-menu="abrirModal('menu-receitas')"
+      />
+
+      <ReceitasBusca v-model="busca" :filtros-ativos="filtrosAtivosQtd" @abrir-filtros="abrirModal('filtros-receitas')" />
+
+      <!-- Nível 1: tipo de cadastro -->
+      <ReceitasTipoTabs v-model="tipoAtivo" :tipos="TIPOS_RECEITA" :contagem="contagemPorTipo" />
+
+      <!-- Nível 2: subcategorias (só Produtos) -->
+      <ReceitasChips
+        v-if="tipoAtivo === 'produtos'"
+        :itens="categoriasChips"
+        :model-value="categoriaAtiva"
+        @alternar="alternarCategoria"
+      />
+
+      <!-- Nível 3: variação — só ocupa espaço quando a subcategoria tem variações -->
+      <Transition name="rec-var">
+        <div v-if="variacaoDisponivel" class="rec-var">
+          <div class="rec-var-inner">
+            <ReceitasVariacao v-model="tamanhoAtivo" :opcoes="VARIACOES" :contagem="contagemPorTamanho" />
+          </div>
         </div>
-      </div>
-
-      <div class="search-wrap rec-busca">
-        <i class="fas fa-search search-icon"></i>
-        <input v-model="busca" class="search-input" type="search" placeholder="Buscar receita…" />
-      </div>
-
-      <!-- Tipo: Produtos | Bases | Kits -->
-      <div class="tamanho-seg-wrap">
-        <div class="tamanho-seg" role="tablist">
-          <button
-            v-for="t in tiposAba"
-            :key="t.value"
-            type="button"
-            role="tab"
-            :aria-selected="tipoAtivo === t.value"
-            class="tamanho-seg-btn todos"
-            :class="{ active: tipoAtivo === t.value }"
-            @click="tipoAtivo = t.value"
-          >
-            <i :class="t.icon"></i>
-            <span>{{ t.label }}</span>
-            <span class="tamanho-seg-count">{{ contagemPorTipo[t.value] }}</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Categoria (só faz sentido para Produtos) -->
-      <CategoryFilter v-if="tipoAtivo === 'produtos'" v-model="categoriaAtiva" :items="categoriasLista" />
-
-      <!-- Tamanho: Todos | Padrão | Festa (só Produtos) -->
-      <div v-if="tipoAtivo === 'produtos'" class="tamanho-seg-wrap">
-        <div class="tamanho-seg">
-          <button
-            v-for="opt in tamanhoOpcoes"
-            :key="opt.value"
-            class="tamanho-seg-btn"
-            :class="[{ active: tamanhoAtivo === opt.value }, opt.value]"
-            @click="tamanhoAtivo = opt.value"
-          >
-            <i :class="opt.icon"></i>
-            <span>{{ opt.label }}</span>
-            <span v-if="opt.value !== 'todos'" class="tamanho-seg-count">{{ contagemPorTamanho[opt.value] }}</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Análise: sempre visível, abre o relatório de discrepâncias -->
-      <button v-if="analiseCarregada" type="button" class="rec-analise" :class="{ 'tem-alerta': alertasAnalise.length }" @click="rodarAnaliseReceitas">
-        <i :class="alertasAnalise.length ? 'fas fa-triangle-exclamation' : 'fas fa-circle-check'"></i>
-        <span>{{ alertasAnalise.length ? 'Análise: ' + alertasAnalise.length + (alertasAnalise.length === 1 ? ' alerta' : ' alertas') : 'Análise: sem alertas' }}</span>
-        <i class="fas fa-chevron-right rec-analise-seta"></i>
-      </button>
+      </Transition>
     </div>
 
     <section class="tab-content">
@@ -718,6 +686,16 @@
       </div>
     </BaseModal>
 
+    <ReceitasFiltroAvancado
+      v-if="modal === 'filtros-receitas'"
+      v-model:margem="margemAtiva"
+      :contagem="contagemPorMargem"
+      :total="listaFiltrada.length"
+      :tem-filtro="filtrosAtivosQtd > 0"
+      @limpar="limparFiltros"
+      @close="fecharModal"
+    />
+
     <BaseModal v-if="modal === 'menu-receitas'" title="Ferramentas" @close="fecharModal">
       <div class="sheet-card" style="margin:16px">
         <button type="button" class="list-row menu-linha" @click="abrirModal('catalogo-formas')">
@@ -946,12 +924,17 @@ import CatalogoFormasModal from '../components/CatalogoFormasModal.vue'
 import { carregarCatalogo, resumoDoItem } from '../modules/catalogoFormas.js'
 import AppListRow from '../components/AppListRow.vue'
 import MenuAcoes from '../components/MenuAcoes.vue'
-import CategoryFilter from '../components/CategoryFilter.vue'
+import ReceitasTitulo from '../components/receitas/ReceitasTitulo.vue'
+import ReceitasBusca from '../components/receitas/ReceitasBusca.vue'
+import ReceitasTipoTabs from '../components/receitas/ReceitasTipoTabs.vue'
+import ReceitasChips from '../components/receitas/ReceitasChips.vue'
+import ReceitasVariacao from '../components/receitas/ReceitasVariacao.vue'
+import ReceitasFiltroAvancado from '../components/receitas/ReceitasFiltroAvancado.vue'
 import { useModalStack } from '../composables/useModalStack.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useDeleteConfirm } from '../composables/useDeleteConfirm.js'
 import { useSwipe } from '../composables/useSwipe.js'
-import { useListFilter } from '../composables/useListFilter.js'
+import { useReceitasFiltros, TIPOS_RECEITA, VARIACOES } from '../composables/useReceitasFiltros.js'
 import { gerarRelatorioReceitas, gerarRelatorioReceitasMd } from '../composables/useGerarDocumento.js'
 import { analisarReceitas } from '../composables/useAnaliseReceitas.js'
 import { nivelMargem, MARGEM_NIVEIS, MARGEM_SUGESTOES, precoParaMargem } from '../modules/margem.js'
@@ -1043,81 +1026,28 @@ const showPicker   = ref(false)
 const pickerTabs   = [{ v:'todos', l:'Tudo', ico:null }, { v:'insumos', l:'Ingredientes', ico:'fa-box' }, { v:'bases', l:'Bases', ico:'fa-mortar-pestle' }]
 const categoriasFiltro = ['Todas', 'Trufa', 'Cone', 'Barra', 'Brownie', 'Bolo', 'Páscoa', 'Base', 'Presentes']
 
-// Mapeamos as categorias para a propriedade 'tipo' que o composable espera
-const categoryMap = categoriasFiltro.reduce((acc, cat) => {
-  if (cat !== 'Todas') acc[cat] = cat
-  return acc
-}, {})
-
 // Tipo da receita (um só critério): Base e Kit têm aba própria; o resto é Produto.
 function tipoDe(r) {
   if (Number(r.eh_intermediaria) === 1) return 'bases'
   if (r.eh_kit) return 'kits'
   return 'produtos'
 }
-const tiposAba = [
-  { value: 'produtos', label: 'Produtos', icon: 'fas fa-cookie-bite' },
-  { value: 'bases',    label: 'Bases',    icon: 'fas fa-blender' },
-  { value: 'kits',     label: 'Kits',     icon: 'fas fa-gift' },
-]
-const tipoAtivo = ref('produtos')
-const contagemPorTipo = computed(() => {
-  const c = { produtos: 0, bases: 0, kits: 0 }
-  for (const r of s.receitas) c[tipoDe(r)]++
-  return c
-})
-// Categoria vira filtro secundário (só Produtos). "Base" tem aba própria.
-const categoriasLista = categoriasFiltro.filter(c => c !== 'Base')
-
-const { busca, categoriaAtiva, listaFiltrada: listaFiltradaPorCategoria } = useListFilter(
-  computed(() => s.receitas.filter(r => tipoDe(r) === tipoAtivo.value).map(r => ({ ...r, tipo: r.categoria }))),
-  categoryMap,
-  'Todas'
-)
-watch(tipoAtivo, () => { categoriaAtiva.value = 'Todas' })
-
-// Filtro adicional: Padrão x Festa, para não misturar as duas variantes na
-// mesma listagem. Usa o campo `tamanho` (já existente, preenchido por
-// duplicarComoTamanhoFesta) em vez de depender de categoria.
-const tamanhoOpcoes = [
-  { value: 'todos',  label: 'Todos',  icon: 'fas fa-layer-group' },
-  { value: 'padrao', label: 'Padrão', icon: 'fas fa-cookie-bite' },
-  { value: 'festa',  label: 'Festa',  icon: 'fas fa-champagne-glasses' },
-]
-const tamanhoAtivo = ref('todos')
-
-// Há algum filtro restringindo a lista? (busca, categoria ou tamanho)
-const filtrosAtivos = computed(() =>
-  !!busca.value.trim() || categoriaAtiva.value !== 'Todas' || (tipoAtivo.value === 'produtos' && tamanhoAtivo.value !== 'todos')
-)
-function limparFiltros() {
-  busca.value = ''
-  categoriaAtiva.value = 'Todas'
-  tamanhoAtivo.value = 'todos'
-}
-
+// Filtros da tela (hierarquia: tipo → subcategoria → variação, + margem no painel avançado).
+// A lógica e os contadores ficam em composables/useReceitasFiltros.js.
 function ehFesta(r) {
   return normalizar(r.tamanho) === 'festa'
 }
-
-const listaFiltrada = computed(() => {
-  // Tamanho só se aplica a Produtos
-  if (tipoAtivo.value !== 'produtos' || tamanhoAtivo.value === 'todos') return listaFiltradaPorCategoria.value
-  if (tamanhoAtivo.value === 'festa') {
-    return listaFiltradaPorCategoria.value.filter(ehFesta)
-  }
-  // 'padrao' = qualquer receita sem tamanho "Festa" (inclui as sem tamanho definido)
-  return listaFiltradaPorCategoria.value.filter(r => !ehFesta(r))
-})
-
-// Contagem por opção, respeitando a categoria/busca já ativas — assim o
-// segmented control sempre mostra números coerentes com o que está visível.
-const contagemPorTamanho = computed(() => {
-  const total = listaFiltradaPorCategoria.value
-  return {
-    festa:  total.filter(ehFesta).length,
-    padrao: total.filter(r => !ehFesta(r)).length,
-  }
+const {
+  busca, tipoAtivo, categoriaAtiva, tamanhoAtivo, margemAtiva,
+  contagemPorTipo, categoriasChips, contagemPorTamanho, contagemPorMargem,
+  variacaoDisponivel, listaFiltrada, filtrosAtivosQtd, filtrosAtivos,
+  alternarCategoria, limparFiltros,
+} = useReceitasFiltros(computed(() => s.receitas), {
+  tipoDe,
+  ehFesta,
+  nivelDe: r => infoLinha(r).nivel,
+  // "Base" tem aba própria; "Todas" deixou de existir (desmarcar o chip já limpa).
+  categorias: categoriasFiltro.filter(c => c !== 'Todas' && c !== 'Base'),
 })
 
 // Dados de uma linha da lista (custo, venda, margem e nível), calculados pela
@@ -2067,70 +1997,21 @@ async function excluirDireto(r) {
    uso de .modal-inner (picker de ingredientes) que é intencionalmente edge-to-edge. */
 .modal-inner-padded { padding-left: 16px; padding-right: 16px; }
 
-/* ── Segmented control: Todas / Padrão / Festa ── */
-.tamanho-seg-wrap {
-  padding: 2px 16px 12px;
-  background: var(--surface);
+/* ── Cabeçalho compacto da lista (tokens do ChocoBete) ── */
+.rec-hdr {
+  --rc-bg: #FAF7F5;       /* fundo off-white quente */
+  --rc-choc: #3E1F1B;     /* destaque nível 1 e 2 */
+  --rc-berry: #9E3B55;    /* destaque nível 3 (linha/variação) */
+  padding: 4px 0 0;
+  background: var(--rc-bg);
 }
-.tamanho-seg {
-  display: flex; gap: 3px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--r-full);
-  padding: 3px;
-}
-.tamanho-seg-btn {
-  flex: 1;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 7px 10px;
-  border: none; border-radius: var(--r-full);
-  background: transparent; color: var(--muted);
-  font-size: var(--fs-mini); font-weight: 700;
-  cursor: pointer; transition: all .18s var(--t-spring, ease);
-  white-space: nowrap;
-}
-.tamanho-seg-btn i { font-size: var(--fs-mini); opacity: .75; }
-.tamanho-seg-btn:active { transform: scale(.96); }
-
-.tamanho-seg-btn.todos.active {
-  background: var(--brown-dark); color: var(--cream);
-  box-shadow: 0 2px 6px rgba(95,45,47,.25);
-}
-.tamanho-seg-btn.padrao.active {
-  background: var(--gold-dark); color: #fff;
-  box-shadow: 0 2px 6px rgba(163,104,0,.25);
-}
-.tamanho-seg-btn.festa.active {
-  background: var(--purple, #8b5cf6); color: #fff;
-  box-shadow: 0 2px 6px rgba(124,58,237,.3);
-}
-.tamanho-seg-btn.active i { opacity: 1; }
-
-.tamanho-seg-count {
-  font-size: var(--fs-mini); font-weight: 800;
-  background: rgba(255,255,255,.28);
-  color: inherit;
-  border-radius: 10px; padding: 1px 6px; line-height: 1.5;
-  min-width: 16px;
-}
-.tamanho-seg-btn:not(.active) .tamanho-seg-count {
-  background: var(--border); color: var(--muted);
-}
-
-/* ── Cabeçalho da lista: busca, abas, faixa de análise ── */
-.rec-busca { padding: 0 16px; }
-.rec-analise {
-  display: flex; align-items: center; gap: 8px;
-  width: calc(100% - 32px); margin: 0 16px 10px;
-  padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--r-md);
-  background: var(--surface); color: var(--muted);
-  font: inherit; font-size: var(--fs-mini); font-weight: 700; text-align: left; cursor: pointer;
-}
-.rec-analise i:first-child { color: var(--green); }
-.rec-analise.tem-alerta { background: var(--orange-bg); border-color: var(--orange-dim); color: var(--orange); }
-.rec-analise.tem-alerta i:first-child { color: var(--orange); }
-.rec-analise span { flex: 1; }
-.rec-analise-seta { font-size: var(--fs-mini); opacity: .6; }
+/* Nível 3 entra/sai animando a altura (grid 0fr → 1fr); sem variação não ocupa nada */
+.rec-var { display: grid; grid-template-rows: 1fr; }
+.rec-var-inner { min-height: 0; overflow: hidden; padding: 0 16px; }
+.rec-var-inner > * { margin: 2px 0 8px; }
+.rec-var-enter-active, .rec-var-leave-active { transition: grid-template-rows .2s ease, opacity .2s ease; }
+.rec-var-enter-from, .rec-var-leave-to { grid-template-rows: 0fr; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .rec-var-enter-active, .rec-var-leave-active { transition: none; } }
 .rec-sub-num { font-family: var(--mono); font-size: var(--fs-mini); color: var(--brown-mid); }
 .menu-grupo-titulo { margin: 4px 20px 6px; font-size: var(--fs-mini); font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
 
