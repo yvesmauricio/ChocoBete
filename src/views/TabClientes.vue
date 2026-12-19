@@ -13,7 +13,7 @@
     <div class="cl-filtros">
       <div v-if="!somenteLeitura" class="seg-control cl-seg" role="tablist">
         <button v-for="f in FILTROS" :key="f.id" type="button" role="tab" :aria-selected="filtro === f.id"
-          class="seg-btn" :class="{ active: filtro === f.id }" @click="filtro = f.id">{{ f.nome }}</button>
+          class="seg-btn" :class="{ active: filtro === f.id }" @click="filtro = f.id">{{ f.nome }} <span class="cl-seg-n">({{ contagem[f.id] }})</span></button>
       </div>
       <label class="cl-busca">
         <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
@@ -45,7 +45,7 @@
             </span>
           </span>
         </button>
-        <a v-if="c.telefone" class="cl-zap" :href="urlWhatsapp(c.telefone)" target="_blank" rel="noopener" :aria-label="'Chamar ' + c.nome + ' no WhatsApp'"><i class="fab fa-whatsapp"></i></a>
+        <a v-if="c.telefone" class="cl-zap" :href="urlWhatsapp(c.telefone)" target="_blank" rel="noopener" @click.stop :aria-label="'Chamar ' + c.nome + ' no WhatsApp'"><i class="fab fa-whatsapp"></i></a>
       </div>
     </section>
 
@@ -63,6 +63,7 @@
           </div>
           <div class="fc-acoes">
             <a v-if="ficha.c.telefone" class="cl-btn cl-btn--zap" :href="urlWhatsapp(ficha.c.telefone)" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+            <button v-if="!somenteLeitura" type="button" class="cl-btn cl-btn--ped" @click="novoPedido(ficha.c)"><i class="fas fa-plus"></i> Pedido</button>
             <button v-if="!somenteLeitura && !ficha.c.soFiado" type="button" class="cl-btn" @click="abrirForm(ficha.c)"><i class="fas fa-pen"></i> Editar</button>
           </div>
         </section>
@@ -104,9 +105,16 @@
               <em v-if="ficha.totais.fiado.emAberto > 0.009">em aberto {{ reais(ficha.totais.fiado.emAberto) }}</em></div>
           </div>
           <p v-if="ficha.totais.ultima">
-            Primeira compra em {{ data(ficha.totais.primeira) }}, última em {{ data(ficha.totais.ultima) }} (há {{ pl(ficha.totais.diasSemComprar, 'dia', 'dias') }}).<template v-if="ficha.totais.freqDias"> Costuma comprar a cada ~{{ ficha.totais.freqDias }} dias.</template>
+            Primeira compra em {{ data(ficha.totais.primeira) }}, última em {{ data(ficha.totais.ultima) }} (há {{ pl(ficha.totais.diasSemComprar, 'dia', 'dias') }}).
           </p>
-          <p v-if="!somenteLeitura && !ficha.c.fiado" class="fc-nota">Sem cadastro no fiado com o mesmo telefone.</p>
+          <div v-if="ficha.reposicao" class="fc-ritmo" :class="{ 'fc-ritmo--atraso': ficha.reposicao.atrasado > 0 }">
+            <i class="fas fa-rotate" aria-hidden="true"></i>
+            <span>Compra a cada ~{{ ficha.reposicao.freqDias }} dias</span>
+            <span class="fc-ritmo-sep" aria-hidden="true">•</span>
+            <span v-if="ficha.reposicao.atrasado > 0">Era para {{ data(ficha.reposicao.proxima) }}: bom momento para chamar</span>
+            <span v-else>Próxima prevista: {{ data(ficha.reposicao.proxima) }}</span>
+          </div>
+          <p v-if="!somenteLeitura && !ficha.c.fiado && ficha.totais.fiado.total > 0" class="fc-nota">Sem cadastro no fiado com o mesmo telefone.</p>
         </section>
 
         <section v-if="ficha.produtos.length">
@@ -133,11 +141,6 @@
 
         <section>
           <h3>O que oferecer</h3>
-          <p v-if="ficha.reposicao" class="fc-linha">
-            <i class="fas fa-clock-rotate-left"></i>
-            <span v-if="ficha.reposicao.atrasado > 0">Já passou do ritmo: costuma comprar a cada ~{{ ficha.reposicao.freqDias }} dias e a próxima era por volta de {{ data(ficha.reposicao.proxima) }}. Bom momento para chamar.</span>
-            <span v-else>Costuma comprar a cada ~{{ ficha.reposicao.freqDias }} dias; a próxima deve ser por volta de {{ data(ficha.reposicao.proxima) }}.</span>
-          </p>
           <div v-if="ficha.combo" class="fc-combo">
             <b>Combo com o que ele já leva</b>
             <p>{{ ficha.combo.itens.map(i => i.qty + ' ' + i.nome).join(' + ') }}</p>
@@ -152,9 +155,12 @@
             </div>
           </div>
           <ul v-if="ficha.sugestoes.length" class="fc-sug">
-            <li v-for="g in ficha.sugestoes" :key="g.fam"><b>{{ g.nome }}</b><small>{{ g.motivo }}</small></li>
+            <li v-for="g in ficha.sugestoes" :key="g.fam">
+              <span class="fc-sug-txt"><b>{{ g.nome }}</b><small>{{ subtituloSugestao(g) }}</small></span>
+              <a class="fc-oferecer" :href="urlWhatsapp(ficha.c.telefone, textoOferta(g))" target="_blank" rel="noopener" :aria-label="'Oferecer ' + g.nome + ' pelo WhatsApp'"><i class="fab fa-whatsapp" aria-hidden="true"></i> Oferecer</a>
+            </li>
           </ul>
-          <p v-if="!ficha.combo && !ficha.sugestoes.length && !ficha.reposicao" class="fc-nota">Ainda não há dados suficientes para sugerir. Com mais compras (e mais clientes) as sugestões aparecem aqui.</p>
+          <p v-if="!ficha.combo && !ficha.sugestoes.length" class="fc-nota">Ainda não há dados suficientes para sugerir. Com mais compras (e mais clientes) as sugestões aparecem aqui.</p>
         </section>
 
         <section>
@@ -233,6 +239,7 @@ import { chaveTelefone, hoje } from '../composables/useCaderneta.js'
 import { montarClientes, paraSalvar, mesclarClientes } from '../modules/clientesPedidos.js'
 import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
 import { telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
+import { subtituloSugestao, mensagemOferta } from '../modules/ofertaCliente.js'
 
 const props = defineProps({ somenteLeitura: { type: Boolean, default: false } })
 defineEmits(['voltar'])
@@ -358,15 +365,21 @@ function ultimaCompra(c) { return c.pedidos.length ? new Date(c.pedidos[0].criad
 
 
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-const lista = computed(() => {
+// Filtros das abas: cada função diz se o cliente entra naquela aba
+const NA_ABA = {
+  pedidos: c => !c.soFiado,
+  fiado:   c => !!c.fiado,
+  todos:   () => true,
+}
+const porBusca = computed(() => {
   const q = norm(busca.value.trim())
   const digitos = q.replace(/\D/g, '')
-  return clientes.value.filter(c => {
-    if (filtro.value === 'pedidos' && c.soFiado) return false
-    if (filtro.value === 'fiado' && !c.fiado) return false
-    return !q || norm(c.nome).includes(q) || (digitos && String(c.telefone).replace(/\D/g, '').includes(digitos))
-  })
+  return clientes.value.filter(c =>
+    !q || norm(c.nome).includes(q) || (digitos && String(c.telefone).replace(/\D/g, '').includes(digitos)))
 })
+// Contadores das abas (acompanham a busca)
+const contagem = computed(() => Object.fromEntries(FILTROS.map(f => [f.id, porBusca.value.filter(NA_ABA[f.id]).length])))
+const lista = computed(() => porBusca.value.filter(NA_ABA[filtro.value] || NA_ABA.todos))
 
 const abertos = (c) => c.pedidos.filter(p => !['entregue', 'cancelado'].includes(p.status))
 const nomeDoItemPedido = nomeExibicaoItemPedido
@@ -401,6 +414,14 @@ function rotuloHistorico(h) {
   if (h.origem === 'pedido') return ROTULO_PEDIDO[h.status] || h.status
   return h.saldo > 0.009 ? `Em aberto ${reais(h.saldo)}` : 'Pago'
 }
+// "+ Pedido": abre o balcão do Cardápio com esta cliente já preenchida
+function novoPedido(c) {
+  try { sessionStorage.setItem('cb_pedido_cliente', JSON.stringify({ nome: c.nome, telefone: c.telefone || '' })) } catch {}
+  fichaUuid.value = null
+  s.setTab('cardapio')
+}
+// Mensagem pronta do botão "Oferecer"
+const textoOferta = (g) => mensagemOferta({ nomeCliente: ficha.value?.c.nome, loja: s.company?.nome || 'ChocoBete', sugestao: g })
 async function copiar(texto) {
   try { await navigator.clipboard.writeText(texto); s.notify?.('Mensagem copiada!', 'success') } catch { s.notify?.('Não consegui copiar.', 'error') }
 }
@@ -422,7 +443,8 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-novo--vazio { margin-top: 10px; }
 .cl-filtros { display: flex; flex-direction: column; gap: 10px; }
 .cl-seg { display: grid; grid-template-columns: repeat(3, 1fr); }
-.cl-seg .seg-btn { width: 100%; justify-content: center; }
+.cl-seg .seg-btn { width: 100%; justify-content: center; min-width: 0; white-space: nowrap; }
+.cl-seg-n { margin-left: 3px; font-weight: 600; opacity: .75; font-variant-numeric: tabular-nums; }
 .cl-busca { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--border2); background: var(--surface); color: var(--muted); }
 .cl-busca:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,100,132,.18); }
 .cl-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 600 .95rem var(--font); color: var(--brown-dark); }
@@ -457,6 +479,7 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-btn--zap { background: #e7f6ed; border-color: #b7e2c6; color: #1a7a45; }
 .cl-btn--g { flex: 1; min-height: 48px; }
 .cl-btn--pri { background: var(--brown); border-color: var(--brown); color: #fff; }
+.cl-btn--ped { background: #3E1F1B; border-color: #3E1F1B; color: #fff; }
 .cl-btn:disabled { opacity: .45; cursor: not-allowed; }
 .cl-repetido { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 12px 14px; border-radius: 14px; background: var(--gold-bg); border: 1px solid var(--gold-light); color: var(--brown-dark); font-size: .86rem; font-weight: 600; }
 .cl-repetido i { color: var(--gold-dark); margin-right: 4px; }
@@ -489,7 +512,9 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-contato-txt p { margin: 0; color: var(--brown-mid); font-weight: 600; overflow-wrap: anywhere; }
 .fc-contato-txt p i { width: 16px; margin-right: 4px; color: var(--gold-dark); }
 .fc-nome { margin: 0 !important; font: 400 1.5rem/1.15 var(--font-display) !important; }
-.fc-acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* WhatsApp · + Pedido · Editar: lado a lado, sem quebrar linha em 360px */
+.fc-acoes { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.fc-acoes .cl-btn { padding: 0 8px; gap: 6px; font-size: .84rem; white-space: nowrap; }
 .fc-total { display: flex; flex-direction: column; gap: 4px; }
 .fc-total > small, .fc-duplo small { font-weight: 700; color: var(--muted); }
 .fc-total > b { font: 400 2.6rem/1.05 var(--font-display); letter-spacing: -.01em; color: var(--brown-dark); font-synthesis: none; }
@@ -499,6 +524,12 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-duplo b { font-size: 1.1rem; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; }
 .fc-duplo em { display: block; font-style: normal; font-weight: 800; color: var(--red); }
 .fc-total p { margin: 10px 0 0; line-height: 1.5; }
+/* Ritmo de compra: aparece uma única vez, no card financeiro */
+.fc-ritmo { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; margin-top: 12px; padding: 9px 14px; border-radius: 16px; background: #F5E6EA; color: #3E1F1B; font-size: var(--fs-mini); font-weight: 700; line-height: 1.4; }
+.fc-ritmo i { color: #9E3B55; }
+.fc-ritmo-sep { color: #9E3B55; }
+.fc-ritmo--atraso { background: #fde3df; color: #b4372d; }
+.fc-ritmo--atraso i, .fc-ritmo--atraso .fc-ritmo-sep { color: #b4372d; }
 .fc-nota { margin: 0; color: var(--muted); font-weight: 600; line-height: 1.5; }
 .fc-prod { margin-bottom: 8px; }
 .fc-prod-cab > b { flex: 1; min-width: 0; font-size: .9rem; font-weight: 800; }
@@ -511,8 +542,6 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-prod-detalhes > li > div b { margin-right: 5px; }
 .fc-barra { height: 6px; border-radius: 99px; background: var(--cream-deep); overflow: hidden; }
 .fc-barra i { display: block; height: 100%; border-radius: 99px; background: var(--gold); }
-.fc-linha { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; color: var(--brown-dark); font-weight: 600; line-height: 1.5; }
-.fc-linha i { margin-top: 3px; color: var(--gold-dark); }
 .fc-combo { display: flex; flex-direction: column; gap: 6px; padding: 16px; margin-bottom: 12px; border-radius: 18px; background: var(--gold-bg); border: 1px solid var(--gold-light); color: var(--brown-dark); }
 .fc-combo > b { font: 400 1.1rem var(--font-display); font-synthesis: none; }
 .fc-combo p { margin: 0; }
@@ -520,8 +549,15 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-preco s { color: var(--muted); }
 .fc-preco strong { font: 400 1.5rem var(--font-display); font-synthesis: none; }
 .fc-sug { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.fc-sug li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--border); }
-.fc-sug b { color: var(--brown-dark); }
+.fc-sug li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.fc-sug-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fc-sug-txt small { line-height: 1.4; }
+.fc-sug b { color: var(--brown-dark); font-size: .95rem; }
+/* Oferecer: pílula verde de WhatsApp, alvo de toque de 44px */
+.fc-oferecer { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #b7e2c6; background: #e7f6ed; color: #1a7a45; font: 800 .84rem var(--font); text-decoration: none; white-space: nowrap; }
+.fc-oferecer::after { content: ''; position: absolute; inset: -4px -2px; }
+.fc-oferecer:active { background: #cfeedb; }
+.fc-oferecer:focus-visible { outline: 3px solid rgba(26,122,69,.45); outline-offset: 2px; }
 .fc-hist { margin-bottom: 8px; }
 .fc-hist.cancelada { opacity: .55; }
 .fc-hist-cab { justify-content: space-between; }

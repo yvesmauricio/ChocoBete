@@ -1327,6 +1327,22 @@ function definirEstadoItem(uuid, estado) {
   salvar()
 }
 const telaCheiaAberta = ref(false)
+// Cliente vindo da ficha (Clientes › + Pedido): o balcão abre com nome e telefone já preenchidos.
+const clientePre = ref(null)
+function consumirClientePre() {
+  if (props.standalone) return
+  let bruto = null
+  try { bruto = sessionStorage.getItem('cb_pedido_cliente'); sessionStorage.removeItem('cb_pedido_cliente') } catch {}
+  if (!bruto) return
+  try {
+    const c = JSON.parse(bruto)
+    clientePre.value = { nome: String(c.nome || ''), telefone: String(c.telefone || '') }
+    pedidosPainelAberto.value = false
+    telaCheiaAberta.value = true
+  } catch {}
+}
+watch(() => s.tab, (aba) => { if (aba === 'cardapio') consumirClientePre() })
+watch(telaCheiaAberta, (aberta) => { if (!aberta) clientePre.value = null })
 const hojeAberto = ref(false)
 const compartilharAberto = ref(false) // folha de opções do botão "Enviar pro cliente" (tela cheia)
 useVoltarAndroid(compartilharAberto, () => { compartilharAberto.value = false })
@@ -1359,8 +1375,11 @@ function sairDaTelaCheia() {
 
 // Botão voltar da barra (seta).
 function fecharTelaCheia() {
+  const veioDeClientes = !!clientePre.value && !props.standalone
   telaCheiaAberta.value = false
-  sairDaTelaCheia()
+  // Pedido iniciado pela ficha do cliente: a seta volta para Clientes, não para o Painel.
+  if (veioDeClientes) s.voltar()
+  else sairDaTelaCheia()
 }
 
 // "Voltar" do Android = mesmo que a seta da barra, sem precisar abrir a barra.
@@ -1393,6 +1412,7 @@ onMounted(async () => {
   }
   if (props.abrirPedidos) { pedidosPainelAberto.value = true; buscarPedidosDoSiteAgora() }
   if (irHoje) abrirHojeDoPainel()
+  if (s.tab === 'cardapio') consumirClientePre()
 })
 
 // ── Pedidos do balcão ───────────────────────────────────────────────────
@@ -2535,6 +2555,7 @@ const htmlBalcao = computed(() => {
     return gerarHtmlPedidoInterativo({
       config, grupos: gruposAtivos.value, empresa: empresaComNumero,
       modoBalcao: true, cardapioId: cardapioAtivo.value, kits: kitsMontaveis.value, itensKits: itensParaKits.value, capaKits: capaKits.value,
+      clienteInicial: clientePre.value,
     })
   } catch (err) {
     console.warn('Falha ao montar a tela cheia do cardápio:', err)

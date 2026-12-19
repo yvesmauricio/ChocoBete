@@ -1462,7 +1462,7 @@ const CSS_MEU_PEDIDO = `
   .ip-meu-linha button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(244,169,189,.55); background: none; color: #f4a9bd; font-size: 19px; cursor: pointer; }
 `
 
-export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao = false, cardapioId = '', apiPedido = '', kits = [], itensKits = null, capaKits = '' }) {
+export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao = false, cardapioId = '', apiPedido = '', kits = [], itensKits = null, capaKits = '', clienteInicial = null }) {
   const nome = config.nome_cardapio || empresa?.nome || 'Cardápio'
   const numero = numeroWhatsAppFormatado(empresa?.whatsapp_pedidos)
   const itensGlobais = grupos.flatMap(g => g.itens)
@@ -2465,6 +2465,14 @@ ${modoRapido ? `<style>${blocoCssRapido}</style>` : ''}
     }
     var NUMERO = ${JSON.stringify(numero)};
     var MODO_BALCAO = ${JSON.stringify(!!modoBalcao)};
+    // Balcão aberto a partir da ficha do cliente: já chega com nome e telefone preenchidos.
+    var CLIENTE_INICIAL = ${JSON.stringify(modoBalcao && clienteInicial ? { nome: String(clienteInicial.nome || ''), telefone: String(clienteInicial.telefone || '') } : null).replace(/</g, '\\u003c')};
+    if (MODO_BALCAO && CLIENTE_INICIAL) {
+      var _cn = document.getElementById('ip-cliente-nome'), _ct = document.getElementById('ip-cliente-telefone'), _ch = document.getElementById('ip-cliente-hint');
+      if (_cn) _cn.value = CLIENTE_INICIAL.nome;
+      if (_ct) _ct.value = CLIENTE_INICIAL.telefone;
+      if (_ch && CLIENTE_INICIAL.nome) _ch.textContent = 'Pedido para ' + CLIENTE_INICIAL.nome + '. Confira o nome e o WhatsApp antes de finalizar.';
+    }
     var CARDAPIO_ID = ${JSON.stringify(cardapioId)};
     var CHAVE_PIX = ${JSON.stringify(chavePix)};
     var NOME_PIX = ${JSON.stringify(nomeRecebedorPix)};

@@ -108,7 +108,7 @@ export function fichaDoCliente({ nome = '', pedidos = [], fiados = [], todasComp
       const n = junto[`${t}|${f}`] || 0
       if (n >= 2 && (!melhor || n > melhor.n)) melhor = { t, n }
     }
-    if (melhor) sugestoes.push({ fam: f, nome: nomeDe(f), motivo: `Em ${melhor.n} de ${comTop[melhor.t]} compras com ${nomeDe(melhor.t)} (de outros clientes), ${nomeDe(f)} foi junto.`, peso: melhor.n / comTop[melhor.t] })
+    if (melhor) sugestoes.push({ fam: f, nome: nomeDe(f), motivo: `Em ${melhor.n} de ${comTop[melhor.t]} compras com ${nomeDe(melhor.t)} (de outros clientes), ${nomeDe(f)} foi junto.`, peso: melhor.n / comTop[melhor.t], tipo: 'par', com: nomeDe(melhor.t), comFam: melhor.t, junto: melhor.n })
   }
   sugestoes.sort((a, b) => b.peso - a.peso)
   // Sem pares fortes: o que mais sai para os outros e ele ainda não levou
@@ -117,7 +117,7 @@ export function fichaDoCliente({ nome = '', pedidos = [], fiados = [], todasComp
   for (const [f, n] of [...populares.entries()].sort((a, b) => b[1] - a[1])) {
     if (sugestoes.length >= 4) break
     if (n < 2 || sugestoes.some(s => s.fam === f)) continue
-    sugestoes.push({ fam: f, nome: nomeDe(f), motivo: `Sai bastante para outros clientes (${n} compras) e ele ainda não levou.`, peso: 0 })
+    sugestoes.push({ fam: f, nome: nomeDe(f), motivo: `Sai bastante para outros clientes (${n} compras) e ele ainda não levou.`, peso: 0, tipo: 'popular', populares: n })
   }
 
   // ── Reposição: quando deve voltar a comprar ──
