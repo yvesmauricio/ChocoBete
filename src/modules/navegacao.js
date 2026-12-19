@@ -68,6 +68,16 @@ export function obterGruposVisiveis(modulos, { excluir = [], comCompras = false 
     .filter(g => g.itens.length)
 }
 
+// Painel › Acesso rápido: só atalhos que NÃO estão na barra de baixo (ver NAV_BARRA_MOBILE).
+// 'compras' é local (abre a lista de compras dentro do próprio Painel).
+export const ACESSO_RAPIDO = ['pedidos', 'cardapio', 'clientes', 'kits', 'etiquetas', 'compras']
+
+export function obterAcessoRapido(modulos) {
+  return ACESSO_RAPIDO
+    .filter(id => id === 'compras' ? modulos.includes('painel') : itemVisivel(id, modulos))
+    .map(porId)
+}
+
 export function grupoDaAba(aba) {
   const id = ABA_PAI[aba] || aba
   return NAV_GRUPOS.find(g => g.ids.includes(id))?.id || null

@@ -1,44 +1,21 @@
 <template>
   <div class="tab-painel">
 
-    <div class="tab-hdr">
-      <!-- Linha única: título + segmented control -->
-      <div class="tab-hdr-top">
-        <h2 class="tab-title"><i class="fas fa-chart-pie"></i> Painel</h2>
-        <div class="tab-actions">
-          <div class="seg-control">
-            <button class="seg-btn" :class="{ active: aba === 'painel' }" @click="aba = 'painel'">
-              Resumo
-            </button>
-            <button class="seg-btn" :class="{ active: aba === 'lista' }" @click="abrirLista">
-              Compras
-              <span v-if="listaCompras.length - nChecked > 0" class="seg-badge">{{ listaCompras.length - nChecked }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PainelCabecalho :titulo="aba === 'lista' ? 'Compras' : 'Painel'" :voltar="aba === 'lista'" @voltar="aba = 'painel'" />
 
     <!-- ABA PAINEL -->
     <div v-if="aba === 'painel'" class="painel-content">
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
-      <template v-else>
+      <div v-else class="pn-corpo">
+        <!-- 1. O que pede ação agora (some quando não há pendência) -->
+        <PainelAtencao :modulos="props.modulos" />
 
-        <!-- Abre com o painel de cacau: o que fazer hoje -->
-        <PainelDia />
+        <!-- 2. Atalho para marcar o que há para vender hoje -->
+        <CartaoHoje v-if="props.modulos.includes('cardapio')" @abrir="abrirHoje" />
 
-        <div class="pn-corpo">
-          <!-- Depois: o que pode esperar (o que é para agora fica em Hoje) -->
-          <PainelMelhorar />
-
-          <!-- Atalho: O que tenho hoje (marca o que há para vender e publica o cardápio do dia a dia) -->
-          <CartaoHoje v-if="props.modulos.includes('cardapio')" @abrir="abrirHoje" />
-
-          <!-- Um mapa só, igual ao menu "Mais" (respeita as permissões do perfil) -->
-          <PainelAreas :modulos="props.modulos" :pendentes-compras="listaCompras.length - nChecked" @abrir-compras="abrirLista" />
-        </div>
-
-      </template>
+        <!-- 3. Telas que não estão na barra de baixo -->
+        <PainelAcessoRapido :modulos="props.modulos" :itens-compras="listaCompras.length" @abrir-compras="abrirLista" />
+      </div>
     </div>
 
     <!-- ABA LISTA DE COMPRAS -->
@@ -346,9 +323,10 @@ import { R$, fmtQtd as fmtQ, getMesRef, normalizar, precoBaseHistorico, fmtPreco
 import SwipeRow from '../components/SwipeRow.vue'
 import { useSwipe } from '../composables/useSwipe.js'
 import ModalCompra from '../components/ModalCompra.vue'
-import PainelDia from '../components/PainelDia.vue'
-import PainelMelhorar from '../components/PainelMelhorar.vue'
-import PainelAreas from '../components/PainelAreas.vue'
+import PainelCabecalho from '../components/painel/PainelCabecalho.vue'
+import PainelAtencao from '../components/painel/PainelAtencao.vue'
+import PainelAcessoRapido from '../components/painel/PainelAcessoRapido.vue'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import CartaoHoje from '../components/CartaoHoje.vue'
 import { montarItemLista, useModalCompra } from '../composables/useModalCompra.js'
 
@@ -363,6 +341,8 @@ function abrirHoje() {
 }
 const { openSwipeId } = useSwipe()
 const aba = ref('painel')
+// "Voltar" do Android na lista de compras leva de volta ao Painel (a lista deixou de ter seletor no topo).
+useVoltarAndroid(computed(() => aba.value === 'lista'), () => { aba.value = 'painel' })
 const menuCompras = ref(false)
 onMounted(() => s.carregarProducoes(0))
 // Carrega a lista de compras salva assim que o Painel abre, em segundo
@@ -801,13 +781,20 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 </script>
 
 <style scoped>
-.tab-painel { display: flex; flex-direction: column; min-height: 100%; }
+.tab-painel {
+  --pn-bg: #FAF7F5;     /* fundo off-white quente */
+  --pn-choc: #3E1F1B;   /* textos e destaques */
+  --pn-berry: #9E3B55;  /* destaque secundário */
+  display: flex; flex-direction: column; min-height: 100%; background: var(--pn-bg);
+}
+/* Título de seção dos blocos do Painel (os blocos são componentes filhos, por isso :deep) */
+.tab-painel :deep(.pn-secao) { margin: 0; font: 400 1.1rem/1.2 var(--font-display); color: var(--pn-choc); font-synthesis: none; }
 
 /* Título da tela: padrão único em main.css (.tab-title). */
 
 /* ════════════ Painel › Resumo ════════════ */
 .painel-content { padding: 0 0 110px; display: flex; flex-direction: column; }
-.pn-corpo { display: flex; flex-direction: column; gap: 24px; padding: 20px 16px 0; }
+.pn-corpo { display: flex; flex-direction: column; gap: 16px; padding: 12px 16px 0; }
 
 /* ════════════ Painel › Compras ════════════ */
 .lista-wrap { padding: 14px 16px 110px; display: flex; flex-direction: column; gap: 12px; }
