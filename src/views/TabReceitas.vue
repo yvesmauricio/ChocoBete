@@ -136,106 +136,156 @@
         <button type="button" class="btn-icon" aria-label="Mais ações da receita" title="Mais ações" @click="menuReceitaAberto = true"><i class="fas fa-ellipsis-vertical"></i></button>
       </template>
 
-      <!-- ── Topo: foto e identificação, depois o resumo de consulta ── -->
-      <div class="rec-topo">
-        <button type="button" class="rec-foto" aria-label="Foto da receita" @click="menuFoto = !menuFoto">
-          <img v-if="form.foto" :src="form.foto" alt="" />
-          <i v-else class="fas fa-camera"></i>
-        </button>
-        <div class="rec-nome">
-          <strong>{{ form.nome || 'Nova receita' }}</strong>
-          <span>{{ [form.categoria, form.tamanho, form.peso_unitario && form.peso_unitario + ' g'].filter(Boolean).join(' · ') }}</span>
-        </div>
+      <!-- ── Topo fixo: indicadores ao vivo + 4 abas (a barra ← título ⋮ e o rodapé são do BaseModal) ── -->
+      <div ref="recFixoEl" class="rec-fixo">
+        <dl class="rec-resumo">
+          <div><dt>Custo/un</dt><dd>{{ s.getCustoTotal(form) > 0 ? R$(lucro.custoUnit) : '-' }}</dd></div>
+          <div><dt>Venda</dt><dd>{{ form.preco_sugerido ? R$(form.preco_sugerido) : '-' }}</dd></div>
+          <div><dt>Margem</dt><dd :class="'margem-txt--' + nivelForm">{{ form.preco_sugerido && s.getCustoTotal(form) > 0 ? lucro.percentual.toFixed(0) + '%' : '-' }}</dd></div>
+        </dl>
+        <ReceitaAbas :model-value="abaForm" :abas="ABAS_RECEITA" :alertas="abasComAlerta" @update:model-value="trocarAba" />
       </div>
-      <div v-if="menuFoto" class="rec-foto-menu">
-        <label class="btn btn-secondary btn-sm"><input type="file" accept="image/*" capture="environment" hidden @change="escolherFotoReceita" /><i class="fas fa-camera"></i> Câmera</label>
-        <label class="btn btn-secondary btn-sm"><input type="file" accept="image/*" hidden @change="escolherFotoReceita" /><i class="fas fa-image"></i> Galeria</label>
-        <button v-if="form.foto" type="button" class="btn btn-secondary btn-sm" @click="fotoEmEdicao = form.foto"><i class="fas fa-crop-simple"></i> Editar</button>
-        <button v-if="form.foto" type="button" class="btn btn-ghost btn-sm" @click="form.foto = ''">Remover</button>
-      </div>
-      <dl class="rec-resumo">
-        <div><dt>Custo/un</dt><dd>{{ s.getCustoTotal(form) > 0 ? R$(lucro.custoUnit) : '-' }}</dd></div>
-        <div><dt>Venda</dt><dd>{{ form.preco_sugerido ? R$(form.preco_sugerido) : '-' }}</dd></div>
-        <div><dt>Margem</dt><dd :class="'margem-txt--' + nivelForm">{{ form.preco_sugerido && s.getCustoTotal(form) > 0 ? lucro.percentual.toFixed(0) + '%' : '-' }}</dd></div>
-      </dl>
 
-      <div class="form-section">
-        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('basico') }" @click="toggleSec('basico')">
-          <span><i class="fas fa-tag"></i> 1 · Básico</span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('basico')">{{ form.nome || 'Sem nome' }}</span>
-          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('basico') }"></i>
+      <!-- ═══════════ Aba 1 · Básico: o que é e o tamanho padrão ═══════════ -->
+      <div v-show="abaForm === 'basico'" id="rec-pane-basico" class="rec-pane" role="tabpanel">
+        <div class="rec-topo">
+          <button type="button" class="rec-foto" aria-label="Alterar foto da receita" @click="menuFoto = !menuFoto">
+            <img v-if="form.foto" :src="form.foto" alt="" />
+            <i v-else class="fas fa-camera"></i>
+          </button>
+          <div class="rec-nome">
+            <strong>{{ form.nome || 'Nova receita' }}</strong>
+            <span>{{ [form.categoria, form.tamanho, form.peso_unitario && form.peso_unitario + 'g'].filter(Boolean).join(' • ') || 'Toque na foto para alterar' }}</span>
+          </div>
         </div>
-        <div v-show="secoesAbertas.has('basico')" class="sec-body">
-          <div class="fg">
-            <label class="label label-req">Nome da receita</label>
-            <input v-model="form.nome" class="input" placeholder="Ex: Trufa Tradicional" autocomplete="off" />
-          </div>
+        <div v-if="menuFoto" class="rec-foto-menu">
+          <label class="btn btn-secondary btn-sm"><input type="file" accept="image/*" capture="environment" hidden @change="escolherFotoReceita" /><i class="fas fa-camera"></i> Câmera</label>
+          <label class="btn btn-secondary btn-sm"><input type="file" accept="image/*" hidden @change="escolherFotoReceita" /><i class="fas fa-image"></i> Galeria</label>
+          <button v-if="form.foto" type="button" class="btn btn-secondary btn-sm" @click="fotoEmEdicao = form.foto"><i class="fas fa-crop-simple"></i> Editar</button>
+          <button v-if="form.foto" type="button" class="btn btn-ghost btn-sm" @click="form.foto = ''">Remover</button>
+        </div>
 
-          <!-- Tipo: define como a receita se comporta no sistema -->
-          <div class="fg">
-            <label class="label">Tipo</label>
-            <div class="option-grid option-grid-3">
-              <button type="button" class="option-card" :class="{ active: Number(form.eh_intermediaria) === 0 && !form.eh_kit }" @click="definirTipoReceita(0)">
-                <i class="fas fa-cookie-bite option-ico"></i>
-                <span class="option-label">Produto Final</span>
-              </button>
-              <button type="button" class="option-card" :class="{ active: Number(form.eh_intermediaria) === 1 }" @click="definirTipoReceita(1)">
-                <i class="fas fa-blender option-ico"></i>
-                <span class="option-label">Base / Recheio</span>
-              </button>
-              <button type="button" class="option-card" :class="{ active: !!form.eh_kit }" @click="definirTipoReceita('kit')">
-                <i class="fas fa-gift option-ico"></i>
-                <span class="option-label">Kit / Caixa</span>
-              </button>
-            </div>
-          </div>
+        <div class="fg">
+          <label class="label label-req" for="rec-nome">Nome da receita</label>
+          <input id="rec-nome" v-model="form.nome" class="input" placeholder="Ex: Trufa Tradicional" autocomplete="off" />
+        </div>
 
-          <!-- Categoria: chips horizontais -->
-          <div class="fg">
-            <label class="label">Categoria <span class="label-opt">(opcional)</span></label>
-            <div class="chips chips-padded" style="margin: 0 -14px;">
-              <button
-                v-for="c in categoriasFiltro.filter(x => x !== 'Todas')"
-                :key="c"
-                type="button"
-                class="chip"
-                :class="{ active: form.categoria === c }"
-                @click="form.categoria = form.categoria === c ? '' : c"
-              >{{ c }}</button>
-            </div>
-          </div>
-
-          <div class="fg">
-            <label class="label">Descrição comercial curta <span class="label-opt">(opcional)</span></label>
-            <input
-              v-model="form.descricao_comercial"
-              class="input"
-              maxlength="80"
-              placeholder="Ex: Amarula: o sabor que faz a diferença"
-            />
-            <div class="hint">Máximo de 80 caracteres; o Cardápio exibe em uma linha. Vazio, usa este texto; uma descrição específica no Cardápio tem prioridade.</div>
-            <button type="button" class="btn btn-secondary btn-sm mt-8" @click="copiarPromptDescricaoComercial">
-              <i class="fas fa-wand-magic-sparkles"></i> Pedir ideia à IA
+        <!-- Tipo → Categoria → Tamanho: a mesma hierarquia dos filtros da lista de receitas -->
+        <div class="fg">
+          <span class="label">Tipo</span>
+          <div class="option-grid option-grid-3 rec-tipo">
+            <button type="button" class="option-card" :class="{ active: Number(form.eh_intermediaria) === 0 && !form.eh_kit }" @click="definirTipoReceita(0)">
+              <i class="fas fa-cookie-bite option-ico"></i>
+              <span class="option-label">Produto Final</span>
             </button>
-            <div class="hint">Copia um pedido pronto para uma IA; depois, cole a sugestão neste campo.</div>
+            <button type="button" class="option-card" :class="{ active: Number(form.eh_intermediaria) === 1 }" @click="definirTipoReceita(1)">
+              <i class="fas fa-blender option-ico"></i>
+              <span class="option-label">Base / Recheio</span>
+            </button>
+            <button type="button" class="option-card" :class="{ active: !!form.eh_kit }" @click="definirTipoReceita('kit')">
+              <i class="fas fa-gift option-ico"></i>
+              <span class="option-label">Kit / Caixa</span>
+            </button>
           </div>
+        </div>
+
+        <div class="fg">
+          <span class="label">Categoria <span class="label-opt">(opcional)</span></span>
+          <div class="chips rec-chips">
+            <button
+              v-for="c in categoriasFiltro.filter(x => x !== 'Todas')"
+              :key="c"
+              type="button"
+              class="chip"
+              :class="{ active: form.categoria === c }"
+              @click="form.categoria = form.categoria === c ? '' : c"
+            >{{ c }}</button>
+          </div>
+        </div>
+
+        <div class="fg">
+          <div class="lbl">
+            <span class="label">Tamanho / Linha <span class="label-opt">(opcional)</span></span>
+            <CampoAjuda>Use quando o mesmo sabor tem tamanhos diferentes (Trufa 30 g “Padrão” e Trufa 19 g “Festa”). Eles são filtrados na lista e comparados separadamente na Análise de Receitas. Padrão = deixar vazio.</CampoAjuda>
+          </div>
+          <div class="chips rec-chips">
+            <button
+              v-for="t in TAMANHOS_RAPIDOS"
+              :key="t.id"
+              type="button"
+              class="chip"
+              :class="{ active: tamanhoChipAtivo(t) }"
+              @click="escolherTamanho(t)"
+            >{{ t.label }}</button>
+          </div>
+          <input
+            v-if="tamanhoOutroAberto"
+            v-model="form.tamanho"
+            class="input mt-8"
+            type="text"
+            maxlength="20"
+            placeholder="Ex: Gigante, Individual"
+            aria-label="Outro tamanho"
+          />
+        </div>
+
+        <!-- Padrão físico: rendimento + unidade, depois o peso de cada peça -->
+        <div class="rec-fisico">
+          <div class="fg">
+            <label class="label" for="rec-rend">Rendimento</label>
+            <input id="rec-rend" v-model.number="form.rendimento" class="input" type="number" min="0" step="any" placeholder="1" inputmode="decimal" />
+          </div>
+          <div class="fg">
+            <span class="label">Unidade</span>
+            <div class="rec-unidades" role="group" aria-label="Unidade do rendimento">
+              <button v-for="u in ['un','g','kg','pct','cx']"
+                :key="u" type="button" class="unit-pill"
+                :class="{ active: form.unidade_rendimento === u }"
+                @click="form.unidade_rendimento = u">{{ u }}</button>
+            </div>
+          </div>
+        </div>
+        <div class="fg">
+          <label class="label" for="rec-peso">Peso de cada unidade <span class="label-opt">(g)</span></label>
+          <input id="rec-peso" v-model.number="form.peso_unitario" class="input" type="number" inputmode="decimal" placeholder="Ex: 30" />
+        </div>
+
+        <!-- Forma: define peso e formato da peça -->
+        <div v-if="formas.length" class="fg">
+          <span class="label"><i class="fas fa-shapes"></i> Forma <span class="label-opt">(opcional)</span></span>
+          <div v-if="formaSelecionada" class="forma-linha">
+            <button v-if="formaSelecionada.foto" type="button" class="forma-foto-btn" aria-label="Ampliar foto da forma" @click.stop="fotoAmpliada = { src: formaSelecionada.foto, alt: 'Foto da forma ' + formaSelecionada.nome }">
+              <img :src="formaSelecionada.foto" :alt="'Foto da forma ' + formaSelecionada.nome" />
+            </button>
+            <button type="button" class="forma-linha-info" :aria-expanded="formaAmpliada" @click="formaAmpliada = !formaAmpliada">
+              <span><strong>{{ formaSelecionada.codigo || formaSelecionada.nome }}</strong><small>{{ formaSelecionada.nome }}</small></span>
+              <i class="fas" :class="formaAmpliada ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            </button>
+          </div>
+          <div v-if="formaSelecionada && formaAmpliada" class="forma-aberta">
+            <p class="hint">{{ resumoDoItem(formaSelecionada) }}<br v-if="formaSelecionada.obs" />{{ formaSelecionada.obs }}</p>
+          </div>
+          <select v-if="!formaSelecionada || formaAmpliada" v-model="form.forma_id" class="input" aria-label="Forma usada">
+            <option value="">{{ formaSelecionada ? 'Nenhuma' : 'Escolher a forma desta receita' }}</option>
+            <option v-for="f in formas" :key="f.id" :value="f.id">{{ f.codigo ? f.codigo + ' · ' : '' }}{{ f.nome }}</option>
+          </select>
         </div>
       </div>
 
-      <div class="form-section" id="section-ingredientes">
-        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('ingredientes') }" @click="toggleSec('ingredientes')">
-          <span><i class="fas fa-list-ul"></i> 2 · Ingredientes e rendimento</span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('ingredientes')">{{ form.ingredientes.length ? form.ingredientes.length + ' item(s)' : 'Nenhum' }}{{ form.rendimento ? ' · rende ' + form.rendimento + ' ' + (form.unidade_rendimento || '') : '' }}</span>
-          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('ingredientes') }"></i>
+      <!-- ═══════════ Aba 2 · Ingredientes: ficha técnica e modo de fazer ═══════════ -->
+      <div v-show="abaForm === 'ingredientes'" id="rec-pane-ingredientes" class="rec-pane" role="tabpanel">
+        <div v-if="!form.eh_intermediaria && pesoEsperado && totalIngredientesG > 0" class="rec-peso" :class="{ 'rec-peso--alerta': Math.abs(diferencaPeso) > PESO_TOLERANCIA_G }">
+          <i class="fas" :class="Math.abs(diferencaPeso) > PESO_TOLERANCIA_G ? 'fa-triangle-exclamation' : 'fa-circle-check'"></i>
+          <span>Ingredientes somam {{ totalIngredientesG.toFixed(0) }}g • esperado {{ pesoEsperado.toFixed(0) }}g<template v-if="Math.abs(diferencaPeso) > PESO_TOLERANCIA_G"> ({{ diferencaPeso > 0 ? '+' : '' }}{{ diferencaPeso.toFixed(0) }}g)</template></span>
+          <CampoAjuda v-if="Math.abs(diferencaPeso) > PESO_TOLERANCIA_G">A diferença passou da tolerância: o app vai pedir confirmação ao salvar.</CampoAjuda>
         </div>
-        <div v-show="secoesAbertas.has('ingredientes')" class="sec-body">
 
-          <div v-if="!form.ingredientes.length" class="ing-empty-state">
-            <i class="fas fa-plus-circle"></i>
-            <span>Toque em <strong>+ Adicionar</strong> para incluir ingredientes ou bases de outras receitas</span>
-          </div>
+        <div v-if="!form.ingredientes.length" class="ing-empty-state">
+          <i class="fas fa-plus-circle"></i>
+          <span>Toque em <strong>+ Adicionar</strong> para incluir ingredientes ou bases de outras receitas</span>
+        </div>
 
-          <TransitionGroup v-if="form.ingredientes.length" tag="div" name="ing-drag" class="ing-list-card">
+        <TransitionGroup v-if="form.ingredientes.length" tag="div" name="ing-drag" class="ing-list-card">
           <div
             v-for="(ing, i) in form.ingredientes"
             :key="ing._key"
@@ -244,144 +294,125 @@
             :class="{ 'is-dragging': dragIndex === i }"
             :style="dragRowStyle(i)"
           >
-          <div
-            class="ing-row-content"
-            :class="{
-              'is-recipe': ing.tipo === 'receita',
-              'is-invalid': ingredienteIncompleto(ing),
-              'is-duplicate': ingredienteDuplicado(ing, i)
-            }"
-          >
-            <button
-              type="button"
-              class="ing-drag-handle"
-              v-if="form.ingredientes.length > 1"
-              title="Arraste para reordenar"
-              @pointerdown="onHandleDown(i, $event)"
-              @pointermove="onHandleMove"
-              @pointerup="onHandleUp"
-              @pointercancel="onHandleUp"
-              @touchstart.stop
-              @click.stop
+            <!-- Duas linhas: nome completo em cima; etapa + quantidade + opções embaixo -->
+            <div
+              class="ing-row-content"
+              :class="{
+                'is-recipe': ing.tipo === 'receita',
+                'is-invalid': ingredienteIncompleto(ing),
+                'is-duplicate': ingredienteDuplicado(ing, i),
+                'sem-alca': form.ingredientes.length < 2
+              }"
             >
-              <span class="ing-drag-dots"><i class="fas fa-grip-vertical"></i></span>
-            </button>
+              <button
+                type="button"
+                class="ing-drag-handle"
+                v-if="form.ingredientes.length > 1"
+                title="Arraste para reordenar"
+                @pointerdown="onHandleDown(i, $event)"
+                @pointermove="onHandleMove"
+                @pointerup="onHandleUp"
+                @pointercancel="onHandleUp"
+                @touchstart.stop
+                @click.stop
+              >
+                <span class="ing-drag-dots"><i class="fas fa-grip-vertical"></i></span>
+              </button>
 
-            <!-- Nome -->
-            <button
-              class="ing-btn-name"
-              :title="getNomeIng(ing)"
-              @click="handleNomeClick(ing, i)"
-              @touchstart.passive="iniciarTooltip(ing, $event)"
-              @touchend="cancelarTooltip"
-              @touchmove="cancelarTooltip"
-            >
-              <i class="fas ing-ico-sm" :class="ing.tipo === 'receita' ? 'fa-mortar-pestle' : 'fa-box'"></i>
-              <span class="ing-name-txt">{{ getNomeIng(ing) || 'Selecionar…' }}</span>
-              <span v-if="form.eh_kit && ing.tipo === 'receita' && ing.sem_baixa" class="ing-papel-chip chip-recheio" style="background:#0f766e">Já produzida</span>
-              <span v-if="ing.papel" class="ing-papel-chip" :class="`chip-${ing.papel}`">{{ ing.papel === 'casca' ? 'Casca' : 'Recheio' }}</span>
-            </button>
+              <button
+                class="ing-btn-name"
+                :title="getNomeIng(ing)"
+                @click="handleNomeClick(ing, i)"
+                @touchstart.passive="iniciarTooltip(ing, $event)"
+                @touchend="cancelarTooltip"
+                @touchmove="cancelarTooltip"
+              >
+                <i class="fas ing-ico-sm" :class="ing.tipo === 'receita' ? 'fa-mortar-pestle' : 'fa-box'"></i>
+                <span class="ing-name-txt">{{ getNomeIng(ing) || 'Selecionar…' }}</span>
+              </button>
 
-            <!-- Stepper de quantidade -->
-            <div class="ing-qty-stepper">
-              <button type="button" class="ing-qty-btn" @click.stop="stepQty(ing, -1)">−</button>
-              <input
-                :id="'ing-qty-' + i"
-                v-model.number="ing.quantidade"
-                type="number"
-                inputmode="decimal"
-                class="ing-input-slim"
-                placeholder="0"
-                @focus="$event.target.select()" />
-              <span class="ing-unit-slim">{{ getUnidade(ing) }}</span>
-              <button type="button" class="ing-qty-btn" @click.stop="stepQty(ing, +1)">+</button>
+              <div class="ing-l2">
+                <span class="ing-tags">
+                  <span v-if="form.eh_kit && ing.tipo === 'receita' && ing.sem_baixa" class="ing-papel-chip chip-recheio" style="background:#0f766e">Já produzida</span>
+                  <span v-if="ing.papel" class="ing-papel-chip" :class="`chip-${ing.papel}`">{{ ing.papel === 'casca' ? 'Casca' : 'Recheio' }}</span>
+                </span>
+
+                <div class="ing-qty-stepper">
+                  <button type="button" class="ing-qty-btn" aria-label="Diminuir quantidade" @click.stop="stepQty(ing, -1)">−</button>
+                  <input
+                    :id="'ing-qty-' + i"
+                    v-model.number="ing.quantidade"
+                    type="number"
+                    inputmode="decimal"
+                    class="ing-input-slim"
+                    placeholder="0"
+                    aria-label="Quantidade"
+                    @focus="$event.target.select()" />
+                  <span class="ing-unit-slim">{{ getUnidade(ing) }}</span>
+                  <button type="button" class="ing-qty-btn" aria-label="Aumentar quantidade" @click.stop="stepQty(ing, +1)">+</button>
+                </div>
+
+                <button type="button" class="ing-mais-btn" :class="{ tem: temOpcaoEspecial(ing) }" aria-label="Opções do ingrediente" title="Opções do ingrediente"
+                  @click.stop="abrirOpcoesIng(ing)" @pointerdown.stop @touchstart.stop>
+                  <i class="fas fa-ellipsis"></i>
+                </button>
+              </div>
             </div>
-
-            <!-- Opções do ingrediente (o mesmo que o deslizar, só que visível) -->
-            <button type="button" class="ing-mais-btn" :class="{ tem: temOpcaoEspecial(ing) }" aria-label="Opções do ingrediente" title="Opções do ingrediente"
-              @click.stop="abrirOpcoesIng(ing)" @pointerdown.stop @touchstart.stop>
-              <i class="fas fa-ellipsis"></i>
-            </button>
-          </div>
             <div class="ing-row-meta" v-if="ingredienteIncompleto(ing) || ingredienteDuplicado(ing,i) || ingredienteConflitaComProduto(ing) || ingredienteDeveriaSerReceita(ing)">
               <span v-if="ingredienteIncompleto(ing)" class="ing-meta-chip warn">Selecione o item e informe a quantidade</span>
               <span v-else-if="ingredienteDuplicado(ing, i)" class="ing-meta-chip warn">Ingrediente repetido na receita</span>
               <span v-else-if="ingredienteConflitaComProduto(ing)" class="ing-meta-chip warn"><i class="fas fa-triangle-exclamation"></i> Esta sub-receita também existe como produto no estoque — pode gerar desconto em duplicidade na produção</span>
               <span v-else-if="ingredienteDeveriaSerReceita(ing)" class="ing-meta-chip warn"><i class="fas fa-triangle-exclamation"></i> Existe uma receita com este nome — considere usar a sub-receita para o sistema expandir os ingredientes corretamente</span>
-
             </div>
           </div>
+        </TransitionGroup><!-- /ing-list-card -->
 
-          </TransitionGroup><!-- /ing-list-card -->
+        <button class="btn-add-ing" @click="addNovoItem">
+          <i class="fas fa-plus"></i> Adicionar ingrediente
+        </button>
+        <button v-if="form.ingredientes.length" class="btn-ing-detail" @click="abrirModal('ingredientes-detalhes')">
+          <i class="fas fa-table"></i> Ver custo detalhado
+        </button>
 
-          <button class="btn-add-ing" @click="addNovoItem">
-            <i class="fas fa-plus"></i> Adicionar ingrediente
-          </button>
-          <button v-if="form.ingredientes.length" class="btn-ing-detail" @click="abrirModal('ingredientes-detalhes')">
-            <i class="fas fa-table"></i> Ver custo detalhado
-          </button>
-        
-          <div class="bloco-sep"></div>
-
-          <div class="render-row-slim">
-            <div class="fg">
-              <label class="label">Rendimento</label>
-              <input v-model.number="form.rendimento" class="input" type="number" min="0" step="any" placeholder="10" inputmode="decimal" />
-            </div>
-            <div class="fg">
-              <label class="label">Unidade</label>
-              <div class="unit-pill-grid unit-pill-grid-5">
-                <button v-for="u in ['un','g','kg','pct','cx']"
-                  :key="u" type="button" class="unit-pill"
-                  :class="{ active: form.unidade_rendimento === u }"
-                  @click="form.unidade_rendimento = u">{{ u }}</button>
-              </div>
-            </div>
-          </div>
-
-
-          <div class="fg">
-            <label class="label">Peso de cada unidade <span class="label-opt">(em gramas)</span></label>
-            <input v-model.number="form.peso_unitario" class="input" type="number" inputmode="decimal" placeholder="Ex: 30" />
-          </div>
-
-          <div v-if="!form.eh_intermediaria && pesoEsperado && totalIngredientesG > 0" class="hint peso-diff" :class="{ 'peso-alerta': Math.abs(diferencaPeso) > PESO_TOLERANCIA_G }">
-            <i class="fas" :class="Math.abs(diferencaPeso) > PESO_TOLERANCIA_G ? 'fa-triangle-exclamation' : 'fa-circle-check'"></i>
-            Ingredientes somam {{ totalIngredientesG.toFixed(0) }} g · esperado {{ pesoEsperado.toFixed(0) }} g ({{ diferencaPeso > 0 ? '+' : '' }}{{ diferencaPeso.toFixed(0) }} g)
-            <template v-if="Math.abs(diferencaPeso) > PESO_TOLERANCIA_G"> — o app vai pedir confirmação ao salvar.</template>
-          </div>
-          <div class="fg">
-            <label class="label">Tamanho <span class="label-opt">(só se houver mais de um)</span></label>
-            <input v-model="form.tamanho" class="input" type="text" placeholder="Ex: Festa, Mini — vazio = tamanho padrão" />
-            <div class="hint">
-              Use quando o mesmo sabor tem tamanhos diferentes (Trufa 30g "Padrão" e Trufa 19g "Festa").
-              Eles são comparados separadamente na Análise de Receitas.
-            </div>
-          </div>
-
-</div>
-      </div>
-
-      <div class="form-section">
-        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('preco') }" @click="toggleSec('preco')">
-          <span><i class="fas fa-coins"></i> 3 · Custo e preço</span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('preco')">{{ form.preco_sugerido ? 'R$ ' + maskMoney(form.preco_sugerido) + (lucro.custoUnit > 0 ? ' · margem ' + lucro.percentual.toFixed(0) + '%' : '') : 'Sem preço' }}</span>
-          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('preco') }"></i>
-        </div>
-        <div v-show="secoesAbertas.has('preco')" class="sec-body">
-          <div v-if="!(s.getCustoTotal(form) > 0)" class="hint">Adicione os ingredientes para ver o custo e as sugestões de preço.</div>
+        <div class="bloco-sep"></div>
 
         <div class="fg">
-          <label class="label">Mão de obra fixa por receita</label>
+          <label class="label" for="rec-preparo">Modo de preparo</label>
+          <textarea id="rec-preparo" v-model="form.modo_preparo" class="input textarea-preparo" rows="5" placeholder="Descreva o passo a passo da receita…"></textarea>
+        </div>
+        <div class="fg">
+          <div class="lbl">
+            <label class="label" for="rec-tempo">Tempo de preparo <span class="label-opt">(minutos)</span></label>
+            <CampoAjuda>Some preparo, espera e limpeza (150 = 2h30). É só uma referência para organizar o dia; não altera o custo da receita.</CampoAjuda>
+          </div>
+          <input id="rec-tempo" v-model.number="form.tempo_preparo_min" class="input" type="number" inputmode="numeric" placeholder="Ex: 150" />
+        </div>
+      </div>
+
+      <!-- ═══════════ Aba 3 · Preço: custos e formação de preço ═══════════ -->
+      <div v-show="abaForm === 'preco'" id="rec-pane-preco" class="rec-pane" role="tabpanel">
+        <div v-if="!(s.getCustoTotal(form) > 0)" class="rec-aviso">
+          <i class="fas fa-circle-info"></i>
+          <span>Adicione os ingredientes para ver o custo e as sugestões de preço.</span>
+          <button type="button" class="rec-aviso-btn" @click="trocarAba('ingredientes')">Ir para Ingredientes</button>
+        </div>
+
+        <div class="fg">
+          <div class="lbl">
+            <label class="label" for="rec-mo">Mão de obra fixa por receita</label>
+            <CampoAjuda>Valor fixo para o rendimento padrão desta receita; entra no custo do lote. O tempo de preparo não altera o custo.</CampoAjuda>
+          </div>
           <div class="input-with-prefix">
             <span class="input-prefix">R$</span>
-            <input v-model.number="form.mao_de_obra_fixa" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
+            <input id="rec-mo" v-model.number="form.mao_de_obra_fixa" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
           </div>
-          <div class="hint">Valor para o rendimento padrão desta receita. O tempo de preparo continua disponível para organização.</div>
         </div>
 
         <div class="fg" v-if="s.getCustoTotal(form) > 0">
-          <label class="label">Qual preço cobrar?</label>
+          <div class="lbl">
+            <span class="label">Qual preço cobrar?</span>
+            <CampoAjuda>Toque numa sugestão para preencher o preço de venda, ou digite o seu no campo abaixo.</CampoAjuda>
+          </div>
           <div class="markup-grid">
             <button
               v-for="sg in MARGEM_SUGESTOES"
@@ -392,22 +423,24 @@
               :title="`Preço para ${sg.margem}% de margem (${sg.rotulo.toLowerCase()})`"
               @click="form.preco_sugerido = precoPorMargem(sg.margem)"
             >
-              <span>{{ R$(precoPorMargem(sg.margem)) }}</span><small>{{ sg.rotulo }} · {{ sg.margem }}% de margem</small>
+              <span>{{ R$(precoPorMargem(sg.margem)) }}</span>
+              <small>{{ sg.rotulo }}</small>
+              <small>{{ sg.margem }}% margem</small>
             </button>
           </div>
-          <div class="hint">Toque numa sugestão para preencher o preço, ou digite o seu abaixo.</div>
         </div>
 
         <div class="fg">
-          <label class="label label-linha">
-            Preço de venda
+          <div class="lbl lbl--entre">
+            <label class="label" for="rec-preco">Preço de venda</label>
             <button v-if="form.uuid" type="button" class="hist-preco-btn" title="Ver histórico de preços" @click="abrirHistorico(form)">
               <i class="fas fa-clock-rotate-left"></i> Histórico
             </button>
-          </label>
+          </div>
           <div class="input-with-prefix">
             <span class="input-prefix">R$</span>
             <input
+              id="rec-preco"
               :value="maskMoney(form.preco_sugerido)"
               @input="e => form.preco_sugerido = parseMoney(e.target.value)"
               @focus="e => e.target.select()"
@@ -416,8 +449,7 @@
           </div>
         </div>
 
-
-        <!-- Painel de lucratividade -->
+        <!-- Resumo por lote e por unidade -->
         <div v-if="s.getCustoTotal(form) > 0" class="profit-panel">
           <div class="profit-grupo">Por lote <small>(rende {{ form.rendimento || 1 }} {{ form.unidade_rendimento }})</small></div>
           <div class="profit-row">
@@ -461,72 +493,60 @@
             </div>
           </template>
         </div>
-        </div>
       </div>
 
-      <div class="form-section">
-        <div class="form-section-label sec-toggle" :class="{ closed: !secoesAbertas.has('preparo') }" @click="toggleSec('preparo')">
-          <span><i class="fas fa-book-open"></i> 4 · Preparo e conservação</span>
-          <span class="sec-summary" v-if="!secoesAbertas.has('preparo')">{{ form.validade_dias ? 'Validade ' + form.validade_dias + ' dias' : (form.modo_preparo ? 'Preparo preenchido' : 'Vazio') }}</span>
-          <i class="fas fa-chevron-down sec-chevron" :class="{ open: secoesAbertas.has('preparo') }"></i>
-        </div>
-        <div v-show="secoesAbertas.has('preparo')" class="sec-body">
-          <div class="fg">
-            <textarea v-model="form.modo_preparo" class="input textarea-preparo" rows="7" aria-label="Modo de preparo" placeholder="Descreva o passo a passo da receita…"></textarea>
-          </div>
-        
-          <div class="fg">
-            <label class="label">Tempo de preparo (minutos)</label>
-            <input v-model.number="form.tempo_preparo_min" class="input" type="number" inputmode="numeric" placeholder="Ex: 150" />
-            <div class="hint">Some preparo, espera e limpeza (150 = 2h30). Tempo de referência para organizar o preparo; não altera o custo da receita.</div>
-          </div>
-        
-          <div v-if="formas.length" class="fg">
-        <label class="label"><i class="fas fa-shapes"></i> Forma</label>
-        <div v-if="formaSelecionada" class="forma-linha">
-          <button v-if="formaSelecionada.foto" type="button" class="forma-foto-btn" aria-label="Ampliar foto da forma" @click.stop="fotoAmpliada = { src: formaSelecionada.foto, alt: 'Foto da forma ' + formaSelecionada.nome }">
-            <img :src="formaSelecionada.foto" :alt="'Foto da forma ' + formaSelecionada.nome" />
-          </button>
-          <button type="button" class="forma-linha-info" :aria-expanded="formaAmpliada" @click="formaAmpliada = !formaAmpliada">
-            <span><strong>{{ formaSelecionada.codigo || formaSelecionada.nome }}</strong><small>{{ formaSelecionada.nome }}</small></span>
-            <i class="fas" :class="formaAmpliada ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-          </button>
-        </div>
-        <div v-if="formaSelecionada && formaAmpliada" class="forma-aberta">
-          <p class="hint">{{ resumoDoItem(formaSelecionada) }}<br v-if="formaSelecionada.obs" />{{ formaSelecionada.obs }}</p>
-        </div>
-        <select v-if="!formaSelecionada || formaAmpliada" v-model="form.forma_id" class="input" aria-label="Forma usada">
-          <option value="">{{ formaSelecionada ? 'Nenhuma' : 'Escolher a forma desta receita' }}</option>
-          <option v-for="f in formas" :key="f.id" :value="f.id">{{ f.codigo ? f.codigo + ' · ' : '' }}{{ f.nome }}</option>
-        </select>
-      </div>
-
-          <div class="fg">
-            <label class="label">Validade (dias)</label>
-            <input v-model.number="form.validade_dias" class="input" type="number" inputmode="numeric" min="1" step="1" placeholder="Ex: 5" />
-            <template v-if="sugestaoForm">
-              <button type="button" class="btn btn-secondary btn-sm mt-8" @click="usarSugestao">Usar sugestão: {{ sugestaoForm }} dias</button>
-            </template>
-          </div>
-          <div class="fg">
-            <label class="label">Conservação</label>
-            <input v-model="form.conservacao" class="input" type="text" :placeholder="'Ex: ' + CONSERVACAO_PADRAO" />
-          </div>
-        
-          <div class="fg">
-            <label class="label">Texto da etiqueta <span class="label-opt">(opcional)</span></label>
-            <input v-model="form.nome_etiqueta" class="input" placeholder="Ex: Tradicional" autocomplete="off" />
-            <div class="hint">Se vazio, a etiqueta usa o nome da receita sem a categoria.</div>
-          </div>
-
-          <label class="receita-toggle-line">
-            <input type="checkbox" v-model="form.usar_em_etiquetas" />
-            <span>
-              <strong>Usar em etiquetas</strong>
-              <small>Mostra esta receita na tela de impressão de etiquetas.</small>
+      <!-- ═══════════ Aba 4 · Venda & Rótulo: o que vai para o cliente ═══════════ -->
+      <div v-show="abaForm === 'venda'" id="rec-pane-venda" class="rec-pane" role="tabpanel">
+        <div class="fg">
+          <div class="lbl lbl--entre">
+            <span class="lbl-esq">
+              <label class="label" for="rec-desc">Descrição comercial</label>
+              <CampoAjuda>Campo opcional. Máximo de 80 caracteres; o Cardápio exibe em uma linha. Vazia, o Cardápio usa este texto; uma descrição própria lá tem prioridade. “Gerar com IA” copia um pedido pronto: cole numa IA e traga a sugestão para este campo.</CampoAjuda>
             </span>
-          </label>
+            <button type="button" class="btn btn-secondary btn-sm rec-ia" @click="copiarPromptDescricaoComercial">
+              <i class="fas fa-wand-magic-sparkles"></i> Gerar com IA
+            </button>
+          </div>
+          <textarea
+            id="rec-desc"
+            v-model="form.descricao_comercial"
+            class="input"
+            rows="2"
+            maxlength="80"
+            placeholder="Ex: Amarula: o sabor que faz a diferença"
+          ></textarea>
+          <span class="rec-contador">{{ (form.descricao_comercial || '').length }}/80</span>
         </div>
+
+        <div class="fg">
+          <label class="label" for="rec-validade">Validade <span class="label-opt">(dias)</span></label>
+          <div class="rec-validade">
+            <input id="rec-validade" v-model.number="form.validade_dias" class="input" type="number" inputmode="numeric" min="1" step="1" placeholder="Ex: 5" />
+            <button v-if="sugestaoForm" type="button" class="btn btn-secondary" @click="usarSugestao">Usar sugestão: {{ sugestaoForm }} dias</button>
+          </div>
+        </div>
+        <div class="fg">
+          <label class="label" for="rec-conserv">Conservação</label>
+          <input id="rec-conserv" v-model="form.conservacao" class="input" type="text" :placeholder="'Ex: ' + CONSERVACAO_PADRAO" />
+        </div>
+
+        <div class="bloco-sep"></div>
+
+        <div class="fg">
+          <div class="lbl">
+            <label class="label" for="rec-etiq">Texto da etiqueta <span class="label-opt">(opcional)</span></label>
+            <CampoAjuda>Se ficar vazio, a etiqueta usa o nome da receita sem a categoria.</CampoAjuda>
+          </div>
+          <input id="rec-etiq" v-model="form.nome_etiqueta" class="input" placeholder="Ex: Amarula" autocomplete="off" />
+        </div>
+
+        <label class="receita-toggle-line">
+          <input type="checkbox" v-model="form.usar_em_etiquetas" />
+          <span>
+            <strong>Usar em etiquetas</strong>
+            <small>Mostra esta receita na tela de impressão de etiquetas.</small>
+          </span>
+        </label>
       </div>
 
       <template #foot>
@@ -930,6 +950,8 @@ import ReceitasTipoTabs from '../components/receitas/ReceitasTipoTabs.vue'
 import ReceitasChips from '../components/receitas/ReceitasChips.vue'
 import ReceitasVariacao from '../components/receitas/ReceitasVariacao.vue'
 import ReceitasFiltroAvancado from '../components/receitas/ReceitasFiltroAvancado.vue'
+import ReceitaAbas from '../components/receitas/ReceitaAbas.vue'
+import CampoAjuda from '../components/receitas/CampoAjuda.vue'
 import { useModalStack } from '../composables/useModalStack.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useDeleteConfirm } from '../composables/useDeleteConfirm.js'
@@ -979,16 +1001,58 @@ async function abrirHistorico(item) {
   }
 }
 
-// ── Seções colapsáveis ──────────────────────────────────────────
-// Abre só "O que é" + "Ingredientes" (fluxo mais comum); as demais mostram um resumo no cabeçalho
-// 4 blocos: Básico · Ingredientes e rendimento · Custo e preço · Preparo e conservação
-const secoesAbertas = reactive(new Set(['basico', 'ingredientes']))
-const abrirSecoesPadrao = () => { secoesAbertas.clear(); secoesAbertas.add('basico'); secoesAbertas.add('ingredientes') }
+// ── Abas do formulário de receita ───────────────────────────────
+// Básico (o que é) → Ingredientes (ficha técnica + preparo) → Preço → Venda & Rótulo
+const ABAS_RECEITA = [
+  { id: 'basico',       label: 'Básico' },
+  { id: 'ingredientes', label: 'Ingredientes' },
+  { id: 'preco',        label: 'Preço' },
+  { id: 'venda',        label: 'Venda & Rótulo' },
+]
+const abaForm = ref('basico')
+const recFixoEl = ref(null)
 const menuReceitaAberto = ref(false)
 
-function toggleSec(nome) {
-  if (secoesAbertas.has(nome)) secoesAbertas.delete(nome)
-  else secoesAbertas.add(nome)
+function trocarAba(id) {
+  abaForm.value = id
+  // O conteúdo muda de altura: volta ao topo para não ficar no meio de uma aba mais curta
+  nextTick(() => recFixoEl.value?.closest('.modal-body')?.scrollTo({ top: 0 }))
+}
+// Toda abertura do formulário começa em "Básico" (voltar de "Ver custo detalhado" não passa por aqui)
+function resetarAbaForm() {
+  abaForm.value = 'basico'
+  tamanhoOutroManual.value = false
+}
+// Ponto de atenção nas abas: nome faltando, ingrediente incompleto/repetido ou peso fora da tolerância
+const abasComAlerta = computed(() => ({
+  basico: !form.nome,
+  ingredientes:
+    form.ingredientes.some((ing, i) => ingredienteIncompleto(ing) || ingredienteDuplicado(ing, i)) ||
+    (!form.eh_intermediaria && !!pesoEsperado.value && totalIngredientesG.value > 0 && Math.abs(diferencaPeso.value) > PESO_TOLERANCIA_G),
+}))
+
+// Tamanho / Linha: "Padrão" = campo vazio (como a lista de receitas já trata); Festa e Mini são atalhos;
+// "Outro" abre um campo livre. O valor continua em form.tamanho.
+const TAMANHOS_RAPIDOS = [
+  { id: 'padrao', label: 'Padrão', valor: '' },
+  { id: 'festa',  label: 'Festa',  valor: 'Festa' },
+  { id: 'mini',   label: 'Mini',   valor: 'Mini' },
+  { id: 'outro',  label: 'Outro',  valor: null },
+]
+const tamanhoOutroManual = ref(false)
+const tamanhoNorm = computed(() => normalizar(form.tamanho || '').trim())
+const tamanhoOutroAberto = computed(() =>
+  tamanhoOutroManual.value || !['', 'festa', 'mini'].includes(tamanhoNorm.value)
+)
+function tamanhoChipAtivo(t) {
+  if (t.id === 'outro') return tamanhoOutroAberto.value
+  if (tamanhoOutroAberto.value) return false
+  return t.id === 'padrao' ? !tamanhoNorm.value : tamanhoNorm.value === t.id
+}
+function escolherTamanho(t) {
+  if (t.id === 'outro') { tamanhoOutroManual.value = true; return }
+  tamanhoOutroManual.value = false
+  form.tamanho = t.valor
 }
 
 // Passo do stepper por unidade
@@ -1275,6 +1339,7 @@ function duplicarComoTamanhoFesta(r) {
 
   Object.assign(form, getEmptyForm())
   Object.assign(form, clone)
+  resetarAbaForm()
   abrirModal('receita')
 
   if (!temCascaMarcada) {
@@ -1290,6 +1355,7 @@ function duplicarReceita(r) {
     clone.ingredientes.forEach(i => i._key = Math.random().toString(36).slice(2, 11))
   }
   Object.assign(form, clone)
+  resetarAbaForm()
   abrirModal('receita')
 }
 
@@ -1747,7 +1813,7 @@ function abrir(r) {
   fotoEmEdicao.value = ''
   formaAmpliada.value = false
   Object.assign(form, getEmptyForm())
-  abrirSecoesPadrao()   // o resto fica recolhido, com resumo no cabeçalho
+  resetarAbaForm()
   ingOpcoesKey.value = null
   if (r) Object.assign(form, {
     uuid: r.uuid, nome: r.nome, nome_etiqueta: r.nome_etiqueta || '',
@@ -2016,7 +2082,6 @@ async function excluirDireto(r) {
 .menu-grupo-titulo { margin: 4px 20px 6px; font-size: var(--fs-mini); font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
 
 /* ── Cadastro em 4 blocos ── */
-.rec-resumo { position: sticky; top: 0; z-index: 5; }
 .bloco-sep { height: 1px; background: var(--border); margin: 14px 0; }
 .peso-diff { display: flex; gap: 6px; align-items: baseline; }
 .peso-diff.peso-alerta { color: var(--orange); font-weight: 700; }
@@ -2035,42 +2100,6 @@ async function excluirDireto(r) {
   margin-left: 6px;
   vertical-align: middle;
 }
-
-/* ── Accordion de seções ── */
-.sec-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  margin-bottom: 0;
-}
-.sec-toggle:active { opacity: .75; }
-.sec-summary {
-  flex: 1;
-  font-size: var(--fs-mini);
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-transform: none;
-  letter-spacing: 0;
-}
-.sec-chevron {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--fs-mini);
-  transition: transform .22s ease;
-  flex-shrink: 0;
-}
-.sec-chevron.open { transform: rotate(180deg); }
-.sec-body {
-  padding-top: 14px;
-}
-/* Quando seção está fechada, o form-section-label não tem margin-bottom */
-.form-section-label.sec-toggle { margin-bottom: 0; }
 
 .receita-toggle-line {
   display:flex;
@@ -2461,16 +2490,83 @@ async function excluirDireto(r) {
 .forma-nome { font-weight: 700; color: var(--text); }
 .forma-detalhe { font-size: var(--fs-mini); color: var(--muted); }
 
-.rec-topo { display: flex; gap: 12px; align-items: center; padding: 14px 16px; background: var(--surface); }
-.rec-foto { width: 80px; height: 80px; flex-shrink: 0; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--cream); color: var(--muted); font-size: 1.3rem; cursor: pointer; }
-.rec-foto img { width: 100%; height: 100%; object-fit: cover; }
-.rec-nome { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.rec-nome strong { font-size: 1.1rem; color: var(--brown-dark); }
-.rec-nome span { font-size: var(--fs-mini); color: var(--muted); }
-.rec-foto-menu { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px; background: var(--surface); }
-.rec-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); margin: 0; padding: 10px 8px; background: var(--gold-bg); border-bottom: 8px solid var(--bg); text-align: center; }
+/* ── Formulário em abas ── */
+.rec-fixo { position: sticky; top: 0; z-index: 5; box-shadow: 0 2px 8px rgba(62, 31, 27, .06); }
+.rec-resumo {
+  display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 8px;
+  background: #F5E6EA; text-align: center;
+}
 .rec-resumo dt { font-size: var(--fs-mini); color: var(--muted); }
-.rec-resumo dd { margin: 0; font-size: .85rem; font-weight: 800; color: var(--brown-dark); }
+.rec-resumo dd { margin: 0; font-size: .95rem; font-weight: 800; color: #3E1F1B; font-variant-numeric: tabular-nums; }
+
+.rec-pane { padding: 16px 16px 24px; background: #FAF7F5; }
+.rec-pane .fg { margin-bottom: 14px; }
+.rec-pane .fg:last-child { margin-bottom: 0; }
+
+/* Rótulo + ⓘ na mesma linha */
+.lbl { display: flex; align-items: center; gap: 4px; min-height: 22px; }
+.lbl--entre { justify-content: space-between; gap: 8px; }
+.lbl-esq { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+
+/* Cabeçalho do produto */
+.rec-topo { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+.rec-foto { width: 64px; height: 64px; flex-shrink: 0; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); color: var(--muted); font-size: 1.2rem; cursor: pointer; }
+.rec-foto img { width: 100%; height: 100%; object-fit: cover; }
+.rec-nome { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.rec-nome strong { font-size: 1.05rem; color: #3E1F1B; }
+.rec-nome span { font-size: var(--fs-mini); color: var(--muted); }
+.rec-foto-menu { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
+
+/* Tipo: 3 cards compactos (ícone em cima) */
+.rec-tipo .option-card { flex-direction: column; justify-content: center; gap: 4px; min-height: 60px; padding: 8px 4px; text-align: center; }
+.rec-tipo .option-label { font-size: .78rem; line-height: 1.15; }
+
+/* Chips com rolagem horizontal que vão até a borda da tela */
+.rec-chips { margin: 0 -16px; padding: 0 16px 2px; }
+
+/* Padrão físico */
+.rec-fisico { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: end; }
+.rec-unidades { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.rec-unidades .unit-pill { min-height: 44px; padding: 0 2px; }
+
+/* Conferência de peso */
+.rec-peso { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 12px; border-radius: var(--r-md); background: var(--green-bg); color: var(--green); font-size: var(--fs-mini); font-weight: 700; }
+.rec-peso span { flex: 1; min-width: 0; }
+.rec-peso--alerta { background: var(--orange-bg); color: var(--orange); }
+
+/* Aviso de estado (ex.: sem ingredientes na aba Preço) */
+.rec-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 14px; padding: 10px 12px; border-radius: var(--r-md); background: #F5E6EA; color: #3E1F1B; font-size: var(--fs-mini); font-weight: 600; }
+.rec-aviso span { flex: 1; min-width: 0; }
+.rec-aviso-btn { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-full); background: #9E3B55; color: #fff; font: inherit; font-size: var(--fs-mini); font-weight: 700; cursor: pointer; }
+
+/* Sugestões de preço: valor + nível + margem, sem texto cortado */
+.rec-pane .markup-btn { padding: 8px 4px; gap: 1px; }
+.rec-pane .markup-btn small { text-transform: none; text-align: center; line-height: 1.25; }
+.rec-pane .markup-btn.highlight { border-color: var(--green); }
+
+/* Venda & Rótulo */
+.rec-ia { flex-shrink: 0; min-height: 36px; white-space: nowrap; }
+.rec-contador { align-self: flex-end; font-size: var(--fs-mini); color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.rec-validade { display: flex; gap: 8px; }
+.rec-validade .input { flex: 0 0 104px; width: 104px; }
+.rec-validade .btn { flex: 1; min-width: 0; white-space: nowrap; }
+
+/* Ingrediente em duas linhas: nome completo em cima; etapa, quantidade e opções embaixo */
+.rec-pane .ing-row-content {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; column-gap: 4px; row-gap: 4px;
+  min-height: 0; padding: 8px 4px 8px 8px;
+}
+.rec-pane .ing-row-content.sem-alca { grid-template-columns: minmax(0, 1fr); padding-left: 12px; }
+.rec-pane .ing-drag-handle { grid-column: 1; grid-row: 1; margin: 0; height: 32px; }
+.rec-pane .ing-btn-name, .rec-pane .ing-l2 { grid-column: -2 / -1; }
+.rec-pane .ing-btn-name { align-items: flex-start; min-height: 32px; padding: 4px 0; }
+.rec-pane .ing-btn-name .ing-ico-sm { margin-top: 1px; }
+.rec-pane .ing-name-txt { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; font-size: .92rem; font-weight: 700; line-height: 1.25; }
+.ing-l2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ing-tags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.rec-pane .ing-papel-chip { margin-left: 0; padding: 2px 8px; }
+.rec-pane .ing-qty-stepper { margin: 0; height: 36px; }
+.rec-pane .ing-mais-btn { margin: 0; }
 .forma-linha { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .forma-linha img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
 .receita-mini-preview { display: block; flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--r-md); background: transparent; cursor: zoom-in; }
