@@ -566,7 +566,7 @@ import { useModalStack } from '../composables/useModalStack.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import ModalCompra from '../components/ModalCompra.vue'
 import FotoInsumo from '../components/FotoInsumo.vue'
-import { comprimirFoto, salvarFoto, removerFoto, enviarFotosPendentes, urlDaFoto } from '../services/fotosInsumos.js'
+import { comprimirFoto, salvarFoto, removerFoto, enviarFotosPendentes, limparFotosOrfas, urlDaFoto } from '../services/fotosInsumos.js'
 import { useModalCompra } from '../composables/useModalCompra.js'
 import { statusValidade, formatarDataBR } from '../modules/validade.js'
 import { TIPOS_AJUSTE, MOTIVOS_RETIRADA, calcularAjuste, lerAjustes, registrarAjuste, totalPerdasMes } from '../composables/useAjusteEstoque.js'
@@ -737,6 +737,13 @@ function removerFotoDoForm() {
 
 // Reenvia pra nuvem fotos que ficaram sem internet
 onMounted(() => { enviarFotosPendentes() })
+// Depois que os produtos carregam, tira deste aparelho as fotos de itens que já não têm foto
+let _limpouFotos = false
+watch(() => s.produtos.length, (n) => {
+  if (_limpouFotos || !n) return
+  _limpouFotos = true
+  limparFotosOrfas(new Map(s.produtos.filter(p => p.foto_v).map(p => [p.uuid, p.foto_v])))
+}, { immediate: true })
 watch(modal, (m) => { if (m !== 'detalhe') limparFotoPendente() })
 
 let _lpTimer = null

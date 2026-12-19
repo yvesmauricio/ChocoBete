@@ -12,6 +12,13 @@
 //
 // No cadastro do produto fica apenas `foto_v` (um número: quando a foto foi trocada).
 // É esse número que faz os outros aparelhos saberem que há foto nova pra baixar.
+// Na nuvem a versão faz parte do nome do arquivo (insumos/<uuid>/<v>): enquanto a foto nova ainda
+// está subindo ela simplesmente não existe, e nenhum aparelho grava foto velha com o número novo.
+//
+// Registro local: { uuid, blob, v, pendente, versionada }
+//   pendente   = ainda não chegou na nuvem        versionada = já está no formato novo da nuvem
+//   excluir    = (sem blob) exclusão que ainda precisa ser confirmada na nuvem
+//   legado     = cópia da foto no formato antigo da nuvem (v = 0, até achar a versionada)
 
 import { carregarConfigD1, d1Configurado } from './d1Publish.js'
 
@@ -98,13 +105,13 @@ async function tokenServidor() {
   return d1Configurado(c) ? c.token : null
 }
 
-const urlNuvem = (uuid) => `${baseServidor()}/api/admin/fotos/${encodeURIComponent(uuid)}`
+const urlNuvem = (uuid, consulta = '') => `${baseServidor()}/api/admin/fotos/${encodeURIComponent(uuid)}${consulta}`
 
-async function enviarParaNuvem(uuid, blob) {
+async function enviarParaNuvem(uuid, blob, v) {
   const token = await tokenServidor()
-  if (!token) return false
+  if (!token || !v) return false
   try {
-    const r = await fetch(urlNuvem(uuid), {
+    const r = await fetch(urlNuvem(uuid, `?v=${encodeURIComponent(v)}`), {
       method: 'PUT',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': blob.type || 'image/webp' },
       body: blob,
@@ -113,19 +120,39 @@ async function enviarParaNuvem(uuid, blob) {
   } catch { return false }
 }
 
-async function baixarDaNuvem(uuid) {
+// No máximo 3 downloads ao mesmo tempo: um aparelho novo abrindo a lista não dispara dezenas de pedidos
+const MAX_SIMULTANEOS = 3
+let emAndamento = 0
+const fila = []
+function vez() {
+  if (emAndamento < MAX_SIMULTANEOS) { emAndamento++; return Promise.resolve() }
+  return new Promise(resolve => fila.push(resolve))
+}
+function liberarVez() {
+  const proximo = fila.shift()
+  if (proximo) proximo(); else emAndamento--
+}
+
+async function baixarDaNuvem(uuid, consulta) {
   const token = await tokenServidor()
   if (!token) return null
+  await vez()
   try {
-    const r = await fetch(urlNuvem(uuid), { headers: { Authorization: `Bearer ${token}` } })
+    const r = await fetch(urlNuvem(uuid, consulta), { headers: { Authorization: `Bearer ${token}` } })
     return r.ok ? await r.blob() : null
-  } catch { return null }
+  } catch { return null } finally { liberarVez() }
 }
+
+const baixarVersao = (uuid, v) => baixarDaNuvem(uuid, `?v=${encodeURIComponent(v)}`)
+const baixarLegado = (uuid) => baixarDaNuvem(uuid, '?legado=1')
 
 async function removerDaNuvem(uuid) {
   const token = await tokenServidor()
-  if (!token) return
-  try { await fetch(urlNuvem(uuid), { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }) } catch { /* sem rede: sobra órfã, sem prejuízo */ }
+  if (!token) return false
+  try {
+    const r = await fetch(urlNuvem(uuid), { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+    return r.ok
+  } catch { return false }
 }
 
 // ── API usada pelas telas ───────────────────────────────────────────────
@@ -133,48 +160,98 @@ async function removerDaNuvem(uuid) {
 /** Guarda a foto neste aparelho e tenta espelhar na nuvem em segundo plano. `v` = foto_v do produto. */
 export async function salvarFoto(uuid, blob, v) {
   navigator.storage?.persist?.().catch(() => {}) // pede ao navegador pra não apagar a foto por falta de espaço
-  await gravarRegistro({ uuid, blob, v, pendente: true })
-  enviarParaNuvem(uuid, blob).then(async ok => {
-    if (ok) await gravarRegistro({ uuid, blob, v, pendente: false }).catch(() => {})
+  await gravarRegistro({ uuid, blob, v, pendente: true, versionada: true })
+  enviarParaNuvem(uuid, blob, v).then(async ok => {
+    if (ok) await gravarRegistro({ uuid, blob, v, pendente: false, versionada: true }).catch(() => {})
   })
 }
 
-/** Tenta de novo o envio das fotos que ficaram sem rede. Chamar ao abrir a tela de Estoque. */
+/**
+ * Chamar ao abrir a tela de Estoque. Tenta de novo, o que ficou sem rede:
+ *  • envios de fotos (e passa pro formato versionado as que foram enviadas antes dessa mudança);
+ *  • exclusões que não chegaram na nuvem.
+ */
 export async function enviarFotosPendentes() {
   let todos = []
   try { todos = await lerTodos() } catch { return }
   for (const reg of todos) {
-    if (!reg.pendente) continue
-    if (await enviarParaNuvem(reg.uuid, reg.blob)) {
-      await gravarRegistro({ ...reg, pendente: false }).catch(() => {})
+    if (reg.excluir) {
+      if (await removerDaNuvem(reg.uuid)) await apagarRegistro(reg.uuid).catch(() => {})
+      continue
+    }
+    if (reg.legado || !reg.blob) continue
+    if (!reg.pendente && reg.versionada) continue
+    if (await enviarParaNuvem(reg.uuid, reg.blob, reg.v)) {
+      await gravarRegistro({ ...reg, pendente: false, versionada: true }).catch(() => {})
     }
   }
 }
 
 export async function removerFoto(uuid) {
-  try { await apagarRegistro(uuid) } catch { /* ignora */ }
   revogarUrl(uuid)
-  removerDaNuvem(uuid)
+  // Marca a exclusão antes: se estiver sem rede, ela é refeita depois (não sobra arquivo na nuvem)
+  try { await gravarRegistro({ uuid, excluir: true, v: Date.now() }) } catch { /* ignora */ }
+  if (await removerDaNuvem(uuid)) { try { await apagarRegistro(uuid) } catch { /* ignora */ } }
+}
+
+/**
+ * Apaga deste aparelho as fotos de produtos que já não têm foto (trocados ou excluídos em outro aparelho).
+ * `comFoto` = Map(uuid → foto_v) dos produtos que TÊM foto. Não mexe em fotos ainda por enviar nem em exclusões.
+ * Só roda quando a lista de produtos já carregou (lista vazia = ainda sincronizando).
+ */
+export async function limparFotosOrfas(comFoto) {
+  if (!comFoto || comFoto.size === 0) return
+  let todos = []
+  try { todos = await lerTodos() } catch { return }
+  for (const reg of todos) {
+    if (reg.excluir || reg.pendente) continue
+    if (!comFoto.has(reg.uuid)) {
+      revogarUrl(reg.uuid)
+      await apagarRegistro(reg.uuid).catch(() => {})
+    }
+  }
 }
 
 // Evita baixar a mesma foto duas vezes ao mesmo tempo (lista com várias linhas)
 const baixando = new Map()
+// Quem não achou a foto na nuvem não pergunta de novo por 45 segundos (ela pode ainda estar subindo)
+const falhas = new Map() // `${uuid}:${v}` -> instante da última tentativa
+const ESPERA_NOVA_TENTATIVA = 45_000
 
-/** Devolve o Blob da foto. Se este aparelho não tem (ou tem uma versão antiga), tenta buscar na nuvem. */
+/**
+ * Devolve { blob, definitivo }. `definitivo` = é a versão pedida (ou mais nova);
+ * falso = foto provisória (versão antiga ou formato antigo) enquanto a nova não chega.
+ */
 async function garantirFotoLocal(uuid, v) {
   let local = null
   try { local = await lerRegistro(uuid) } catch { /* ignora */ }
-  if (local && Number(local.v) >= Number(v)) return local.blob
+  if (local?.excluir) local = null
+  if (local?.blob && !local.legado && Number(local.v) >= Number(v)) return { blob: local.blob, definitivo: true }
 
-  if (!baixando.has(uuid)) {
-    baixando.set(uuid, (async () => {
-      const blob = await baixarDaNuvem(uuid)
-      if (blob) await gravarRegistro({ uuid, blob, v, pendente: false }).catch(() => {})
-      return blob
-    })().finally(() => baixando.delete(uuid)))
+  const chave = `${uuid}:${v}`
+  const provisoria = local?.blob ? { blob: local.blob, definitivo: false } : { blob: null, definitivo: false }
+  if (Date.now() - (falhas.get(chave) || 0) < ESPERA_NOVA_TENTATIVA) return provisoria
+
+  if (!baixando.has(uuid + ':' + v)) {
+    baixando.set(uuid + ':' + v, (async () => {
+      let blob = await baixarVersao(uuid, v)
+      if (blob) {
+        await gravarRegistro({ uuid, blob, v, pendente: false, versionada: true }).catch(() => {})
+        return { blob, definitivo: true }
+      }
+      falhas.set(chave, Date.now())
+      // Sem a versão nova e sem nada local: tenta a foto do formato antigo, só pra não ficar sem imagem
+      if (!local?.blob) {
+        blob = await baixarLegado(uuid)
+        if (blob) {
+          await gravarRegistro({ uuid, blob, v: 0, pendente: false, legado: true }).catch(() => {})
+          return { blob, definitivo: false }
+        }
+      }
+      return provisoria
+    })().finally(() => baixando.delete(uuid + ':' + v)))
   }
-  const novo = await baixando.get(uuid)
-  return novo || local?.blob || null
+  return baixando.get(uuid + ':' + v)
 }
 
 // URLs de exibição (object URL é só uma referência ao Blob — não duplica a imagem na memória)
@@ -189,13 +266,14 @@ function revogarUrl(uuid) {
 export async function urlDaFoto(uuid, v) {
   const atual = urls.get(uuid)
   if (atual && atual.v === v) return atual.url
-  const blob = await garantirFotoLocal(uuid, v)
+  const { blob, definitivo } = await garantirFotoLocal(uuid, v)
   if (!blob) return ''
   // Outra linha pode ter criado a mesma URL enquanto esta esperava: reaproveita em vez de revogar a que já está na tela
   const jaCriada = urls.get(uuid)
   if (jaCriada && jaCriada.v === v) return jaCriada.url
   revogarUrl(uuid)
   const url = URL.createObjectURL(blob)
-  urls.set(uuid, { v, url })
+  // Foto provisória fica marcada com versão 0: na próxima chamada tenta de novo buscar a definitiva
+  urls.set(uuid, { v: definitivo ? v : 0, url })
   return url
 }
