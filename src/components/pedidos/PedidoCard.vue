@@ -1,0 +1,116 @@
+<template>
+  <article
+    class="pc" :class="{ 'pc--atraso': info.atrasado, 'pc--cancelado': info.status === 'cancelado' }"
+    role="button" tabindex="0"
+    @click="emit('abrir')" @keydown.enter.self.prevent="emit('abrir')" @keydown.space.self.prevent="emit('abrir')"
+  >
+    <!-- Linha 1: quem + tipo de recebimento · valor -->
+    <div class="pc-l1">
+      <div class="pc-quem">
+        <b class="pc-nome">{{ info.nome }}</b>
+        <span class="pc-tipo" :class="info.entrega ? 'pc-tipo--entrega' : 'pc-tipo--retirada'">
+          <i class="fas" :class="info.entrega ? 'fa-motorcycle' : 'fa-bag-shopping'"></i>
+          {{ info.entrega ? 'Entrega' : 'Retirada' }}
+        </span>
+      </div>
+      <b class="pc-valor">{{ info.valor }}</b>
+    </div>
+
+    <!-- Linha 2: data/horário · status -->
+    <div class="pc-l2">
+      <span class="pc-quando" :class="{ 'pc-quando--vazio': info.semData, 'pc-quando--atraso': info.atrasado }">
+        <i class="fas" :class="info.semData ? 'fa-calendar-xmark' : 'fa-calendar-day'"></i>
+        <span>{{ info.quando }}</span>
+      </span>
+      <span class="pc-status" :class="'is-' + info.statusClasse">{{ info.statusRotulo }}</span>
+    </div>
+
+    <!-- Linha 3: resumo dos itens -->
+    <p class="pc-itens">{{ info.itens || 'Sem itens' }}</p>
+
+    <!-- Rodapé: ação rápida · detalhe -->
+    <div class="pc-rodape">
+      <a
+        v-if="info.zapHref"
+        class="pc-zap" :href="info.zapHref" target="_blank" rel="noopener"
+        @click.stop @keydown.enter.stop @keydown.space.stop
+      ><i class="fab fa-whatsapp"></i> Enviar mensagem</a>
+      <span v-else class="pc-zap pc-zap--off"><i class="fab fa-whatsapp"></i> Sem WhatsApp</span>
+      <span class="pc-detalhe">{{ info.detalhe }}</span>
+    </div>
+  </article>
+</template>
+
+<script setup>
+// Cartão de pedido da lista. Só apresenta: tudo que vem de regra de negócio
+// (nome, atraso, status, link do WhatsApp…) é calculado em TabCardapio.vue
+// e chega pronto em `info`, para a lógica existente continuar num lugar só.
+defineProps({
+  info: { type: Object, required: true }
+  // { nome, entrega, valor, quando, semData, atrasado, status, statusClasse, statusRotulo,
+  //   itens, zapHref, detalhe }
+})
+const emit = defineEmits(['abrir'])
+</script>
+
+<style scoped>
+.pc {
+  --pc-choc: #3E1F1B; --pc-berry: #9E3B55;
+  display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding: 12px 14px 0; background: #fff; border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: var(--shadow-sm); cursor: pointer; text-align: left;
+  transition: transform .1s, border-color var(--t);
+}
+.pc:active { transform: scale(.985); border-color: var(--brown-light); }
+.pc:focus-visible { outline: 3px solid var(--pc-berry); outline-offset: 2px; }
+.pc--atraso { border-color: var(--red-dim); }
+.pc--cancelado { opacity: .75; }
+
+.pc-l1, .pc-l2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.pc-quem { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.pc-nome { min-width: 0; font-size: 1rem; font-weight: 800; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-valor { flex-shrink: 0; font-family: var(--mono); font-size: 1rem; font-weight: 800; color: var(--pc-choc); white-space: nowrap; }
+
+.pc-tipo {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  border-radius: var(--r-full); font-size: .75rem; font-weight: 800; white-space: nowrap;
+}
+.pc-tipo i { font-size: .7rem; }
+.pc-tipo--retirada { background: #E3F4EF; color: #1B6B5A; }
+.pc-tipo--entrega  { background: #F8E6EB; color: var(--pc-berry); }
+
+.pc-quando { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-mini); font-weight: 700; color: var(--muted); }
+.pc-quando i { flex-shrink: 0; font-size: .75rem; opacity: .8; }
+.pc-quando span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-quando--vazio { font-weight: 600; }
+.pc-quando--atraso { color: var(--red); }
+
+.pc-status {
+  flex-shrink: 0; padding: 2px 10px; border-radius: var(--r-full); white-space: nowrap;
+  font-size: .75rem; font-weight: 800; background: var(--gold-bg); color: var(--gold-dark);
+}
+.pc-status.is-agendado  { background: #E6EEFB; color: #2A55A8; }
+.pc-status.is-pronto, .pc-status.is-entregue { background: var(--green-bg); color: var(--green); }
+.pc-status.is-atrasado  { background: var(--red-bg); color: var(--red); }
+.pc-status.is-cancelado { background: var(--cream-deep); color: var(--muted); }
+
+/* Resumo dos itens: até 2 linhas, quebra só entre palavras */
+.pc-itens {
+  margin: 0; font-size: .875rem; line-height: 1.35; font-weight: 600; color: var(--text);
+  overflow-wrap: break-word; word-break: normal; hyphens: none;
+  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.pc-rodape {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0;
+  margin: 2px -14px 0; padding: 0 14px; border-top: 1px solid var(--border);
+}
+.pc-zap {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+  font-size: .8125rem; font-weight: 800; color: var(--green); text-decoration: none; white-space: nowrap;
+}
+.pc-zap i { font-size: 1rem; }
+.pc-zap:active { opacity: .6; }
+.pc-zap--off { color: var(--text-faint); }
+.pc-detalhe { min-width: 0; font-size: .75rem; font-weight: 600; color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>

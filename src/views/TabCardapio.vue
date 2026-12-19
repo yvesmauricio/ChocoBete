@@ -782,7 +782,7 @@
                   </div>
                   <div class="vc-kpi-pilulas">
                     <span class="vc-kpi-pilula"><i class="fas fa-clipboard-list"></i><b>{{ kpiPedidos.qtd }}</b> {{ kpiPedidos.qtd === 1 ? 'pedido' : 'pedidos' }}</span>
-                    <span class="vc-kpi-pilula"><i class="fas fa-calendar-xmark"></i><b>{{ kpiPedidos.qtdSemData }}</b> sem data</span>
+                    <span v-if="kpiPedidos.qtdSemData > 0" class="vc-kpi-pilula"><i class="fas fa-calendar-xmark"></i><b>{{ kpiPedidos.qtdSemData }}</b> sem data</span>
                   </div>
                 </div>
                 <div class="vc-kpi-sub">
@@ -804,15 +804,17 @@
               </div>
             </div>
 
-            <div class="vc-abas" role="tablist">
+            <div class="ped-abas" role="tablist" aria-label="Pedidos">
               <button v-for="a in abasPedidos" :key="a.id" type="button" role="tab" :aria-selected="abaPedidos === a.id"
-                class="vc-aba" :class="{ sel: abaPedidos === a.id }" @click="abaPedidos = a.id">{{ a.nome }}</button>
+                class="ped-aba" :class="{ 'ped-aba--ativa': abaPedidos === a.id }" @click="abaPedidos = a.id">
+                {{ a.nome }}<span v-if="a.id === 'abertos'" class="ped-aba-n"> ({{ kpiPedidos.qtd }})</span>
+              </button>
             </div>
 
             <div class="vc-barra">
               <label class="vc-busca">
                 <i class="fas fa-magnifying-glass"></i>
-                <input v-model="buscaPedidos" type="search" placeholder="Buscar cliente, item ou nº do pedido" autocomplete="off">
+                <input v-model="buscaPedidos" type="search" placeholder="Buscar cliente, item ou nº..." aria-label="Buscar por cliente, item ou número do pedido" autocomplete="off">
                 <button v-if="buscaPedidos" type="button" class="vc-busca-x" aria-label="Limpar busca" @click="buscaPedidos = ''"><i class="fas fa-xmark"></i></button>
               </label>
               <button
@@ -821,7 +823,7 @@
                 :aria-label="filtroPedidosAtivo ? 'Filtros (um filtro ativo)' : 'Filtros'" @click="filtrosPedidosAbertos = !filtrosPedidosAbertos"
               >
                 <i class="fas fa-sliders"></i>
-                <span v-if="filtroPedidosAtivo" class="vc-filtro-dot"></span>
+                <span v-if="filtroPedidosAtivo" class="ped-filtro-badge" aria-hidden="true">1</span>
               </button>
             </div>
 
@@ -854,26 +856,15 @@
           </div>
 
           <template v-else>
-            <div v-if="pedidosFiltrados.length" class="vc-lista">
-              <button v-for="p in pedidosFiltrados" :key="p.uuid" type="button" class="vc-linha" @click="abrirPedidoDetalhe(p)">
-                <span class="vc-av" :class="{ 'vc-av--pago': p.status === 'entregue', 'pd-av--atraso': pedidoAtrasado(p), 'pd-av--cancelado': p.status === 'cancelado' }">
-                  <i class="fas" :class="p.status === 'entregue' ? 'fa-check' : p.status === 'cancelado' ? 'fa-ban' : p.origem === 'site' ? 'fa-globe' : 'fa-store'"></i>
-                </span>
-                <span class="vc-linha-txt">
-                  <span class="vc-linha-nome">{{ nomePedido(p) }}</span>
-                  <span class="vc-linha-sub" :class="{ 'pd-sub--atraso': pedidoAtrasado(p) }">{{ subPedido(p) }}</span>
-                </span>
-                <span class="pd-dir">
-                  <span class="vc-linha-val" :class="{ 'vc-linha-val--pago': p.status === 'entregue' }">{{ R$(p.total) }}</span>
-                  <span class="pd-chip" :class="'is-' + (pedidoAtrasado(p) ? 'atrasado' : p.status)">{{ rotuloStatusPedido(p) }}</span>
-                </span>
-              </button>
+            <div v-if="pedidosFiltrados.length" class="vc-lista ped-lista">
+              <PedidoCard v-for="p in pedidosFiltrados" :key="p.uuid" :info="infoCardPedido(p)" @abrir="abrirPedidoDetalhe(p)" />
             </div>
             <div v-else class="vc-vazio">Nenhum pedido encontrado.</div>
             <p v-if="pedidosFiltrados.length && pedidosOrdenados.length > LIMITE_PEDIDOS && !buscaPedidos.trim()" class="vc-mais">Mostrando os {{ LIMITE_PEDIDOS }} mais recentes. Use a busca para achar os antigos.</p>
           </template>
         </div>
 
+        <button type="button" class="ped-fab" title="Novo pedido" aria-label="Novo pedido" @click="novoPedido"><i class="fas fa-plus"></i></button>
       </BaseModal>
 
         <!-- Folha de detalhes do pedido (as ações ficam aqui, não na lista) -->
@@ -1128,6 +1119,7 @@ import { planoDeProducao, diaDeProducao, eventoDeProducao } from '../modules/pro
 import { sincronizarProducaoAgendada } from '../services/producaoAgendada.js'
 import { montarClientes } from '../modules/clientesPedidos.js'
 import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
+import PedidoCard from '../components/pedidos/PedidoCard.vue'
 import { gerarImagemComprovante } from '../modules/comprovante.js'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useStore } from '../store.js'
@@ -1713,6 +1705,50 @@ function escolherFiltroPedidos(id) {
   else filtroPedidosAbertosSel.value = id
 }
 watch(abaPedidos, () => { buscaPedidos.value = ''; filtrosPedidosAbertos.value = false })
+
+// Dados prontos para o PedidoCard (a regra de negócio continua aqui).
+function dataCurtaPedido(iso) {   // "2026-12-21" → "Seg., 21 dez"
+  const [a, m, d] = String(iso || '').split('-').map(Number)
+  const dt = new Date(a, (m || 1) - 1, d || 1)
+  if (Number.isNaN(dt.getTime())) return ''
+  const sem = dt.toLocaleDateString('pt-BR', { weekday: 'short' })
+  const mes = dt.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
+  return `${sem.charAt(0).toUpperCase()}${sem.slice(1)}, ${String(d).padStart(2, '0')} ${mes}`
+}
+function quandoPedido(p) {
+  if (p.status === 'entregue' || p.status === 'cancelado') {
+    const iso = p.status === 'entregue' ? p.entregueEm : p.canceladoEm
+    const d = iso ? new Date(iso) : null
+    if (d && !Number.isNaN(d.getTime())) return `${p.status === 'entregue' ? (isEntrega(p) ? 'Entregue' : 'Retirado') : 'Cancelado'} ${d.toLocaleDateString('pt-BR')}`
+    return p.status === 'entregue' ? 'Entregue' : 'Cancelado'
+  }
+  if (!p.agendadoPara) return 'Sem data combinada'
+  return dataCurtaPedido(p.agendadoPara) + (p.horaAgendada ? ` • ${p.horaAgendada}` : '')
+}
+function resumoItensPedido(p) {
+  return (p.itens || []).map(i => `${i.qtd}x ${nomeExibicaoItemPedido(i)}`).join(' + ')
+}
+function detalheRapidoPedido(p) {
+  if (!isEntrega(p)) return 'Retirada no ateliê'
+  const taxa = Number(p.entregaValor) > 0 ? `Taxa ${R$(p.entregaValor)}` : ''
+  const fim = String(p.endereco || '').split(/[,\n-]/)[0].trim()
+  return [fim, taxa].filter(Boolean).join(' • ') || 'Entrega'
+}
+function infoCardPedido(p) {
+  const atrasado = pedidoAtrasado(p)
+  const tel = telefoneDoCliente(p)
+  return {
+    nome: nomePedido(p), entrega: isEntrega(p), valor: R$(p.total),
+    quando: quandoPedido(p), semData: pedidoEmAberto(p) && !p.agendadoPara, atrasado,
+    status: p.status, statusClasse: atrasado ? 'atrasado' : p.status, statusRotulo: rotuloStatusPedido(p),
+    itens: resumoItensPedido(p), zapHref: tel ? linkWhatsAppCliente(p) : '', detalhe: detalheRapidoPedido(p)
+  }
+}
+// "+" da lista: venda de balcão (tela cheia do cardápio), como antes.
+function novoPedido() {
+  pedidosPainelAberto.value = false
+  telaCheiaAberta.value = true
+}
 
 const nomePedido = (p) => nomeDoCliente(p) || (p.origem === 'site' ? 'Pedido do site' : 'Venda de balcão')
 function rotuloStatusPedido(p) {
@@ -3644,6 +3680,37 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cp-tab { padding: 14px 6px; font-size: .92rem; }
 .cp-aba-padrao-btn { min-height: 40px; font-size: .84rem; padding: 0 14px; }
 @media (prefers-reduced-motion: reduce) { .cx-switch, .cx-switch::after, .cx-balcao, .cx-btn-enviar { transition: none; } }
+
+/* Pedidos: abas sublinhadas (mesmo padrão de Receitas), badge do filtro, FAB */
+.ped-abas { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.ped-aba {
+  position: relative; min-height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: .875rem; font-weight: 700; color: var(--muted); white-space: nowrap; transition: color var(--t);
+}
+.ped-aba-n { font-weight: 600; opacity: .8; }
+.ped-aba::after {
+  content: ''; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0;
+  background: #3E1F1B; transform: scaleX(0); transition: transform .2s ease;
+}
+.ped-aba--ativa { color: #3E1F1B; }
+.ped-aba--ativa::after { transform: scaleX(1); }
+.ped-aba:active { background: rgba(62, 31, 27, .05); }
+.ped-aba:focus-visible { outline: 3px solid #9E3B55; outline-offset: -3px; border-radius: 6px; }
+.ped-filtro-badge {
+  position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  display: grid; place-items: center; background: #9E3B55; color: #fff; font-size: .6875rem; font-weight: 800; line-height: 1;
+  border: 2px solid var(--bg);
+}
+.ped-lista { gap: 12px; padding-bottom: 80px; }   /* respiro para o FAB não cobrir o último card */
+.ped-fab {
+  position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); right: max(16px, calc((100vw - 480px) / 2 + 16px));
+  z-index: 5; width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
+  background: #3E1F1B; color: #fff; box-shadow: 0 4px 14px rgba(62, 31, 27, .35); transition: transform .15s;
+}
+.ped-fab:active { transform: scale(.92); }
+.ped-fab:focus-visible { outline: 3px solid #9E3B55; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .ped-aba::after, .ped-fab { transition: none; } }
 
 /* Pedidos: lista no padrão do sistema (o restante vem de assets/lista-padrao.css) */
 .cp-pedidos-corpo--lista { display: block; padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); }
