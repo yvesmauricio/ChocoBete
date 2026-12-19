@@ -173,7 +173,7 @@
     <!-- Cadastro de clientes (atalho do dashboard). Tem nome próprio de propósito: 'clientes' é a
          lista de clientes DA LOJA no fluxo do fiado (Loja → Cliente → Venda) e os dois não podem
          dividir o mesmo nome, senão o primeiro v-else-if engole o outro. -->
-    <TabClientes v-else-if="tela === 'cadastroClientes'" somente-leitura @voltar="irPara('dashboard')" />
+    <TabClientes v-else-if="tela === 'cadastroClientes'" embutido @voltar="irPara('dashboard')" />
 
     <!-- ══ TELA: LOJAS ══════════════════════════════════════ -->
     <div v-else-if="tela === 'lojas'" class="cad-tela">

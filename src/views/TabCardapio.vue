@@ -766,6 +766,10 @@
 
       <BaseModal v-if="pedidosPainelAberto" title="Pedidos" @close="fecharPainelPedidos">
         <template #acao>
+          <div class="ped-modo" role="radiogroup" aria-label="Modo de visualização dos pedidos">
+            <button v-for="m in MODOS_PEDIDOS" :key="m.id" type="button" role="radio" class="ped-modo-btn"
+              :aria-checked="modoPedidos === m.id" :class="{ 'ped-modo-btn--ativo': modoPedidos === m.id }" @click="modoPedidos = m.id">{{ m.nome }}</button>
+          </div>
           <button v-if="publicandoNoServidor" class="cp-pedidos-sync" :class="{ 'cp-girando': buscandoPedidosSite }" title="Buscar pedidos do site" aria-label="Buscar pedidos do site" :disabled="buscandoPedidosSite" @click="buscarPedidosDoSiteAgora(true)">
             <i class="fas fa-rotate"></i>
           </button>
@@ -817,37 +821,19 @@
                 <input v-model="buscaPedidos" type="search" placeholder="Buscar cliente, item ou nº..." aria-label="Buscar por cliente, item ou número do pedido" autocomplete="off">
                 <button v-if="buscaPedidos" type="button" class="vc-busca-x" aria-label="Limpar busca" @click="buscaPedidos = ''"><i class="fas fa-xmark"></i></button>
               </label>
+            </div>
+
+            <!-- Filtros: chips em uma linha que rola para o lado (nenhum rótulo é cortado) -->
+            <div class="ped-chips" role="radiogroup" :aria-label="abaPedidos === 'historico' ? 'Mostrar pedidos' : 'Mostrar a entregar'">
               <button
-                type="button" class="vc-filtro-btn" :class="{ aberto: filtrosPedidosAbertos, ativo: filtroPedidosAtivo }"
-                :aria-expanded="filtrosPedidosAbertos" aria-controls="vc-filtros-pedidos"
-                :aria-label="filtroPedidosAtivo ? 'Filtros (um filtro ativo)' : 'Filtros'" @click="filtrosPedidosAbertos = !filtrosPedidosAbertos"
+                v-for="f in filtrosListaPedidos" :key="f.id" type="button" role="radio" class="ped-chip"
+                :aria-checked="filtroPedidosSel === f.id" :class="{ 'ped-chip--ativo': filtroPedidosSel === f.id }"
+                @click="escolherFiltroPedidos(f.id)"
               >
-                <i class="fas fa-sliders"></i>
-                <span v-if="filtroPedidosAtivo" class="ped-filtro-badge" aria-hidden="true">1</span>
+                <span>{{ f.nome }}<template v-if="f.fixo"> ({{ f.n }})</template></span>
+                <span v-if="!f.fixo && f.n > 0" class="ped-chip-n">{{ f.n }}</span>
               </button>
             </div>
-
-            <div id="vc-filtros-pedidos" class="vc-painel" :class="{ aberto: filtrosPedidosAbertos }" :aria-hidden="!filtrosPedidosAbertos">
-              <div class="vc-painel-inner">
-                <div class="vc-painel-card">
-                  <div class="vc-painel-rot">{{ abaPedidos === 'historico' ? 'Mostrar pedidos' : 'Mostrar a entregar' }}</div>
-                  <div class="vc-seg" role="radiogroup">
-                    <button
-                      v-for="f in filtrosListaPedidos" :key="f.id" type="button" role="radio" class="vc-seg-btn"
-                      :aria-checked="filtroPedidosSel === f.id" :class="{ sel: filtroPedidosSel === f.id }"
-                      :tabindex="filtrosPedidosAbertos ? 0 : -1" @click="escolherFiltroPedidos(f.id)"
-                    >
-                      <span class="vc-seg-nome">{{ f.nome }}</span>
-                      <span class="vc-seg-n">{{ f.n }}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <button v-if="filtroPedidosAtivo && !filtrosPedidosAbertos" type="button" class="vc-filtro-ativo" @click="escolherFiltroPedidos('todos')">
-              <i class="fas fa-filter"></i> {{ rotuloFiltroPedidos }} <i class="fas fa-xmark vc-filtro-ativo-x"></i>
-            </button>
           </div>
 
           <div v-if="!pedidosSalvos.length" class="cp-pedidos-vazio">
@@ -856,7 +842,10 @@
           </div>
 
           <template v-else>
-            <div v-if="pedidosFiltrados.length" class="vc-lista ped-lista">
+            <div v-if="pedidosFiltrados.length && modoPedidos === 'cliente'" class="vc-lista ped-lista">
+              <PedidoClienteCard v-for="g in gruposPorCliente" :key="g.chave" :info="infoCardCliente(g)" @abrir="abrirPedidoPorUuid" />
+            </div>
+            <div v-else-if="pedidosFiltrados.length" class="vc-lista ped-lista">
               <PedidoCard v-for="p in pedidosFiltrados" :key="p.uuid" :info="infoCardPedido(p)" @abrir="abrirPedidoDetalhe(p)" />
             </div>
             <div v-else class="vc-vazio">Nenhum pedido encontrado.</div>
@@ -1118,8 +1107,10 @@
 import { planoDeProducao, diaDeProducao, eventoDeProducao } from '../modules/producaoPedidos.js'
 import { sincronizarProducaoAgendada } from '../services/producaoAgendada.js'
 import { montarClientes } from '../modules/clientesPedidos.js'
+import { chaveTelefone } from '../composables/useCaderneta.js'
 import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
 import PedidoCard from '../components/pedidos/PedidoCard.vue'
+import PedidoClienteCard from '../components/pedidos/PedidoClienteCard.vue'
 import { gerarImagemComprovante } from '../modules/comprovante.js'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useStore } from '../store.js'
@@ -1647,7 +1638,8 @@ const abasPedidos = [
 ]
 const abaPedidos = ref('abertos')
 const buscaPedidos = ref('')
-const filtrosPedidosAbertos = ref(false)
+const MODOS_PEDIDOS = [{ id: 'lista', nome: 'Lista' }, { id: 'cliente', nome: 'Por cliente' }]
+const modoPedidos = ref('lista')               // 'lista' | 'cliente' (soma dos pedidos de cada cliente)
 const filtroPedidosAbertosSel = ref('todos')   // A entregar: 'todos' | 'semdata' | 'agendados'
 const filtroPedidosHistSel = ref('todos')      // Histórico: 'todos' | 'entregues' | 'cancelados'
 const pedidoDetalheUuid = ref(null)
@@ -1705,26 +1697,24 @@ const pedidosFiltrados = computed(() => {
 const filtrosListaPedidos = computed(() => {
   const t = pedidosSalvos.value
   if (abaPedidos.value === 'historico') return [
-    { id: 'todos',      nome: 'Todos',      n: t.length },
+    { id: 'todos',      nome: 'Todos',      n: t.length, fixo: true },
     { id: 'entregues',  nome: 'Entregues',  n: t.filter(p => p.status === 'entregue').length },
     { id: 'cancelados', nome: 'Cancelados', n: t.filter(p => p.status === 'cancelado').length }
   ]
   const ab = t.filter(pedidoEmAberto)
   return [
-    { id: 'todos',     nome: 'Todos',     n: ab.length },
-    { id: 'semdata',   nome: 'Sem data',  n: ab.filter(p => p.status === 'pendente').length },
+    { id: 'todos',     nome: 'Todos',     n: ab.length, fixo: true },
+    { id: 'agendados', nome: 'Agendados', n: ab.filter(p => p.status === 'agendado').length, fixo: true },
     { id: 'prontos',   nome: 'Prontos',   n: ab.filter(p => p.status === 'pronto').length },
-    { id: 'agendados', nome: 'Agendados', n: ab.filter(p => p.status === 'agendado').length }
+    { id: 'semdata',   nome: 'Sem data',  n: ab.filter(p => p.status === 'pendente').length }
   ]
 })
 const filtroPedidosSel = computed(() => abaPedidos.value === 'historico' ? filtroPedidosHistSel.value : filtroPedidosAbertosSel.value)
-const filtroPedidosAtivo = computed(() => filtroPedidosSel.value !== 'todos')
-const rotuloFiltroPedidos = computed(() => filtrosListaPedidos.value.find(f => f.id === filtroPedidosSel.value)?.nome || '')
 function escolherFiltroPedidos(id) {
   if (abaPedidos.value === 'historico') filtroPedidosHistSel.value = id
   else filtroPedidosAbertosSel.value = id
 }
-watch(abaPedidos, () => { buscaPedidos.value = ''; filtrosPedidosAbertos.value = false })
+watch(abaPedidos, () => { buscaPedidos.value = '' })
 
 // Dados prontos para o PedidoCard (a regra de negócio continua aqui).
 function dataCurtaPedido(iso) {   // "2026-12-21" → "Seg., 21 dez"
@@ -1764,6 +1754,78 @@ function infoCardPedido(p) {
     itens: resumoItensPedido(p), zapHref: tel ? linkWhatsAppCliente(p) : '', detalhe: detalheRapidoPedido(p)
   }
 }
+// ── Modo "Por cliente": soma dos pedidos filtrados de cada cliente ──
+// Quem é a mesma pessoa: pedidos que dividem QUALQUER identificador entram no mesmo card —
+// cadastro de cliente, clienteId, telefone ou nome (sem acento/maiúscula). A união é transitiva:
+// se um pedido da Ana tem telefone e outro só o nome "Ana", os dois se juntam. Pedido sem nenhum
+// identificador (ex.: "Venda de balcão" anônima) fica sozinho, para não somar gente diferente.
+function chavesClientePedido(p) {
+  const chaves = []
+  const cad = clientePorPedido.value.get(p.uuid)
+  if (cad?.uuid) chaves.push(`c:${cad.uuid}`)
+  if (p.clienteId) chaves.push(`i:${p.clienteId}`)
+  const tel = chaveTelefone(telefoneDoCliente(p))
+  if (tel) chaves.push(`t:${tel}`)
+  const nome = normalizar(nomeDoCliente(p).trim())
+  if (nome) chaves.push(`n:${nome}`)
+  return chaves
+}
+const gruposPorCliente = computed(() => {
+  const lista = pedidosFiltrados.value
+  const pai = lista.map((_, i) => i)                 // união de conjuntos (union-find)
+  const raiz = (i) => { while (pai[i] !== i) { pai[i] = pai[pai[i]]; i = pai[i] } return i }
+  const dono = new Map()                              // identificador → primeiro pedido que o usou
+  lista.forEach((p, i) => {
+    for (const k of chavesClientePedido(p)) {
+      if (dono.has(k)) pai[raiz(i)] = raiz(dono.get(k))
+      else dono.set(k, i)
+    }
+  })
+  const grupos = new Map()                            // mantém a ordem da lista (entrega mais próxima primeiro)
+  lista.forEach((p, i) => {
+    const r = raiz(i)
+    if (!grupos.has(r)) grupos.set(r, { chave: lista[r].uuid, pedidos: [] })
+    grupos.get(r).pedidos.push(p)
+  })
+  return [...grupos.values()]
+})
+// Data curta da linha do pedido dentro do card do cliente (sem a hora, para caber em 360px)
+const quandoCurtoPedido = (p) => pedidoEmAberto(p) && p.agendadoPara ? dataCurtaPedido(p.agendadoPara) : quandoPedido(p)
+function textoResumoCliente(nome, ativos, total) {
+  const loja = s.company?.nome || 'ChocoBete'
+  const linhas = ativos.map(p => {
+    const itens = resumoItensPedido(p)
+    return `• ${quandoCurtoPedido(p)} — ${isEntrega(p) ? 'Entrega' : 'Retirada'} — ${R$(p.total)}${itens ? `\n   ${itens}` : ''}`
+  })
+  const primeiro = String(nome || '').trim().split(/\s+/)[0]
+  return [
+    `Olá${primeiro ? ', ' + primeiro : ''}! Segue o resumo dos seus pedidos na ${loja}:`,
+    '',
+    ...linhas,
+    '',
+    `Total (${ativos.length} ${ativos.length === 1 ? 'pedido' : 'pedidos'}): ${R$(total)}`
+  ].join('\n')
+}
+function infoCardCliente(g) {
+  const ativos = g.pedidos.filter(p => p.status !== 'cancelado')   // cancelado aparece riscado e não entra na soma
+  const total = soma(ativos)
+  const nome = nomePedido(g.pedidos[0])
+  const tel = g.pedidos.map(telefoneDoCliente).find(Boolean) || ''
+  const numero = tel ? numeroWhatsAppFormatado(tel) : ''
+  const n = ativos.length
+  return {
+    nome,
+    qtdTexto: n ? `${n} ${n === 1 ? 'pedido' : 'pedidos'}` : 'cancelado',
+    total: R$(total), totalZero: !n,
+    zapHref: numero && n ? `https://wa.me/${numero}?text=${encodeURIComponent(textoResumoCliente(nome, ativos, total))}` : '',
+    pedidos: g.pedidos.map(p => ({
+      uuid: p.uuid, quando: quandoCurtoPedido(p), tipo: isEntrega(p) ? 'Entrega' : 'Retirada',
+      valor: R$(p.total), atrasado: pedidoAtrasado(p), cancelado: p.status === 'cancelado'
+    }))
+  }
+}
+const abrirPedidoPorUuid = (uuid) => { pedidoDetalheUuid.value = uuid }
+
 // "+" da lista: venda de balcão (tela cheia do cardápio), como antes.
 function novoPedido() {
   pedidosPainelAberto.value = false
@@ -3717,11 +3779,33 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .ped-aba--ativa::after { transform: scaleX(1); }
 .ped-aba:active { background: rgba(62, 31, 27, .05); }
 .ped-aba:focus-visible { outline: 3px solid #9E3B55; outline-offset: -3px; border-radius: 6px; }
-.ped-filtro-badge {
-  position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-  display: grid; place-items: center; background: #9E3B55; color: #fff; font-size: .6875rem; font-weight: 800; line-height: 1;
-  border: 2px solid var(--bg);
+.ped-chips {
+  display: flex; gap: 8px; margin: 0 -16px 12px; padding: 2px 16px;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
+.ped-chips::-webkit-scrollbar { display: none; }
+.ped-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
+  border-radius: var(--r-full); border: 1.5px solid var(--border); background: var(--surface); cursor: pointer;
+  font: inherit; font-size: .875rem; font-weight: 700; color: var(--muted); white-space: nowrap;
+  transition: background var(--t), color var(--t), border-color var(--t);
+}
+.ped-chip:active { transform: scale(.97); }
+.ped-chip:focus-visible { outline: 3px solid #9E3B55; outline-offset: 2px; }
+.ped-chip--ativo { background: #3E1F1B; border-color: #3E1F1B; color: #fff; }
+.ped-chip-n {
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: grid; place-items: center;
+  background: #9E3B55; color: #fff; font-size: .6875rem; font-weight: 800; line-height: 1;
+}
+.ped-modo {
+  display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-full); background: var(--cream-deep); flex-shrink: 0;
+}
+.ped-modo-btn {
+  min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--r-full); background: transparent; cursor: pointer;
+  font: inherit; font-size: .75rem; font-weight: 800; color: var(--muted); white-space: nowrap;
+}
+.ped-modo-btn--ativo { background: #3E1F1B; color: #fff; }
+.ped-modo-btn:focus-visible { outline: 3px solid #9E3B55; outline-offset: 1px; }
 .ped-lista { gap: 12px; padding-bottom: 80px; }   /* respiro para o FAB não cobrir o último card */
 .ped-fab {
   position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); right: max(16px, calc((100vw - 480px) / 2 + 16px));

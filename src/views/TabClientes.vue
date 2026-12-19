@@ -4,7 +4,7 @@
       icone="fas fa-address-book" voltar
       :titulo="somenteLeitura ? 'Clientes de pedidos' : 'Clientes'"
       :subtitulo="pl(lista.length, 'cliente', 'clientes')"
-      :ao-voltar="somenteLeitura ? () => $emit('voltar') : null">
+      :ao-voltar="(somenteLeitura || embutido) ? () => emit('voltar') : null">
       <template v-if="!somenteLeitura" #acoes>
         <button type="button" class="cl-novo" @click="abrirForm(null)"><i class="fas fa-plus"></i> Novo cliente</button>
       </template>
@@ -63,7 +63,7 @@
           </div>
           <div class="fc-acoes">
             <a v-if="ficha.c.telefone" class="cl-btn cl-btn--zap" :href="urlWhatsapp(ficha.c.telefone)" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>
-            <button v-if="!somenteLeitura" type="button" class="cl-btn cl-btn--ped" @click="novoPedido(ficha.c)"><i class="fas fa-plus"></i> Pedido</button>
+            <button v-if="!somenteLeitura && !embutido" type="button" class="cl-btn cl-btn--ped" @click="novoPedido(ficha.c)"><i class="fas fa-plus"></i> Pedido</button>
             <button v-if="!somenteLeitura && !ficha.c.soFiado" type="button" class="cl-btn" @click="abrirForm(ficha.c)"><i class="fas fa-pen"></i> Editar</button>
           </div>
         </section>
@@ -241,8 +241,14 @@ import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoI
 import { telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
 import { subtituloSugestao, mensagemOferta } from '../modules/ofertaCliente.js'
 
-const props = defineProps({ somenteLeitura: { type: Boolean, default: false } })
-defineEmits(['voltar'])
+const props = defineProps({
+  somenteLeitura: { type: Boolean, default: false },
+  // Dentro da Caderneta (aparelho Vendedor): mesma tela completa do Admin (filtros, fiado, edição),
+  // com seta de voltar, sem depender da aba 'clientes' do Admin e sem o atalho "+ Pedido"
+  // (o vendedor lança pedidos pelo atalho Pedidos da Caderneta).
+  embutido: { type: Boolean, default: false },
+})
+const emit = defineEmits(['voltar'])
 const s = useStore()
 const confirm = useConfirm()
 
@@ -428,7 +434,7 @@ async function copiar(texto) {
 
 // Recarrega ao abrir a aba e quando o sync traz dados novos
 watch([() => s.tab, () => s.dadosVersao], () => {
-  if (props.somenteLeitura || s.tab === 'clientes') carregar()
+  if (props.somenteLeitura || props.embutido || s.tab === 'clientes') carregar()
 }, { immediate: true })
 </script>
 
