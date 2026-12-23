@@ -1152,7 +1152,6 @@ import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoI
 import PedidoCard from '../components/pedidos/PedidoCard.vue'
 import PagamentoPedido from '../components/pedidos/PagamentoPedido.vue'
 import TelaPedidos from '../components/pedidos/TelaPedidos.vue'
-import { useLayoutMode } from '../composables/useLayoutMode.js'
 import EditarPedido from '../components/pedidos/EditarPedido.vue'
 import { useConfirm } from '../composables/useConfirm.js'
 import MenuAcoes from '../components/MenuAcoes.vue'
@@ -1464,9 +1463,8 @@ onMounted(async () => {
 // postMessage pro app pai — é assim que o pedido chega até aqui pra ser
 // salvo no banco local (o iframe não tem acesso direto ao IndexedDB do app).
 const pedidosPainelAberto = ref(false)
-// No celular, a aba Pedidos é uma tela normal; aberto por cima do Cardápio (ou no computador) segue como janela.
-const { isDesktop } = useLayoutMode()
-const telaPedidos = computed(() => !props.standalone && !isDesktop.value && s.tab === 'pedidos')
+// No celular, a aba Pedidos é uma tela normal; aberto por cima do Cardápio segue como janela.
+const telaPedidos = computed(() => !props.standalone && s.tab === 'pedidos')
 // Tocou em outro item da barra: a tela de Pedidos sai junto.
 watch(() => s.tab, (aba, antes) => {
   if (antes !== 'pedidos' || aba === 'pedidos') return

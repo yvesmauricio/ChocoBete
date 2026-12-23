@@ -31,6 +31,6 @@ onUnmounted(() => observador?.disconnect())
 </script>
 
 <style scoped>
-.tp { position: fixed; left: 0; right: 0; z-index: 90; display: flex; flex-direction: column; background: var(--bg); }
+.tp { position: fixed; left: 0; right: 0; width: 100%; max-width: 480px; margin: 0 auto; z-index: 90; display: flex; flex-direction: column; background: var(--bg); }
 .tp-corpo { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 </style>

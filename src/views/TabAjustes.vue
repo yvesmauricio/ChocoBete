@@ -658,28 +658,6 @@
 
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo">Layout da tela</h4>
-            <p class="aj-grupo-desc">Como o app se organiza. Agora está no modo {{ isDesktop ? 'computador' : 'celular' }}.</p>
-          </div>
-          <div class="aj-card" role="radiogroup" aria-label="Layout da tela">
-            <button
-              v-for="m in MODOS_LAYOUT" :key="m.id"
-              class="aj-opcao" :class="{ 'is-ativa': preferenciaLayout === m.id }"
-              role="radio" :aria-checked="preferenciaLayout === m.id"
-              @click="definirModoLayout(m.id)"
-            >
-              <div class="aj-tile"><i :class="m.icon"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">{{ m.label }}</div>
-                <div class="aj-row-sub">{{ m.desc }}</div>
-              </div>
-              <span class="aj-radio" aria-hidden="true"></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="aj-grupo">
-          <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Lista de compras</h4>
             <p class="aj-grupo-desc">Como a aba Compras do Painel sugere o que comprar.</p>
           </div>
@@ -912,7 +890,6 @@ import BaseModal from '../components/BaseModal.vue'
 import PinDialog from '../components/PinDialog.vue'
 import ConfigurarAparelho from './ConfigurarAparelho.vue'
 import { aparelho, temPin, removerPin } from '../store/aparelho.js'
-import { useLayoutMode, MODOS_LAYOUT } from '../composables/useLayoutMode.js'
 import AjusteImpressaoModal from '../components/AjusteImpressaoModal.vue'
 import { lerMetodo, lerCalibracao, carregarPrefsEtiquetas, calibracaoAtiva } from '../composables/useEtiquetasPdf.js'
 
@@ -1112,7 +1089,6 @@ watch(() => s.company, (novoValor) => {
   }
 }, { deep: true, immediate: true })
 
-const { preferencia: preferenciaLayout, isDesktop, definirModo: definirModoLayout } = useLayoutMode()
 const abaAtiva = ref('perfil')
 // Atalho "Backup" da gaveta Mais áreas: abre Ajustes já na aba Backup.
 function consumirAtalho() {

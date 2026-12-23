@@ -1,16 +1,14 @@
 <template>
   <nav class="nav">
     <button v-for="n in itensBarra" :key="n.id"
-      class="nav-btn" :class="{ active: abaAtiva === n.id, 'nav-btn--extra-first': n.extra === 'primeiro' }"
+      class="nav-btn" :class="{ active: abaAtiva === n.id }"
       :title="n.label"
       @click="s.setTab(n.id); menuAberto = false">
       <i :class="n.icon"></i>
-      <span>{{ isDesktop ? n.label : (n.curto || n.label) }}</span>
+      <span>{{ n.curto || n.label }}</span>
     </button>
 
-    <!-- Botão "Mais" — só no celular. No desktop o menu lateral já lista
-         todos os módulos, então não precisa de overflow. -->
-    <button v-if="!isDesktop" class="nav-btn" :class="{ active: menuAberto || !itensBarra.some(n => n.id === abaAtiva) }"
+    <button class="nav-btn" :class="{ active: menuAberto || !itensBarra.some(n => n.id === abaAtiva) }"
       aria-label="Abrir outras áreas"
       aria-controls="nav-overflow-menu"
       :aria-expanded="menuAberto"
@@ -26,7 +24,7 @@
     <Teleport to="body">
       <Transition name="menu-pop">
         <section
-          v-if="menuAberto && !isDesktop"
+          v-if="menuAberto"
           id="nav-overflow-menu"
           class="nav-overflow-menu"
           aria-labelledby="nav-overflow-title"
@@ -70,7 +68,7 @@
       </Transition>
 
       <!-- Backdrop para fechar o menu -->
-      <div v-if="menuAberto && !isDesktop" class="nav-overflow-backdrop" @click="menuAberto = false" />
+      <div v-if="menuAberto" class="nav-overflow-backdrop" @click="menuAberto = false" />
     </Teleport>
   </nav>
 </template>
@@ -78,17 +76,13 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useStore } from '../store.js'
-import { useLayoutMode } from '../composables/useLayoutMode.js'
-import { NAV_PRINCIPAL, obterNavExtraVisiveis, obterGruposMais, obterBarraMobile, ABA_PAI } from '../modules/navegacao.js'
+import { obterGruposMais, obterBarraMobile, ABA_PAI } from '../modules/navegacao.js'
 import { insumosParaRepor } from '../modules/painelSugestoes.js'
 const s = useStore()
-const { isDesktop } = useLayoutMode()
 // 'modulos' é a lista de ids de tela que o Admin pode ver (Ajustes → Perfis).
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
 const menuAberto = ref(false)
 
-const navPrincipalVisiveis = computed(() => NAV_PRINCIPAL.filter(n => props.modulos.includes(n.id)))
-const navExtraVisiveis = computed(() => obterNavExtraVisiveis(props.modulos))
 // Gaveta "Mais" em 3 grupos pares. Os itens já respeitam as permissões do perfil (props.modulos).
 const gruposMais = computed(() => obterGruposMais(props.modulos))
 
@@ -112,16 +106,10 @@ function abrirItem(n) {
   menuAberto.value = false
 }
 
-// Celular: só os 5 principais na barra (o resto fica em "Mais").
-// Desktop: menu lateral com todos os módulos do perfil, os extras separados
-// por uma linha (a marca `extra` é usada pelo CSS pra desenhar o divisor).
-const itensBarra = computed(() => {
-  if (!isDesktop.value) return obterBarraMobile(props.modulos)
-  const extras = navExtraVisiveis.value.map((n, i) => ({ ...n, extra: i === 0 ? 'primeiro' : true }))
-  return [...navPrincipalVisiveis.value, ...extras]
-})
-// No celular, telas filhas (ex.: Produzir) acendem o item de onde são abertas.
-const abaAtiva = computed(() => isDesktop.value ? s.tab : (ABA_PAI[s.tab] || s.tab))
+// Os 5 principais ficam na barra; o resto, em "Mais".
+const itensBarra = computed(() => obterBarraMobile(props.modulos))
+// Telas filhas (ex.: Produzir) acendem o item de onde são abertas.
+const abaAtiva = computed(() => ABA_PAI[s.tab] || s.tab)
 </script>
 
 <style scoped>

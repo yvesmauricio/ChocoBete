@@ -2077,7 +2077,6 @@ async function excluirDireto(r) {
 .rec-fab-publicar:active { transform: scale(.95); }
 .rec-fab-publicar:disabled { opacity: .7; cursor: wait; }
 .rec-fab-publicar:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-:global(html.is-desktop) .rec-fab-publicar { right: 32px; bottom: 90px; }
 
 .label-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hist-preco-btn {

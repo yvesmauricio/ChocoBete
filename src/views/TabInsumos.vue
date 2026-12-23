@@ -1082,7 +1082,6 @@ async function confirmarAjuste() {
 .est-repor:active { transform: scale(.95); background: #EFD3DA; }
 .est-repor:focus-visible { outline: 3px solid #9E3B55; outline-offset: 1px; }
 .est-repor--movel { margin-right: 2px; }
-html.is-desktop .est-repor--movel { display: none; }
 
 .input-with-suffix { display:flex; align-items:stretch; border:1.5px solid var(--border); border-radius:var(--r-sm); overflow:hidden; transition:border-color var(--t); }
 .input-with-suffix:focus-within { border-color:var(--brown-mid); box-shadow:0 0 0 3px rgba(138,72,76,.12); }

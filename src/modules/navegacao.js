@@ -17,18 +17,10 @@ export const NAV_EXTRA = [
   { id: 'ajustes',      icon: 'fas fa-cog',                 label: 'Ajustes' },
 ]
 
-export function obterNavExtraVisiveis(modulos) {
-  return NAV_EXTRA.filter(n =>
-    ['pedidos', 'kits', 'clientes'].includes(n.id)
-      ? modulos.includes('cardapio')
-      : modulos.includes(n.id)
-  )
-}
-
 // ── Agrupamento da navegação (só organização visual: ids e permissões não mudam) ──
 export const NAV_TODOS = [...NAV_PRINCIPAL, ...NAV_EXTRA]
 
-// Pedidos, Clientes e Kits dependem do módulo 'cardapio' (mesma regra de obterNavExtraVisiveis).
+// Pedidos, Clientes e Kits dependem do módulo 'cardapio'.
 const EXIGEM_CARDAPIO = ['pedidos', 'kits', 'clientes']
 
 export function itemVisivel(id, modulos) {

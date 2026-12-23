@@ -2762,8 +2762,6 @@ onMounted(() => s.carregarFinanceiro())
 .lancamentos-list .row-right.red { color: var(--red); }
 .lancamentos-list .fl-dot { display: none; }
 .lancamentos-list .fl-banco-sigla { display: none; }
-html.is-desktop .lancamentos-list .fl-banco-nome { display: none; }
-html.is-desktop .lancamentos-list .fl-banco-sigla { display: inline; }
 
 
 /* ══ Financeiro › Importar (classes im-*) ══ */
