@@ -1,0 +1,125 @@
+// modules/kitsMontaveis.js
+// "Kits montáveis": o cliente escolhe os sabores na hora e o preço sai sozinho.
+// Cada FORMATO descreve uma caixa (ex.: "Caixa 5 trufas") — capacidade, quais
+// categorias do cardápio podem entrar, extras (fita, etiqueta) e como cobrar.
+// Funções puras (sem banco/rede) pra poderem ser testadas. Guardado em config.
+
+import { configGet, configSet } from '../db.js'
+
+export const CHAVE_KITS = 'kits_montaveis'
+export const CHAVE_CAPA_KITS = 'kits_capa' // imagem de fundo do bloco "Monte seu kit" no cardápio (dataURL)
+
+export async function carregarCapaKits() {
+  const v = await configGet(CHAVE_CAPA_KITS, '')
+  return typeof v === 'string' ? v : ''
+}
+export async function salvarCapaKits(dataUrl) {
+  await configSet(CHAVE_CAPA_KITS, dataUrl || '')
+}
+
+export const FORMATO_DEFAULT = () => ({
+  id: 'kit-' + Math.random().toString(36).slice(2, 9),
+  nome: '',
+  foto: '',               // dataURL (já reduzida) mostrada no cardápio do balcão; vazio = sem foto
+  ativo: true,
+  capacidade: 5,          // quantas unidades cabem na caixa
+  categorias: [],         // categorias do cardápio permitidas (ex.: ['Trufa'])
+  caixa_uuid: '',         // produto tipo "embalagem" (a caixa) — entra no custo
+  extras: [],             // [{ uuid, qtd }] — laço/fita (cm), etiqueta etc. — entram no custo
+  preco_modo: 'soma',     // 'soma' = soma dos sabores + adicional | 'fixo' = preço fechado
+  preco_fixo: 0,
+  adicional: 0,           // R$ somado no modo 'soma' (caixa, laço, montagem)
+  margem: 40,             // % de lucro desejado sobre o preço de venda
+})
+
+export function normalizarFormato(f) {
+  const base = FORMATO_DEFAULT()
+  const x = { ...base, ...(f || {}) }
+  x.nome = String(x.nome || '').trim()
+  x.foto = typeof x.foto === 'string' && x.foto.startsWith('data:image/') ? x.foto : ''
+  x.capacidade = Math.max(1, Math.min(60, Math.floor(Number(x.capacidade) || 1)))
+  x.categorias = Array.isArray(x.categorias) ? x.categorias.filter(Boolean) : []
+  x.extras = (Array.isArray(x.extras) ? x.extras : [])
+    .map(e => ({ uuid: e?.uuid, qtd: Math.max(0, Number(e?.qtd) || 0) }))
+    .filter(e => e.uuid && e.qtd > 0)
+  x.preco_modo = x.preco_modo === 'fixo' ? 'fixo' : 'soma'
+  x.preco_fixo = Math.max(0, Number(x.preco_fixo) || 0)
+  x.adicional = Math.max(0, Number(x.adicional) || 0)
+  x.ativo = x.ativo !== false
+  x.margem = Math.max(0, Math.min(90, Number(x.margem ?? 40) || 0))
+  return x
+}
+
+export async function carregarKits() {
+  const salvo = await configGet(CHAVE_KITS, [])
+  return (Array.isArray(salvo) ? salvo : []).map(normalizarFormato)
+}
+
+export async function salvarKits(lista) {
+  await configSet(CHAVE_KITS, (lista || []).map(normalizarFormato))
+}
+
+/** Sabores que podem entrar no formato (itens já ativos no cardápio, filtrados por categoria). */
+export function opcoesDoFormato(formato, itensCardapio) {
+  const cats = new Set(formato.categorias)
+  return (itensCardapio || []).filter(i => cats.has(i.categoria))
+}
+
+/**
+ * Preço do kit. escolhas = [{ preco, qtd }]  (preço de venda de cada sabor).
+ * 'fixo' ignora os sabores; 'soma' = Σ preço×qtd + adicional.
+ */
+export function precoDoKit(formato, escolhas) {
+  if (formato.preco_modo === 'fixo') return precoInteiro(formato.preco_fixo)
+  const soma = (escolhas || []).reduce((t, e) => t + (Number(e.preco) || 0) * (Number(e.qtd) || 0), 0)
+  return precoInteiro(soma + formato.adicional)
+}
+
+export const totalEscolhido = (escolhas) => (escolhas || []).reduce((t, e) => t + (Number(e.qtd) || 0), 0)
+
+/** { ok, faltam, sobram } — o kit só entra no pedido com a caixa CHEIA. */
+export function validarEscolhas(formato, escolhas) {
+  const n = totalEscolhido(escolhas)
+  return { ok: n === formato.capacidade, faltam: Math.max(0, formato.capacidade - n), sobram: Math.max(0, n - formato.capacidade) }
+}
+
+/**
+ * Custo de produzir 1 kit (só pro dono ver margem — nunca vai pro cliente).
+ * custoSabor(uuid) e custoProduto(uuid) vêm do store (custo unitário já calculado).
+ * Sem sabores escolhidos, usa a média dos sabores permitidos (estimativa).
+ */
+export function custoDoKit(formato, { escolhas = null, opcoes = [], custoSabor, custoProduto }) {
+  let custoSabores = 0
+  if (escolhas && totalEscolhido(escolhas) > 0) {
+    custoSabores = escolhas.reduce((t, e) => t + custoSabor(e.uuid) * (Number(e.qtd) || 0), 0)
+  } else if (opcoes.length) {
+    const media = opcoes.reduce((t, o) => t + custoSabor(o.uuid), 0) / opcoes.length
+    custoSabores = media * formato.capacidade
+  }
+  const caixa = formato.caixa_uuid ? custoProduto(formato.caixa_uuid) : 0
+  const extras = formato.extras.reduce((t, e) => t + custoProduto(e.uuid) * e.qtd, 0)
+  return round2(custoSabores + caixa + extras)
+}
+
+/** Texto curto pra nota/pedido: "Caixa 5 trufas: 2x Tradicional, 3x Maracujá" */
+export function descreverKit(formato, escolhas) {
+  const partes = (escolhas || []).filter(e => e.qtd > 0).map(e => `${e.qtd}x ${e.nome}`)
+  return `${formato.nome}: ${partes.join(', ')}`
+}
+
+/** Preço de venda sempre em reais inteiros, arredondado pra cima (nunca come o lucro). */
+export function precoInteiro(v) { return Math.ceil(round2(v)) }
+
+/**
+ * Valor inteiro que garante a margem em QUALQUER combinação de sabores.
+ * sabores = [{ preco, custo }]. 'fixo' devolve o preço da caixa; 'soma' devolve o adicional.
+ * A conta é linear, então o pior caso é sempre a caixa cheia de um único sabor.
+ */
+export function valorSugerido(formato, sabores, custoFixo) {
+  if (!sabores.length) return 0
+  const n = formato.capacidade, resto = 1 - formato.margem / 100
+  const preciso = sabores.map(s => round2((s.custo * n + custoFixo) / resto) - (formato.preco_modo === 'soma' ? s.preco * n : 0))
+  return Math.max(0, precoInteiro(Math.max(...preciso)))
+}
+
+const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100

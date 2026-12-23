@@ -1,0 +1,51 @@
+<template>
+  <button type="button" class="hoje" :class="{ 'hoje--tile': compacto }" @click="$emit('abrir')">
+    <span class="hoje-ico"><i class="fas fa-store" aria-hidden="true"></i></span>
+    <span class="hoje-txt">
+      <strong>O que tenho hoje</strong>
+      <small>{{ resumo }}</small>
+    </span>
+    <i class="fas fa-chevron-right hoje-seta"></i>
+  </button>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, onActivated } from 'vue'
+import { useStore } from '../store.js'
+import { carregarConfigCardapio, montarItensCardapio } from '../composables/useCardapio.js'
+
+defineProps({ compacto: { type: Boolean, default: false } }) // true = bloco quadrado, para ficar lado a lado com outro
+defineEmits(['abrir'])
+const s = useStore()
+const config = ref(null)
+const carregar = async () => { config.value = await carregarConfigCardapio('diaadia') }
+onMounted(carregar)
+onActivated(carregar)
+
+const resumo = computed(() => {
+  if (!config.value) return 'Cardápio do dia a dia'
+  const n = montarItensCardapio(s.receitas, config.value, { cardapioId: 'diaadia' }).length
+  if (!n) return 'Nada marcado ainda'
+  return n === 1 ? '1 sabor no cardápio' : `${n} sabores no cardápio`
+})
+</script>
+
+<style scoped>
+/* Atalho para o cardápio do dia a dia: faixa tintada de vinho, destaque suave da tela. */
+.hoje { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px 10px 12px; text-align: left; font-family: var(--font); cursor: pointer; border-radius: 16px; border: 1px solid rgba(158,59,85,.22); background: #F5E6EA; transition: background var(--t), transform var(--t); }
+.hoje:active { background: #EFD6DD; transform: scale(.99); }
+.hoje:focus-visible { outline: 3px solid #9E3B55; outline-offset: 2px; }
+.hoje-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #9E3B55; color: #fff; font-size: 1rem; }
+.hoje-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hoje-txt strong { font: 400 1.1rem/1.2 var(--font-display); color: #3E1F1B; font-synthesis: none; }
+.hoje-txt small { color: #9E3B55; font-size: .84rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hoje-seta { flex-shrink: 0; color: #9E3B55; font-size: var(--fs-mini); }
+
+/* Bloco compacto (tela inicial da vendedora): ícone em cima, texto embaixo — alinhado ao "Enviar cardápio" */
+.hoje--tile { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; min-height: 92px; padding: 12px; border-radius: 16px; }
+.hoje--tile .hoje-ico { width: 36px; height: 36px; border-radius: 12px; font-size: .9rem; }
+.hoje--tile .hoje-txt { flex: 0 1 auto; width: 100%; gap: 1px; }
+.hoje--tile .hoje-txt strong { font: 800 1rem/1.15 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hoje--tile .hoje-txt small { font-size: .78rem; line-height: 1.25; }
+.hoje--tile .hoje-seta { display: none; }
+</style>

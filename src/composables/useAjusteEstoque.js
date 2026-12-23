@@ -1,0 +1,105 @@
+// Ajuste de estoque SEM compra e SEM efeito financeiro.
+//
+// Corrige o saldo de um insumo (retirada/perda, acerto de contagem, entrada sem
+// compra) e guarda um registro do que foi feito. NÃO mexe em: financeiro,
+// historico_precos (compras), produções, custo das receitas nem preço do insumo.
+// O valor da retirada/perda é só uma ESTIMATIVA informativa (quantidade × preço
+// atual) — a compra já foi lançada quando o produto entrou, então lançar outra
+// despesa aqui contaria o mesmo dinheiro duas vezes.
+//
+// Os registros ficam na tabela `config` (chave abaixo) como objeto {id: registro},
+// formato que o merge entre aparelhos combina item a item, sem mudar o banco.
+import { db, configGet, configSet } from '../db.js'
+
+export const CFG_AJUSTES = 'ajustes_estoque'
+
+export const TIPOS_AJUSTE = [
+  { id: 'retirada', label: 'Retirada ou perda', icone: 'fa-arrow-right-from-bracket',
+    pergunta: 'Quanto saiu?', ajuda: 'Saiu do estoque sem ser produção: alguém pegou, estragou, caiu...' },
+  { id: 'contagem', label: 'Acerto de contagem', icone: 'fa-scale-balanced',
+    pergunta: 'Quanto tem de verdade agora?', ajuda: 'Você pesou/contou e o saldo do sistema está diferente.' },
+  { id: 'entrada', label: 'Entrada sem compra', icone: 'fa-arrow-right-to-bracket',
+    pergunta: 'Quanto entrou?', ajuda: 'Entrou sem ser compra: doação, devolução, sobra que reaproveitou...' }
+]
+
+export const MOTIVOS_RETIRADA = ['Consumo fora da produção', 'Perda / estragou', 'Outro']
+
+const MOTIVO_FIXO = { contagem: 'Acerto de contagem', entrada: 'Entrada sem compra' }
+
+/** Resultado de um ajuste, sem gravar nada (usado no preview e no registro).
+ *  `valor` é na unidade-base do insumo (g, ml, un). Nunca deixa o saldo negativo. */
+export function calcularAjuste({ tipo, valor, saldo }) {
+  const s = Math.max(0, Number(saldo) || 0)
+  const v = Number(valor)
+  if (!Number.isFinite(v) || v < 0 || (tipo !== 'contagem' && v === 0)) {
+    return { valido: false, delta: 0, saldoDepois: s, limitado: false }
+  }
+  let alvo
+  if (tipo === 'retirada') alvo = s - v
+  else if (tipo === 'entrada') alvo = s + v
+  else alvo = v // contagem: o valor informado é o novo saldo
+  const limitado = alvo < 0
+  const saldoDepois = Math.max(0, alvo)
+  const delta = saldoDepois - s
+  return { valido: delta !== 0, delta, saldoDepois, limitado }
+}
+
+async function lerTodos() {
+  const mapa = await configGet(CFG_AJUSTES, null)
+  return mapa && typeof mapa === 'object' ? mapa : {}
+}
+
+/** Ajustes de um insumo, do mais recente para o mais antigo. */
+export async function lerAjustes(produtoUuid) {
+  const todos = await lerTodos()
+  return Object.values(todos)
+    .filter(r => r && r.produto_uuid === produtoUuid)
+    .sort((a, b) => String(b.data).localeCompare(String(a.data)))
+}
+
+/** Grava o novo saldo e o registro do ajuste. Devolve o registro criado. */
+export async function registrarAjuste(s, produto, { tipo, valor, motivo = '', obs = '' }) {
+  const prod = s.produtos.find(p => p.uuid === produto.uuid)
+  if (!prod) throw new Error('Insumo não encontrado.')
+  if (!TIPOS_AJUSTE.some(t => t.id === tipo)) throw new Error('Tipo de ajuste inválido.')
+
+  const saldoAntes = Math.max(0, Number(prod.estoque_atual) || 0)
+  const r = calcularAjuste({ tipo, valor, saldo: saldoAntes })
+  if (!r.valido) throw new Error('Esse ajuste não muda o saldo.')
+
+  const precoUnit = s.getPrecoUnitarioInsumo ? s.getPrecoUnitarioInsumo(prod) : 0
+  const registro = {
+    id: globalThis.crypto?.randomUUID ? crypto.randomUUID() : `aj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    produto_uuid: prod.uuid,
+    produto_nome: prod.nome,
+    data: new Date().toISOString(),
+    tipo,
+    motivo: MOTIVO_FIXO[tipo] || motivo || MOTIVOS_RETIRADA[0],
+    obs: String(obs || '').trim(),
+    unidade: prod.unidade_base || 'un',
+    delta: r.delta,
+    saldo_antes: saldoAntes,
+    saldo_depois: r.saldoDepois,
+    preco_unitario: precoUnit,
+    valor_estimado: r.delta * precoUnit // negativo = perda; só informativo
+  }
+
+  // Só o saldo do insumo muda (mesmo caminho da baixa automática da produção:
+  // não passa por salvarProduto, que trataria um aumento como compra)
+  await db.produtos.update(prod.uuid, { estoque_atual: r.saldoDepois })
+  prod.estoque_atual = r.saldoDepois
+
+  const todos = await lerTodos()
+  todos[registro.id] = registro
+  await configSet(CFG_AJUSTES, todos)
+  s.agendarSync?.()
+  return registro
+}
+
+/** Total estimado (R$, positivo) do que saiu do estoque num mês — só informativo. */
+export function totalPerdasMes(ajustes, ano, mes) {
+  return ajustes
+    .filter(a => a.delta < 0)
+    .filter(a => { const d = new Date(a.data); return d.getFullYear() === ano && d.getMonth() === mes })
+    .reduce((acc, a) => acc + Math.abs(a.valor_estimado || 0), 0)
+}

@@ -1,0 +1,140 @@
+<template>
+  <Teleport to="body">
+    <div class="ep-ov" @click.self="$emit('fechar')">
+      <div class="ep" role="dialog" aria-modal="true" aria-label="Editar pedido">
+        <header><h3>Editar pedido</h3><button type="button" class="ep-x" aria-label="Fechar" @click="$emit('fechar')">✕</button></header>
+
+        <p v-if="motivoBloqueio" class="ep-aviso">{{ motivoBloqueio }}</p>
+
+        <ul class="ep-itens">
+          <li v-for="(i, idx) in itens" :key="idx">
+            <span class="ep-nome"><b>{{ i.nome }}</b><small>{{ reais(subtotal(i)) }}</small></span>
+            <template v-if="!motivoBloqueio">
+              <button type="button" :aria-label="`Menos ${i.nome}`" :disabled="i.qtd <= 1" @click="mudarQtd(i, -1)">−</button>
+              <span class="ep-qtd">{{ i.qtd }}</span>
+              <button type="button" :aria-label="`Mais ${i.nome}`" @click="mudarQtd(i, 1)">+</button>
+              <button type="button" :aria-label="`Remover ${i.nome}`" :disabled="itens.length === 1" @click="itens.splice(idx, 1)">🗑</button>
+            </template>
+            <span v-else class="ep-qtd">{{ i.qtd }}×</span>
+          </li>
+        </ul>
+        <label v-if="!motivoBloqueio"><span>Adicionar item</span>
+          <select v-model="novo" @change="adicionar">
+            <option value="">Escolha…</option>
+            <option v-for="c in catalogo" :key="c.uuid" :value="c.uuid">{{ c.nome }} · {{ reais(c.preco) }}</option>
+          </select></label>
+
+        <label><span>Como recebe</span>
+          <select v-model="recebimento" :disabled="!!fiado">
+            <option value="retirada">Retirada</option><option value="entrega">Entrega</option>
+          </select></label>
+        <template v-if="recebimento === 'entrega'">
+          <label><span>Endereço</span><textarea v-model="endereco" rows="2"></textarea></label>
+          <label><span>Taxa de entrega (R$)</span><input v-model.number="taxa" type="number" inputmode="decimal" min="0" step="0.01" :disabled="!!fiado"></label>
+        </template>
+        <label><span>Observação</span><textarea v-model="obs" rows="2"></textarea></label>
+
+        <p class="ep-total"><span>Total</span><b>{{ reais(total) }}</b></p>
+        <p v-if="total !== Number(pedido.total)" class="ep-antes">Antes: {{ reais(pedido.total) }}</p>
+        <button type="button" class="ep-salvar" :disabled="!itens.length" @click="salvar">Salvar alterações</button>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useStore } from '../../store.js'
+import { carregarConfigCardapio, montarItensCardapio } from '../../composables/useCardapio.js'
+
+const props = defineProps({
+  pedido: { type: Object, required: true },
+  fiado: { type: Object, default: null },
+})
+const emit = defineEmits(['fechar', 'salvar'])
+const s = useStore()
+
+const copia = (v) => JSON.parse(JSON.stringify(v ?? null))
+const cent = (v) => Math.round((Number(v) || 0) * 100) / 100
+const reais = (v) => 'R$ ' + cent(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 })
+
+const itens = ref(copia(props.pedido.itens) || [])
+const endereco = ref(props.pedido.endereco || '')
+const obs = ref(props.pedido.obs || '')
+const taxa = ref(Number(props.pedido.entregaValor) || 0)
+const recebimento = ref(props.pedido.recebimento === 'entrega' || taxa.value > 0 ? 'entrega' : 'retirada')
+const novo = ref('')
+const catalogo = ref([])
+
+// Itens e valores ficam travados quando mexer neles desencontraria o estoque ou a dívida.
+const motivoBloqueio = computed(() => {
+  if (props.fiado) return 'Este pedido está no fiado. Para mudar itens ou valores, tire do fiado primeiro.'
+  if (props.pedido.status === 'pronto') return 'Este pedido já está pronto, então os itens não mudam aqui. Desfaça o pronto ou estorne o lote primeiro.'
+  return ''
+})
+
+const precoUnit = (i) => i.preco != null ? Number(i.preco) : (Number(i.qtd) > 0 ? Number(i.subtotal || 0) / Number(i.qtd) : 0)
+const subtotal = (i) => i.subtotal != null ? Number(i.subtotal) : precoUnit(i) * Number(i.qtd || 0)
+function mudarQtd(i, delta) {
+  const unit = precoUnit(i)
+  i.qtd = Number(i.qtd) + delta
+  i.subtotal = cent(unit * i.qtd)
+  if (i.qtdPronta > i.qtd) i.qtdPronta = i.qtd
+  delete i.prontasKit // as trufas prontas do kit precisam ser marcadas de novo
+}
+function adicionar() {
+  const c = catalogo.value.find(x => x.uuid === novo.value)
+  novo.value = ''
+  if (!c) return
+  const atual = itens.value.find(i => i.uuid === c.uuid && !i.kit)
+  if (atual) mudarQtd(atual, 1)
+  else itens.value.push({ uuid: c.uuid, nome: c.nome, categoria: c.categoria, qtd: 1, subtotal: cent(c.preco) })
+}
+
+const itensTotal = computed(() => cent(itens.value.reduce((t, i) => t + subtotal(i), 0)))
+const entregaValor = computed(() => recebimento.value === 'entrega' ? cent(Math.max(0, taxa.value)) : 0)
+// Sem mudança em itens e taxa, o total original é mantido (preserva desconto ou arredondamento antigo).
+const assinatura = (lista, t) => JSON.stringify([(lista || []).map(i => [i.uuid, i.nome, i.qtd]), cent(t)])
+const total = computed(() => assinatura(itens.value, entregaValor.value) === assinatura(props.pedido.itens, props.pedido.entregaValor)
+  ? cent(props.pedido.total) : cent(itensTotal.value + entregaValor.value))
+
+function salvar() {
+  const p = props.pedido
+  const campos = { obs: obs.value.trim(), endereco: endereco.value.trim(), recebimento: recebimento.value }
+  if (total.value !== cent(p.total) || assinatura(itens.value, entregaValor.value) !== assinatura(p.itens, p.entregaValor)) {
+    Object.assign(campos, { itens: copia(itens.value), itensTotal: itensTotal.value, entregaValor: entregaValor.value, total: total.value })
+    if (p.cobrarSinal) campos.valorRestante = cent(Math.max(0, total.value - Number(p.valorPix || 0)))
+  }
+  emit('salvar', campos)
+}
+
+onMounted(async () => {
+  try {
+    const id = props.pedido.cardapioId || 'diaadia'
+    const config = await carregarConfigCardapio(id)
+    catalogo.value = montarItensCardapio(s.receitas, config, { apenasAtivos: true, cardapioId: id })
+      .filter(i => Number(i.preco) > 0)
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  } catch { s.notify('Não consegui carregar o cardápio para adicionar itens.', 'error') }
+})
+</script>
+
+<style scoped>
+.ep-ov { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
+.ep { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: #fff; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h3 { margin: 0; }
+button { min-width: 44px; min-height: 44px; border: 1px solid var(--border2); border-radius: 10px; background: #fff; color: var(--brown); font-weight: 800; }
+button:disabled { opacity: .35; }
+.ep-aviso { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--orange-bg); color: var(--orange); font-weight: 700; }
+.ep-itens { list-style: none; margin: 0; padding: 0; }
+.ep-itens li { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.ep-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ep-nome small, .ep-antes { color: var(--muted); font-size: var(--fs-mini); }
+.ep-qtd { min-width: 28px; text-align: center; font-weight: 800; }
+label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: var(--fs-mini); }
+select, input, textarea { min-height: 48px; padding: 10px 12px; border: 1px solid var(--border2); border-radius: 10px; background: #fff; font: inherit; font-size: 16px; }
+.ep-total { display: flex; justify-content: space-between; margin: 0; font-size: 1.1rem; }
+.ep-antes { margin: -10px 0 0; text-align: right; }
+.ep-salvar { min-height: 50px; border: 0; background: var(--brown); color: #fff; }
+</style>

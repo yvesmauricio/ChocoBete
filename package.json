@@ -1,0 +1,36 @@
+{
+  "name": "ChocoBete",
+  "version": "3.0.0",
+  "type": "module",
+  "scripts": {
+    "icones": "node scripts/gerar-icones.mjs",
+    "predev": "npm run icones",
+    "dev": "vite",
+    "prebuild": "npm run icones",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prints": "node scripts/capturar-prints.mjs",
+    "test:backup": "node tests-backup/run.mjs"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "dexie": "^4.0.7",
+    "file-saver": "^2.0.5",
+    "jspdf": "^4.2.1",
+    "pdfjs-dist": "^4.10.38",
+    "pinia": "^2.1.7",
+    "vue": "^3.4.0",
+    "workbox-window": "^7.4.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.4",
+    "eslint": "^10.6.0",
+    "fake-indexeddb": "^6.2.6",
+    "playwright": "^1.66.1",
+    "prettier": "^3.9.4",
+    "subset-font": "^2.10.0",
+    "vite": "^5.2.0",
+    "vite-plugin-pwa": "^0.20.0",
+    "wrangler": "^4.154.0"
+  }
+}

@@ -1,0 +1,7 @@
+Fotos da capa (pedido.html) — miniaturas dos cartões "Dia a dia" e "Festas e encomendas".
+
+Coloque aqui até 4 fotos quadradas (ideal 300×300 px, JPG, até ~40 KB cada) com estes nomes:
+  diaadia-1.jpg  diaadia-2.jpg  diaadia-3.jpg  diaadia-4.jpg
+  festa-1.jpg    festa-2.jpg    festa-3.jpg    festa-4.jpg
+
+Quem não existir é ignorado: o quadradinho mostra um emoji no lugar. Depois é só fazer o deploy.

@@ -1,0 +1,1433 @@
+/* ================================================================
+   chocobete — DESIGN SYSTEM v5
+   Otimizado para Samsung A22 (360px, Android/Chrome)
+   Tokens → Base → Componentes → Layout
+   v5: removidas duplicatas, código morto e inconsistências
+================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@600;700&family=Young+Serif&display=swap');
+
+:root {
+  --bg:          #fbf5f3;
+  --surface:     #ffffff;
+  --card:        #ffffff;
+  --border:      #eedfdc;
+  --border2:     #e0c9c6;
+  --brown:       #5f2d2f;
+  --brown-mid:   #8a484c;
+  --brown-light: #d99aa6;
+  --brown-dark:  #3f1c1e;
+  --gold:        #d46484;
+  --gold-bg:     #fdeef2;
+  --gold-light:  #f4a9bd;
+  --gold-dark:   #a83e5e;
+  --cream:       #fdf7f4;
+  --cream-deep:  #f6e8e6;
+  --muted:       #7d5f60; /* contraste ≥ 4,5:1 sobre o papel */
+  --ink-soft:    #7a5558; /* texto secundário: contraste ≥ 5,9:1 sobre o papel */
+  --text:        #2b1516;
+  --text-faint:  #9a7c7e; /* só placeholders/dicas; ≥ 3,6:1 */
+  --green:       #1a7a45;
+  --green-bg:    #edfaf3;
+  --green-dim:   #c8eedd;
+  --purple:      #7c3aed;
+  --purple-bg:   #f5f3ff;
+  --red:         #c41c1c;
+  --red-bg:      #fef2f2;
+  --orange:      #b04f06; /* contraste ≥ 4,5:1 sobre branco e sobre orange-bg */
+  --orange-bg:   #fff4e8;
+  --blue:        #1d4ed8;
+  --blue-bg:     #eff6ff;
+  --teal:        #0f766e;
+  --teal-bg:     #f0fdfa;
+  --orange-dim:  #f5c070;
+  --red-dim:     #fca5a5;
+  --r-xs:   4px;
+  --r-sm:   10px;
+  --r-md:   12px;
+  --r-lg:   16px;
+  --r-xl:   22px;
+  --r-full: 999px;
+  --shadow:    0 1px 3px rgba(95,45,47,.06), 0 4px 14px rgba(95,45,47,.07);
+  --shadow-md: 0 4px 20px rgba(95,45,47,.13);
+  --shadow-sm: 0 1px 3px rgba(95,45,47,.08);
+  --t:        .16s ease;
+  --t-spring: cubic-bezier(.34,1.56,.64,1);
+  --font: 'Plus Jakarta Sans', -apple-system, sans-serif;
+  /* Escala de texto: nada abaixo de 13px */
+  --fs-mini: .8125rem;
+  --font-hand: 'Caveat', cursive;
+  /* Valores e números: mesma fonte do app, com algarismos tabulares (alinham em colunas) */
+  --mono: 'Plus Jakarta Sans', -apple-system, sans-serif;
+  /* Títulos e números grandes do Painel e de Clientes. Peso único (400): nunca usar bold nela. */
+  --font-display: 'Young Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  /* ── Z-index scale ── */
+  --z-sticky:   50;
+  --z-header:  100;
+  --z-overlay: 200;
+  --z-modal:  1000;
+  --z-toast:  9000;
+  --z-critical: 9999;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;height:100%;font-size:16px}
+body{font-family:var(--font);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;height:100%;overscroll-behavior:none;font-size:1rem;line-height:1.5}
+input,select,textarea{font-size:16px !important;font-family:var(--font)}
+button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
+#app{height:100%}
+
+/* ── Shell ── */
+.shell{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;background:var(--bg);position:relative;overflow:hidden}
+.main{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:max(96px,calc(72px + env(safe-area-inset-bottom)));-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+/* Perfil da Bete não tem AppNav (barra inferior global) — o espaço extra
+   reservado acima é só pra ela, então zeramos aqui pra caderneta ocupar
+   a tela toda. As telas internas da Bete cuidam da própria rolagem. */
+.main--bete{padding-bottom:0;overflow:hidden;--font-hand:var(--font)}
+@media(min-width:480px){.shell{border-left:1px solid var(--border);border-right:1px solid var(--border);box-shadow:0 0 40px rgba(95,45,47,.08)}}
+
+/* ── Header ── */
+.hdr{background:var(--cream);border-bottom:1px solid var(--border);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));min-height:60px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:var(--z-header);box-shadow:0 2px 10px rgba(95,45,47,.07)}
+.hdr-logo{display:flex;align-items:center;gap:10px;min-width:0}
+.hdr-logo-icon{width:44px;height:44px;background:transparent;border:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;overflow:hidden}
+.hdr-logo-icon img{width:100%;height:100%;object-fit:contain}
+.hdr-text{min-width:0}
+.hdr-name{color:var(--brown);font-size:1rem;font-weight:800;letter-spacing:-.2px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-slogan{color:var(--muted);font-size: var(--fs-mini);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.hdr-actions{display:flex;gap:6px}
+.hdr-btn{background:var(--surface);border:1px solid var(--border);color:var(--brown);border-radius:var(--r-sm);width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:.95rem;transition:background var(--t),transform var(--t)}
+.hdr-btn:active{background:var(--gold-bg);transform:scale(.93)}
+/* ADICIONADO: estado active do botão de ajustes no header */
+.hdr-btn.active{background:var(--gold);color:var(--brown-dark);border-color:var(--gold-light)}
+/* Atalho com texto (Vendas / Sair do Admin): largura pelo conteúdo, mesma altura dos outros botões */
+.hdr-btn-atalho{width:auto;padding:0 13px;gap:8px;font-size:.82rem;font-weight:800;white-space:nowrap}
+.hdr-btn-atalho i{font-size:.9rem}
+/* Botão de sync no cabeçalho do Admin — mesmo tamanho do "trocar perfil",
+   mas com cor de aviso quando há algo pendente/errado, pra ser difícil
+   de ignorar (era uma bolinha discreta antes; deixava passar batido). */
+.hdr-btn-sync--syncing{background:var(--gold);color:var(--brown-dark);border-color:var(--gold-light)}
+.hdr-btn-sync--error{background:var(--red);color:#fff;border-color:var(--red)}
+.hdr-btn-sync--ok{background:var(--surface);color:var(--green);border-color:var(--border)}
+.hdr-btn-sync:not(:disabled){cursor:pointer}
+.hdr-btn-sync:disabled{opacity:.85}
+
+/* ── Bottom Nav ── */
+.nav{display:flex;background:var(--surface);border-top:1px solid var(--border);padding:2px 2px max(14px,env(safe-area-inset-bottom));flex-shrink:0;z-index:var(--z-header);box-shadow:0 -1px 0 var(--border),0 -8px 24px rgba(95,45,47,.06)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 7px;border:none;background:transparent;color:var(--muted);font-size:.75rem;font-weight:700;letter-spacing:0;border-radius:0;position:relative;min-height:60px;min-width:0;transition:color var(--t)}
+.nav-btn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* 12px: exceção à escala (6 abas em 360px) */
+.nav-btn i{font-size:1.3rem;transition:transform var(--t-spring),color var(--t)}
+/* Celular (6 abas em 360px): rótulos curtos que cabem inteiros, sem reticências */
+html:not(.is-desktop) .nav-btn{padding-inline:1px;font-size:.75rem;letter-spacing:-.2px;gap:4px}
+html:not(.is-desktop) .nav-btn span{overflow:visible;text-overflow:clip}
+.nav-btn.active{color:var(--brown);background:transparent}
+.nav-btn.active::before{content:'';position:absolute;top:0;left:22%;right:22%;height:2.5px;background:var(--gold);border-radius:0 0 3px 3px}
+.nav-btn.active i{transform:scale(1.05);color:var(--gold-dark)}
+
+/* ── Navegação por abas (sub-header) — usada em TabAjustes e TabFinanceiro ── */
+.aba-nav{display:flex;margin:0 -16px;border-top:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.aba-nav::-webkit-scrollbar{display:none}
+.aba-btn{flex:1;padding:10px 6px;border:none;background:transparent;color:var(--muted);font-size: var(--fs-mini);font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border-bottom:2px solid transparent;transition:color var(--t),border-color var(--t),background var(--t)}
+.aba-btn i{font-size:.95rem}
+.aba-btn.active{color:var(--brown);border-bottom-color:var(--brown);background:var(--gold-bg)}
+
+/* ── Toast ── */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:var(--z-critical);padding:13px 22px;border-radius:var(--r-lg);font-size:.875rem;font-weight:700;max-width:88vw;box-shadow:var(--shadow-md);animation:toastDown .22s var(--t-spring);text-align:center;pointer-events:none;line-height:1.4;background:var(--brown-dark);color:#fff}
+.toast-success  { background:#2d6a1f; color:#fff; }
+.toast-error    { background:#9b1c1c; color:#fff; }
+.toast-warning  { background:#92400e; color:#fff; }
+/* Perfil Bete: notificação discreta — canto inferior, tom neutro, menor,
+   pra não chamar atenção do cliente durante venda/cobrança */
+.toast.toast--sutil{
+  top:auto; bottom:78px; left:50%; transform:translateX(-50%);
+  padding:8px 16px; border-radius:var(--r-full); font-size: var(--fs-mini); font-weight:600;
+  max-width:80vw; box-shadow:var(--shadow-sm); animation:toastUpSutil .18s ease-out;
+  background:var(--surface); color:var(--text); border:1px solid var(--border);
+}
+.toast.toast--sutil.toast-success { background:var(--surface); color:var(--text); border-color:var(--border); }
+.toast.toast--sutil.toast-error   { background:#fff5f5; color:#9b1c1c; border-color:#fecaca; }
+.toast.toast--sutil.toast-warning { background:var(--orange-bg); color:#7a4a0a; border-color:#f3c9d5; }
+@keyframes toastUpSutil{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes toastDown{from{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.95)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+
+
+/* ── Loader ── */
+.loader-overlay{position:fixed;inset:0;background:rgba(43,21,22,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:calc(var(--z-critical) - 1);gap:16px}
+.loader-overlay p{color:#fff;font-size:.9rem;font-weight:600}
+.loader-lento{opacity:.85;font-size: var(--fs-mini) !important;margin-top:-4px}
+.spinner{width:38px;height:38px;border:3px solid rgba(255,255,255,.25);border-top-color:var(--gold-light);border-radius:50%;animation:spin .7s linear infinite}
+.spinner-sm{width:24px;height:24px;border-width:2.5px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Tab header ── */
+.tab-hdr{background:var(--surface);padding:12px 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:var(--z-sticky);box-shadow:0 2px 8px rgba(95,45,47,.05)}
+.tab-hdr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.tab-title{font:400 1.5rem/1.1 var(--font-display);letter-spacing:-.01em;font-synthesis:none;margin:0;display:flex;align-items:center;gap:10px;color:var(--brown-dark)}
+.tab-title i{color:var(--brown-mid);font-size:1.05rem}
+.tab-subtitle{font-size: var(--fs-mini);color:var(--muted);margin-bottom:12px}
+
+/* ── Seletor estilo pílula (segmented control) — usado ao lado do título em
+   Painel, Financeiro e Cardápio para trocar entre visões/cardápios ── */
+.seg-control{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-full);padding:3px;gap:2px;flex-shrink:0}
+.seg-btn{padding:5px 14px;border-radius:var(--r-full);font-size: var(--fs-mini);font-weight:700;color:var(--muted);cursor:pointer;background:transparent;border:none;transition:all .18s;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.seg-btn.active{background:var(--brown-dark);color:var(--cream);box-shadow:0 1px 4px rgba(95,45,47,.25)}
+.seg-badge{background:var(--green);color:#fff;font-size: var(--fs-mini);font-weight:800;border-radius:10px;padding:1px 5px;line-height:1.4}
+
+/* ── Utilitários gerais ── */
+.fw700 { font-weight: 700; }
+
+/* ── Tab raiz (layout de coluna) ── */
+.tab-financeiro { display: flex; flex-direction: column; width: 100%; }
+
+/* ── Rodapé de sheet-card (ex.: status de filtro) ── */
+.sheet-card-foot {
+  padding: 8px 14px;
+  background: var(--cream);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-mini);
+  color: var(--muted);
+}
+
+/* ── Linhas do relatório mensal ── */
+.lc-row { display: flex; flex-direction: column; gap: 3px; padding: 9px 0; border-bottom: 1px dashed var(--border); }
+.lc-row:last-of-type { border-bottom: none; }
+.lc-col-top  { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.lc-col-desc { color: var(--text); word-break: break-word; line-height: 1.35; font-size: var(--fs-mini); }
+.lc-col-data { color: var(--muted); font-size: var(--fs-mini); font-weight: 600; }
+.lc-col-val  { font-family: var(--mono); font-size: .86rem; font-weight: 700; flex-shrink: 0; }
+.entrada-row { border-left: 3px solid var(--green); padding-left: 8px; }
+.saida-row   { border-left: 3px solid var(--red);   padding-left: 8px; }
+.pessoal-row { border-left: 3px solid var(--purple); padding-left: 8px; }
+.tab-actions{display:flex;align-items:center;gap:6px}
+
+/* ── Search ── */
+.search-wrap{position:relative;margin-bottom:10px}
+.search-input{width:100%;padding:11px 14px 11px 38px;border:1.5px solid var(--border);border-radius:var(--r-full);background:var(--cream);color:var(--text);transition:border-color var(--t),background var(--t);font-size:.9rem;min-height:48px}
+.search-input:focus{outline:none;border-color:var(--brown-mid);background:var(--surface);box-shadow:0 0 0 3px rgba(95,45,47,.07)}
+.search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.85rem;pointer-events:none}
+
+/* ── Chips — sistema único (unificado chip + cat-chip) ── */
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+/* Variante com padding lateral (ex.: CategoryFilter dentro de tab-hdr) */
+.chips-padded{padding:0 16px 2px;gap:8px}
+.chip{flex-shrink:0;padding:8px 16px;border-radius:var(--r-full);background:var(--surface);border:1.5px solid var(--border);font-size: var(--fs-mini);font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all var(--t);min-height:36px}
+.chip.active{background:var(--brown);color:#fff;border-color:var(--brown);box-shadow:0 2px 8px rgba(95,45,47,.2)}
+.chip:active{transform:scale(.96)}
+
+.cat-filter-wrap{margin:-4px -16px 0;padding:6px 0 10px;background:var(--surface)}
+.cat-chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 2px;scrollbar-width:none;-ms-overflow-style:none}
+.cat-chips::-webkit-scrollbar{display:none}
+/* NOTA: .cat-chip foi substituída por .chip — use <div class="cat-chips"><button class="chip"> */
+
+/* ── Toggle de filtros (cabeçalho colapsável — Painel/Receitas/Estoque/Produção) ── */
+.filtro-toggle-btn{position:relative}
+.filtro-toggle-btn.active{background:var(--cream);border-color:var(--brown-mid);color:var(--brown-mid)}
+.filtro-toggle-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--red);border:1.5px solid var(--surface)}
+
+/* Transição slide-down — usada pelos painéis de filtro colapsáveis e pelo calendário do Painel */
+.slide-down-enter-active,.slide-down-leave-active{transition:all .22s ease;overflow:hidden}
+.slide-down-enter-from,.slide-down-leave-to{opacity:0;max-height:0}
+.slide-down-enter-to,.slide-down-leave-from{opacity:1;max-height:600px}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 20px;border-radius:var(--r-sm);border:none;font-size:.9rem;font-weight:700;min-height:48px;transition:opacity var(--t),transform var(--t),box-shadow var(--t);letter-spacing:-.1px}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn-primary{background:var(--brown);color:#fff;box-shadow:0 2px 8px rgba(95,45,47,.22)}
+.btn-primary:active{box-shadow:0 1px 4px rgba(95,45,47,.18)}
+.btn-secondary{background:var(--cream);color:var(--brown-mid);border:1.5px solid var(--border2)}
+.btn-danger{background:var(--red);color:#fff}
+/* Modificadores de tamanho */
+.btn-sm{padding:8px 14px;font-size:.82rem;min-height:38px}
+.btn-full{width:100%}
+/* Botão só-ícone */
+.btn-icon{padding:10px;border-radius:var(--r-sm);background:transparent;border:1.5px solid var(--border);color:var(--muted);font-size:1rem;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;transition:all var(--t)}
+.btn-icon:active{transform:scale(.93)}
+.btn-icon.danger:active{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.btn-icon-only{min-width:48px;padding:12px}
+.btn-icon-sm{padding:6px;min-height:32px;min-width:32px;font-size:.85rem}
+/* Botão outline tracejado (ex.: adicionar conta) */
+.btn-add-outline{width:100%;padding:10px;border:1.5px dashed var(--border);border-radius:var(--r-md);background:transparent;color:var(--brown-mid);font-size: var(--fs-mini);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* Botão danger outline (ex.: zona de perigo) */
+.btn-danger-outline{width:100%;padding:10px;border:1px solid var(--red);border-radius:var(--r-md);background:transparent;color:var(--red);font-size: var(--fs-mini);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+
+/* ── Badges ── */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:var(--r-full);font-size: var(--fs-mini);font-weight:700;letter-spacing:.2px}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-orange{background:var(--orange-bg);color:var(--orange)}
+.badge-gold{background:var(--gold-bg);color:var(--gold-dark)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-muted{background:var(--cream);color:var(--muted)}
+
+/* ── Forms ── */
+.fg{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.fg:last-child{margin-bottom:0}
+/* Modificadores de flex para linhas de formulário (substitui style="flex:N" inline) */
+.fg-1{flex:1}.fg-2{flex:2}.label{font-size:.875rem;font-weight:700;color:var(--brown-dark)}
+.label-req::after{content:' *';color:var(--red)}
+.label-opt{font-size:.875rem;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0}
+.input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text);transition:border-color var(--t),box-shadow var(--t);font-size:1rem;min-height:48px}
+.input:focus{outline:none;border-color:var(--brown-mid);box-shadow:0 0 0 3px rgba(138,72,76,.12)}
+.input:disabled{opacity:.6;cursor:not-allowed}
+.input-ro{background:var(--cream);color:var(--muted)}
+.hint{font-size: var(--fs-mini);color:var(--muted);line-height:1.45}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238c7260' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:34px}
+
+/* ── Modal (estilos globais apenas — estrutura gerenciada pelo BaseModal.vue) ── */
+/* NOTA: .modal-body e .modal-foot removidos daqui — vivem no BaseModal.vue scoped */
+.modal-bg{position:fixed;inset:0;z-index:var(--z-modal)}
+.modal-inner{padding:0 0 24px}
+.modal-inner>*:first-child{padding-top:16px}
+
+/* ── List rows ── */
+.list-row{display:flex;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--border);background:var(--surface);transition:background var(--t);min-height:64px;overflow:hidden;position:relative}
+.list-row-accent.gold{background:var(--gold)}
+.list-row-accent.blue{background:var(--blue)}
+.list-row:active{background:var(--gold-bg)}
+.list-row:last-child{border-bottom:none}
+.row-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.row-name{font-size:.95rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub{font-size: var(--fs-mini);color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.row-right{text-align:right;flex-shrink:0}
+.row-cost{font-family:var(--mono);font-size: var(--fs-mini)}
+.row-chevron{color:var(--border2);font-size: var(--fs-mini);flex-shrink:0;margin-left:4px}
+
+/* ── Color utils ── */
+.c-gold{color:var(--gold-dark)}
+.c-red{color:var(--red)}
+.c-green{color:var(--green)}
+.c-blue{color:var(--blue)}
+.c-brown{color:var(--brown)}
+.c-orange{color:var(--orange)}
+.c-purple{color:var(--purple)}
+
+/* ── Misc ── */
+.section-label{font-size: var(--fs-mini);font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--gold-dark);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+/* ── Estado vazio padrão — único para todo o app ────────────
+   Use .app-empty em qualquer tela. .empty é alias para compatibilidade.
+──────────────────────────────────────────────────────────── */
+.app-empty, .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 24px 24px;
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1.5px dashed var(--border);
+  border-radius: var(--r-xl);
+  color: var(--muted);
+}
+.app-empty i, .empty i {
+  font-size: 2rem;
+  opacity: .2;
+  color: var(--brown-mid);
+  margin-bottom: 2px;
+}
+.app-empty h3, .empty h3 {
+  font-size: .9rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 0;
+}
+.app-empty p, .empty p {
+  font-size: var(--fs-mini);
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 220px;
+  margin: 0;
+}
+
+/* ── Settings ── */
+.settings-section:first-child{margin-top:0}
+
+/* ── Swipe btns ── */
+.swipe-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:70px;height:100%;border:none;color:#fff;font-size: var(--fs-mini);font-weight:800;letter-spacing:.3px;cursor:pointer;text-transform:uppercase;transition:filter var(--t)}
+.swipe-btn i{font-size:1.1rem}
+.swipe-btn:active{filter:brightness(.85)}
+.swipe-btn.edit{background:var(--gold-dark)}
+.swipe-btn.copy{background:var(--blue)}
+.swipe-btn.del{background:#dc2626}
+.swipe-btn.share{background:var(--green)}
+.swipe-btn.print{background:var(--teal)}
+.swipe-btn.gift{background:var(--brown)}
+.swipe-btn.gift:active{background:var(--brown-dark)}
+.swipe-btn.estornar{background:var(--orange)}
+.swipe-btn.festa{background:var(--purple, #8b5cf6)}
+.swipe-btn.info{background:var(--gold)}
+.swipe-btn.prop{background:var(--teal, #0d9488)}
+
+/* ── Folha de ações das listas (botão ⋯) ──────────────────────────────
+   Reaproveita os botões que cada tela declara no slot `actions`
+   (.swipe-btn, .swipe-action-btn, .sw-btn): na folha viram linhas largas,
+   com o ícone numa pastilha colorida e o nome por extenso. */
+.acoes-sheet .lc-modal-titulo{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.acoes-sheet .lc-modal-titulo i{flex-shrink:0}
+.acoes-lista{display:flex;flex-direction:column;gap:2px;padding:8px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+
+/* cor da pastilha de cada ação */
+.acoes-lista .swipe-btn{--c:var(--brown-mid)}
+.acoes-lista .swipe-btn.edit{--c:var(--gold-dark)}
+.acoes-lista .swipe-btn.copy{--c:var(--blue)}
+.acoes-lista .swipe-btn.share{--c:var(--green)}
+.acoes-lista .swipe-btn.print{--c:var(--teal)}
+.acoes-lista .swipe-btn.gift{--c:var(--brown)}
+.acoes-lista .swipe-btn.estornar{--c:var(--orange)}
+.acoes-lista .swipe-btn.festa{--c:var(--purple,#8b5cf6)}
+.acoes-lista .swipe-btn.info{--c:var(--gold)}
+.acoes-lista .swipe-btn.prop{--c:var(--teal,#0d9488)}
+.acoes-lista .swipe-btn.del{--c:#dc2626}
+.acoes-lista .sw-btn-remove{--c:#d9534f}
+.acoes-lista .sw-btn-ignore{--c:var(--brown-mid)}
+.acoes-lista .swipe-action-btn{--c:var(--brown-mid)}
+.acoes-lista .swipe-action-btn.receipt{--c:#25D366}
+.acoes-lista .swipe-action-btn.receive{--c:var(--green)}
+.acoes-lista .swipe-action-btn.edit{--c:var(--brown-light)}
+.acoes-lista .swipe-action-btn.del{--c:var(--red,#dc2626)}
+
+/* a linha de ação em si */
+.acoes-sheet .acoes-lista .swipe-btn,
+.acoes-sheet .acoes-lista .swipe-action-btn,
+.acoes-sheet .acoes-lista .sw-btn{
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;
+  width:100%;height:auto;min-height:56px;padding:0 10px;border:0;border-radius:12px;
+  background:transparent;color:var(--brown-dark);text-align:left;cursor:pointer;
+  font-family:var(--font);font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.acoes-sheet .acoes-lista .swipe-btn:active,
+.acoes-sheet .acoes-lista .swipe-action-btn:active,
+.acoes-sheet .acoes-lista .sw-btn:active{background:var(--cream-deep,#f6e8e6);filter:none;opacity:1}
+.acoes-sheet .acoes-lista .swipe-btn span,
+.acoes-sheet .acoes-lista .swipe-action-btn span,
+.acoes-sheet .acoes-lista .sw-btn span{font-size:15px;font-weight:700;color:inherit;text-transform:none;letter-spacing:0}
+
+/* pastilha do ícone (<i> do Font Awesome ou <svg> inline) */
+.acoes-sheet .acoes-lista .swipe-btn i,
+.acoes-sheet .acoes-lista .sw-btn i{
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  width:40px;height:40px;border-radius:12px;background:var(--c);color:#fff;font-size:1rem;
+}
+.acoes-sheet .acoes-lista .swipe-action-btn svg{
+  flex-shrink:0;box-sizing:border-box;width:40px;height:40px;padding:11px;border-radius:12px;background:var(--c);color:#fff;
+}
+
+/* ações destrutivas: texto vermelho e separadas das demais */
+.acoes-sheet .acoes-lista .swipe-btn.del,
+.acoes-sheet .acoes-lista .swipe-btn.estornar,
+.acoes-sheet .acoes-lista .swipe-action-btn.del,
+.acoes-sheet .acoes-lista .sw-btn-remove{
+  color:var(--red,#dc2626);margin-top:6px;border-radius:0 0 12px 12px;border-top:1px solid var(--border);
+}
+
+/* painel de saldo da Caderneta vira um resumo no topo da folha */
+.acoes-sheet .acoes-lista .swipe-saldo{
+  flex:none;flex-direction:row;justify-content:space-between;align-items:center;gap:8px;
+  width:auto;margin:2px 0 8px;padding:12px 14px;border:0;border-radius:12px;
+}
+.acoes-sheet .acoes-lista .swipe-saldo--ok{justify-content:flex-start}
+.acoes-sheet .acoes-lista .swipe-saldo-label{font-size: var(--fs-mini)}
+.acoes-sheet .acoes-lista .swipe-saldo-valor{font-size:17px}
+
+/* ── Transitions ── */
+.fade-enter-active,.fade-leave-active{transition:opacity .18s ease}
+.fade-enter-from,.fade-leave-to{opacity:0}
+
+/* ── Bottom-sheet overlay (Moderno & Transparente) ── */
+.bottom-sheet-overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(43,21,22,.55);
+  z-index:calc(var(--z-modal) + 100);
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  animation: fadeIn .2s ease;
+}
+
+/* ── Modal Bottom Sheet (Histórico, etc) ── */
+.lc-modal { 
+  background: var(--surface); 
+  border-radius: 24px 24px 0 0; 
+  width: 100%; 
+  max-width: 520px; 
+  max-height: 85vh; 
+  overflow-y: auto; 
+  box-shadow: 0 -8px 40px rgba(43,21,22,.12);
+  animation: slideUp .3s var(--t-spring);
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.lc-modal-hdr { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 14px; border-bottom: 1px solid var(--border); }
+.lc-modal-titulo { font-size: 1rem; font-weight: 800; color: var(--brown-dark); display: flex; align-items: center; gap: 8px; }
+.lc-modal-titulo i { color: var(--brown-mid); }
+.lc-modal-close { background: none; border: none; font-size: 1.2rem; color: var(--muted); cursor: pointer; padding: 4px; }
+.lc-modal-body { padding: 16px 20px 32px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+
+/* ── Histórico de Preços UI (Global) ── */
+.lc-hist-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 20px; color: var(--muted); text-align: center; font-size: .85rem; }
+.lc-hist-empty i { font-size: 2.2rem; opacity: .3; }
+.lc-hist-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
+.lc-hist-kpi { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.lc-hist-kpi-lbl { font-size: var(--fs-mini); font-weight: 800; text-transform: uppercase; color: var(--muted); letter-spacing: .5px; }
+.lc-hist-kpi-val { font-size: 1rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark); }
+.lc-hist-chart-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px; }
+.lc-hist-svg { width: 100%; height: 90px; display: block; overflow: visible; }
+.lc-hist-tabela { display: flex; flex-direction: column; gap: 6px; }
+.lc-hist-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+.lc-hist-data { font-size: var(--fs-mini); color: var(--muted); font-weight: 600; flex: 1; }
+.lc-hist-preco { font-size: .88rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark); }
+.lc-hist-qtd { font-size: var(--fs-mini); font-weight: 700; font-family: var(--mono); color: var(--green, #2e7d32); }
+.lc-hist-delta { font-size: .75rem; font-weight: 700; width: 18px; text-align: center; }
+
+/* ── Utils ── */
+.mt-4{margin-top:4px}
+.mt-12{margin-top:12px}
+.mt-16{margin-top:16px}
+.mt-24{margin-top:24px}
+.mt-32{margin-top:32px}
+.mb-10{margin-bottom:10px}
+.mb-16{margin-bottom:16px}
+.p-0{padding:0}
+.spacer{flex:1}
+
+/* ── Form sections inside modals ── */
+.form-section{padding:16px;border-bottom:8px solid var(--bg)}
+.form-section:first-of-type{border-top:none}
+.form-section:last-of-type{border-bottom:none;margin-bottom:-18px}
+.form-section .fg:last-child{margin-bottom:0}
+.form-section-label{font-size: var(--fs-mini);font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--gold-dark);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.form-section-label.sec-toggle.closed{background:var(--cream);margin:-14px -14px 0;padding:10px 14px;border-radius:var(--r-md) var(--r-md) 0 0}
+.form-section-label i{font-size: var(--fs-mini);color:var(--brown-mid)}
+
+/* ── Option cards (tipo / seleção) ── */
+.option-grid{display:grid;gap:8px}
+.option-grid-2{grid-template-columns:1fr 1fr}
+.option-grid-3{grid-template-columns:1fr 1fr 1fr}
+.option-card{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--surface);transition:all var(--t);min-height:52px}
+.option-card:active{transform:scale(.97)}
+.option-card.active{border-color:var(--brown-mid);background:var(--gold-bg)}
+.option-ico{font-size:1.1rem;color:var(--muted);transition:color var(--t)}
+.option-card.active .option-ico{color:var(--gold-dark)}
+.option-label{font-size:.82rem;font-weight:700;color:var(--muted);transition:color var(--t)}
+.option-card.active .option-label{color:var(--brown-dark)}
+
+/* ── Unit pills ── */
+.unit-pill-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.unit-pill-grid-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.unit-pill{padding:10px 6px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--cream);color:var(--muted);font-size:.82rem;font-weight:700;text-align:center;min-height:44px;transition:all var(--t)}
+.unit-pill:active{transform:scale(.95)}
+.unit-pill.active{border-color:var(--brown-mid);background:var(--brown);color:#fff}
+
+/* ── Input com prefixo ou sufixo de unidade ── */
+.input-with-prefix{display:flex;align-items:stretch;border:1.5px solid var(--border);border-radius:var(--r-sm);overflow:hidden;transition:border-color var(--t)}
+.input-with-prefix:focus-within{border-color:var(--brown-mid);box-shadow:0 0 0 3px rgba(138,72,76,.12)}
+.input-prefix{display:flex;align-items:center;padding:0 11px;background:var(--cream-deep);color:var(--muted);font-size:.82rem;font-weight:700;border-right:1.5px solid var(--border);white-space:nowrap;flex-shrink:0}
+.input-prefixed{border:none !important;border-radius:0 !important;box-shadow:none !important;flex:1;min-width:0}
+.input-prefixed:focus{outline:none}
+.input-with-unit:focus-within{border-color:var(--brown-mid);box-shadow:0 0 0 3px rgba(138,72,76,.12)}
+
+/* ── Layout de Cards (Sheets) ── */
+.sheet-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);overflow:hidden}
+.sheet-body{padding:16px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.section-head h4{font-size:.9rem;font-weight:700;color:var(--brown-dark);display:flex;align-items:center;gap:6px;margin:0}
+
+/* ── Custo card (resumo inline de custo) ── */
+.custo-card{display:flex;align-items:center;gap:8px;padding:11px 13px;background:var(--gold-bg);border:1px solid #f3c9d5;border-radius:var(--r-sm);font-size:.83rem;color:var(--brown-mid);line-height:1.4;margin-top:4px}
+.custo-ico{color:var(--gold-dark);flex-shrink:0}
+.custo-card strong{color:var(--brown-dark);font-weight:800}
+
+/* ── Controles de Cronômetro no Card ── */
+.btn-timer-ctrl.start { background: var(--green-bg); color: var(--green); border-color: var(--green-dim); }
+.btn-timer-ctrl.pause { background: var(--orange-bg); color: var(--orange); border-color: var(--orange-dim); }
+.btn-timer-ctrl.stop  { background: var(--red-bg); color: var(--red); border-color: var(--red-dim); }
+.btn-timer-ctrl:active { transform: scale(0.9); }
+
+/* ── Padrões Globais de Modais e Listas ── */
+.empty-mini { text-align: center; color: var(--muted); padding: 32px 16px; font-size: .85rem; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.empty-mini i { font-size: 2rem; opacity: 0.2; }
+
+/* Padrões de Componentes (Receitas/Insumos) */
+.recipe-icon, .ing-icon { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0 }
+.recipe-price { color:var(--green); font-weight:700; font-family:var(--mono) }
+.recipe-profit { font-size: var(--fs-mini); color:var(--brown-mid); font-weight:700 }
+.recipe-profit.negative { color:var(--red) }
+.recipe-profit.profit-low { color: var(--orange); }
+.recipe-profit.profit-high { color: var(--green); font-weight: 800; }
+/* Faixas de margem (limites em src/modules/margem.js) */
+.margem-txt--prejuizo { color: var(--red); }
+.margem-txt--baixa    { color: var(--orange); }
+.margem-txt--atencao  { color: #8a6500; }
+.margem-txt--boa      { color: var(--green); }
+.margem-txt--excelente{ color: var(--green); font-weight: 800; }
+.margem-txt--sempreco { color: var(--muted); }
+.badge.margem-bd--prejuizo { background: var(--red-bg); color: var(--red); }
+.badge.margem-bd--baixa    { background: var(--orange-bg); color: var(--orange); }
+.badge.margem-bd--atencao  { background: #fff8dc; color: #8a6500; }
+.badge.margem-bd--boa      { background: var(--green-bg); color: var(--green); }
+.badge.margem-bd--excelente{ background: var(--green); color: #fff; }
+.badge.margem-bd--sempreco { background: var(--bg); color: var(--muted); }
+.recipe-tamanho-badge {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: var(--fs-mini);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .3px;
+  color: var(--purple, #8b5cf6);
+  background: color-mix(in srgb, var(--purple, #8b5cf6) 14%, transparent);
+  border-radius: 999px;
+  padding: 2px 8px;
+  vertical-align: middle;
+}
+
+
+/* Grids de rendimento */
+.render-row      { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; margin-bottom: 4px; }
+.render-row-slim { display: grid; grid-template-columns: 1fr 1.8fr; gap: 10px; margin-bottom: 4px; }
+
+/* Painel de lucratividade */
+.profit-panel {
+  background: var(--green-bg);
+  border: 1px solid var(--green-dim);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.profit-row       { display: flex; justify-content: space-between; align-items: center; }
+.profit-row-total { padding-top: 8px }
+.profit-label { font-size: .82rem; color: var(--muted) }
+.profit-val   { font-size: .88rem; font-weight: 800; font-family: var(--mono); color: var(--brown) }
+.profit-val.cost { color: var(--orange) }
+.profit-val.gain { color: var(--green) }
+.profit-val.loss { color: var(--red) }
+.profit-divider { height: 1px; background: var(--green-dim); margin: 2px 0 }
+
+/* Markup Helpers */
+.markup-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+.markup-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: all var(--t);
+}
+.markup-btn:active { transform: scale(0.95); background: var(--cream-deep); }
+.markup-btn.highlight { border-color: var(--green); background: var(--green-bg); }
+.markup-btn span { font-size: 0.9rem; font-weight: 800; color: var(--brown-dark); }
+.markup-btn small { font-size: var(--fs-mini); color: var(--muted); font-weight: 600; text-transform: uppercase; }
+
+/* Ingredientes no formulário */
+.ing-empty-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: var(--cream);
+  border: 1.5px dashed var(--border2);
+  border-radius: var(--r-md);
+  font-size: .85rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+.ing-empty-state i { font-size: 1.1rem; color: var(--brown-light); flex-shrink: 0 }
+.ing-empty-state strong { color: var(--brown-mid) }
+
+/* ── Lista de ingredientes — estilo clean ───────────────────── */
+/* Card único envolvendo a lista de ingredientes */
+.ing-list-card {
+  background: var(--surface);
+  border-radius: var(--r-md);
+  overflow: visible;
+  margin-bottom: 10px;
+  position: relative;
+}
+.ing-list-card .ing-row-slim:first-child .ing-row-content { border-top-left-radius: var(--r-md); border-top-right-radius: var(--r-md); }
+.ing-list-card .ing-row-slim:last-child .ing-row-content { border-bottom-left-radius: var(--r-md); border-bottom-right-radius: var(--r-md); }
+.ing-list-card .ing-row-slim:last-child .ing-row-content:last-child { border-bottom-left-radius: var(--r-md); border-bottom-right-radius: var(--r-md); }
+/* Quando a linha tem status, o fundo acompanha (laranja = incompleta, vermelho = repetida, azul = sub-receita) */
+.ing-row-content.is-recipe { background: var(--blue-bg); }
+.ing-row-slim { margin: 0; }
+
+/* Linha separadora entre itens */
+.ing-list-card .ing-row-slim + .ing-row-slim .ing-row-content { border-top: 1px solid var(--border); }
+
+/* Container único sem borda por item */
+.ing-row-content {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--surface);
+  padding: 0 0 0 12px;
+  min-height: 52px;
+  transition: background .12s;
+}
+.ing-row-content:active { background: var(--cream); }
+
+/* Faixas de status: barra lateral colorida no lugar de borda completa */
+.ing-row-content.is-recipe  { border-left: 3px solid var(--blue); padding-left: 9px; }
+.ing-row-content.is-invalid { border-left: 3px solid var(--orange); padding-left: 9px; background: var(--orange-bg); }
+.ing-row-content.is-duplicate { border-left: 3px solid var(--red); padding-left: 9px; background: var(--red-bg); }
+
+/* Botão de nome */
+.ing-btn-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  min-width: 0;
+  padding: 0;
+}
+
+/* Badge de tipo (emoji) */
+.ing-ico-sm {
+  font-size: .8rem;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cream-deep);
+  border-radius: 6px;
+}
+.is-recipe .ing-ico-sm { background: var(--blue-bg); }
+
+.ing-name-txt {
+  font-size: .84rem;
+  font-weight: 600;
+  color: var(--brown-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Stepper sem borda própria — integrado visualmente */
+.ing-qty-stepper {
+  display: flex;
+  align-items: center;
+  background: var(--cream);
+  border-radius: 10px;
+  width: 110px;
+  flex-shrink: 0;
+  height: 34px;
+  margin: auto 8px auto 0;
+  overflow: hidden;
+}
+.ing-qty-btn {
+  width: 28px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--brown-mid);
+  font-size: 1.05rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  transition: background var(--t);
+}
+.ing-qty-btn:active { background: var(--cream-deep); }
+.ing-qty-btn:last-child { }
+
+.ing-input-slim {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  font-size: .9rem;
+  font-family: var(--mono);
+  font-weight: 800;
+  color: var(--brown-dark);
+  text-align: center;
+}
+.ing-input-slim:focus { outline: none; }
+/* Já existem os botões − e + ao lado: esconde as setinhas nativas do input number */
+.ing-input-slim { -moz-appearance: textfield; appearance: textfield; }
+.ing-input-slim::-webkit-outer-spin-button,
+.ing-input-slim::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.ing-unit-slim {
+  font-size: var(--fs-mini);
+  font-weight: 800;
+  color: var(--muted);
+  margin-right: 4px;
+  text-transform: lowercase;
+  flex-shrink: 0;
+}
+
+/* Chips de meta (custo, aviso) */
+.ing-row-meta {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 3px 12px 6px;
+  background: var(--surface);
+}
+.ing-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 1px 8px;
+  border-radius: var(--r-full);
+  font-size: var(--fs-mini);
+  font-weight: 700;
+}
+.ing-meta-chip.warn { background: var(--orange-bg); color: var(--orange); }
+.ing-meta-chip.cost { color: var(--muted); font-weight: 600; }
+
+/* Legado — mantido para não quebrar outros usos */
+.ing-actions-slim { display: flex; gap: 4px; }
+.btn-action-slim {
+  width: 34px; height: 34px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--fs-mini);
+}
+.btn-action-slim.active { color: var(--gold-dark); background: var(--gold-bg); border-color: var(--gold-dark); }
+.btn-del-slim { background: var(--red-bg); color: var(--red); border-color: transparent; }
+
+/* Botões de adicionar ingrediente */
+
+.btn-add-ing {
+  display: flex; align-items: center; justify-content: center;
+  gap: 7px; width: 100%; padding: 13px;
+  border: 2px dashed var(--border2); border-radius: var(--r-md);
+  background: transparent; color: var(--brown-mid);
+  font-size: .875rem; font-weight: 700; margin-top: 8px; min-height: 50px;
+  transition: all var(--t);
+}
+
+.btn-add-ing:active { background: var(--cream); border-color: var(--brown-light); transform: scale(.98) }
+
+.btn-ing-detail {
+  display: flex; align-items: center; justify-content: center;
+  gap: 7px; width: 100%; padding: 11px;
+  border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  background: var(--cream); color: var(--muted);
+  font-size: .82rem; font-weight: 700; margin-top: 6px; min-height: 44px;
+  transition: all var(--t);
+}
+.btn-ing-detail:active { background: var(--cream-deep) }
+
+/* Textarea modo de preparo */
+.textarea-preparo { resize: vertical; min-height: 96px; line-height: 1.6; }
+
+/* Modal: detalhes de ingredientes */
+.details-list { display: flex; flex-direction: column; gap: 8px; }
+.details-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface);
+}
+.details-main { min-width: 0 }
+.details-name  { font-size: .9rem; font-weight: 700; color: var(--text) }
+.details-sub   { font-size: var(--fs-mini); color: var(--muted); margin-top: 3px }
+.details-value { font-size: .86rem; font-weight: 800; color: var(--brown); white-space: nowrap }
+.details-total {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 14px; padding: 12px 14px; border-radius: var(--r-sm);
+  background: var(--cream); border: 1px solid var(--border); font-size: .9rem; color: var(--brown-dark);
+}
+
+/* Picker de ingredientes / sub-receitas */
+.picker-list { display: flex; flex-direction: column; gap: 4px; }
+.picker-grupo-label { font-size: var(--fs-mini); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); padding: 12px 4px 6px; }
+.picker-row {
+  display: flex; align-items: center; gap: 10px; padding: 13px 12px;
+  border-radius: var(--r-sm); border: 1.5px solid var(--border);
+  background: var(--surface); cursor: pointer; min-height: 56px; transition: background var(--t);
+}
+.picker-row:active     { background: var(--gold-bg) }
+.picker-row-base       { border-color: var(--blue-dim, #bfdbfe); background: var(--blue-bg); }
+.picker-row-base:active { background: color-mix(in srgb, var(--blue-bg) 70%, var(--blue) 30%) }
+.picker-criar          { border-color: var(--green-dim); background: var(--green-bg); }
+.picker-criar:active   { background: var(--green-dim) }
+.picker-criar-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--green); color: #fff;
+  display: flex; align-items: center; justify-content: center; font-size: .9rem; flex-shrink: 0;
+}
+.picker-tipo-badge { font-size: 1.2rem; flex-shrink: 0 }
+.picker-row-info  { flex: 1; min-width: 0 }
+.picker-row-nome  { font-size: .9rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-row-sub   { font-size: var(--fs-mini); color: var(--muted); margin-top: 2px }
+.picker-vazio     { text-align: center; color: var(--muted); font-size: .875rem; padding: 28px 0 }
+
+@media (max-width: 380px) {
+  .render-row { grid-template-columns: 1fr 1fr; }
+  }
+
+/* Card de Resultado de Duração (Modal) — from TabProducao.vue */
+
+.hint-error { font-size: var(--fs-mini); color: var(--red); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+
+/* ── Reduzido motion ── */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+/* ── Controle de quantidade com +/− (usado em compras e etiquetas) ── */
+.qtd-e-btn { width: 32px; height: 32px; border-radius: var(--r-sm); border: 1.5px solid var(--border); background: var(--surface); color: var(--brown-dark); font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.qtd-e-btn:active { background: var(--gold-bg); }
+.qtd-e-input { width: 48px; text-align: center; padding: 6px 4px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font-size: .9rem; font-weight: 600; }
+.qtd-e-unid { font-size: var(--fs-mini); color: var(--muted); font-weight: 500; }
+/* ================================================================
+   DESKTOP — layout de computador
+   Ativado pela classe `is-desktop` no <html> (ver
+   composables/useLayoutMode.js): automática em telas ≥ 1024px, ou
+   forçada em Ajustes → Aparência. Tudo aqui está sob `html.is-desktop`,
+   então o layout de celular fica intacto quando a classe não existe.
+   (html.is-desktop .x = especificidade 0,2,1 → vence os estilos
+   scoped dos componentes, que têm 0,2,0.)
+================================================================ */
+html.is-desktop { --side-w: 232px; --content-max: none; --lote-w: 400px; --tab-hdr-h: 120px; }
+
+/* ── Casca: cabeçalho em cima, menu lateral à esquerda, conteúdo à direita ── */
+html.is-desktop .shell{
+  max-width:none;margin:0;border:0;box-shadow:none;
+  display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+}
+html.is-desktop .shell > .hdr{grid-column:1 / -1;grid-row:1;padding-left:24px;padding-right:24px}
+html.is-desktop .shell > .nav{grid-column:1;grid-row:2}
+html.is-desktop .shell > .main{grid-column:2;grid-row:2}
+
+/* Perfil da Bete (Caderneta): é um app de celular por natureza — no desktop
+   fica numa coluna centralizada, um pouco mais larga, em vez de esticar. */
+html.is-desktop .shell.shell--bete{
+  display:flex;flex-direction:column;max-width:560px;margin:0 auto;
+  border-left:1px solid var(--border);border-right:1px solid var(--border);box-shadow:0 0 40px rgba(95,45,47,.08);
+}
+html.is-desktop .shell--bete .cad-footer-lancar{max-width:560px}
+html.is-desktop .cad-modal-sheet,html.is-desktop .cad-dialog{max-width:560px}
+html.is-desktop .cad-modal-overlay,html.is-desktop .cad-overlay{align-items:center}
+html.is-desktop .cad-modal-sheet{border-radius:20px;max-height:86vh}
+
+/* ── Menu lateral ── */
+html.is-desktop .nav{
+  flex-direction:column;gap:2px;padding:14px 10px;overflow-y:auto;
+  border-top:0;border-right:1px solid var(--border);box-shadow:none;
+}
+html.is-desktop .nav-btn{
+  flex:none;flex-direction:row;justify-content:flex-start;gap:12px;
+  min-height:44px;padding:10px 14px;font-size:.88rem;letter-spacing:0;text-align:left;
+  border-radius:var(--r-sm);
+}
+html.is-desktop .nav-btn i{font-size:1.05rem;width:22px;text-align:center}
+html.is-desktop .nav-btn.active{background:var(--gold-bg)}
+html.is-desktop .nav-btn.active i{transform:none}
+html.is-desktop .nav-btn.active::before{top:9px;bottom:9px;left:0;right:auto;width:3px;height:auto;border-radius:0 3px 3px 0}
+html.is-desktop .nav-btn--extra-first{margin-top:14px}
+html.is-desktop .nav-btn--extra-first::after{content:'';position:absolute;top:-8px;left:14px;right:14px;height:1px;background:var(--border)}
+
+/* ── Área de conteúdo: coluna centralizada com largura máxima ── */
+html.is-desktop .main{padding-bottom:40px}
+html.is-desktop .main > *{max-width:var(--content-max);margin-left:auto;margin-right:auto}
+html.is-desktop .tab-hdr{padding-left:24px;padding-right:24px}
+html.is-desktop .aba-nav{margin:0 -24px}
+html.is-desktop .cat-filter-wrap{margin-left:-24px;margin-right:-24px}
+
+/* ── Modais: caixa centralizada em vez de tela cheia ── */
+html.is-desktop .modal-bg{align-items:center;padding:32px;background:rgba(43,21,22,.5)}
+html.is-desktop .modal-box{
+  max-width:720px;height:auto;min-height:min(480px,calc(100vh - 64px));max-height:calc(100vh - 64px);
+  border-radius:var(--r-xl);overflow:hidden;box-shadow:0 24px 64px rgba(43,21,22,.38);
+  animation:modalPopDesk .18s ease;
+}
+@keyframes modalPopDesk{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+html.is-desktop .confirm-overlay{align-items:center}
+html.is-desktop .confirm-box{max-width:440px;border-radius:20px}
+html.is-desktop .painel-pesar-overlay{align-items:center;justify-content:center;padding:32px}
+html.is-desktop .painel-pesar{max-width:720px;max-height:calc(100vh - 64px);border-radius:20px}
+/* Telas "cheias" internas (ex.: adicionar ao lote) viram um cartão centralizado */
+html.is-desktop .add-lote-screen{
+  inset:32px auto 32px 50%;transform:translateX(-50%);width:min(720px,calc(100vw - 64px));
+  border-radius:var(--r-xl);overflow:hidden;box-shadow:0 0 0 100vmax rgba(43,21,22,.5);
+}
+
+/* ── Barras e botões fixos: sem barra inferior, e deslocados pelo menu lateral ── */
+html.is-desktop .cozinha-actions-fixa,
+html.is-desktop .etq-passo-nav{
+  left:var(--side-w);right:0;bottom:0;max-width:none;margin:0;
+  padding-left:max(16px,calc((100% - 1000px) / 2));padding-right:max(16px,calc((100% - 1000px) / 2));
+}
+html.is-desktop .barra-lote{
+  bottom:24px;left:calc(var(--side-w) + (100vw - var(--side-w)) / 2);max-width:640px;
+}
+html.is-desktop .fab{bottom:28px;right:32px;cursor:pointer}
+html.is-desktop .fab:hover{transform:scale(1.06);box-shadow:0 6px 18px rgba(95,45,47,.35)}
+html.is-desktop .toast{left:calc(50% + var(--side-w) / 2)}
+html.is-desktop .shell--bete .toast{left:50%}
+html.is-desktop .toast.toast--sutil{bottom:24px}
+
+/* ── Detalhes de mouse e teclado ── */
+html.is-desktop *{scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+html.is-desktop :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+html.is-desktop .input:focus-visible,html.is-desktop .search-input:focus-visible{outline:none}
+@media (hover:hover){
+  html.is-desktop .nav-btn:not(.active):hover{background:var(--cream);color:var(--brown)}
+  html.is-desktop .btn:hover:not(:disabled){opacity:.92;box-shadow:0 3px 10px rgba(95,45,47,.18)}
+  html.is-desktop .btn-secondary:hover:not(:disabled){background:var(--cream-deep)}
+  html.is-desktop .btn-icon:hover{background:var(--cream);color:var(--brown)}
+  html.is-desktop .hdr-btn:hover{background:rgba(255,255,255,.2)}
+  html.is-desktop .chip:not(.active):hover{border-color:var(--brown-light);color:var(--brown)}
+  html.is-desktop .seg-btn:not(.active):hover{background:var(--cream)}
+  html.is-desktop .list-row:hover,html.is-desktop .swipe-wrap:hover{background:var(--gold-bg)}
+  html.is-desktop .list-row{cursor:pointer}
+  html.is-desktop .modal-back:hover{background:var(--gold-bg)}
+}
+
+
+
+/* ================================================================
+   DESKTOP — padrão único de LISTAS/TABELAS e cartões
+   Uma lista = UM cartão delimitado (borda + cantos arredondados), com
+   cabeçalho de colunas, linhas separadas por filete, hover dourado e
+   valores alinhados à direita. As colunas (.row-cols / .tbl-head) só
+   existem no desktop; no celular continua valendo o resumo em 2 linhas.
+================================================================ */
+.badge-green{background:var(--green-bg);color:var(--green)}
+/* corrige: o "+" do botão de estado vazio herdava a cor/opacidade do ícone grande */
+.app-empty .btn i,.empty .btn i{color:inherit;opacity:1;font-size:inherit;margin:0}
+
+.tbl-head,.row-cols{display:none}
+
+/* ── Cartão da lista ── */
+html.is-desktop .tab-content:has(> .swipe-wrap),
+html.is-desktop .lancamentos-list{
+  margin:16px 16px 24px;padding:0;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  box-shadow:var(--shadow);overflow:hidden;
+}
+html.is-desktop .tab-content > .swipe-wrap{
+  margin:0;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;
+}
+html.is-desktop .tab-content > .swipe-wrap:last-child{border-bottom:0}
+html.is-desktop .tab-content > .swipe-wrap .swipe-btns{border-radius:0}
+html.is-desktop .tab-content > .swipe-wrap .list-row{min-height:60px;padding:11px 16px}
+
+/* ── Cabeçalho de colunas ── */
+html.is-desktop .tbl-head{
+  display:flex;align-items:center;padding:10px 16px;
+  background:var(--cream);border-bottom:1px solid var(--border);
+  font-size: var(--fs-mini);font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);
+}
+html.is-desktop .tbl-head .th-main{flex:1;padding-left:52px}
+html.is-desktop .tbl-head .th-cols{display:grid;margin-left:10px;text-align:right}
+html.is-desktop .tbl-head--insumos .th-cols,
+html.is-desktop .row-cols--insumos{grid-template-columns:120px 130px 110px 100px}
+html.is-desktop .tbl-head--receitas .th-cols,
+html.is-desktop .row-cols--receitas{grid-template-columns:120px 120px 100px}
+
+/* ── Colunas da linha ── */
+html.is-desktop .row-cols{display:grid;align-items:center;flex-shrink:0;text-align:right;column-gap:0}
+html.is-desktop .row-cols .rc{font-size:.86rem;color:var(--text);white-space:nowrap}
+html.is-desktop .row-cols .rc-num{font-family:var(--mono);font-weight:500}
+html.is-desktop .row-cols .rc-muted{color:var(--muted)}
+html.is-desktop .row-cols small{color:var(--muted);font-size: var(--fs-mini);margin-left:2px}
+html.is-desktop .list-row:has(.row-cols) .row-sub{display:none}
+html.is-desktop .list-row:has(.row-cols) .row-name{font-size:.92rem}
+
+/* ── Ações da linha: botões compactos que aparecem ao passar o mouse
+      (em vez de deslizar a linha, que bagunçaria as colunas) ── */
+@media (hover:hover){
+  html.is-desktop .swipe-more{display:none}
+  html.is-desktop .swipe-btns{
+    display:flex;
+    z-index:2;left:auto;right:12px;top:50%;bottom:auto;transform:translateY(-50%);
+    width:auto !important;height:auto;padding:0 0 0 28px;gap:6px;align-items:center;
+    background:linear-gradient(90deg,transparent,var(--gold-bg) 28px);
+    opacity:0;pointer-events:none;transition:opacity .15s ease;
+  }
+  html.is-desktop .swipe-wrap:hover .swipe-btns,
+  html.is-desktop .swipe-wrap:focus-within .swipe-btns{opacity:1;pointer-events:auto}
+  html.is-desktop .swipe-btns .swipe-btn{
+    width:auto;height:32px;flex-direction:row;gap:6px;padding:0 11px;border-radius:8px;
+    font-size: var(--fs-mini);letter-spacing:0;white-space:nowrap;
+  }
+  html.is-desktop .swipe-btns .swipe-btn i{font-size: var(--fs-mini)}
+  html.is-desktop .swipe-btns .swipe-btn:hover{filter:brightness(1.08)}
+}
+
+/* ── Financeiro: lançamentos em colunas ── */
+html.is-desktop .lancamentos-list .finance-list-row{
+  border-top:0;border-right:0;border-bottom:1px solid var(--border);border-left-width:4px;
+  border-radius:0;box-shadow:none;padding:13px 16px 13px 14px;gap:0;
+}
+html.is-desktop .lancamentos-list .finance-list-row:last-child{border-bottom:0}
+html.is-desktop .lancamentos-list .finance-list-row.interactive:hover{background:var(--gold-bg)}
+html.is-desktop .lancamentos-list .row-left{
+  flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 170px 110px 60px;align-items:center;column-gap:12px;
+}
+html.is-desktop .lancamentos-list .row-subtitle{display:contents}
+html.is-desktop .lancamentos-list .row-title{order:1;font-weight:600}
+html.is-desktop .lancamentos-list .row-subtitle .badge{order:2;justify-self:start}
+html.is-desktop .lancamentos-list .row-subtitle .fl-data{order:3;font-size:.82rem;color:var(--muted)}
+html.is-desktop .lancamentos-list .row-subtitle .fl-banco{order:4;font-size: var(--fs-mini);font-weight:700;color:var(--muted)}
+html.is-desktop .lancamentos-list .fl-dot{display:none}
+html.is-desktop .lancamentos-list .row-right{
+  width:130px;text-align:right;font-family:var(--mono);font-weight:700;font-size:.95rem;
+}
+html.is-desktop .lancamentos-list .row-right.green{color:var(--green)}
+html.is-desktop .lancamentos-list .row-right.red{color:var(--red)}
+html.is-desktop .tbl-head--fin{padding-left:18px;display:grid;grid-template-columns:minmax(0,1fr) 170px 110px 60px 130px;column-gap:12px}
+html.is-desktop .tbl-head--fin.tbl-head--sel{padding-left:52px}
+html.is-desktop .tbl-head--fin .th-right{text-align:right}
+
+/* ── Painel: KPIs em uma linha ── */
+html.is-desktop .kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+
+/* ── Cartões e títulos de seção: mesmo respiro lateral das listas ── */
+html.is-desktop .sheet-card{box-shadow:var(--shadow)}
+html.is-desktop .section-label{margin-top:4px}
+
+/* Financeiro (desktop): linhas encostam nas bordas do cartão; cabeçalho alinhado às colunas */
+html.is-desktop .lancamentos-list .lancamento-row{margin:0}
+html.is-desktop .tbl-head--fin{padding-left:18px;padding-right:16px}
+html.is-desktop .tbl-head--fin.tbl-head--sel{padding-left:52px}
+html.is-desktop .lancamentos-list .row-left{margin-right:12px}
+
+/* Botões de ação da linha (desktop): neutros, só "Excluir" em vermelho */
+@media (hover:hover){
+  html.is-desktop .swipe-btns .swipe-btn{
+    background:var(--surface);color:var(--brown);border:1px solid var(--border2);box-shadow:var(--shadow-sm);
+  }
+  html.is-desktop .swipe-btns .swipe-btn:hover{background:var(--cream);filter:none;border-color:var(--brown-light)}
+  html.is-desktop .swipe-btns .swipe-btn.del,
+  html.is-desktop .swipe-btns .swipe-btn.estornar{color:var(--red);border-color:var(--red-dim)}
+  html.is-desktop .swipe-btns .swipe-btn.del:hover,
+  html.is-desktop .swipe-btns .swipe-btn.estornar:hover{background:var(--red-bg)}
+}
+
+/* ================================================================
+   DESKTOP — Cozinha: receitas à esquerda, lote em painel à direita
+================================================================ */
+html.is-desktop .cozinha-body{
+  display:grid;grid-template-columns:minmax(0,1fr) var(--lote-w);gap:20px;align-items:start;padding:16px;
+}
+html.is-desktop .cozinha-body--acao-fixa{padding-bottom:16px}
+html.is-desktop .cozinha-body .quick-add-grid{
+  grid-column:1;grid-row:1;padding:0;border-bottom:0;gap:12px;
+  grid-template-columns:repeat(auto-fill,minmax(170px,1fr));
+}
+html.is-desktop .qa-btn{
+  min-height:96px;padding:16px 12px;border-radius:var(--r-lg);justify-content:center;
+  transition:border-color .15s,box-shadow .15s,transform .15s,background .15s;
+}
+html.is-desktop .qa-name{font-size:.95rem;white-space:normal;text-wrap:balance}
+@media (hover:hover){
+  html.is-desktop .qa-btn:hover{border-color:var(--gold-dark);box-shadow:0 6px 16px rgba(95,45,47,.12);transform:translateY(-2px)}
+}
+/* Painel do lote (sticky): fica visível enquanto você escolhe as receitas */
+html.is-desktop .cozinha-body .batch-content,
+html.is-desktop .cozinha-body > .app-empty{
+  grid-column:2;grid-row:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);box-shadow:var(--shadow);
+}
+html.is-desktop .cozinha-body .batch-content{
+  position:sticky;top:calc(var(--tab-hdr-h) + 16px);overflow-y:auto;padding:16px;
+}
+html.is-desktop .cozinha-body > .app-empty{padding:32px 20px;border-style:solid}
+html.is-desktop .batch-content .section-label{margin-top:0}
+html.is-desktop .batch-content .sheet-card{box-shadow:none}
+/* Ações do lote: cartão flutuante embaixo da coluna do lote */
+html.is-desktop .cozinha-actions-fixa{
+  left:auto;right:16px;
+  bottom:16px;width:var(--lote-w);box-sizing:border-box;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);
+  background:var(--surface);box-shadow:0 12px 32px rgba(95,45,47,.2);
+}
+html.is-desktop .fab--cozinha{display:none}
+html.is-desktop .cozinha-body > .app-empty{margin:0;align-self:start}
+html.is-desktop .cozinha-body .batch-content{max-height:calc(100vh - 64px - var(--tab-hdr-h) - 16px - 160px)}
+/* checklist: caixinha vazia não deve parecer marcada */
+.check-item:not(.done) .check-box{color:var(--border2)}
+
+/* ================================================================
+   DESKTOP — Histórico de produção: lotes numa tabela única
+================================================================ */
+html.is-desktop .production-groups{
+  gap:0;margin:16px 16px 24px;padding:0;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden;
+}
+html.is-desktop .production-groups > .production-card{
+  margin:0;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;
+}
+html.is-desktop .production-groups > .production-card:last-child{border-bottom:0}
+html.is-desktop .production-groups > .production-card:hover{background:var(--gold-bg)}
+html.is-desktop .lote-hdr{flex:1;min-width:0}
+html.is-desktop .lote-acts{min-width:118px;justify-content:flex-end}
+html.is-desktop .tbl-head--lotes .th-main{padding-left:26px}
+html.is-desktop .tbl-head--lotes .th-cols,
+html.is-desktop .row-cols--lotes{grid-template-columns:110px 110px 110px 110px}
+html.is-desktop .tbl-head--lotes .th-acts{width:132px;flex-shrink:0}
+html.is-desktop .row-cols--lotes{margin-left:auto}
+html.is-desktop .lote-swipe .swipe-btns{right:140px}
+html.is-desktop .lote-acts{min-width:132px}
+html.is-desktop .tbl-head--lotes{padding-right:0}
+html.is-desktop .tbl-head--lotes .th-cols,
+html.is-desktop .row-cols--lotes{margin-right:10px}
+
+/* ================================================================
+   DESKTOP — Inteligência, Etiquetas, Cardápio
+================================================================ */
+/* Inteligência: alertas lado a lado */
+html.is-desktop .alertas-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+html.is-desktop .alertas-lista > *{margin:0}
+
+/* Etiquetas: passos centralizados e conteúdo com largura de leitura */
+
+/* Cardápio: ações em linha (não esticadas) e categorias em 2 colunas */
+html.is-desktop .cp-acoes-bloco{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+html.is-desktop .cp-acoes-bloco .cp-acao-tela-cheia{width:auto;min-width:260px;flex:0 0 auto;padding:0 24px}
+html.is-desktop .cp-acoes-bloco .cp-acoes{flex:1;min-width:260px}
+html.is-desktop .cp-grupos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;align-items:start}
+html.is-desktop .cp-grupos > .cp-grupo{margin:0}
+html.is-desktop .cp-acoes-bloco{flex-direction:row;align-items:stretch}
+html.is-desktop .cp-acoes-bloco .cp-acao-tela-cheia{height:auto;min-height:48px;align-self:stretch}
+html.is-desktop .cp-acoes-bloco .cp-acoes{flex-wrap:nowrap;align-items:stretch}
+/* Inteligência: "Em alta agora" — nome e detalhe numa linha só, selo à direita */
+html.is-desktop .ef-row{align-items:center;justify-content:space-between;gap:16px}
+html.is-desktop .ef-row .ef-recipe-info{flex:1;min-width:0;width:auto;display:flex;align-items:baseline;gap:12px}
+html.is-desktop .ef-row .ef-recipe-info .rank-nome-int{white-space:nowrap;max-width:none;overflow:visible}
+html.is-desktop .ef-row .ef-sub{white-space:nowrap}
+
+/* ================================================================
+   DESKTOP — Ajustes: formulários com largura de leitura
+================================================================ */
+
+/* ================================================================
+   DESKTOP — cabeçalhos fixos empilhados, sem espaços vazios,
+   formulários de Ajustes e adaptação a 1024px
+   --tab-hdr-h = altura real do cabeçalho da aba (medida em JS)
+================================================================ */
+/* Conteúdo sempre ocupa toda a largura disponível */
+html.is-desktop .main > *{max-width:none;margin-left:0;margin-right:0}
+
+/* Financeiro: resumo + filtros grudam ABAIXO do cabeçalho (antes cobriam ele) */
+html.is-desktop .lancamentos-sticky{top:var(--tab-hdr-h)}
+/* Etiquetas: os 3 passos ficam sempre visíveis, abaixo do cabeçalho */
+html.is-desktop .etq-steps{
+  position:sticky;top:var(--tab-hdr-h);z-index:calc(var(--z-sticky) - 1);
+  justify-content:center;padding:8px 16px;background:var(--surface);
+  border-bottom:1px solid var(--border);box-shadow:0 2px 8px rgba(95,45,47,.05);
+}
+html.is-desktop .etq-step{flex:0 1 200px}
+/* sabores de etiqueta em grade (aproveita a largura) */
+html.is-desktop .etq-sabores-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+html.is-desktop .etq-sabores-list > .etq-sabor-row{margin:0}
+
+/* Ajustes: o conteúdo começa alinhado ao cabeçalho (mesma margem das outras telas) e
+   as seções (.aj-*) se distribuem em até 2 colunas, aproveitando a largura. O título
+   da seção vira só leitura de tela, porque a aba ativa já mostra o mesmo nome. */
+html.is-desktop .tab-ajustes .fg{margin-bottom:0}
+html.is-desktop .tab-ajustes .aba-btn{flex:0 0 auto;padding:12px 18px;font-size:.84rem}
+html.is-desktop .tab-ajustes .ajustes-content{padding:20px 24px 48px;gap:0}
+html.is-desktop .tab-ajustes .aj-pagina{display:block;width:100%;max-width:1240px;margin:0;columns:2 440px;column-gap:28px}
+html.is-desktop .tab-ajustes .aj-pagina > *{margin:0 0 20px}
+html.is-desktop .tab-ajustes .aj-cab,
+html.is-desktop .tab-ajustes .aj-resumo,
+html.is-desktop .tab-ajustes .aj-rodape,
+html.is-desktop .tab-ajustes .aj-salvar{column-span:all}
+html.is-desktop .tab-ajustes .aj-cab{margin-bottom:16px}
+html.is-desktop .tab-ajustes .aj-titulo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html.is-desktop .tab-ajustes .aj-desc{margin:0;font-size:.92rem}
+html.is-desktop .tab-ajustes .aj-grupo{display:block;margin-top:0}
+html.is-desktop .tab-ajustes .aj-grupo > *{margin:0 0 12px;break-inside:avoid}
+html.is-desktop .tab-ajustes .aj-grupo > .aj-grupo-cab{break-after:avoid}
+html.is-desktop .tab-ajustes .aj-salvar{display:flex;width:min(100%,420px);margin:4px 0 0}
+/* Formulário longo (Identidade › Dados do negócio): campos curtos lado a lado */
+html.is-desktop .tab-ajustes .aj-form--grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+html.is-desktop .tab-ajustes .aj-form--grade > .fg:nth-child(-n+2),
+html.is-desktop .tab-ajustes .aj-form--grade > .aj-form-2{grid-column:1 / -1}
+
+/* ── Adaptação a janelas menores (ex.: 1024×768) ── */
+@media (max-width:1279px){
+  html.is-desktop{--side-w:208px;--lote-w:340px}
+  html.is-desktop .nav-btn{padding:10px 12px;gap:10px;font-size:.84rem}
+  html.is-desktop .tab-hdr{padding-left:16px;padding-right:16px}
+  html.is-desktop .tab-ajustes .ajustes-content{padding-left:16px;padding-right:16px}
+  html.is-desktop .tbl-head--insumos .th-cols,
+  html.is-desktop .row-cols--insumos{grid-template-columns:100px 110px 96px 92px}
+  html.is-desktop .tbl-head--receitas .th-cols,
+  html.is-desktop .row-cols--receitas{grid-template-columns:100px 100px 90px}
+  html.is-desktop .tbl-head--lotes .th-cols,
+  html.is-desktop .row-cols--lotes{grid-template-columns:84px 80px 84px 84px}
+  html.is-desktop .tbl-head--lotes .th-acts,
+  html.is-desktop .lote-acts{min-width:120px;width:120px}
+  html.is-desktop .lancamentos-list .row-left{grid-template-columns:minmax(0,1fr) 140px 96px 44px}
+  html.is-desktop .tbl-head--fin{grid-template-columns:minmax(0,1fr) 140px 96px 44px 120px}
+  html.is-desktop .lancamentos-list .row-right{width:120px}
+  html.is-desktop .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.is-desktop .cp-grupos{grid-template-columns:minmax(0,1fr)}
+  html.is-desktop .alertas-lista{grid-template-columns:minmax(0,1fr)}
+  html.is-desktop .cozinha-body .quick-add-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+}
+/* Telas grandes: mais respiro lateral e painel do lote maior */
+@media (min-width:1600px){
+  html.is-desktop{--side-w:248px;--lote-w:460px}
+  html.is-desktop .tab-hdr{padding-left:32px;padding-right:32px}
+  html.is-desktop .tab-ajustes .ajustes-content{padding-left:32px;padding-right:32px}
+}
+
+/* retoques */
+@media (max-width:1279px){
+  html.is-desktop .aba-nav{margin-left:-16px;margin-right:-16px}
+  html.is-desktop .cat-filter-wrap{margin-left:-16px;margin-right:-16px}
+}
+
+/* ================================================================
+   DESKTOP — Etiquetas, passo 2: folha INTEIRA visível, sem rolar
+   Controles à esquerda, folha A5 (7×11) à direita, com altura
+   calculada pela janela (a largura segue a proporção da folha).
+   --etq-reserva = tudo que não é a folha: cabeçalho, passos, barra
+   inferior, título/resumo da folha e respiros.
+================================================================ */
+.etq-sabores-resumo{display:none}
+html.is-desktop .etq-passo--folha{
+  --etq-reserva:calc(64px + var(--tab-hdr-h) + 62px + 70px + 40px + 44px + 44px + 48px);
+  display:grid;grid-template-columns:minmax(300px,420px) max-content;column-gap:40px;
+  justify-content:center;align-items:start;
+}
+html.is-desktop .etq-passo--folha > *{grid-column:1}
+html.is-desktop .etq-passo--folha > .etq-preview-wrap{grid-column:2;grid-row:1 / span 12;margin-top:0;width:max-content}
+html.is-desktop .etq-passo--folha .etq-folha{
+  height:max(300px,calc(100vh - var(--etq-reserva)));width:auto;aspect-ratio:148.5 / 210;
+  gap:2px;padding:6px;
+}
+html.is-desktop .etq-passo--folha .etq-cel-txt{font-size:clamp(6px,calc(var(--etq-cel-w,40px) * .2),12px);line-height:1.1}
+html.is-desktop .etq-passo--folha .etq-celula{container-type:inline-size}
+html.is-desktop .etq-passo--folha .etq-cel-txt{font-size:clamp(6px,18cqw,12px)}
+html.is-desktop .etq-cel-clicavel{cursor:pointer}
+@media (hover:hover){
+  html.is-desktop .etq-cel-clicavel.etq-cel-vazio:hover{background:var(--gold-bg);border-color:var(--gold-dark)}
+  html.is-desktop .etq-cel-clicavel.etq-cel-selecionada:hover{opacity:.85}
+}
+html.is-desktop .etq-passo--folha .etq-modo-cards{margin-bottom:0}
+html.is-desktop .etq-sabores-resumo{
+  display:block;margin-top:16px;border:1px solid var(--border);border-radius:var(--r-lg);
+  background:var(--surface);overflow:hidden;
+}
+html.is-desktop .etq-sabores-resumo-tit{
+  display:flex;align-items:center;gap:6px;padding:9px 14px;background:var(--cream);border-bottom:1px solid var(--border);
+  font-size: var(--fs-mini);font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);
+}
+html.is-desktop .etq-sabores-resumo-item,
+html.is-desktop .etq-sabores-resumo-total{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 14px;
+  border-bottom:1px solid var(--border);font-size:.86rem;
+}
+html.is-desktop .etq-sabores-resumo-nome{font-weight:600;color:var(--text)}
+html.is-desktop .etq-sabores-resumo-qtd{font-family:var(--mono);font-weight:700;color:var(--brown)}
+html.is-desktop .etq-sabores-resumo-total{background:var(--gold-bg);border-bottom:0;font-weight:700}
+html.is-desktop .etq-sabores-resumo-item:last-of-type{border-bottom:1px solid var(--border)}
+
+/* Etiquetas passo 2 — ajuste fino: folha maior, centralizada, sem sobras laterais */
+html.is-desktop .etq-passo--folha{
+  --etq-reserva:calc(64px + var(--tab-hdr-h) + 62px + 70px + 40px + 44px + 44px + 20px);
+  grid-template-columns:minmax(300px,1fr) max-content;justify-content:stretch;column-gap:32px;
+}
+html.is-desktop .etq-passo--folha > .etq-preview-wrap{
+  display:flex;flex-direction:column;align-items:center;justify-self:end;
+}
+html.is-desktop .etq-passo--folha > .etq-preview-wrap > .etq-preview-hdr,
+html.is-desktop .etq-passo--folha > .etq-preview-wrap > .etq-preview-legenda,
+html.is-desktop .etq-passo--folha > .etq-preview-wrap > .etq-resumo{align-self:stretch}
+html.is-desktop .etq-passo--folha > .etq-preview-wrap > .etq-folha{flex:none}
+/* Telas largas: controles | resumo | folha, em 3 colunas */
+@media (min-width:1280px){
+  html.is-desktop .etq-passo--folha{grid-template-columns:minmax(300px,1fr) minmax(260px,1fr) max-content}
+  html.is-desktop .etq-passo--folha > .etq-sabores-resumo{grid-column:2;grid-row:1 / span 12;margin-top:0;align-self:start}
+  html.is-desktop .etq-passo--folha > .etq-preview-wrap{grid-column:3}
+}
+
+
+/* ================================================================
+   DESKTOP — perfil Vendas (Caderneta): ações das linhas e listas
+================================================================ */
+@media (hover:hover){
+  /* Ações (Editar, Remover, Receber, Comprovante) como pílulas completas.
+     Antes só os botões .swipe-btn eram tratados e estes saíam cortados. */
+  html.is-desktop .swipe-btns .swipe-action-btn{
+    flex:0 0 auto;width:auto;height:32px;flex-direction:row;gap:6px;padding:0 12px;
+    border-radius:8px;font-size: var(--fs-mini);letter-spacing:0;white-space:nowrap;
+    background:var(--surface);color:var(--brown);border:1px solid var(--border2);box-shadow:var(--shadow-sm);
+  }
+  html.is-desktop .swipe-btns .swipe-action-btn svg{flex:none}
+  html.is-desktop .swipe-btns .swipe-action-btn:hover{background:var(--cream);border-color:var(--brown-light)}
+  html.is-desktop .swipe-btns .swipe-action-btn.receive{color:var(--green);border-color:var(--green)}
+  html.is-desktop .swipe-btns .swipe-action-btn.receipt{color:#128c4a;border-color:#25D366}
+  html.is-desktop .swipe-btns .swipe-action-btn.del{color:var(--red);border-color:var(--red-dim)}
+  html.is-desktop .swipe-btns .swipe-action-btn.del:hover{background:var(--red-bg)}
+  /* painel de saldo ("Deve R$ …") vira um selo compacto */
+  html.is-desktop .swipe-btns .swipe-saldo{
+    flex:0 0 auto;flex-direction:row;gap:6px;padding:0 10px;height:32px;border:1px solid currentColor;border-radius:8px;
+  }
+  html.is-desktop .swipe-btns .swipe-saldo i{font-size: var(--fs-mini)}
+  html.is-desktop .swipe-btns .swipe-saldo-label{font-size: var(--fs-mini)}
+  html.is-desktop .swipe-btns .swipe-saldo-valor{font-size: var(--fs-mini)}
+}
+@media (hover:hover){
+  /* folga p/ a borda arredondada do último botão não ser cortada */
+  html.is-desktop .swipe-btns{padding-right:4px;overflow:visible}
+}
+
+@media (hover:hover){
+  /* Linhas com muitas ações (cliente: saldo + comprovante + receber + editar + excluir):
+     só ícones, pra a faixa de ações não cobrir o nome nem bloquear o clique na linha. */
+  html.is-desktop .swipe-btns:has(.swipe-saldo) .swipe-action-btn span,
+  html.is-desktop .swipe-btns:has(.swipe-action-btn:nth-of-type(3)) .swipe-action-btn span{display:none}
+  html.is-desktop .swipe-btns:has(.swipe-saldo) .swipe-action-btn,
+  html.is-desktop .swipe-btns:has(.swipe-action-btn:nth-of-type(3)) .swipe-action-btn{width:34px;padding:0;justify-content:center}
+}
+@media (hover:hover){
+  /* o contêiner das ações é transparente a cliques; só os botões/selo capturam */
+  html.is-desktop .swipe-btns,
+  html.is-desktop .swipe-wrap:hover .swipe-btns,
+  html.is-desktop .swipe-wrap:focus-within .swipe-btns{pointer-events:none}
+  html.is-desktop .swipe-wrap:hover .swipe-btns > *,
+  html.is-desktop .swipe-wrap:focus-within .swipe-btns > *{pointer-events:auto}
+}
+
+/* ── Transição entre telas (Admin): a tela que aparece entra deslizando; barra de baixo só esmaece ── */
+@keyframes nav-entra-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes nav-entra-direita { from { opacity: 0; transform: translateX(22px) } to { opacity: 1; transform: none } }
+@keyframes nav-entra-esquerda { from { opacity: 0; transform: translateX(-22px) } to { opacity: 1; transform: none } }
+.main[data-nav="raiz"] > * { animation: nav-entra-fade .18s ease-out backwards }
+.main[data-nav="avancar"] > * { animation: nav-entra-direita .24s cubic-bezier(.22,.8,.3,1) backwards }
+.main[data-nav="voltar"] > * { animation: nav-entra-esquerda .24s cubic-bezier(.22,.8,.3,1) backwards }
+html.is-desktop .main[data-nav] > * { animation-name: nav-entra-fade }
+@media (prefers-reduced-motion: reduce) { .main[data-nav] > * { animation: none !important } }

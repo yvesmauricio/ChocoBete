@@ -1,0 +1,273 @@
+
+  /* ══ Tema "Atelier" — chocolate, ouro e papel creme (mesma identidade do logotipo CB).
+     Fica por último de propósito: sobrepõe só a aparência; nenhuma regra de layout do
+     carrinho, do Pix ou do pedido é alterada. Para voltar ao visual anterior, remova este bloco. ══ */
+  :root {
+    --terracota: #5f2d2f;
+    --terracota-escuro: #5f2d2f;
+    --terracota-claro: #ecc5cd;
+    --terracota-desc: #7d5c5e;
+    --creme: #fdf7f4;
+    --creme-fundo: #f8ebea;
+    --marrom: #3f1c1e;
+    --marrom-suave: #3f1c1e;
+    --marrom-medio: #6e4a4c;
+    --borda: #eedfdc;
+    --ouro: #f4a9bd;
+    --ouro-escuro: #d46484;
+    --ouro-texto: #a83e5e;
+    --serif: 'Cormorant Garamond', 'Gelasio', Georgia, serif;
+  }
+  html { background: #f6e8e6; }
+  body { max-width: 640px; margin: 0 auto; background: var(--creme); padding-bottom: 150px; }
+  @media (min-width: 700px) { body { box-shadow: 0 0 0 1px var(--borda), 0 0 60px rgba(95,45,47,.10); } }
+
+  /* ── Capa: faixa de chocolate com medalhão, assinatura em itálico e selos de confiança ── */
+  .ip-capa { display: block; position: relative; overflow: hidden; text-align: center; color: #fbe3e9;
+    background: radial-gradient(90% 120% at 50% -10%, rgba(244,169,189,.22) 0%, rgba(244,169,189,0) 55%), linear-gradient(180deg, #5f2d2f 0%, #3f1c1e 100%);
+    border-radius: 0 0 36px 36px; box-shadow: none; padding: max(30px, env(safe-area-inset-top)) 22px 28px; }
+  .ip-capa::after { content: ""; position: absolute; left: 22px; right: 22px; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(244,169,189,.75), transparent); }
+  .ip-capa .selo { display: flex; width: 92px; height: 92px; margin: 0 auto 14px; border: none; background: transparent; box-shadow: 0 0 0 1px rgba(244,169,189,.55), 0 12px 30px rgba(0,0,0,.35); font-size: 40px; }
+  /* Logo padrão da ChocoBete já traz o nome: o selo cresce e o nome em texto fica só para leitores de tela */
+  .ip-capa--logo-marca .selo { width: 132px; height: 132px; margin-bottom: 8px; }
+  .ip-capa--logo-marca .marca { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ip-capa--logo-marca .subtitulo { margin-top: 0; }
+  .ip-capa-texto { text-align: center; }
+  .ip-capa .marca { font-family: var(--serif); font-style: italic; font-weight: 700; text-transform: none; letter-spacing: .01em; font-size: 46px; line-height: 1; color: #fdeef2; }
+  .ip-capa .marca::after { content: ""; display: block; width: 120px; height: 10px; margin: 12px auto 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 5H46M74 5H120' stroke='%23f4a9bd' stroke-width='1'/%3E%3Cpath d='M60 .5L64.5 5 60 9.5 55.5 5z' fill='%23f4a9bd'/%3E%3C/svg%3E") center / 120px 10px no-repeat; }
+  .ip-capa .subtitulo { color: var(--ouro); font-weight: 600; font-size: 11px; letter-spacing: .28em; margin-top: 10px; }
+  .ip-capa-selos { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0 0; padding: 0; }
+  .ip-capa-selos li { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; color: #fbe3e9; border: 1px solid rgba(244,169,189,.4); border-radius: 999px; padding: 5px 12px; background: rgba(255,255,255,.04); }
+  .ip-capa-insta { display: inline-flex; align-items: center; margin-top: 16px; padding: 0; background: transparent; border: none; border-radius: 0; color: var(--ouro); font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 18px; letter-spacing: 0; text-decoration: none; }
+
+  /* ── Como pedir: 3 passos, para tirar a dúvida de quem chega pela 1ª vez ── */
+  .ip-passos { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 18px 16px 4px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--marrom-medio); }
+  .ip-passos span { display: inline-flex; align-items: center; }
+  .ip-passos b { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--marrom); color: var(--ouro); font-size: 11px; font-weight: 700; }
+  .ip-passos i { width: 16px; height: 1px; background: var(--terracota-claro); }
+
+  /* ── Navegação por categoria ── */
+  .ip-cat-nav { background: rgba(253,247,244,.92); border-bottom: 1px solid var(--borda); padding: 10px 14px; }
+  .ip-cat-chip { min-height: 38px; font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 18px; color: var(--marrom); background: transparent; border: 1px solid var(--terracota-claro); padding: 0 18px; }
+  .ip-cat-chip.ativo { background: var(--marrom); color: var(--ouro); border-color: var(--marrom); }
+
+  /* ── Categoria: cabeçalho editorial. Com foto da categoria vira banner; sem foto, só tipografia. ── */
+  .categoria-bloco { margin: 0 14px 16px; background: #fffbfa; border: 1px solid var(--borda); border-radius: 22px; box-shadow: 0 10px 30px rgba(95,45,47,.06); }
+  .ip-cat-nav + .categoria-bloco, .ip-passos + .categoria-bloco { margin-top: 16px; }
+  .categoria-titulo { background: transparent; color: var(--marrom); min-height: 82px; align-items: center; }
+  .categoria-bloco.aberta .categoria-titulo { border-bottom: 1px solid var(--borda); }
+  .categoria-capa-img, .categoria-capa-fundo, .categoria-capa-veu { display: none; }
+  .categoria-titulo.com-capa { min-height: 128px; color: #fff; }
+  .categoria-titulo.com-capa .categoria-capa-img { display: block; }
+  .categoria-titulo.com-capa .categoria-capa-veu { display: block; background: linear-gradient(0deg, rgba(43,21,22,.90) 0%, rgba(43,21,22,.40) 65%, rgba(43,21,22,.15) 100%); }
+  .categoria-capa-info { padding: 16px 62px 16px 20px; flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 9px; }
+  .categoria-titulo-texto { font-family: var(--serif); font-style: italic; font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 34px; line-height: 1; color: var(--marrom); text-shadow: none; }
+  .categoria-titulo.com-capa .categoria-titulo-texto { color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.5); }
+  .categoria-contagem,
+  .categoria-titulo .categoria-selo-minimo { font-size: 11.5px; font-weight: 600; letter-spacing: .02em; background: transparent; border: 1px solid var(--terracota-claro); color: var(--ouro-texto); padding: 2px 10px; }
+  .categoria-titulo .categoria-preco-unico { font-size: 11.5px; font-weight: 700; letter-spacing: .02em; background: var(--marrom); border: 1px solid var(--marrom); color: var(--ouro); padding: 2px 11px; }
+  .categoria-titulo.com-capa .categoria-contagem,
+  .categoria-titulo.com-capa .categoria-selo-minimo { color: #fff; border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.12); }
+  .categoria-selecionados { background: var(--ouro); color: var(--marrom); }
+  .categoria-chevron { color: var(--marrom); background: transparent; border: 1px solid var(--terracota-claro); }
+  .categoria-titulo.com-capa .categoria-chevron { color: #fff; background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.5); }
+
+  /* ── Item: nome em serifa, linha pontilhada até o preço e descrição sempre visível
+     (é a descrição que vende o sabor — antes ficava escondida atrás de um toque). ── */
+  .ip-item, .ip-item--compacto { padding: 16px 18px; border-bottom: 1px solid #f6e8e6; }
+  .ip-item--compacto .ip-item-corpo { gap: 14px; align-items: center; }
+  .ip-item-linha1 { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 8px; }
+  .ip-item-nome, .ip-item--compacto .ip-item-nome { flex: 0 1 auto; min-width: 0; font-family: var(--serif); font-weight: 700; font-size: 21px; line-height: 1.15; color: var(--marrom); }
+  .ip-item--compacto.tem-desc .ip-item-nome::before,
+  .ip-item--compacto.tem-desc.desc-aberta .ip-item-nome::before { content: none; }
+  .ip-item-pontos { flex: 1 1 14px; min-width: 14px; border-bottom: 1.5px dotted #d9aeb6; transform: translateY(-4px); }
+  .ip-item-preco, .ip-item--compacto .ip-item-preco { flex-shrink: 0; font-weight: 700; font-size: 14.5px; color: var(--marrom); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ip-item--compacto .ip-item-desc { display: block; -webkit-line-clamp: 3; margin-top: 5px; font-size: 13px; line-height: 1.5; color: var(--terracota-desc); }
+  .ip-item--compacto.tem-desc .ip-item-info { cursor: default; }
+  .ip-item--compacto .ip-item-meta { margin-top: 5px; font-size: 11.5px; font-weight: 600; color: var(--ouro-texto); }
+  .ip-item--compacto .item-selo-destaque { display: flex; width: fit-content; align-items: center; margin: 6px 0 0; padding: 2px 9px; border: none; border-radius: 999px; background: linear-gradient(135deg, #f8c3d0, #e58ba3); box-shadow: none; color: var(--marrom); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .06em; line-height: 1.4; text-transform: uppercase; white-space: nowrap; }
+  .ip-item-peso { font-weight: 700; letter-spacing: .02em; color: var(--ouro-texto); }
+  .ip-item:has(.ip-qtd.tem-qtd) { background: linear-gradient(90deg, rgba(244,169,189,.14), rgba(244,169,189,0) 70%); }
+
+  .ip-qtd-btn { border-color: var(--terracota-claro); color: var(--marrom); }
+  .ip-qtd-btn:last-child { background: var(--marrom); border-color: var(--marrom); color: var(--ouro); }
+  .ip-qtd-btn:last-child:active { background: #2a1213; }
+  /* Sem itens: só um "+" redondo no celular (sobra largura para nome e preço); o texto "Adicionar"
+     continua no HTML para leitor de tela e aparece escrito em telas largas. */
+  .ip-qtd:not(.tem-qtd) .ip-qtd-btn:last-child { width: 42px; height: 42px; padding: 0; font-size: 24px; font-weight: 600; }
+  .ip-qtd:not(.tem-qtd) .ip-qtd-add-txt { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+  @media (min-width: 480px) {
+    .ip-qtd:not(.tem-qtd) .ip-qtd-btn:last-child { width: auto; padding: 0 18px; font-size: 18px; }
+    .ip-qtd:not(.tem-qtd) .ip-qtd-add-txt { display: inline; position: static; width: auto; height: auto; overflow: visible; clip: auto; margin-left: 6px; font-size: 13px; font-weight: 700; letter-spacing: .01em; }
+  }
+  .ip-qtd-valor { width: 28px; min-width: 28px; font-size: 17px; }
+  .ip-qtd.tem-qtd { gap: 2px; }
+  .ip-qtd.tem-qtd .ip-qtd-btn { width: 36px; height: 36px; font-size: 20px; }
+  @media (max-width: 380px) { .ip-item-nome, .ip-item--compacto .ip-item-nome { font-size: 19px; } .ip-item-linha1 { gap: 6px; } }
+
+  /* ── Regras da encomenda ── */
+  .ip-politica { margin: 6px 14px 16px; padding: 16px 18px; background: #fffbfa; border: 1px solid var(--borda); border-left: 3px solid var(--ouro-escuro); border-radius: 16px; box-shadow: none; }
+  .ip-politica-titulo { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 23px; color: var(--marrom); margin-bottom: 10px; }
+  .ip-politica-linha { font-size: 13px; color: var(--marrom-medio); }
+
+  /* ── Barra do pedido: chocolate com total em ouro — o botão é o ponto mais forte da tela ── */
+  .ip-barra { left: 12px; right: 12px; max-width: 616px; margin: 0 auto; padding: 12px 14px 12px 20px; background: rgba(63,28,30,.97); border: 1px solid rgba(244,169,189,.35); border-radius: 22px; box-shadow: 0 16px 40px rgba(32,15,16,.40); }
+  .ip-barra-info { font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: #f3dcdf; }
+  .ip-barra-info strong { font-family: var(--serif); font-weight: 700; font-size: 30px; line-height: 1.05; color: var(--ouro); }
+  .ip-btn-enviar { background: linear-gradient(135deg, #f8c3d0, #e58ba3); color: var(--marrom); border-radius: 14px; font-weight: 800; font-size: 15px; letter-spacing: .01em; padding: 15px 22px; box-shadow: 0 2px 12px rgba(244,169,189,.28); }
+  .ip-btn-enviar:disabled { background: rgba(255,255,255,.12); color: rgba(255,255,255,.5); box-shadow: none; opacity: 1; }
+  .ip-aviso-minimo { background: rgba(244,169,189,.12); border: 1px solid rgba(244,169,189,.38); color: #f9cfd9; }
+  .ip-aviso-minimo b { color: #fff; }
+
+  /* ── Janelas (revisar / Pix / WhatsApp): mesma voz, sem mexer na estrutura ── */
+  .ip-modal-card { background: #fffbfa; }
+  .ip-modal-titulo { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 29px; }
+  .ip-modal-total strong, .ip-modal-pix-linha strong { font-family: var(--serif); font-weight: 700; }
+  .ip-modal-btn { border-radius: 14px; }
+
+  /* ── Monte seu kit: janela de sabores e kits no pedido com a mesma voz dos itens ── */
+  .kit-card { background: #fffbfa; }
+  /* Kits: uma fonte só, grande e sem itálico, pra ler bem em celular pequeno */
+  .kit-card, .kit-card h3, .kit-op, .kit-q span, .kit-rod strong, .kit-add { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-style: normal; }
+  .kit-card { max-height: 92dvh; }
+  .kit-card h3 { font-weight: 800; font-size: 21px; line-height: 1.25; color: var(--marrom); }
+  .kit-prog { color: var(--marrom); font-size: 15px; font-weight: 800; margin: 6px 0 4px; }
+  .kit-lista { min-height: 0; }
+  .kit-op { gap: 12px; padding: 12px 0; border-bottom: 1px solid #f6e8e6; font-weight: 700; font-size: 17px; line-height: 1.3; color: #3f1c1e; }
+  .kit-op > span { flex: 1; min-width: 0; }
+  .kit-op small { display: block; margin-top: 3px; font-size: 15px; font-weight: 600; color: #8a484c; }
+  .kit-q { flex-shrink: 0; gap: 8px; }
+  .kit-q button { width: 44px; height: 44px; font-size: 22px; color: #3f1c1e; border: 1.5px solid #b0787e; }
+  .kit-q span { min-width: 24px; font-size: 19px; }
+  .kit-rod strong { font-weight: 800; font-size: 26px; color: var(--marrom); }
+  .kit-ok, .kit-cancel { border-radius: 14px; font-size: 16px; min-height: 52px; }
+  .kit-add { border-bottom: 1px solid #f6e8e6; }
+  .kit-add-linha { font-weight: 700; font-size: 16px; }
+  .kit-add-desc { font-size: 14px; line-height: 1.45; color: #8a484c; }
+
+  /* ── Capa clara, igual ao ícone e ao app: creme rosado, nome em chocolate, detalhes em rosa ── */
+  .ip-capa { color: #5f2d2f; background: radial-gradient(90% 120% at 50% -10%, rgba(244,169,189,.38) 0%, rgba(244,169,189,0) 60%), linear-gradient(180deg, #fdf7f4 0%, #fbe9ec 100%); border-bottom: 1px solid #f3c9d5; }
+  .ip-capa::after { background: linear-gradient(90deg, transparent, #e58ba3, transparent); }
+  .ip-capa .selo { box-shadow: 0 0 0 1px #f3c9d5, 0 10px 26px rgba(95,45,47,.14); }
+  .ip-capa .marca { color: #5f2d2f; text-shadow: none; }
+  .ip-capa .subtitulo { color: #a83e5e; }
+  .ip-capa-selos li, .ip-capa .ip-capa-insta { color: #5f2d2f; background: #fff; border: 1px solid #f3c9d5; }
+  .ip-capa .ip-capa-insta { border-radius: 999px; padding: 5px 14px; }
+
+  /* ── Vitrine (cardápio online): 2 produtos por linha, foto grande ── */
+  body.ip-online .categoria-bloco.aberta .categoria-itens.vitrine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px; }
+  body.ip-online .categoria-itens.vitrine .ip-item { min-width: 0; padding: 0; border: 1px solid #f3dde1; border-radius: 16px; overflow: hidden; background: #fff; }
+  body.ip-online .categoria-itens.vitrine .ip-item:has(.ip-qtd.tem-qtd) { border-color: #d46484; box-shadow: 0 0 0 1px #d46484; }
+  body.ip-online .categoria-itens.vitrine .ip-item-topo { flex-direction: column; align-items: stretch; gap: 0; height: 100%; }
+  body.ip-online .categoria-itens.vitrine .ip-item-avatar { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 0; font-size: 56px; }
+  body.ip-online .categoria-itens.vitrine .ip-item-avatar img { border-radius: 0; }
+  body.ip-online .categoria-itens.vitrine .ip-item-corpo { align-items: stretch; justify-content: space-between; gap: 10px; padding: 10px; }
+  body.ip-online .categoria-itens.vitrine .ip-item .ip-item-info { flex: 0 0 auto; align-content: flex-start; }
+  body.ip-online .categoria-itens.vitrine .ip-item .ip-item-info .ip-item-nome { font-size: 15.5px; overflow-wrap: anywhere; }
+  body.ip-online .categoria-itens.vitrine .ip-item.desc-aberta .ip-item-desc { white-space: normal; font-size: 13px; }
+  body.ip-online .categoria-itens.vitrine .ip-qtd { align-self: flex-end; }
+
+  /* ══ Ícones desenhados (no lugar dos emojis) — traço fino, herdam a cor do texto (currentColor).
+     Uso: <i class="ic ic-card" aria-hidden="true"></i> antes do texto; são só decoração, o texto continua ali. ══ */
+  .ic { display: inline-block; flex: none; width: 1.1em; height: 1.1em; vertical-align: -.2em; background-color: currentColor;
+    -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+  .ic { margin-right: .42em; }
+  /* Ícone sozinho no elemento: sem espaço lateral */
+  .ip-modal-instrucao-seta .ic, .ip-modal-sucesso-check .ic, .ip-foto-fechar .ic, .ip-item-info-btn .ic, .ip-item-semfoto .ic { margin-right: 0; }
+  .ic-calendar { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E"); }
+  .ic-lock { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E"); }
+  .ic-card { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5.5' width='18' height='13' rx='3'/%3E%3Cpath d='M3 10h18M7 15h3'/%3E%3C/svg%3E"); }
+  .ic-clock { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E"); }
+  .ic-copy { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8.5' y='8.5' width='11' height='11' rx='2.5'/%3E%3Cpath d='M15.5 8.5V6.5A2.5 2.5 0 0 0 13 4H6.5A2.5 2.5 0 0 0 4 6.5V13a2.5 2.5 0 0 0 2.5 2.5h2'/%3E%3C/svg%3E"); }
+  .ic-bag { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5h14l-1 11H6z'/%3E%3Cpath d='M9 8.5V7a3 3 0 0 1 6 0v1.5'/%3E%3C/svg%3E"); }
+  .ic-home { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11 12 4l8 7'/%3E%3Cpath d='M6 9.5V20h12V9.5'/%3E%3Cpath d='M10 20v-5h4v5'/%3E%3C/svg%3E"); }
+  .ic-chat { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z'/%3E%3C/svg%3E"); }
+  .ic-check { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5' stroke-width='2.1'/%3E%3C/svg%3E"); }
+  .ic-x { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E"); }
+  .ic-alert { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4 2.8 19.5h18.4z'/%3E%3Cpath d='M12 10v4.2M12 17v.1'/%3E%3C/svg%3E"); }
+  .ic-send { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.5 4 3.5 11l6.5 2.5L12.5 20z'/%3E%3Cpath d='M10 13.5 20.5 4'/%3E%3C/svg%3E"); }
+  .ic-arrow { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6' stroke-width='1.9'/%3E%3C/svg%3E"); }
+  .ic-info { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 11v5M12 7.8v.1'/%3E%3C/svg%3E"); }
+  .ic-diamond { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M12 3l9 9-9 9-9-9z'/%3E%3C/svg%3E"); width: .55em; height: .55em; vertical-align: .06em; }
+  /* Dentro de containers flex que já têm gap, não duplica o espaço */
+  .ip-modal-pix-titulo .ic, .ip-btn-grande .ic, .ip-r-chip .ic { margin-right: 0; }
+  .ip-modal-pix-titulo .ic, .ip-opcao-titulo .ic { color: var(--ouro-escuro); }
+  .item-selo-destaque .ic, .ip-foto-tag .ic { margin-right: .4em; }
+  .item-selo-destaque .ic-diamond { opacity: .85; }
+  .ip-item-encomenda .ic { width: 1em; height: 1em; vertical-align: -.15em; }
+
+  /* Sem foto: losango do logotipo no lugar do emoji */
+  .ip-item-semfoto .ic-diamond { width: 12px; height: 12px; color: var(--ouro-escuro); opacity: .55; }
+  .ip-item-info-btn .ic { width: 1.15em; height: 1.15em; }
+
+  /* Passo "Quase lá": seta em medalhão rosa, que aponta para a direita */
+  .ip-modal-instrucao-seta { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 12px; border-radius: 50%; background: #fbe9ec; border: 1px solid #f3c9d5; color: var(--ouro-escuro); font-size: 0; animation: none; }
+  .ip-modal-instrucao-seta .ic { width: 38px; height: 38px; animation: cbApontarSeta 1.1s ease-in-out infinite; }
+  .ip-modal-instrucao-destaque .ic { margin: 0 .2em; width: 1.05em; height: 1.05em; }
+  @media (prefers-reduced-motion: reduce) { .ip-modal-instrucao-seta .ic { animation: none; } }
+
+  /* Pedido salvo: selo de chocolate com visto em rosa */
+  .ip-modal-sucesso-check { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--marrom); color: var(--ouro); font-size: 0; box-shadow: 0 10px 24px rgba(63,28,30,.22); }
+  .ip-modal-sucesso-check .ic { width: 28px; height: 28px; }
+  .ip-modal-btn--pix .ic, .ip-checagem-btn .ic { width: 1.05em; height: 1.05em; }
+  .ic-voltar { transform: scaleX(-1); width: 1em; height: 1em; }
+  .ip-foto-emoji .ic { width: 44px; height: 44px; margin: 0; color: var(--ouro-escuro); opacity: .45; }
+
+  .ic-chevron { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  .ic-back { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 6-6 6 6 6'/%3E%3C/svg%3E"); }
+  .ic-up { transform: rotate(180deg); }
+  .ic-fim { margin: 0 0 0 .35em; }
+
+  /* ══ Refinos: componentes que ainda estavam com o visual antigo ══ */
+  /* Chevron das categorias (era o glifo ▾) */
+  .categoria-chevron .ic { width: 16px; height: 16px; margin: 0; }
+  /* Voltar com seta desenhada (era o glifo ◀) */
+  .ip-modal-btn--voltar .ic { width: 1.15em; height: 1.15em; margin-right: .3em; }
+  /* Setinha que abre a descrição nos itens em lista (era ▾ / ▴) */
+  .ip-item--compacto.tem-desc .ip-item-nome::before,
+  .ip-item--compacto.tem-desc.desc-aberta .ip-item-nome::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 3px 1px; font-size: 0; vertical-align: middle;
+    border-right: 1.6px solid var(--ouro-escuro); border-bottom: 1.6px solid var(--ouro-escuro); transform: rotate(45deg); transition: transform .2s ease; }
+  .ip-item--compacto.tem-desc.desc-aberta .ip-item-nome::before { transform: translateY(2px) rotate(225deg); }
+
+  /* Subtotais (Produtos / Entrega): o valor não compete com o Total */
+  .ip-modal-total.ip-modal-total--sub strong { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-style: normal; font-weight: 700; font-size: 15px; letter-spacing: 0; color: var(--marrom); }
+  .ip-modal-total.ip-modal-total--sub span { font-size: 13px; }
+
+  /* Linhas do resumo (Recebimento / Endereço / Pagamento): rótulo discreto, valor firme, "trocar" com cara de ação */
+  .ip-revisao-linha { padding: 13px 0; gap: 12px; cursor: pointer; }
+  .ip-revisao-linha--estatico { cursor: default; }
+  .ip-revisao-linha-label { font-size: 10.5px; font-weight: 700; letter-spacing: .16em; color: var(--ouro-texto); }
+  .ip-revisao-linha-valor { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--marrom); }
+  .ip-revisao-linha-trocar { font-size: 12px; font-weight: 700; color: var(--ouro-texto); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+  /* Regras da encomenda dentro do modal: mesmo desenho do bloco "Como funciona a encomenda" */
+  .ip-modal-politica { margin-top: 14px; padding: 12px 14px 12px 16px; font-size: 13px; line-height: 1.6; color: var(--marrom-medio); white-space: pre-line;
+    background: #fff8f8; border: 1px solid var(--borda); border-left: 3px solid var(--ouro-escuro); border-radius: 14px; }
+
+  /* Passo "Quase lá" e "Pedido salvo": títulos na mesma serifa itálica dos outros passos */
+  .ip-modal-instrucao-titulo, .ip-modal-sucesso-texto { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 30px; line-height: 1.1; color: var(--marrom); }
+  .ip-modal-instrucao-texto { font-size: 14.5px; line-height: 1.6; color: var(--marrom-medio); }
+  .ip-modal-instrucao-texto b { color: var(--marrom); }
+  .ip-modal-sucesso-sub { font-size: 14px; color: var(--marrom-medio); }
+  .ip-modal-instrucao-destaque { padding: 10px 18px; font-size: 13.5px; background: linear-gradient(135deg, #2bb066, #1a8545); box-shadow: 0 8px 18px rgba(26,133,69,.25); }
+
+  /* Botões do WhatsApp: verde mais fundo, com profundidade e o ícone de conversa */
+  .ip-modal-btn--whatsapp { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z' stroke-width='1.7'/%3E%3C/svg%3E"); background: linear-gradient(135deg, #1f9d57, #14783b); box-shadow: 0 8px 18px rgba(20,120,59,.26); }
+  .ip-modal-btn--whatsapp:active { background: #0f6e36; }
+  .ip-modal-btn--whatsapp::before { content: ""; display: inline-block; width: 1.15em; height: 1.15em; margin-right: .5em; vertical-align: -.22em; background: currentColor;
+    -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+
+  /* "Conseguiu enviar?": cantos e traço no padrão dos modais */
+  .ip-checagem-banner { background: #fffaf9; border: 1px solid var(--borda); border-radius: 22px; padding: 18px 16px 16px; box-shadow: 0 18px 44px rgba(63,28,30,.30); }
+  .ip-checagem-texto { font-size: 14.5px; line-height: 1.45; font-weight: 700; color: var(--marrom); }
+  .ip-checagem-btn { border-radius: 16px; padding: 13px 10px; font-size: 14px; font-weight: 800; }
+  .ip-checagem-btn--nao { background: #fff; border: 1px solid var(--terracota-claro); color: var(--marrom); }
+  .ip-checagem-btn--sim { background: var(--terracota); color: #fff; }
+
+  /* Aviso rápido ("adicionado"): claro, para não se misturar com a barra de chocolate */
+  html body .ip-toast { background: #fffaf9; color: var(--marrom); border: 1px solid var(--terracota-claro); border-radius: 18px; padding: 12px 18px; font-size: 14px; line-height: 1.35;
+    box-shadow: 0 14px 32px rgba(63,28,30,.30); }
+
+  /* Erro de endereço e foco dos campos, na paleta rosé */
+  .ip-endereco-erro { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--ouro-texto); background: rgba(244,169,189,.16); border: 1px solid rgba(212,100,132,.45); border-radius: 12px; }
+  .ip-modal-cliente-campo input:focus { outline: none; border-color: var(--ouro-escuro); box-shadow: 0 0 0 3px rgba(244,169,189,.35); }
