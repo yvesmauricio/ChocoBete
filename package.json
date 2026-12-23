@@ -9,7 +9,6 @@
     "prebuild": "npm run icones",
     "build": "vite build",
     "preview": "vite preview",
-    "prints": "node scripts/capturar-prints.mjs",
     "test:backup": "node tests-backup/run.mjs"
   },
   "dependencies": {
