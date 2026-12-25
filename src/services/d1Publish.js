@@ -131,3 +131,16 @@ export async function atualizarPedidoD1(uuid, dados, config) {
   if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema.')
   if (!resp.ok) throw new Error(`Servidor respondeu com erro (HTTP ${resp.status}).`)
 }
+
+/** Fotos dos cartões da primeira tela (/pedido). */
+async function chamarCapa(opcoes) {
+  const cfg = await carregarConfigD1()
+  if (!d1Configurado(cfg)) throw new Error('Publicação no servidor não configurada (Ajustes → Sistema).')
+  const resp = await chamar('/api/admin/capa', cfg, opcoes)
+  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema.')
+  const corpo = await resp.json().catch(() => null)
+  if (!resp.ok || !corpo) throw new Error(corpo?.erro || 'O servidor ainda não tem a área de fotos. Faça o deploy.')
+  return corpo
+}
+export const carregarCapaD1 = () => chamarCapa({})
+export const salvarCapaD1 = (fotos) => chamarCapa({ method: 'PUT', body: JSON.stringify(fotos) })

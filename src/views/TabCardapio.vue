@@ -548,6 +548,22 @@
             </div>
 
             <div class="cx-linha-fixa">
+              <span class="cx-linha-txt"><strong><i class="fas fa-image"></i> Fotos da primeira tela</strong><small>Cartão “{{ cardapioAtivoObj?.label }}”: de 1 a 4 fotos. Sem foto escolhida, o site mostra as padrão.</small></span>
+              <div v-if="capa.fotos.value" class="cx-capa-fotos">
+                <div v-for="(f, i) in capa.fotos.value[cardapioAtivo]" :key="i" class="cx-capa-foto">
+                  <img :src="f" alt="">
+                  <button type="button" aria-label="Remover foto" :disabled="capa.ocupado.value" @click="capa.remover(cardapioAtivo, i)"><i class="fas fa-trash"></i></button>
+                </div>
+              </div>
+              <label v-if="capa.fotos.value && capa.fotos.value[cardapioAtivo].length < 4" class="cx-mini-btn">
+                <input type="file" accept="image/*" hidden :disabled="capa.ocupado.value" @change="e => capa.adicionar(e, cardapioAtivo)">
+                <i class="fas" :class="capa.ocupado.value ? 'fa-spinner fa-spin' : 'fa-camera'"></i> Adicionar foto
+              </label>
+              <p v-if="capa.ocupado.value" class="cx-nota">Aguarde…</p>
+              <p v-if="capa.erro.value" class="cx-nota" role="alert">{{ capa.erro.value }}</p>
+            </div>
+
+            <div class="cx-linha-fixa">
               <span class="cx-linha-txt"><strong><i class="fas fa-thumbtack"></i> Cardápio que abre primeiro</strong><small>Já vem selecionado ao entrar aqui.</small></span>
               <div class="cp-aba-padrao-grupo">
                 <button
@@ -1181,6 +1197,7 @@ import { importarPedidosDoSite, apagarPedidoNoServidor, atualizarPedidoNoServido
 import { db, salvarPedidoCardapio, listarPedidosCardapio, atualizarStatusPedidoCardapio, excluirPedidoCardapio, configGet, configSet } from '../db.js'
 import BaseModal from '../components/BaseModal.vue'
 import KitsMontaveisModal from '../components/KitsMontaveisModal.vue'
+import { useCapaFotos } from '../composables/useCapaFotos.js'
 import TelaHeader from '../components/TelaHeader.vue'
 import { carregarKits, carregarCapaKits } from '../modules/kitsMontaveis.js'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
@@ -1234,6 +1251,8 @@ carregarCapaKits().then(c => { capaKits.value = c }).catch(() => {})
 const configModalAberto = ref(false) // "Configurações do cardápio" — capa/rodapé, prazo/sinal, WhatsApp, aparência e avançado
 // Configurações: só uma seção aberta por vez ('capa' | 'pedidos' | 'exibicao')
 const secaoConfig = ref(null)
+const capa = useCapaFotos()
+watch(secaoConfig, (v) => { if (v === 'exibicao' && !capa.fotos.value) capa.carregar() })
 function alternarSecaoConfig(id) { secaoConfig.value = secaoConfig.value === id ? null : id }
 const gerandoPedidoInterativo = ref(false)
 const publicandoLink = ref(false)
@@ -3908,6 +3927,10 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-nota--solta { padding-top: 2px; }
 
 /* Atalhos */
+.cx-capa-fotos { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.cx-capa-foto { position: relative; width: 72px; height: 72px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+.cx-capa-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cx-capa-foto button { position: absolute; top: 2px; right: 2px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--brown-dark); cursor: pointer; }
 .cx-atalhos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 /* Atalhos em "ladrilho": ícone no topo, texto curto embaixo — os 4 cabem numa linha só, mesmo em telas de 360px */
 .cx-atalho { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 66px; min-width: 0; padding: 10px 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); color: var(--brown-dark); font-family: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; transition: transform .12s, background .15s; }
