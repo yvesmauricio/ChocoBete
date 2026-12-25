@@ -140,27 +140,28 @@
         </section>
 
         <section>
-          <h3>O que oferecer</h3>
-          <div v-if="ficha.combo" class="fc-combo">
-            <b>Combo com o que ele já leva</b>
-            <p>{{ ficha.combo.itens.map(i => i.qty + ' ' + i.nome).join(' + ') }}</p>
-            <p class="fc-preco">
-              <s v-if="ficha.combo.desconto > 0">{{ reais(ficha.combo.precoCheio) }}</s>
-              <strong>{{ reais(ficha.combo.precoCombo) }}</strong>
-              <small v-if="ficha.combo.margem !== null">margem {{ ficha.combo.margem }}%</small>
-            </p>
-            <div class="cl-acoes">
-              <a class="cl-btn cl-btn--zap" :href="urlWhatsapp(ficha.c.telefone, ficha.combo.texto)" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Enviar</a>
-              <button type="button" class="cl-btn" @click="copiar(ficha.combo.texto)"><i class="fas fa-copy"></i> Copiar mensagem</button>
+          <h3>Combos para vender mais</h3>
+          <template v-if="ficha.ofertas?.combos.length">
+            <p class="fc-nota">{{ ficha.ofertas.base.compras > 1 ? 'De sempre' : 'Já comprou' }}: {{ ficha.ofertas.base.qtd }} {{ ficha.ofertas.base.nome }} por {{ reais(ficha.ofertas.base.total) }}, lucro de {{ reais(ficha.ofertas.base.lucro) }}.</p>
+            <div v-for="k in ficha.ofertas.combos" :key="k.chave" class="fc-combo">
+              <b>{{ k.titulo }}</b>
+              <p>{{ k.itens.map(i => i.qtd + ' ' + i.nome).join(' + ') }}</p>
+              <p class="fc-preco">
+                <s v-if="k.desconto > 0">{{ reais(k.precoCheio) }}</s>
+                <strong>{{ reais(k.preco) }}</strong>
+              </p>
+              <p class="fc-lucro">Lucro {{ reais(k.lucro) }} ({{ k.margem }}%), <em>{{ reais(k.ganho) }} a mais</em></p>
+              <small v-if="k.aproximado">Custo aproximado pela média da categoria.</small>
+              <div class="cl-acoes">
+                <a class="cl-btn cl-btn--zap" :href="urlWhatsapp(ficha.c.telefone, textoCombo(k))" target="_blank" rel="noopener"><i class="fab fa-whatsapp" aria-hidden="true"></i> Enviar</a>
+                <button type="button" class="cl-btn" @click="copiar(textoCombo(k))"><i class="fas fa-copy" aria-hidden="true"></i> Copiar mensagem</button>
+              </div>
             </div>
-          </div>
-          <ul v-if="ficha.sugestoes.length" class="fc-sug">
-            <li v-for="g in ficha.sugestoes" :key="g.fam">
-              <span class="fc-sug-txt"><b>{{ g.nome }}</b><small>{{ subtituloSugestao(g) }}</small></span>
-              <a class="fc-oferecer" :href="urlWhatsapp(ficha.c.telefone, textoOferta(g))" target="_blank" rel="noopener" :aria-label="'Oferecer ' + g.nome + ' pelo WhatsApp'"><i class="fab fa-whatsapp" aria-hidden="true"></i> Oferecer</a>
-            </li>
-          </ul>
-          <p v-if="!ficha.combo && !ficha.sugestoes.length" class="fc-nota">Ainda não há dados suficientes para sugerir. Com mais compras (e mais clientes) as sugestões aparecem aqui.</p>
+          </template>
+          <p v-else-if="!ficha.ofertas?.base" class="fc-nota">Para montar combos, preciso de ao menos uma compra com itens que tenham custo cadastrado (kits não entram).</p>
+          <p v-else class="fc-nota">Nenhum combo com margem de pelo menos 35%. Revise o preço antes de oferecer.</p>
+          <p v-if="ficha.ofertas?.margemBaixa.length" class="fc-nota">Margem baixa (menos de 35%): {{ ficha.ofertas.margemBaixa.join(', ') }}.</p>
+          <p v-if="ficha.ofertas?.semCusto.length" class="fc-nota">Sem custo cadastrado, fora dos combos: {{ ficha.ofertas.semCusto.join(', ') }}.</p>
         </section>
 
         <section>
@@ -231,7 +232,7 @@ import { ref, computed, watch } from 'vue'
 import BaseModal from '../components/BaseModal.vue'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import { criarCustoDoItem } from '../modules/guiaNegocio.js'
-import { fichaDoCliente, compraDePedido, compraDeFiado } from '../modules/fichaCliente.js'
+import { fichaDoCliente } from '../modules/fichaCliente.js'
 import { db, listarPedidosCardapio } from '../db.js'
 import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
@@ -239,7 +240,7 @@ import { chaveTelefone, hoje } from '../composables/useCaderneta.js'
 import { montarClientes, paraSalvar, mesclarClientes } from '../modules/clientesPedidos.js'
 import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
 import { telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
-import { subtituloSugestao, mensagemOferta } from '../modules/ofertaCliente.js'
+import { mensagemCombo } from '../modules/combosLucro.js'
 
 const props = defineProps({
   somenteLeitura: { type: Boolean, default: false },
@@ -392,14 +393,14 @@ const nomeDoItemPedido = nomeExibicaoItemPedido
 const reais = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const data = (v) => new Date(String(v).length === 10 ? v + 'T12:00:00' : v).toLocaleDateString('pt-BR')
 
-// ── Ficha do cliente: pedidos + fiado, o que compra e o que oferecer ──
+// ── Ficha do cliente: pedidos + fiado, o que compra e combos com lucro ──
 const fichaUuid = ref(null)
 const verTudo = ref(false)
 const fechaFicha = () => { fichaUuid.value = null }
 useVoltarAndroid(computed(() => !!fichaUuid.value), fechaFicha)
 function abrirFicha(c) { verTudo.value = false; fichaUuid.value = c.uuid }
 
-// Custo por item (só para checar a margem do combo sugerido)
+// Custo por item (para calcular o lucro dos combos)
 const custoDoItem = computed(() => criarCustoDoItem((s.receitas || []).filter(r => !r.eh_intermediaria).map(r => ({
   uuid: r.uuid, nome: r.nome, categoria: r.categoria, tamanho: r.tamanho,
   custoUnit: s.getCustoTotal(r) / (r.rendimento || 1), preco: Number(r.preco_sugerido || 0),
@@ -410,8 +411,7 @@ const ficha = computed(() => {
   if (!c) return null
   const idFiado = c.fiado?.clienteId
   const fiadosDele = idFiado != null ? fiadosBase.value.filter(f => f.clienteId === idFiado) : []
-  const todasCompras = [...pedidosBase.value.map(compraDePedido), ...fiadosBase.value.filter(f => !f.pedidoUuid).map(compraDeFiado)]
-  return { c, ...fichaDoCliente({ nome: c.nome, pedidos: c.pedidos, fiados: fiadosDele, todasCompras, custoDoItem: custoDoItem.value, hoje: hoje() }) }
+  return { c, ...fichaDoCliente({ nome: c.nome, pedidos: c.pedidos, fiados: fiadosDele, custoDoItem: custoDoItem.value, hoje: hoje() }) }
 })
 const historicoVisivel = computed(() => (verTudo.value ? ficha.value?.historico : ficha.value?.historico.slice(0, 10)) || [])
 const pl = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
@@ -426,8 +426,8 @@ function novoPedido(c) {
   fichaUuid.value = null
   s.setTab('cardapio')
 }
-// Mensagem pronta do botão "Oferecer"
-const textoOferta = (g) => mensagemOferta({ nomeCliente: ficha.value?.c.nome, loja: s.company?.nome || 'ChocoBete', sugestao: g })
+// Mensagem pronta de cada combo (o lucro nunca vai no texto)
+const textoCombo = (k) => mensagemCombo({ nomeCliente: ficha.value?.c.nome, loja: s.company?.nome || 'ChocoBete', combo: k })
 async function copiar(texto) {
   try { await navigator.clipboard.writeText(texto); s.notify?.('Mensagem copiada!', 'success') } catch { s.notify?.('Não consegui copiar.', 'error') }
 }
@@ -554,16 +554,8 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-preco { display: flex; align-items: baseline; gap: 8px; }
 .fc-preco s { color: var(--muted); }
 .fc-preco strong { font: 400 1.5rem var(--font-display); font-synthesis: none; }
-.fc-sug { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.fc-sug li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
-.fc-sug-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.fc-sug-txt small { line-height: 1.4; }
-.fc-sug b { color: var(--brown-dark); font-size: .95rem; }
-/* Oferecer: pílula verde de WhatsApp, alvo de toque de 44px */
-.fc-oferecer { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #b7e2c6; background: #e7f6ed; color: #1a7a45; font: 800 .84rem var(--font); text-decoration: none; white-space: nowrap; }
-.fc-oferecer::after { content: ''; position: absolute; inset: -4px -2px; }
-.fc-oferecer:active { background: #cfeedb; }
-.fc-oferecer:focus-visible { outline: 3px solid rgba(26,122,69,.45); outline-offset: 2px; }
+.fc-lucro { font-weight: 800; font-variant-numeric: tabular-nums; }
+.fc-lucro em { font-style: normal; color: #1a7a45; }
 .fc-hist { margin-bottom: 8px; }
 .fc-hist.cancelada { opacity: .55; }
 .fc-hist-cab { justify-content: space-between; }

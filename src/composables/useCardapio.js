@@ -98,6 +98,7 @@ const CONFIG_DEFAULT = (id = 'festa') => ({
   mostrar_peso: false, // true = mostra o peso de cada unidade (ex.: "30 g") ao lado do sabor — online, balcão e PDF
   mostrar_foto_itens: true, // false = esconde a foto/emoji de cada sabor no cardápio digital (só o banner da categoria aparece)
   mostrar_descricao_itens: true, // false = oculta descrições nas listas; a descrição continua na ampliação da foto
+  destacar_lucrativos: true, // true = os 3 de maior lucro (R$) abrem cada categoria e têm preferência no "Leve junto"
   categorias_img: {}, // { [categoria]: dataURL } — imagem do banner da categoria no cardápio digital (vazio = usa a foto do 1º item)
   categorias_min: {}, // { [categoria]: { valor, unidades } } — ex: { Festa: { valor: 80, unidades: 20 } } — 0/ausente = sem exigência nesse critério
   itens: {}, // { [receitaUuid]: { ativo, ordem, categoria, nome_exibicao, descricao, descricao_origem_digital, descricao_origem_pdf, emoji, foto, destaque, preco_exibido } }
@@ -242,8 +243,8 @@ function removerPrefixoCategoria(nome, categoria) {
   return nomeOriginal
 }
 
-export function montarItensCardapio(receitas, config, { apenasAtivos = true, pesoDe = null, cardapioId = '' } = {}) {
-  return (receitas || [])
+export function montarItensCardapio(receitas, config, { apenasAtivos = true, pesoDe = null, custoDe = null, cardapioId = '' } = {}) {
+  const itens = (receitas || [])
     .filter(r => !r.eh_intermediaria)
     .map(r => {
       const cfg = getItemConfig(config, r.uuid)
@@ -311,6 +312,35 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
     })
     .filter(i => (apenasAtivos ? (i.ativo && !i.semPreco) : true))
     .sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, 'pt-BR'))
+  if (!custoDe || config?.destacar_lucrativos === false) return itens
+  return destacarLucrativos(itens, receitas, custoDe)
+}
+
+/**
+ * Leva os 3 itens de maior lucro (preço do cardápio − custo) para o começo de cada categoria.
+ * Os demais seguem na ordem manual, e a ordem das categorias não muda. O item recebe só a
+ * posição (rankLucro): custo e lucro nunca vão para a página pública.
+ */
+export function destacarLucrativos(itens, receitas, custoDe, quantos = 3) {
+  const porUuid = new Map((receitas || []).map(r => [r.uuid, r]))
+  const lucros = itens
+    .map(i => {
+      const custo = Number(custoDe(porUuid.get(i.uuid))) || 0
+      return { uuid: i.uuid, lucro: custo > 0 ? Math.round((i.preco - custo) * 100) / 100 : 0 }
+    })
+    .filter(x => x.lucro > 0)
+    .sort((a, b) => b.lucro - a.lucro) // empate mantém a ordem manual
+  const rank = new Map(lucros.map((x, posicao) => [x.uuid, posicao]))
+  const filas = new Map()
+  for (const { categoria, itens: daCategoria } of agruparPorCategoria(itens)) {
+    const topo = daCategoria.filter(i => rank.has(i.uuid)).sort((a, b) => rank.get(a.uuid) - rank.get(b.uuid)).slice(0, quantos)
+    filas.set(categoria, [...topo, ...daCategoria.filter(i => !topo.includes(i))])
+  }
+  // Devolve cada categoria nas mesmas posições que ela já ocupava na lista
+  return itens.map(i => {
+    const item = filas.get(i.categoria).shift()
+    return rank.has(item.uuid) ? { ...item, rankLucro: rank.get(item.uuid) } : item
+  })
 }
 
 export function agruparPorCategoria(itens) {
@@ -1966,7 +1996,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     }` : ''
 
 
-  const dadosJs = itensGlobais.map(i => ({ uuid: i.uuid, nome: i.nome, preco: apiPedido ? Math.round(Number(i.preco || 0) * 100) / 100 : Number(i.preco || 0), categoria: i.categoria, sob: !!i.sobEncomenda, dest: !!i.destaque }))
+  const dadosJs = itensGlobais.map(i => ({ uuid: i.uuid, nome: i.nome, preco: apiPedido ? Math.round(Number(i.preco || 0) * 100) / 100 : Number(i.preco || 0), categoria: i.categoria, sob: !!i.sobEncomenda, dest: !!i.destaque, rk: i.rankLucro }))
   const dadosJsonSeguro = JSON.stringify(dadosJs).replace(/</g, '\\u003c')
 
   // Pedido mínimo por categoria (ex: "Festa" precisa de um mínimo em R$ pra
@@ -2739,7 +2769,9 @@ ${modoRapido || pedidoDireto ? `<style>${blocoCssRapido}${cssBotaoVoltar}</style
       var cand = [];
       for (i = 0; i < ITENS.length; i++) if (!(qtds[i] > 0) && !ITENS[i].sob) cand.push(i);
       var pontos = function (k) { return (catsNoPedido[ITENS[k].categoria] ? 0 : 2) + (ITENS[k].dest ? 1 : 0); };
-      cand.sort(function (a, b) { var d = pontos(b) - pontos(a); return d !== 0 ? d : ITENS[a].preco - ITENS[b].preco; });
+      cand.sort(function (a, b) { var d = pontos(b) - pontos(a); if (d !== 0) return d;
+        var ra = ITENS[a].rk >= 0 ? ITENS[a].rk : 1e9, rb = ITENS[b].rk >= 0 ? ITENS[b].rk : 1e9;
+        return ra !== rb ? ra - rb : ITENS[a].preco - ITENS[b].preco; });
       return cand.slice(0, max);
     }
     function montarLeveJunto(aposAdicionar) {

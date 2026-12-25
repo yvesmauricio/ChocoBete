@@ -537,6 +537,10 @@
                 <span class="cx-linha-txt"><strong><i class="fas fa-scale-balanced"></i> Mostrar peso de cada sabor</strong><small>Ex.: "30 g" ao lado do nome — no cardápio online, no balcão e no PDF. Vem do "Peso por unidade" da receita (ou do total dos ingredientes ÷ rendimento).<template v-if="config.mostrar_peso && itensSemPeso.length"> {{ itensSemPeso.length }} {{ itensSemPeso.length === 1 ? 'item ainda está' : 'itens ainda estão' }} sem peso e {{ itensSemPeso.length === 1 ? 'não mostra' : 'não mostram' }} nada: {{ itensSemPeso.slice(0, 4).map(i => i.nome).join(', ') }}{{ itensSemPeso.length > 4 ? '…' : '' }}.</template></small></span>
                 <span class="cp-switch" :class="{ on: config.mostrar_peso }"><span class="cp-switch-bola"></span></span>
               </button>
+              <button type="button" class="cx-linha-switch" role="switch" :aria-checked="config.destacar_lucrativos !== false" @click="config.destacar_lucrativos = config.destacar_lucrativos === false; salvar()">
+                <span class="cx-linha-txt"><strong><i class="fas fa-coins"></i> Mais lucrativos primeiro</strong><small>Os 3 sabores que mais dão lucro em R$ abrem cada categoria e têm preferência no "Leve junto". Sua ordem vale para os demais. A cliente não vê custo nem lucro.</small></span>
+                <span class="cp-switch" :class="{ on: config.destacar_lucrativos !== false }"><span class="cp-switch-bola"></span></span>
+              </button>
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="!!config.abrir_tela_cheia_padrao" @click="config.abrir_tela_cheia_padrao = !config.abrir_tela_cheia_padrao; salvar()">
                 <span class="cx-linha-txt"><strong><i class="fas fa-store"></i> Abrir sempre em tela cheia</strong><small>Ideal pra deixar o celular no balcão. O botão Editar fica escondido: segure o cadeado por 1 segundo pra editar.</small></span>
                 <span class="cp-switch" :class="{ on: config.abrir_tela_cheia_padrao }"><span class="cp-switch-bola"></span></span>
@@ -1205,7 +1209,7 @@ const emit = defineEmits(['fechar'])
 
 const R$ = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-const config = reactive({ nome_cardapio: '', subtitulo: 'Chocolates Artesanais', mensagem_rodape: 'Peça já e encomende o seu! 🍫', abrir_tela_cheia_padrao: false, pedido_direto_whatsapp: false, pagamento_ativo: true, antecedencia_dias: 2, sinal_ativo: true, sinal_texto: 'Encomendas confirmadas mediante pagamento de um sinal. Após a confirmação, o sinal não é reembolsável, pois é usado para a compra dos insumos da sua encomenda.', taxa_entrega: 0, categorias_min: {}, categorias_img: {}, mostrar_foto_itens: true, mostrar_descricao_itens: true, mostrar_peso: false, itens: {} })
+const config = reactive({ nome_cardapio: '', subtitulo: 'Chocolates Artesanais', mensagem_rodape: 'Peça já e encomende o seu! 🍫', abrir_tela_cheia_padrao: false, pedido_direto_whatsapp: false, pagamento_ativo: true, antecedencia_dias: 2, sinal_ativo: true, sinal_texto: 'Encomendas confirmadas mediante pagamento de um sinal. Após a confirmação, o sinal não é reembolsável, pois é usado para a compra dos insumos da sua encomenda.', taxa_entrega: 0, categorias_min: {}, categorias_img: {}, mostrar_foto_itens: true, mostrar_descricao_itens: true, mostrar_peso: false, destacar_lucrativos: true, itens: {} })
 const cardapioAtivo = ref('festa') // 'festa' | 'diaadia' — cada um é um cardápio 100% independente (itens, capa, regras, link)
 const abaPadrao = ref('festa') // qual dos dois abre por padrão ao entrar aqui (configurável em "Mais opções")
 const cardapioAtivoIndex = computed(() => Math.max(0, CARDAPIOS.findIndex(c => c.id === cardapioAtivo.value)))
@@ -2861,7 +2865,8 @@ const CATEGORIA_SO_FESTA = 'Festa'
 // No Dia a dia a 'Festa' já vira 'Trufas 19g' (preço próprio) em montarItensCardapio.
 const todosGrupos = computed(() => ordenarGruposCardapio(agruparPorCategoria(montarItensCardapio(s.receitas, config, { apenasAtivos: false, pesoDe, cardapioId: cardapioAtivo.value }))))
 // Só as ativas — pra gerar o cardápio de verdade (PDF/tela/imagem)
-const todosItensAtivos = computed(() => montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe, cardapioId: cardapioAtivo.value }))
+const custoDe = (r) => s.getCustoTotal(r) / (r.rendimento || 1)
+const todosItensAtivos = computed(() => montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe, custoDe, cardapioId: cardapioAtivo.value }))
 // Kits montáveis aceitam as trufas de festa (19g) em qualquer aba. No Dia a dia elas não
 // entram no cardápio, então vêm direto da configuração do cardápio Festa (ativas lá).
 const configFesta = ref(null)
@@ -3122,7 +3127,7 @@ async function copiarLinkPublicado() {
  */
 async function dadosParaPublicar(id) {
   const cfg = id === cardapioAtivo.value ? config : await carregarConfigCardapio(id)
-  const itens = montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, cardapioId: id })
+  const itens = montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, custoDe, cardapioId: id })
   return { id, config: cfg, itens, grupos: ordenarGruposCardapio(agruparPorCategoria(itens)) }
 }
 
