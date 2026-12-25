@@ -1175,6 +1175,7 @@ import {
 } from '../composables/useCardapio.js'
 import { publicarArquivoGitHub, carregarConfigPublicacao, publicacaoConfigurada, urlPublicaFinal } from '../services/githubPublish.js'
 import { carregarConfigD1, d1Configurado, publicarCardapioD1 } from '../services/d1Publish.js'
+import { caberNoServidor } from '../services/htmlLeve.js'
 import { carregarPrefsEtiquetas, lerCalibracao } from '../composables/useEtiquetasPdf.js'
 import { importarPedidosDoSite, apagarPedidoNoServidor, atualizarPedidoNoServidor, editarPedidoNoServidor } from '../services/pedidosSite.js'
 import { db, salvarPedidoCardapio, listarPedidosCardapio, atualizarStatusPedidoCardapio, excluirPedidoCardapio, configGet, configSet } from '../db.js'
@@ -3144,7 +3145,7 @@ async function publicarUmCardapio({ dados, cfgPub, usarServidor, empresaComNumer
       config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: dados.config.pedido_direto_whatsapp ? '' : '/api/pedido',
     })
     await publicarCardapioD1({
-      id: dados.id, html: htmlServidor, config: dados.config, grupos: dados.grupos,
+      id: dados.id, html: await caberNoServidor(htmlServidor), config: dados.config, grupos: dados.grupos,
       pix: dadosPixDoCardapio({ config: dados.config, empresa: empresaComNumero }),
     })
     return { url: urlPublicaFinal({ ...cfgPub, caminho }).replace(/\.html$/, '') }
