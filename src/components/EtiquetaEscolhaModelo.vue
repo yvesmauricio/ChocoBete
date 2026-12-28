@@ -63,6 +63,6 @@ function escolher(id) {
 .eem-radio { position: relative; width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--border2); background: var(--surface); }
 .eem-card.is-ativa .eem-radio { border-color: #3E1F1B; }
 .eem-card.is-ativa .eem-radio::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #3E1F1B; }
-.eem-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.eem-acoes { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .eem-acoes .btn { min-height: 44px; font-size: .82rem; padding: 6px; line-height: 1.15; white-space: normal; }
 </style>

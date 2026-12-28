@@ -1,7 +1,9 @@
-// Regra única do Painel para "insumos para repor" (usada em PainelDia e PainelMelhorar).
-// Mesma fórmula que já existia em PainelMelhorar: tem mínimo definido e o estoque está nele ou abaixo.
+// Regra única do Painel para "insumos para repor" (usada no Painel, no menu e no Estoque).
+// Só conta quem tem mínimo definido e o estoque está nele ou abaixo.
+export const precisaRepor = (p) => Number(p.estoque_minimo) > 0 && Number(p.estoque_atual || 0) <= Number(p.estoque_minimo)
+
 export function insumosParaRepor(produtos) {
-  return (produtos || []).filter(p => Number(p.estoque_minimo) > 0 && Number(p.estoque_atual || 0) <= Number(p.estoque_minimo))
+  return (produtos || []).filter(precisaRepor)
 }
 
 // "A, B, C e mais N" (até 3 nomes)

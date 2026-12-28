@@ -32,10 +32,10 @@ const resumo = computed(() => {
 
 <style scoped>
 /* Atalho para o cardápio do dia a dia: faixa tintada de vinho, destaque suave da tela. */
-.hoje { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px 10px 12px; text-align: left; font-family: var(--font); cursor: pointer; border-radius: 16px; border: 1px solid rgba(158,59,85,.22); background: #F5E6EA; transition: background var(--t), transform var(--t); }
-.hoje:active { background: #EFD6DD; transform: scale(.99); }
+.hoje { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px 10px 12px; text-align: left; font-family: var(--font); cursor: pointer; border-radius: var(--radius-2); border: 1px solid var(--border); background: var(--surface); transition: background var(--t), transform var(--t); }
+.hoje:active { background: var(--accent-soft); transform: scale(.99); }
 .hoje:focus-visible { outline: 3px solid #9E3B55; outline-offset: 2px; }
-.hoje-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #9E3B55; color: #fff; font-size: 1rem; }
+.hoje-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 1rem; }
 .hoje-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hoje-txt strong { font: 400 1.1rem/1.2 var(--font-display); color: #3E1F1B; font-synthesis: none; }
 .hoje-txt small { color: #9E3B55; font-size: .84rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

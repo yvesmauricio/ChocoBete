@@ -440,7 +440,7 @@ onUnmounted(() => {
   right: 16px;
   width: 52px; height: 52px;
   border-radius: 50%;
-  background: var(--brown-dark);
+  background: var(--accent);
   color: #fff;
   border: none;
   font-size: 1.3rem;

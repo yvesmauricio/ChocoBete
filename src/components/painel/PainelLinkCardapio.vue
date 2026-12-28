@@ -8,8 +8,8 @@
       </div>
     </div>
     <div class="lk-acoes">
+      <button type="button" class="lk-btn lk-principal" @click="enviar"><i class="fas fa-share-nodes" aria-hidden="true"></i> Enviar</button>
       <button type="button" class="lk-btn" @click="copiar"><i class="fas fa-copy" aria-hidden="true"></i> Copiar</button>
-      <button type="button" class="lk-btn" @click="enviar"><i class="fas fa-share-nodes" aria-hidden="true"></i> Enviar</button>
       <a class="lk-btn" :href="url" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> Abrir</a>
     </div>
     <button type="button" class="lk-btn lk-editar" @click="editar">
@@ -55,7 +55,7 @@ async function enviar() {
 </script>
 
 <style scoped>
-.lk { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); }
+.lk { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-2); }
 .lk-topo { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .lk-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #F5E6EA; color: var(--pn-berry, #9E3B55); font-size: 1rem; }
 .lk-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -64,12 +64,14 @@ async function enviar() {
 .lk-acoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .lk-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px;
-  background: var(--cream-deep, #F5EDEA); border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-2);
   color: var(--pn-choc, #3E1F1B); font: 700 .85rem var(--font); text-decoration: none; cursor: pointer; white-space: nowrap;
   transition: background var(--t), transform var(--t);
 }
 .lk-btn i { font-size: .85rem; color: var(--pn-berry, #9E3B55); }
 .lk-btn:active { transform: scale(.97); }
 .lk-btn:focus-visible { outline: 3px solid var(--pn-berry, #9E3B55); outline-offset: 2px; }
-.lk-editar { width: 100%; }
+.lk-principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lk-btn.lk-principal i { color: #fff; }
+.lk-editar { width: 100%; border-color: transparent; color: var(--accent); }
 </style>

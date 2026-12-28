@@ -4,7 +4,7 @@
       <button v-if="voltar" type="button" class="pc-voltar" aria-label="Voltar ao painel" @click="emit('voltar')">
         <i class="fas fa-arrow-left" aria-hidden="true"></i>
       </button>
-      <h2 class="tab-title pc-titulo">{{ titulo }}</h2>
+      <h2 class="tab-title pc-titulo" :class="{ 'pc-oculto': !voltar }">{{ titulo }}</h2>
       <time class="pc-data" :datetime="iso">{{ dataCurta }}</time>
     </div>
   </header>
@@ -39,10 +39,12 @@ const iso = computed(() => {
 </script>
 
 <style scoped>
-.pc { background: var(--pn-bg, #FAF7F5); padding: 8px 16px; box-shadow: none; }
-.pc-linha { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.pc { background: var(--pn-bg, #FAF7F5); padding: 10px 16px 0; border: 0; box-shadow: none; }
+.pc-linha { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.pc-voltar ~ .pc-data { margin-left: auto; }
 .pc-titulo { flex: 1; min-width: 0; font-size: 1.75rem; color: var(--pn-choc, #3E1F1B); }
-.pc-data { flex-shrink: 0; font-size: var(--fs-mini); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.pc-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pc-data { flex-shrink: 0; font-size: var(--txt-2); font-weight: 600; color: var(--muted); white-space: nowrap; }
 
 .pc-voltar {
   display: grid; place-items: center; flex-shrink: 0;

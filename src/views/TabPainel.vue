@@ -16,6 +16,9 @@
         <!-- Link do cardápio digital: copiar, enviar ou abrir -->
         <PainelLinkCardapio v-if="props.modulos.includes('cardapio')" />
 
+        <!-- 3. Pedidos em aberto e atalho para a lista de compras -->
+        <PainelResumo :modulos="props.modulos" @abrir-compras="abrirLista" />
+
       </div>
     </div>
 
@@ -326,6 +329,7 @@ import { useSwipe } from '../composables/useSwipe.js'
 import ModalCompra from '../components/ModalCompra.vue'
 import PainelCabecalho from '../components/painel/PainelCabecalho.vue'
 import PainelAtencao from '../components/painel/PainelAtencao.vue'
+import PainelResumo from '../components/painel/PainelResumo.vue'
 import PainelAcessoRapido from '../components/painel/PainelAcessoRapido.vue'
 import PainelLinkCardapio from '../components/painel/PainelLinkCardapio.vue'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
@@ -793,8 +797,8 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 <style scoped>
 .tab-painel {
   --pn-bg: #FAF7F5;     /* fundo off-white quente */
-  --pn-choc: #3E1F1B;   /* textos e destaques */
-  --pn-berry: #9E3B55;  /* destaque secundário */
+  --pn-choc: var(--ink);   /* textos e destaques */
+  --pn-berry: var(--accent);  /* destaque secundário */
   display: flex; flex-direction: column; min-height: 100%; background: var(--pn-bg);
 }
 /* Título de seção dos blocos do Painel (os blocos são componentes filhos, por isso :deep) */

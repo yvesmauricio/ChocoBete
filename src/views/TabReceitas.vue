@@ -82,20 +82,16 @@
             <span v-if="r.tamanho" class="recipe-tamanho-badge">{{ r.tamanho }}<template v-if="r.peso_unitario"> · {{ r.peso_unitario }}g</template></span>
           </template>
           <template #sub>
-            <span class="rec-sub-num">Custo {{ R$(infoLinha(r).custo) }}</span>
-            <span class="ing-dot">•</span>
-            <span class="rec-sub-num">Venda {{ R$(infoLinha(r).venda) }}</span>
-            <span class="ing-dot">•</span>
-            <span class="recipe-profit" :class="'margem-txt--' + infoLinha(r).nivel">
-              Margem {{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' }}
-            </span>
+            <span class="rec-sub-num">Custo R$ {{ R$(infoLinha(r).custo) }}</span>
+            <span class="rec-sub-num">Venda R$ {{ R$(infoLinha(r).venda) }}</span>
           </template>
 
           <!-- Colunas da tabela (desktop) -->
           <template #right>
+            <span class="rec-margem" :class="'margem-txt--' + infoLinha(r).nivel" :aria-label="'Margem ' + (infoLinha(r).semPreco ? 'sem preço' : infoLinha(r).pct.toFixed(0) + '%')">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' }}</span>
             <div class="row-cols row-cols--receitas">
-              <span class="rc rc-num">{{ R$(infoLinha(r).custo) }}</span>
-              <span class="rc rc-num">{{ R$(infoLinha(r).venda) }}</span>
+              <span class="rc rc-num">R$ {{ R$(infoLinha(r).custo) }}</span>
+              <span class="rc rc-num">R$ {{ R$(infoLinha(r).venda) }}</span>
               <span class="rc">
                 <span class="badge" :class="'margem-bd--' + infoLinha(r).nivel" :title="MARGEM_NIVEIS[infoLinha(r).nivel]?.rotulo || 'Sem preço de venda'">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' }}</span>
               </span>
@@ -154,8 +150,8 @@
       <!-- ── Topo fixo: indicadores ao vivo + 4 abas (a barra ← título ⋮ e o rodapé são do BaseModal) ── -->
       <div ref="recFixoEl" class="rec-fixo">
         <dl class="rec-resumo">
-          <div><dt>Custo/un</dt><dd>{{ s.getCustoTotal(form) > 0 ? R$(lucro.custoUnit) : '-' }}</dd></div>
-          <div><dt>Venda</dt><dd>{{ form.preco_sugerido ? R$(form.preco_sugerido) : '-' }}</dd></div>
+          <div><dt>Custo/un</dt><dd>{{ s.getCustoTotal(form) > 0 ? 'R$ ' + R$(lucro.custoUnit) : '-' }}</dd></div>
+          <div><dt>Venda</dt><dd>{{ form.preco_sugerido ? 'R$ ' + R$(form.preco_sugerido) : '-' }}</dd></div>
           <div><dt>Margem</dt><dd :class="'margem-txt--' + nivelForm">{{ form.preco_sugerido && s.getCustoTotal(form) > 0 ? lucro.percentual.toFixed(0) + '%' : '-' }}</dd></div>
         </dl>
         <ReceitaAbas :model-value="abaForm" :abas="ABAS_RECEITA" :alertas="abasComAlerta" @update:model-value="trocarAba" />
@@ -248,7 +244,11 @@
         <div class="rec-fisico">
           <div class="fg">
             <label class="label" for="rec-rend">Rendimento</label>
-            <input id="rec-rend" v-model.number="form.rendimento" class="input" type="number" min="0" step="any" placeholder="1" inputmode="decimal" />
+            <div class="rec-passo">
+              <button type="button" aria-label="Diminuir rendimento" :disabled="!(form.rendimento > 1)" @click="form.rendimento = Math.max(1, +((Number(form.rendimento) || 0) - 1).toFixed(3))">−</button>
+              <input id="rec-rend" v-model.number="form.rendimento" class="input" type="number" min="0" step="any" placeholder="1" inputmode="decimal" />
+              <button type="button" aria-label="Aumentar rendimento" @click="form.rendimento = +((Number(form.rendimento) || 0) + 1).toFixed(3)">+</button>
+            </div>
           </div>
           <div class="fg">
             <span class="label">Unidade</span>
@@ -438,7 +438,7 @@
               :title="`Preço para ${sg.margem}% de margem (${sg.rotulo.toLowerCase()})`"
               @click="form.preco_sugerido = precoPorMargem(sg.margem)"
             >
-              <span>{{ R$(precoPorMargem(sg.margem)) }}</span>
+              <span>R$ {{ R$(precoPorMargem(sg.margem)) }}</span>
               <small>{{ sg.rotulo }}</small>
               <small>{{ sg.margem }}% margem</small>
             </button>
@@ -469,15 +469,15 @@
           <div class="profit-grupo">Por lote <small>(rende {{ form.rendimento || 1 }} {{ form.unidade_rendimento }})</small></div>
           <div class="profit-row">
             <span class="profit-label">Ingredientes</span>
-            <span class="profit-val cost">{{ R$(s.getCustoTotal(form) - custoMaoDeObraTotal) }}</span>
+            <span class="profit-val cost">R$ {{ R$(s.getCustoTotal(form) - custoMaoDeObraTotal) }}</span>
           </div>
           <div class="profit-row" v-if="custoMaoDeObraTotal > 0">
             <span class="profit-label">Mão de obra fixa</span>
-            <span class="profit-val">{{ R$(custoMaoDeObraTotal) }}</span>
+            <span class="profit-val">R$ {{ R$(custoMaoDeObraTotal) }}</span>
           </div>
           <div class="profit-row" v-if="custoMaoDeObraTotal > 0">
             <span class="profit-label">Custo total do lote</span>
-            <span class="profit-val" style="color: var(--text)">{{ R$(s.getCustoTotal(form)) }}</span>
+            <span class="profit-val" style="color: var(--text)">R$ {{ R$(s.getCustoTotal(form)) }}</span>
           </div>
           <div v-if="totalIngredientesG > 0" class="profit-row">
             <span class="profit-label">Peso dos ingredientes</span>
@@ -487,16 +487,16 @@
           <div class="profit-grupo">Por unidade</div>
           <div class="profit-row">
             <span class="profit-label">Ingredientes / {{ form.unidade_rendimento }}</span>
-            <span class="profit-val cost">{{ R$((s.getCustoTotal(form) - custoMaoDeObraTotal) / (form.rendimento || 1)) }}</span>
+            <span class="profit-val cost">R$ {{ R$((s.getCustoTotal(form) - custoMaoDeObraTotal) / (form.rendimento || 1)) }}</span>
           </div>
           <div class="profit-row">
             <span class="profit-label">Custo / {{ form.unidade_rendimento }}</span>
-            <span class="profit-val" style="color: var(--text)">{{ R$(lucro.custoUnit) }}</span>
+            <span class="profit-val" style="color: var(--text)">R$ {{ R$(lucro.custoUnit) }}</span>
           </div>
           <template v-if="form.preco_sugerido">
             <div class="profit-row profit-row-total">
               <span class="profit-label">Lucro / {{ form.unidade_rendimento }}</span>
-              <span class="profit-val" :class="lucro.valor >= 0 ? 'gain' : 'loss'">{{ R$(lucro.valor) }}</span>
+              <span class="profit-val" :class="lucro.valor >= 0 ? 'gain' : 'loss'">R$ {{ R$(lucro.valor) }}</span>
             </div>
             <div class="profit-row">
               <span class="profit-label">Margem <small>(sobre a venda)</small></span>
@@ -597,7 +597,7 @@
             <div class="lc-hist-resumo">
               <div class="lc-hist-kpi">
                 <span class="lc-hist-kpi-lbl">Atual</span>
-                <span class="lc-hist-kpi-val">{{ R$(historicoPrecos[historicoPrecos.length-1].preco) }}</span>
+                <span class="lc-hist-kpi-val">R$ {{ R$(historicoPrecos[historicoPrecos.length-1].preco) }}</span>
               </div>
               <div class="lc-hist-kpi" v-if="historicoPrecos.length > 1">
                 <span class="lc-hist-kpi-lbl">Variação</span>
@@ -622,7 +622,7 @@
             <div class="lc-hist-tabela">
               <div v-for="(h, idx) in [...historicoPrecos].reverse()" :key="idx" class="lc-hist-row">
                 <span class="lc-hist-data">{{ new Date(h.data).toLocaleDateString('pt-BR') }}</span>
-                <span class="lc-hist-preco">{{ R$(h.preco) }}</span>
+                <span class="lc-hist-preco">R$ {{ R$(h.preco) }}</span>
               </div>
             </div>
           </template>
@@ -900,18 +900,18 @@
             <div class="details-name">Mão de obra fixa</div>
             <div class="details-sub">Por rendimento padrão</div>
           </div>
-          <div class="details-value">{{ R$(custoMaoDeObraTotal) }}</div>
+          <div class="details-value">R$ {{ R$(custoMaoDeObraTotal) }}</div>
         </div>
       </div>
       <div v-else class="picker-vazio">Nenhum ingrediente adicionado</div>
 
       <div v-if="detalhesIngredientes.length" class="details-total">
         <span>Total Ingredientes</span>
-        <strong>{{ R$(s.getCustoTotal(form) - custoMaoDeObraTotal) }}</strong>
+        <strong>R$ {{ R$(s.getCustoTotal(form) - custoMaoDeObraTotal) }}</strong>
       </div>
       <div v-if="custoMaoDeObraTotal > 0" class="details-total" style="margin-top: 6px; background: var(--surface)">
         <span>Custo Final (com M.O)</span>
-        <strong>{{ R$(s.getCustoTotal(form)) }}</strong>
+        <strong>R$ {{ R$(s.getCustoTotal(form)) }}</strong>
       </div>
 
       </div>
@@ -2614,4 +2614,34 @@ async function excluirDireto(r) {
 .forma-foto-visualizador img { display: block; width: auto; height: auto; max-width: calc(92vw - 20px); max-height: calc(86vh - 20px); object-fit: contain; border-radius: 12px; }
 .forma-foto-fechar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--brown-mid); box-shadow: var(--shadow-sm); font-size: 1rem; cursor: pointer; }
 .menu-linha { width: 100%; border-width: 0 0 1px; text-align: left; font: inherit; }
+/* Nome da receita inteiro na lista */
+:deep(.row-name) { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+/* Lista compacta: foto 56px, margem em coluna própria e nada partido no meio */
+.tab-content :deep(.row-icon-wrap),
+.tab-content :deep(.receita-mini-preview),
+.tab-content :deep(.recipe-icon) { width: 56px; height: 56px; padding: 0; border-radius: 12px; }
+.tab-content :deep(.row-name) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
+.tab-content :deep(.row-sub) { column-gap: 12px; row-gap: 0; }
+.tab-content :deep(.row-sub > *) { white-space: nowrap; }
+.rec-margem { display: inline-block; min-width: 44px; text-align: right; white-space: nowrap; font-size: var(--txt-3); font-weight: 800; }
+/* Altura igual nos cartões, mesmo quando Venda desce de linha */
+.tab-content :deep(.list-row) { min-height: 6.25rem; }
+/* Rendimento com − e + (o campo continua aceitando digitação) */
+.rec-fisico { grid-template-columns: 118px minmax(0, 1fr); gap: 8px; }
+.rec-passo { display: flex; align-items: stretch; border: 1px solid var(--border2); border-radius: var(--radius-2); background: var(--surface); overflow: hidden; }
+.rec-passo .input { flex: 1; min-width: 0; border: 0; border-radius: 0; text-align: center; }
+.rec-passo button { width: 36px; min-height: 48px; flex-shrink: 0; border: 0; background: transparent; color: var(--accent); font-size: 1.5rem; line-height: 1; }
+.rec-passo button:active { background: var(--accent-soft); }
+.rec-passo button:disabled { opacity: .35; }
+.rec-passo .input { padding-inline: 2px; }
+.rec-fisico .rec-unidades { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.rec-fisico .rec-unidades .unit-pill { min-width: 0; width: 100%; padding-inline: 0; }
+/* Chips rolam de lado: a borda direita esmaece; a folga no fim deixa o último aparecer inteiro */
+.rec-chips {
+  flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 36px; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+          mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.rec-chips::-webkit-scrollbar { display: none; }
+.rec-chips > * { flex-shrink: 0; white-space: nowrap; }
 </style>

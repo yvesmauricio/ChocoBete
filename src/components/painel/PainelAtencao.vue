@@ -13,6 +13,7 @@
       </button>
     </div>
   </section>
+  <p v-else class="at-ok"><i class="fas fa-circle-check" aria-hidden="true"></i> Nenhuma pendência agora</p>
 </template>
 
 <script setup>
@@ -31,6 +32,8 @@ function abrir(p) {
 </script>
 
 <style scoped>
+.at-ok { display: flex; align-items: center; gap: 8px; font-size: var(--txt-2); color: var(--muted); }
+.at-ok i { color: var(--green); }
 .at { display: flex; flex-direction: column; gap: 8px; }
 .at-pilha { display: flex; flex-direction: column; gap: 8px; }
 

@@ -947,11 +947,11 @@ onMounted(() => {
 .pd-aviso { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 16px 0; padding: 4px 6px 4px 16px; border-radius: 14px; background: var(--green-bg); color: var(--green); font-weight: 700; }
 .pd-aviso button { min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: inherit; font: 800 .875rem var(--font); text-decoration: underline; cursor: pointer; }
 .pd-produzir-head { min-height: 16px; padding: 4px 0; }
-.pd-feitos-head { padding-bottom: 8px; }
+.pd-feitos-head { padding: 0 0 8px 16px; }
 .pd-feito-ok { flex-shrink: 0; color: var(--green); }
 
 /* Botão "+ Avulsa" do cabeçalho */
-.pd-avulsa { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--pd-choco); color: #fff; font: 800 .875rem var(--font); white-space: nowrap; cursor: pointer; }
+.pd-avulsa { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: 800 .875rem var(--font); white-space: nowrap; cursor: pointer; }
 .pd-avulsa i { font-size: .75rem; }
 .pd-avulsa:active { transform: scale(.97); }
 
@@ -980,7 +980,7 @@ onMounted(() => {
 .pd-feitos-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-right: 16px; }
 .pd-feitos-head .pd-section-title { margin-right: 0; }
 .pd-contador { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: var(--pd-tinta); color: var(--pd-berry); font-size: .78rem; font-weight: 700; margin-top: 10px; }
-.pd-feitos-busca { margin: 0 16px 10px; }
+.pd-feitos-busca { display: block; width: auto; margin: 0 16px 10px; }
 .pd-vazio { margin: 0 16px 8px; color: var(--ink-soft); font-size: .9375rem; }
 .pd-ver-mais { display: flex; margin: 12px 16px 0; border-radius: 999px; }
 

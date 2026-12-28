@@ -1,5 +1,5 @@
 export const NAV_PRINCIPAL = [
-  { id: 'painel',     icon: 'fas fa-chart-pie',           label: 'Painel' },
+  { id: 'painel',     icon: 'fas fa-house',                label: 'Painel' },
   { id: 'cozinha',    icon: 'fas fa-utensils',             label: 'Produzir' },
   { id: 'receitas',   icon: 'fas fa-book-open',            label: 'Receitas' },
   { id: 'insumos',    icon: 'fas fa-boxes',                label: 'Estoque' },

@@ -50,20 +50,12 @@
           </template>
           <template #title>{{ p.nome }}</template>
           <template #sub>
-            <span class="ing-preco">{{ RS(p.custo_por_unidade || 0) }}</span>
-            <span class="ing-dot">•</span>
-            <span :class="{'c-red fw700': precisaRepor(p)}">
-              Estoque: {{ fmtQ(p.estoque_atual, p.unidade_base) }}
-            </span>
+            <span v-if="!(precisaRepor(p) && statusValidade(p))" class="ing-preco">{{ RS(p.custo_por_unidade || 0) }}</span>
             <template v-if="statusValidade(p)">
-              <span class="ing-dot">•</span>
               <span class="badge" :class="statusValidade(p).nivel === 'vencido' ? 'badge-red' : 'badge-orange'">
                 <i class="fas fa-hourglass-end"></i> {{ statusValidade(p).texto }}
               </span>
             </template>
-          </template>
-          <!-- Direita: no celular só o atalho "+ Repor"; no desktop, as colunas da tabela. -->
-          <template #right>
             <button
               v-if="precisaRepor(p)"
               type="button"
@@ -73,6 +65,10 @@
               @mousedown.stop
               @touchstart.stop
             ><i class="fas fa-plus" aria-hidden="true"></i> Repor</button>
+          </template>
+          <!-- Direita: no celular só o atalho "+ Repor"; no desktop, as colunas da tabela. -->
+          <template #right>
+            <span class="est-qtd" :class="{ 'c-red': precisaRepor(p) }">{{ fmtQ(p.estoque_atual, p.unidade_base) }}</span>
             <div class="row-cols row-cols--insumos">
               <span class="rc rc-num">{{ RS(p.custo_por_unidade || 0) }}</span>
               <span class="rc rc-num">{{ fmtQ(p.estoque_atual, p.unidade_base) }}</span>
@@ -554,6 +550,7 @@
 </template>
 
 <script setup>
+import { precisaRepor } from '../modules/painelSugestoes.js'
 import { ref, computed, reactive, onMounted, onUnmounted, inject, watch } from 'vue'
 import { useStore } from '../store.js'
 import { R$, normalizar, maskMoney, parseMoney, fmtQtd as fmtQ, precoBaseHistorico, fmtPrecoBase } from '../utils.js'
@@ -623,9 +620,6 @@ const custoUnitario = computed(() => s.getPrecoUnitarioInsumo(form))
 const custoPor100 = computed(() =>
   ['g', 'ml'].includes(form.unidade_base) && custoUnitario.value > 0 ? custoUnitario.value * 100 : 0
 )
-
-// Estoque no mínimo (ou zerado) = precisa repor
-const precisaRepor = (p) => (p.estoque_atual || 0) <= (p.estoque_minimo || 0)
 
 const FILTROS = [
   { valor: 'todos',     rotulo: 'Todos',        ok: () => true },
@@ -1055,6 +1049,8 @@ async function confirmarAjuste() {
 </script>
 
 <style scoped>
+/* Nome do insumo inteiro, mesmo com o botão Repor ao lado */
+:deep(.row-name) { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
 .foto-campo { display: flex; gap: 14px; align-items: center; }
 .foto-campo-previa { width: 96px; height: 96px; border-radius: 14px; overflow: hidden; flex-shrink: 0; background: var(--gold-bg); border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.6rem; }
 .foto-campo-previa img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1188,4 +1184,18 @@ async function confirmarAjuste() {
 .item-blocos--novo .bloco-gestao { order: 3; }
 .item-blocos .grid-2 > .fg { min-width: 0; }
 .item-blocos .input { max-width: 100%; }
+/* Lista padrão: quantidade à direita, Repor embaixo do nome */
+.est-qtd { display: inline-block; min-width: 64px; text-align: right; white-space: nowrap; font-size: var(--txt-3); font-weight: 800; }
+.est-repor--movel { margin: 4px 0 0; flex-basis: auto; }
+:deep(.row-sub) { column-gap: 10px; row-gap: 4px; align-items: center; }
+:deep(.row-sub > *) { white-space: nowrap; }
+:deep(.row-name) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
+/* Sem foto o ícone não informa nada: fica menor */
+:deep(.row-icon-wrap .ing-icon) { width: 32px; height: 32px; font-size: .85rem; }
+/* Cartões com altura igual: cabe nome em 2 linhas + 1 linha de detalhes */
+:deep(.list-row) { min-height: 5.75rem; padding-block: 8px; }
+:deep(.row-sub) { flex-wrap: nowrap; height: 1.625rem; margin-top: 2px; column-gap: 6px; }
+:deep(.row-sub .badge) { padding: 2px 8px; }
+:deep(.row-sub .badge i) { display: none; }
+.est-repor.est-repor--movel { height: 1.625rem; margin: 0; }
 </style>

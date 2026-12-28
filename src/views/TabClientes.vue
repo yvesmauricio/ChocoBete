@@ -40,7 +40,7 @@
             <span v-else class="cl-meta"><span>Sem pedidos ainda</span></span>
             <span class="cl-chips">
               <span v-if="resumoAbertos(c)" class="cl-chip" :class="resumoAbertos(c).atrasado ? 'cl-chip--atraso' : 'cl-chip--aberto'">{{ resumoAbertos(c).texto }}</span>
-              <span v-if="!somenteLeitura && c.fiado" class="cl-chip cl-chip--fiado">{{ c.fiado.saldo > 0.009 ? 'Fiado em aberto ' + reais(c.fiado.saldo) : 'Fiado em dia' }}</span>
+              <span v-if="!somenteLeitura && c.fiado" class="cl-chip" :class="c.fiado.saldo > 0.009 ? 'cl-chip--fiado' : 'cl-chip--emdia'">{{ c.fiado.saldo > 0.009 ? 'Fiado em aberto ' + reais(c.fiado.saldo) : 'Fiado em dia' }}</span>
               <span v-if="repetidos(c).length" class="cl-chip cl-chip--repetido">Telefone repetido</span>
             </span>
           </span>
@@ -443,8 +443,8 @@ watch([() => s.tab, () => s.dadosVersao], () => {
    sem cards: cada cliente é uma linha com monograma, e o status vai em chips. */
 .cl { padding: 0 16px 110px; display: flex; flex-direction: column; gap: 14px; }
 .cl > .tab-hdr { margin: 0 -16px; }
-.cl-novo { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--brown); color: #fff; font: 800 .88rem var(--font); cursor: pointer; box-shadow: 0 2px 8px rgba(63,28,30,.22); }
-.cl-novo i { color: var(--gold-light); }
+.cl-novo { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: 800 .88rem var(--font); cursor: pointer; box-shadow: 0 2px 8px rgba(63,28,30,.22); }
+.cl-novo i { color: #fff; }
 .cl-novo:active { transform: scale(.97); }
 .cl-novo--vazio { margin-top: 10px; }
 .cl-filtros { display: flex; flex-direction: column; gap: 10px; }
@@ -582,4 +582,6 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cf-campo .cf-erro { color: var(--red); font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) { .cl-novo:active { transform: none; } .cl-painel > summary::after { transition: none; } }
+.cl-chip--emdia { background: var(--green-bg); color: var(--green); }
+.cf-nome::placeholder { font-family: var(--font); }
 </style>

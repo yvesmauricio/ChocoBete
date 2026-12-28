@@ -462,7 +462,7 @@
             <label class="cp-field cp-field--dias">
               <span>Antecedência mínima para encomendas</span>
               <div class="cp-dias-linha">
-                <input class="input" type="number" min="0" v-model.number="config.antecedencia_dias" @change="salvar">
+                <input class="input" type="number" inputmode="decimal" min="0" v-model.number="config.antecedencia_dias" @change="salvar">
                 <span class="cp-dias-sufixo">dia(s) — 0 pra não mostrar aviso</span>
               </div>
             </label>
@@ -501,7 +501,7 @@
               <label class="cp-field cp-field--dias">
                 <span>Porcentagem do sinal (Pix)</span>
                 <div class="cp-dias-linha">
-                  <input class="input" type="number" min="1" max="100" v-model.number="config.sinal_percentual" @change="salvar">
+                  <input class="input" type="number" inputmode="decimal" min="1" max="100" v-model.number="config.sinal_percentual" @change="salvar">
                   <span class="cp-dias-sufixo">% do total — valor e código Pix saem prontos</span>
                 </div>
               </label>
@@ -632,7 +632,7 @@
             <label class="cp-grupo-minimo-campo">
               <span>R$ mínimo</span>
               <input
-                type="number" min="0" step="1" class="cp-grupo-minimo-input"
+                type="number" inputmode="decimal" min="0" step="1" class="cp-grupo-minimo-input"
                 :value="categoriaMinimo(opcoesGrupoAberto.categoria)?.valor || ''"
                 placeholder="0"
                 @change="e => definirCategoriaMinimo(opcoesGrupoAberto.categoria, 'valor', e.target.value)"
@@ -641,7 +641,7 @@
             <label class="cp-grupo-minimo-campo">
               <span>Unidades mín.</span>
               <input
-                type="number" min="0" step="1" class="cp-grupo-minimo-input"
+                type="number" inputmode="decimal" min="0" step="1" class="cp-grupo-minimo-input"
                 :value="categoriaMinimo(opcoesGrupoAberto.categoria)?.unidades || ''"
                 placeholder="0"
                 @change="e => definirCategoriaMinimo(opcoesGrupoAberto.categoria, 'unidades', e.target.value)"
@@ -810,7 +810,7 @@
                     <span v-if="kpiPedidos.qtdSemData > 0" class="vc-kpi-pilula"><i class="fas fa-calendar-xmark"></i><b>{{ kpiPedidos.qtdSemData }}</b> sem data</span>
                   </div>
                 </div>
-                <div class="vc-kpi-sub">
+                <div v-if="kpiPedidos.qtdAtrasados || kpiPedidos.qtdHoje" class="vc-kpi-sub">
                   <div class="vc-kpi-sub-item vc-kpi-sub-item--vencido" :class="{ ativo: kpiPedidos.qtdAtrasados > 0 }">
                     <div class="vc-kpi-sub-rot"><i class="fas fa-triangle-exclamation"></i> Atrasados</div>
                     <div class="vc-kpi-sub-linha">
@@ -1949,7 +1949,7 @@ function resumoItensPedido(p) {
   return (p.itens || []).map(i => `${i.qtd}x ${nomeExibicaoItemPedido(i)}`).join(' + ')
 }
 function detalheRapidoPedido(p) {
-  if (!isEntrega(p)) return 'Retirada no ateliê'
+  if (!isEntrega(p)) return '' // o selo "Retirada" do cartão já informa
   const taxa = Number(p.entregaValor) > 0 ? `Taxa ${R$(p.entregaValor)}` : ''
   const fim = String(p.endereco || '').split(/[,\n-]/)[0].trim()
   return [fim, taxa].filter(Boolean).join(' • ') || 'Entrega'
@@ -4138,7 +4138,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
   position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); right: max(16px, calc((100vw - 480px) / 2 + 16px));
   z-index: 5; width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer;
   display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
-  background: #3E1F1B; color: #fff; box-shadow: 0 4px 14px rgba(62, 31, 27, .35); transition: transform .15s;
+  background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(62, 31, 27, .25); transition: transform .15s;
 }
 .tp-corpo .ped-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .ped-fab:active { transform: scale(.92); }

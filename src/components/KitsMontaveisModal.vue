@@ -36,7 +36,7 @@
           <label class="fg"><span class="label">Nome do kit</span><input class="input" v-model="f.nome" placeholder="Ex.: Caixa 5 trufas 30g" /></label>
         <label class="fg">
           <span class="label">Quantas unidades cabem</span>
-          <input class="input" type="number" min="1" max="60" v-model.number="f.capacidade" />
+          <input class="input" type="number" inputmode="decimal" min="1" max="60" v-model.number="f.capacidade" />
         </label>
 
         <div class="fg">
@@ -77,7 +77,7 @@
           <span class="label">Laço / fita / etiqueta</span>
           <div v-for="(e, ei) in f.extras" :key="ei" class="km-linha">
             <select class="input km-flex" v-model="e.uuid"><option v-for="p in embalagens" :key="p.uuid" :value="p.uuid">{{ p.nome }}</option></select>
-            <input class="input km-qtd" type="number" min="0" v-model.number="e.qtd" :title="'quantidade em ' + unidadeDe(e.uuid)" />
+            <input class="input km-qtd" type="number" inputmode="decimal" min="0" v-model.number="e.qtd" :title="'quantidade em ' + unidadeDe(e.uuid)" />
             <span class="hint">{{ unidadeDe(e.uuid) }}</span>
             <button type="button" class="btn-icon danger km-x" title="Remover extra" @click="f.extras.splice(ei, 1)"><i class="fas fa-xmark"></i></button>
           </div>
@@ -104,7 +104,7 @@
           </div>
         </label>
 
-        <label class="fg"><span class="label">Lucro que você quer (% da venda)</span><input class="input" type="number" min="0" max="90" v-model.number="f.margem" /></label>
+        <label class="fg"><span class="label">Lucro que você quer (% da venda)</span><input class="input" type="number" inputmode="decimal" min="0" max="90" v-model.number="f.margem" /></label>
             <button v-if="analise(f).sabores.length" type="button" class="btn btn-secondary btn-full" @click="aplicar(f)">
               Usar {{ R$(analise(f).sugerido) }} {{ f.preco_modo === 'fixo' ? 'como preço' : 'de adicional' }} (garante {{ f.margem }}%)
             </button>

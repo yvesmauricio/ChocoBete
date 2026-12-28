@@ -84,10 +84,15 @@ export function usePainelPendencias(s, modulos) {
     pedido('semdata', semData.value, 'receita', 'fas fa-calendar-plus', 'pedido sem data', 'pedidos sem data')
     if (!lotesDeHoje.value.length) producao(lotes.value.length, 'lote a produzir', 'lotes a produzir', 'Próximos dias')
     if (repor.value.length && itemVisivel('insumos', modulos.value)) {
+      const emb = repor.value.filter(p => p.tipo === 'embalagem').length
+      const ing = repor.value.length - emb
+      const ingredientes = plural(ing, 'ingrediente', 'ingredientes')
+      const embalagens = plural(emb, 'embalagem', 'embalagens')
+      const misto = ing > 0 && emb > 0
       out.push({
         id: 'estoque', aba: 'painel', atalho: 'compras', tom: 'estoque', icone: 'fas fa-boxes-stacked',
-        titulo: plural(repor.value.length, 'insumo para repor', 'insumos para repor'),
-        detalhe: listaCurta(repor.value, p => p.nome),
+        titulo: `${misto ? plural(repor.value.length, 'item', 'itens') : ing ? ingredientes : embalagens} para repor`,
+        detalhe: misto ? `${ingredientes} e ${embalagens}` : listaCurta(repor.value, p => p.nome),
       })
     }
     if (receitasParaConferir.value.length && itemVisivel('receitas', modulos.value)) {

@@ -46,4 +46,6 @@ const descricao = computed(() => {
 .ti-tipo.ativo i { color: #9E3B55; }
 .ti-tipo:focus-visible { outline: 3px solid #9E3B55; outline-offset: 1px; }
 .ti-desc { margin: 6px 2px 0; font-size: .8rem; color: var(--muted); }
+.ti-tipo { padding-inline: 0; }
+.ti-tipo span { max-width: 100%; font-size: .72rem; letter-spacing: -.02em; }
 </style>

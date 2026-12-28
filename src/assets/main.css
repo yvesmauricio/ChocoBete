@@ -56,6 +56,12 @@
   --font: 'Plus Jakarta Sans', -apple-system, sans-serif;
   /* Escala de texto: nada abaixo de 13px */
   --fs-mini: .8125rem;
+  /* ── Padrão visual: use estes em telas novas ou revisadas ── */
+  --accent: #9e3b55;      /* só ação principal e destaque */
+  --accent-soft: #f5e6ea;
+  --ink: #3e1f1b;
+  --txt-1: .8125rem; --txt-2: .875rem; --txt-3: 1rem; --txt-4: 1.25rem; --txt-5: 1.75rem;
+  --radius-1: 8px; --radius-2: 12px; --radius-pill: 999px;
   --font-hand: 'Caveat', cursive;
   /* Valores e números: mesma fonte do app, com algarismos tabulares (alinham em colunas) */
   --mono: 'Plus Jakarta Sans', -apple-system, sans-serif;
@@ -118,12 +124,13 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 .nav{display:flex;background:var(--surface);border-top:1px solid var(--border);padding:2px 2px max(14px,env(safe-area-inset-bottom));flex-shrink:0;z-index:var(--z-header);box-shadow:0 -1px 0 var(--border),0 -8px 24px rgba(95,45,47,.06)}
 .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 7px;border:none;background:transparent;color:var(--muted);font-size:.75rem;font-weight:700;letter-spacing:0;border-radius:0;position:relative;min-height:60px;min-width:0;transition:color var(--t)}
 .nav-btn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* 12px: exceção à escala (6 abas em 360px) */
-.nav-btn i{font-size:1.3rem;transition:transform var(--t-spring),color var(--t)}
+.nav-btn i{display:grid;place-items:center;width:48px;height:28px;border-radius:999px;font-size:1.3rem;transition:transform var(--t-spring),color var(--t)}
 /* Celular (6 abas em 360px): rótulos curtos que cabem inteiros, sem reticências */
 html:root .nav-btn{padding-inline:1px;font-size:.75rem;letter-spacing:-.2px;gap:4px}
 html:root .nav-btn span{overflow:visible;text-overflow:clip}
 .nav-btn.active{color:var(--brown);background:transparent}
-.nav-btn.active::before{content:'';position:absolute;top:0;left:22%;right:22%;height:2.5px;background:var(--gold);border-radius:0 0 3px 3px}
+/* Item ativo: fundo suave atrás do ícone (um traço no topo era cortado pelo canto arredondado da barra) */
+.nav-btn.active i{background:#f7e1e6}
 .nav-btn.active i{transform:scale(1.05);color:var(--gold-dark)}
 
 /* ── Navegação por abas (sub-header) — usada em TabAjustes e TabFinanceiro ── */
@@ -1033,3 +1040,28 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .main[data-nav="avancar"] > * { animation: nav-entra-direita .24s cubic-bezier(.22,.8,.3,1) backwards }
 .main[data-nav="voltar"] > * { animation: nav-entra-esquerda .24s cubic-bezier(.22,.8,.3,1) backwards }
 @media (prefers-reduced-motion: reduce) { .main[data-nav] > * { animation: none !important } }
+
+/* ── Padrão visual nos formulários ── */
+:root .form-section-label { text-transform: none; letter-spacing: 0; font-size: var(--txt-3); color: var(--ink); }
+:root:root .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root:root .btn-danger.btn-icon-only { background: var(--surface); border: 1px solid var(--red-dim); color: var(--red); }
+:root:root .item-resumo,
+:root:root .custo-card { background: var(--surface); border: 1px solid var(--border); }
+/* Opção escolhida: tom suave, para o vinho cheio ficar só na ação principal */
+:root:root .rec-chips .chip.active,
+:root:root .rec-unidades .unit-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); box-shadow: none; }
+:root:root .rec-resumo { background: var(--surface); border-bottom: 1px solid var(--border); }
+
+/* ── Fundo com ondas e barra de menu (mockup) ── */
+:root:root .hdr { border: 0; box-shadow: none; background: var(--bg); }
+:root:root .tab-hdr { background: var(--bg); border: 0; box-shadow: none; }
+:root:root .nav { position: relative; overflow: visible; border: 0; border-radius: 22px 22px 0 0; background: #fff6f5; box-shadow: 0 -4px 18px rgba(123,36,54,.10); }
+:root:root .nav-btn { color: #4a1c26; }
+:root:root .nav-btn i { font-size: 1.45rem; color: #4a1c26; }
+:root:root .nav-btn.active, :root:root .nav-btn.active i { color: #7b2436; }
+
+
+/* Campos numéricos sem as setinhas */
+input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
