@@ -124,13 +124,13 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 .nav{display:flex;background:var(--surface);border-top:1px solid var(--border);padding:2px 2px max(14px,env(safe-area-inset-bottom));flex-shrink:0;z-index:var(--z-header);box-shadow:0 -1px 0 var(--border),0 -8px 24px rgba(95,45,47,.06)}
 .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 7px;border:none;background:transparent;color:var(--muted);font-size:.75rem;font-weight:700;letter-spacing:0;border-radius:0;position:relative;min-height:60px;min-width:0;transition:color var(--t)}
 .nav-btn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* 12px: exceção à escala (6 abas em 360px) */
-.nav-btn i{display:grid;place-items:center;width:48px;height:28px;border-radius:999px;font-size:1.3rem;transition:transform var(--t-spring),color var(--t)}
+.nav-btn i{font-size:1.3rem;transition:transform var(--t-spring),color var(--t)}
 /* Celular (6 abas em 360px): rótulos curtos que cabem inteiros, sem reticências */
 html:root .nav-btn{padding-inline:1px;font-size:.75rem;letter-spacing:-.2px;gap:4px}
 html:root .nav-btn span{overflow:visible;text-overflow:clip}
 .nav-btn.active{color:var(--brown);background:transparent}
-/* Item ativo: fundo suave atrás do ícone (um traço no topo era cortado pelo canto arredondado da barra) */
-.nav-btn.active i{background:#f7e1e6}
+/* Traço curto e centralizado: não alcança o canto arredondado da barra */
+.nav-btn.active::before{content:'';position:absolute;top:0;left:50%;width:28px;margin-left:-14px;height:2.5px;background:var(--gold);border-radius:0 0 3px 3px}
 .nav-btn.active i{transform:scale(1.05);color:var(--gold-dark)}
 
 /* ── Navegação por abas (sub-header) — usada em TabAjustes e TabFinanceiro ── */
@@ -1059,7 +1059,7 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 :root:root .nav-btn { color: #4a1c26; }
 :root:root .nav-btn i { font-size: 1.45rem; color: #4a1c26; }
 :root:root .nav-btn.active, :root:root .nav-btn.active i { color: #7b2436; }
-
+:root:root .nav-btn.active::before { height: 4px; background: #7b2436; }
 
 /* Campos numéricos sem as setinhas */
 input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
