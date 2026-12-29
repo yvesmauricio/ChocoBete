@@ -137,10 +137,24 @@
     </section>
 
     <!-- Modal Detalhe/Edição -->
-    <BaseModal v-if="modal === 'detalhe'" :title="form.uuid ? 'Editar Item' : 'Novo Item'" @close="fecharModal">
-      <!-- ── Topo fixo: foto, nome e indicadores ao vivo (mesmo padrão do cadastro de Receitas) ── -->
-      <div class="item-fixo">
-        <div class="item-topo">
+    <BaseModal v-if="modal === 'detalhe'" :title="form.uuid ? 'Editar Item' : 'Novo Item'" @close="fecharDetalhe">
+      <template #acao>
+        <span v-if="foiAlterado" class="badge badge-orange selo-nao-salvo" role="status">Não salvo</span>
+      </template>
+      <!-- Topo fixo: só o que se calcula ou exige atenção -->
+      <div v-if="form.uuid || form.custo_por_unidade > 0" class="item-fixo">
+        <dl class="item-resumo">
+          <div><dt>Custo/{{ custoPor100 ? '100 ' : '' }}{{ form.unidade_base }}</dt><dd>{{ fmtCustoUn(custoPor100 || custoUnitario) }}</dd></div>
+          <div :class="{ alerta: abaixoDoMinimo }"><dt>{{ abaixoDoMinimo ? 'Repor' : 'Em estoque' }}</dt><dd>{{ fmtQ(form.estoque_atual || 0) }} {{ form.unidade_base }}</dd></div>
+          <div v-if="form.validade" :class="{ alerta: form.validade < new Date().toLocaleDateString('sv-SE') }"><dt>Validade</dt><dd>{{ form.validade.split('-').reverse().join('/') }}</dd></div>
+        </dl>
+      </div>
+
+      <!-- Ordem de preenchimento: o que é → como se compra → quanto tem -->
+      <div class="item-blocos">
+        <div class="form-section bloco-ident">
+          <div class="form-section-label"><i class="fas fa-tag"></i> Identificação</div>
+          <div class="ident-linha">
           <button type="button" class="item-foto" aria-label="Foto do item" @click="menuFoto = !menuFoto">
             <img v-if="fotoPrevia" :src="fotoPrevia" alt="Foto do item" />
             <FotoInsumo v-else-if="form.uuid && form.foto_v && !fotoRemover" :uuid="form.uuid" :v="form.foto_v" :tamanho="56">
@@ -148,11 +162,12 @@
             </FotoInsumo>
             <i v-else class="fas fa-camera"></i>
           </button>
-          <div class="item-nome">
-            <strong>{{ form.nome || 'Novo item' }}</strong>
-            <span>{{ form.tipo === 'embalagem' ? 'Embalagem' : 'Ingrediente' }} · toque na foto para alterar</span>
+          <div class="fg ident-nome">
+            <label class="label label-req" for="est-nome">Nome</label>
+            <input id="est-nome" v-model="form.nome" class="input" :class="{ 'input-erro': erroNome, 'input-tremer': tremer }" :aria-invalid="erroNome" :aria-describedby="erroNome ? 'est-nome-erro' : undefined" @input="limparErro" @animationend="tremer = false" placeholder="Ex: Chocolate Meio Amargo" autocomplete="off" />
           </div>
-        </div>
+          </div>
+          <p v-if="erroNome" id="est-nome-erro" class="erro-campo" role="alert">Informe o nome do item</p>
         <div v-show="menuFoto" class="item-foto-menu">
           <!-- capture="environment": no celular abre direto a câmera traseira -->
           <input ref="inputCamera" type="file" accept="image/*" capture="environment" hidden @change="aoEscolherFoto" />
@@ -170,95 +185,6 @@
         </div>
         <p v-if="processandoFoto" class="hint item-foto-info">Preparando a foto…</p>
         <p v-else-if="fotoInfo" class="hint item-foto-info">{{ fotoInfo }}</p>
-        <dl v-if="form.uuid" class="item-resumo">
-          <div :class="{ alerta: Number(form.estoque_minimo) > 0 && Number(form.estoque_atual) <= Number(form.estoque_minimo) }"><dt>Em estoque</dt><dd>{{ fmtQ(form.estoque_atual || 0) }} {{ form.unidade_base }}</dd></div>
-          <div><dt>Mínimo</dt><dd>{{ fmtQ(form.estoque_minimo || 0) }} {{ form.unidade_base }}</dd></div>
-          <div><dt>Custo/{{ form.unidade_base }}</dt><dd>{{ fmtCustoUn(custoUnitario) }}</dd></div>
-          <div :class="{ alerta: form.validade && form.validade < new Date().toLocaleDateString('sv-SE') }"><dt>Validade</dt><dd>{{ form.validade ? form.validade.split('-').reverse().join('/') : '-' }}</dd></div>
-        </dl>
-      </div>
-
-      <!-- Ordem por frequência de uso: Gestão de Estoque → Unidades & Custos → Identificação.
-           Em item novo, Identificação sobe para o topo (é preciso dar o nome antes de tudo). -->
-      <div class="item-blocos" :class="{ 'item-blocos--novo': !form.uuid }">
-        <div class="form-section bloco-gestao">
-          <div class="form-section-label">
-            <i class="fas fa-warehouse"></i> Gestão de Estoque
-            <CampoAjuda>O estoque é baixado automaticamente ao finalizar produções na tela Produzir. Aumentar o saldo aqui conta como compra no histórico de preços; para corrigir o saldo sem lançar compra, use Ajustar estoque.</CampoAjuda>
-          </div>
-          <div class="grid-2">
-            <div class="fg">
-              <label class="label" for="est-atual">Estoque atual</label>
-              <input id="est-atual" v-model.number="form.estoque_atual" class="input" type="number" inputmode="decimal" step="any" />
-            </div>
-            <div class="fg">
-              <label class="label" for="est-min">Mínimo ideal</label>
-              <input id="est-min" v-model.number="form.estoque_minimo" class="input" type="number" inputmode="decimal" step="any" />
-            </div>
-          </div>
-          <div class="fg mt-8">
-            <label class="label" for="est-validade">Validade do estoque atual <span class="label-opt">(opcional)</span></label>
-            <input id="est-validade" v-model="form.validade" class="input" type="date" />
-          </div>
-          <button v-if="form.uuid" type="button" class="btn btn-secondary btn-sm mt-8" @click="ajustarDoFormulario">
-            <i class="fas fa-sliders"></i> Ajustar estoque (sem lançar compra)
-          </button>
-        </div>
-
-        <div class="form-section bloco-custos">
-          <div class="form-section-label"><i class="fas fa-balance-scale"></i> Unidades & Custos</div>
-          <div class="fg">
-            <label class="label">Preço de compra</label>
-            <div class="input-with-prefix">
-              <span class="input-prefix">R$</span>
-              <input :value="maskMoney(form.custo_por_unidade)" @input="e => form.custo_por_unidade = parseMoney(e.target.value)" inputmode="numeric" class="input input-prefixed" />
-            </div>
-          </div>
-          <div class="grid-2">
-            <div class="fg">
-              <label class="label">Qtd na embalagem</label>
-              <input v-model.number="form.fator_conversao" class="input" type="number" inputmode="decimal" step="any" />
-            </div>
-            <div class="fg">
-              <label class="label">Unidade base</label>
-              <select v-model="form.unidade_base" class="input">
-                <option value="g">gramas (g)</option>
-                <option value="ml">mililitros (ml)</option>
-                <option value="un">unidade (un)</option>
-                <option value="cm">centímetros (cm)</option>
-                <option value="kg">quilos (kg)</option>
-              </select>
-            </div>
-          </div>
-          <div class="custo-card valor-hint" v-if="form.unidade_base === 'cm'">
-            <i class="fas fa-ruler custo-ico"></i>
-            <span>Para fita/barbante: em <strong>Qtd na embalagem</strong> coloque os centímetros do rolo (ex.: rolo de 10 m = <strong>1000</strong>). Na receita você informa só quanto usa (ex.: 30 cm).</span>
-          </div>
-          <div class="custo-card" v-if="form.custo_por_unidade > 0">
-            <i class="fas fa-calculator custo-ico"></i>
-            <span>Custo calculado: <strong>{{ fmtCustoUn(custoUnitario) }}</strong> por {{ form.unidade_base }}<template v-if="custoPor100"> ({{ RS(custoPor100) }} / 100{{ form.unidade_base }})</template></span>
-          </div>
-
-          <button type="button" class="valor-toggle" :class="{ active: form.compra_por_valor }" @click="form.compra_por_valor = !form.compra_por_valor">
-            <div class="valor-toggle-ico"><i class="fas fa-money-bill-wave"></i></div>
-            <div class="valor-toggle-txt">
-              <strong>Eu peço por valor</strong>
-              <span>Ex.: "R$ 30 de {{ form.nome || 'Amendoim' }}", não por peso</span>
-            </div>
-            <span class="switch"><span class="switch-knob"></span></span>
-          </button>
-          <div v-if="form.compra_por_valor" class="custo-card valor-hint">
-            <i class="fas fa-circle-info custo-ico"></i>
-            <span>Na lista de compras, esse item aparece como <strong>"peça ~R$ X"</strong> em vez de gramas — calculado pelo preço cadastrado acima.</span>
-          </div>
-        </div>
-
-        <div class="form-section bloco-ident">
-          <div class="form-section-label"><i class="fas fa-tag"></i> Identificação</div>
-          <div class="fg">
-            <label class="label label-req" for="est-nome">Nome</label>
-            <input id="est-nome" v-model="form.nome" class="input" placeholder="Ex: Chocolate Meio Amargo" autocomplete="off" />
-          </div>
           <div class="fg">
             <span class="label">Tipo</span>
             <div class="option-grid option-grid-2">
@@ -273,13 +199,97 @@
             </div>
           </div>
         </div>
+        <div class="form-section bloco-custos">
+          <div class="form-section-label"><i class="fas fa-balance-scale"></i> Compra</div>
+          <div class="frase">
+            <label class="label" for="est-preco">Paguei</label>
+            <div class="input-with-prefix frase-campo">
+              <span class="input-prefix">R$</span>
+              <input id="est-preco" :value="maskMoney(form.custo_por_unidade)" @input="e => form.custo_por_unidade = parseMoney(e.target.value)" inputmode="numeric" class="input input-prefixed" />
+            </div>
+            <label class="label" for="est-fator">por</label>
+            <input id="est-fator" v-model.number="form.fator_conversao" @input="fatorEditado = true" class="input" type="number" inputmode="decimal" step="any" aria-label="Quantidade na embalagem" />
+            <select v-model="form.unidade_base" class="input" aria-label="Unidade base">
+              <option value="g">g</option>
+              <option value="ml">ml</option>
+              <option value="un">un</option>
+              <option value="cm">cm</option>
+              <option value="kg">kg</option>
+            </select>
+          </div>
+          <div class="atalhos atalhos--qtd" role="group" aria-label="Atalhos de quantidade na embalagem">
+            <button
+              v-for="q in atalhosQtd"
+              :key="q"
+              type="button"
+              class="atalho"
+              :class="{ active: form.fator_conversao === q }"
+              :aria-pressed="form.fator_conversao === q"
+              @click="escolherFator(q)"
+            >{{ q }}</button>
+          </div>
+          <div class="custo-card valor-hint" v-if="form.unidade_base === 'cm'">
+            <i class="fas fa-ruler custo-ico"></i>
+            <span>Informe o rolo em centímetros: 10 m = <strong>1000</strong>.</span>
+          </div>
+        </div>
+
+        <div class="form-section bloco-gestao">
+          <div class="form-section-label">
+            <i class="fas fa-warehouse"></i> Estoque
+            <CampoAjuda>O estoque é baixado automaticamente ao finalizar produções na tela Produzir. Aumentar o saldo aqui conta como compra no histórico de preços; para corrigir o saldo sem lançar compra, use Ajustar estoque.</CampoAjuda>
+          </div>
+            <div class="fg">
+              <label class="label" for="est-atual">Estoque atual</label>
+              <div class="passo">
+                <button type="button" class="passo-btn" aria-label="Diminuir estoque atual" @click="passar('estoque_atual', -1)">−</button>
+                <input id="est-atual" v-model.number="form.estoque_atual" class="input" type="number" inputmode="decimal" step="any" />
+                <button type="button" class="passo-btn" aria-label="Aumentar estoque atual" @click="passar('estoque_atual', 1)">+</button>
+              </div>
+            </div>
+          <button v-if="form.uuid" type="button" class="btn btn-secondary btn-sm mt-8" @click="ajustarDoFormulario">
+            <i class="fas fa-sliders"></i> Ajustar estoque
+          </button>
+
+          <button type="button" class="mais-btn" :aria-expanded="maisOpcoes" aria-controls="est-mais" @click="maisOpcoes = !maisOpcoes">
+            <span>Mais opções</span>
+            <i class="fas" :class="maisOpcoes ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i>
+          </button>
+          <div v-show="maisOpcoes" id="est-mais">
+            <div class="fg">
+              <label class="label" for="est-min">Mínimo ideal</label>
+              <div class="passo">
+                <button type="button" class="passo-btn" aria-label="Diminuir mínimo ideal" @click="passar('estoque_minimo', -1)">−</button>
+                <input id="est-min" v-model.number="form.estoque_minimo" class="input" type="number" inputmode="decimal" step="any" />
+                <button type="button" class="passo-btn" aria-label="Aumentar mínimo ideal" @click="passar('estoque_minimo', 1)">+</button>
+              </div>
+            </div>
+          <div class="fg">
+            <label class="label" for="est-validade">Validade <span class="label-opt">(opcional)</span></label>
+            <input id="est-validade" v-model="form.validade" class="input" type="date" />
+            <div class="atalhos" role="group" aria-label="Atalhos de validade">
+              <button v-for="a in ATALHOS_VALIDADE" :key="a.rotulo" type="button" class="atalho" @click="somarValidade(a)">{{ a.rotulo }}</button>
+              <button v-if="form.validade" type="button" class="atalho" @click="form.validade = ''">Limpar</button>
+            </div>
+          </div>
+          <button type="button" class="valor-toggle" :class="{ active: form.compra_por_valor }" @click="form.compra_por_valor = !form.compra_por_valor">
+            <div class="valor-toggle-ico"><i class="fas fa-money-bill-wave"></i></div>
+            <div class="valor-toggle-txt">
+              <strong>Eu peço por valor</strong>
+              <span>Na lista de compras sai como "~R$", não em peso</span>
+            </div>
+            <span class="switch"><span class="switch-knob"></span></span>
+          </button>
+          </div>
+        </div>
+
       </div>
 
       <template #foot>
         <button v-if="form.uuid" class="btn btn-danger btn-icon-only" @click="excluir(form)"><i class="fas fa-trash"></i></button>
         <div class="spacer"></div>
-        <button class="btn btn-secondary" @click="fecharModal">Cancelar</button>
-        <button class="btn btn-primary" :disabled="!form.nome" @click="salvar">Salvar</button>
+        <button class="btn btn-secondary" @click="fecharDetalhe">Cancelar</button>
+        <button class="btn btn-primary" @click="salvar">Salvar</button>
       </template>
     </BaseModal>
     <EditorFoto v-if="fotoEmEdicao && modal === 'detalhe'" :src="fotoEmEdicao" :saida="640" @cancelar="fotoEmEdicao = ''" @aplicar="aplicarFotoEditada" />
@@ -309,16 +319,32 @@
             <div class="fg">
               <label class="label">{{ tipoAjusteAtual.pergunta }}</label>
               <div class="input-with-suffix">
+                <button type="button" class="passo-btn" aria-label="Diminuir quantidade" @click="passarAjuste(-1)">−</button>
                 <input v-model.number="ajValor" class="input" type="number" inputmode="decimal" min="0" step="any" />
+                <button type="button" class="passo-btn" aria-label="Aumentar quantidade" @click="passarAjuste(1)">+</button>
                 <span class="input-suffix">{{ modalAjuste.unidade_base }}</span>
+              </div>
+              <div class="atalhos" role="group" aria-label="Atalhos de quantidade">
+                <button v-for="n in incrementosAjuste" :key="n" type="button" class="atalho" @click="somarAjuste(n)">+{{ n }}</button>
+                <button type="button" class="atalho" @click="ajValor = 0">Zerar</button>
               </div>
             </div>
 
             <div v-if="ajTipo === 'retirada'" class="fg">
-              <label class="label">Motivo</label>
-              <select v-model="ajMotivo" class="input">
-                <option v-for="m in MOTIVOS_RETIRADA" :key="m" :value="m">{{ m }}</option>
-              </select>
+              <span class="label">Motivo</span>
+              <div class="option-grid option-grid-2">
+                <button
+                  v-for="m in MOTIVOS_RETIRADA"
+                  :key="m"
+                  type="button"
+                  class="option-card"
+                  :class="{ active: ajMotivo === m }"
+                  :aria-pressed="ajMotivo === m"
+                  @click="ajMotivo = m"
+                >
+                  <span class="option-label">{{ m }}</span>
+                </button>
+              </div>
             </div>
 
             <div class="fg">
@@ -561,6 +587,7 @@ import EstoqueBusca from '../components/estoque/EstoqueBusca.vue'
 import EstoqueChips from '../components/estoque/EstoqueChips.vue'
 import CampoAjuda from '../components/receitas/CampoAjuda.vue'
 import { useModalStack } from '../composables/useModalStack.js'
+import { useFormProtegido, historicoAssentar } from '../composables/useFormProtegido.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import ModalCompra from '../components/ModalCompra.vue'
 import FotoInsumo from '../components/FotoInsumo.vue'
@@ -662,7 +689,59 @@ function repor(p) {
   abrirModalPreco(p)
 }
 
-const form = reactive({ uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, validade: '', compra_por_valor: false, foto_v: null })
+const formVazio = () => ({ uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, validade: '', compra_por_valor: false, foto_v: null })
+const form = reactive(formVazio())
+
+// ── Fator de conversão acompanha a unidade base ─────────────
+let carregandoForm = false   // preencher o formulário não conta como troca de unidade
+let fatorEditado = false     // digitou ou tocou num atalho: o valor é da pessoa
+const FATOR_PADRAO = { un: 1, kg: 1, g: 1000, ml: 1000 }
+watch(() => form.unidade_base, (unidade) => {
+  if (carregandoForm || fatorEditado) return
+  if (FATOR_PADRAO[unidade]) form.fator_conversao = FATOR_PADRAO[unidade]
+}, { flush: 'sync' })
+
+// ── Atalhos do cadastro ─────────────────────────────────────
+const ATALHOS_QTD = {
+  g: [100, 250, 395, 500, 1000],
+  ml: [100, 250, 395, 500, 1000],
+  un: [1, 10, 25, 50, 100],
+  cm: [100, 500, 1000],
+  kg: [1, 2, 5, 10],
+}
+const atalhosQtd = computed(() => ATALHOS_QTD[form.unidade_base] || [])
+function escolherFator(q) {
+  form.fator_conversao = q
+  fatorEditado = true
+}
+
+// Passo dos botões − e +, na unidade do item
+const PASSOS = { g: 50, ml: 50, cm: 10, un: 1, kg: 1 }
+const somar = (valor, delta) => Math.max(0, Math.round(((Number(valor) || 0) + delta) * 1000) / 1000)
+function passar(campo, sentido) {
+  form[campo] = somar(form[campo], sentido * (PASSOS[form.unidade_base] || 1))
+}
+const abaixoDoMinimo = computed(() =>
+  Number(form.estoque_minimo) > 0 && Number(form.estoque_atual) <= Number(form.estoque_minimo)
+)
+
+const ATALHOS_VALIDADE = [
+  { rotulo: '+15 dias', dias: 15 },
+  { rotulo: '+30 dias', dias: 30 },
+  { rotulo: '+3 meses', meses: 3 },
+]
+function somarValidade({ dias = 0, meses = 0 }) {
+  const base = form.validade ? new Date(form.validade + 'T12:00:00') : new Date()
+  let ano = base.getFullYear()
+  let mes = base.getMonth()
+  let dia = base.getDate()
+  if (meses) {
+    mes += meses
+    // 30/11 + 3 meses = último dia de fevereiro, sem transbordar para março
+    dia = Math.min(dia, new Date(ano, mes + 1, 0).getDate())
+  }
+  form.validade = new Date(ano, mes, dia + dias, 12).toLocaleDateString('sv-SE')
+}
 
 // ── Foto do item ────────────────────────────────────────────
 // A foto só é gravada no "Salvar" (como o resto do formulário); "Cancelar" descarta.
@@ -842,13 +921,32 @@ function abrir(p = null) {
   modalAjuste.value = null
   fecharModalPreco()
   limparFotoPendente()
-  form.foto_v = null
-  if (p) Object.assign(form, JSON.parse(JSON.stringify(p)))
-  else Object.assign(form, { uuid: null, nome: '', tipo: 'insumo', unidade_compra: 'kg', unidade_base: 'g', fator_conversao: 1000, custo_por_unidade: 0, estoque_atual: 0, estoque_minimo: 0, validade: '', compra_por_valor: false })
-  abrirModal('detalhe')
+  carregandoForm = true
+  // Os padrões entram primeiro: campo ausente no item não herda o do item aberto antes
+  Object.assign(form, formVazio(), p ? JSON.parse(JSON.stringify(p)) : {})
+  carregandoForm = false
+  fatorEditado = false
+  // Opcionais já preenchidos aparecem abertos, para nada ficar escondido
+  maisOpcoes.value = !!(form.estoque_minimo || form.validade || form.compra_por_valor)
+  abrirModal('detalhe', guarda)
+  marcarInicial()
 }
 
+const maisOpcoes = ref(false)
+
+// ── Alterações não salvas e nome obrigatório ────────────────
+const {
+  foiAlterado, marcarInicial, podeDescartar, fecharProtegido: fecharDetalhe, guarda,
+  erro: erroNome, tremer, limparErro, avisarCampo,
+} = useFormProtegido({
+  aberto: () => modal.value === 'detalhe',
+  estado: () => [form, !!fotoNova.value, fotoRemover.value && !!form.foto_v],
+  fechar: fecharModal,
+  camada: () => fotoEmEdicao.value ? () => { fotoEmEdicao.value = '' } : null,
+})
+
 async function salvar() {
+  if (!String(form.nome || '').trim()) return avisarCampo('est-nome')
   const uuid = form.uuid || crypto.randomUUID()
   let foto_v = form.foto_v || null
   if (fotoNova.value) foto_v = Date.now()      // número novo = outros aparelhos sabem que há foto nova
@@ -869,6 +967,7 @@ async function salvar() {
 async function excluir(p) {
   const ok = await confirm.ask(`Excluir permanentemente ${p.nome}?`, { type: 'danger' })
   if (ok) {
+    await historicoAssentar()
     await s.excluirProduto(p.uuid)
     removerFoto(p.uuid)
     fecharModal()
@@ -1006,6 +1105,15 @@ const ajPrev = computed(() => {
   const r = calcularAjuste({ tipo: ajTipo.value, valor: ajValor.value, saldo: p.estoque_atual })
   return { ...r, custo: Math.abs(r.delta) * s.getPrecoUnitarioInsumo(p) }
 })
+const incrementosAjuste = computed(() =>
+  ['g', 'ml', 'cm'].includes(modalAjuste.value?.unidade_base) ? [10, 50, 100] : [1, 5, 10]
+)
+function somarAjuste(n) {
+  ajValor.value = Math.round(((Number(ajValor.value) || 0) + n) * 1000) / 1000
+}
+function passarAjuste(sentido) {
+  ajValor.value = somar(ajValor.value, sentido * (PASSOS[modalAjuste.value?.unidade_base] || 1))
+}
 const perdasMesAjuste = computed(() => {
   const hoje = new Date()
   return totalPerdasMes(ajHistorico.value, hoje.getFullYear(), hoje.getMonth())
@@ -1028,7 +1136,9 @@ async function abrirAjuste(p) {
 function fecharAjuste() {
   modalAjuste.value = null
 }
-function ajustarDoFormulario() {
+async function ajustarDoFormulario() {
+  // Ir para o ajuste fecha o cadastro: pergunta antes de perder o que foi digitado
+  if (!(await podeDescartar())) return
   const p = s.produtos.find(x => x.uuid === form.uuid)
   if (p) abrirAjuste(p)
 }
@@ -1156,7 +1266,6 @@ async function confirmarAjuste() {
 
 /* Topo fixo do cadastro: fica visível enquanto o formulário rola */
 .item-fixo { position: sticky; top: 0; z-index: 5; box-shadow: 0 2px 8px rgba(62, 31, 27, .06); }
-.item-topo { display: flex; gap: 12px; align-items: center; padding: 8px 16px; background: var(--surface); }
 .item-foto { width: 56px; height: 56px; flex-shrink: 0; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--cream); color: var(--muted); font-size: 1.3rem; cursor: pointer; }
 .item-foto img { width: 100%; height: 100%; object-fit: cover; }
 .estoque-foto-preview { cursor: zoom-in; }
@@ -1164,12 +1273,9 @@ async function confirmarAjuste() {
 .estoque-foto-visualizador { position: relative; display: flex; align-items: center; justify-content: center; max-width: 92vw; max-height: 86vh; padding: 10px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-md); }
 .estoque-foto-visualizador img { display: block; width: auto; height: auto; max-width: calc(92vw - 20px); max-height: calc(86vh - 20px); object-fit: contain; border-radius: 12px; }
 .estoque-foto-fechar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--brown-mid); box-shadow: var(--shadow-sm); font-size: 1rem; cursor: pointer; }
-.item-nome { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.item-nome strong { font-size: 1.05rem; color: var(--brown-dark); }
-.item-nome span { font-size: var(--fs-mini); color: var(--muted); }
-.item-foto-menu { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px; background: var(--surface); }
-.item-foto-info { padding: 0 16px 8px; background: var(--surface); margin: 0; }
-.item-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 8px 4px; background: #F5E6EA; text-align: center; }
+.item-foto-menu { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.item-foto-info { margin: -8px 0 16px; }
+.item-resumo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 8px 4px; background: #F5E6EA; text-align: center; }
 .item-resumo > div { min-width: 0; }
 .item-resumo dt { font-size: var(--fs-mini); color: var(--muted); }
 .item-resumo dd { margin: 0; font-size: .85rem; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -1179,9 +1285,6 @@ async function confirmarAjuste() {
 .item-blocos { display: flex; flex-direction: column; margin-top: 8px; }
 .item-blocos .form-section { margin-bottom: 0; }
 .item-blocos .form-section-label { flex-wrap: wrap; }
-.item-blocos--novo .bloco-ident  { order: 1; }
-.item-blocos--novo .bloco-custos { order: 2; }
-.item-blocos--novo .bloco-gestao { order: 3; }
 .item-blocos .grid-2 > .fg { min-width: 0; }
 .item-blocos .input { max-width: 100%; }
 /* Lista padrão: quantidade à direita, Repor embaixo do nome */
@@ -1198,4 +1301,42 @@ async function confirmarAjuste() {
 :deep(.row-sub .badge) { padding: 2px 8px; }
 :deep(.row-sub .badge i) { display: none; }
 .est-repor.est-repor--movel { height: 1.625rem; margin: 0; }
+
+/* ── Atalhos rápidos (pílulas) ── */
+.atalhos { display: flex; flex-wrap: wrap; gap: 6px; }
+.atalhos--qtd { margin: 0 0 16px; }
+
+/* Compra lida como frase: "Paguei R$ X por Y g" */
+.frase { display: grid; grid-template-columns: auto minmax(0, 1fr) 84px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.frase-campo { grid-column: 2 / -1; background: var(--surface); }
+
+.mais-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin-top: 8px; padding: 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--ink); font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer; }
+.atalho {
+  flex: 1 0 auto; min-width: 48px; min-height: 34px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface);
+  color: var(--ink); font: inherit; font-size: var(--fs-mini); font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer;
+}
+.atalho:active { transform: scale(.96); }
+.atalho:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.atalho.active,
+.option-card.active { background: var(--accent-soft); border-color: var(--accent); }
+.atalho.active { color: var(--ink); }
+.option-card.active .option-ico,
+.option-card.active .option-label { color: var(--ink); }
+
+.ident-linha { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
+.ident-nome { flex: 1; min-width: 0; margin: 0; }
+
+/* Campo com − e + */
+.passo { display: flex; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--surface); overflow: hidden; }
+.passo:focus-within { border-color: var(--brown-mid); }
+.passo .input { flex: 1; min-width: 0; padding-inline: 4px; border: 0; border-radius: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.passo-btn { flex: 0 0 40px; min-height: 48px; border: 0; background: var(--surface); color: var(--ink); font: inherit; font-size: 1.25rem; cursor: pointer; }
+.passo-btn:active { background: var(--accent-soft); }
+.passo-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+.selo-nao-salvo { align-self: center; margin-right: 4px; white-space: nowrap; }
+
+.erro-campo { margin: -10px 0 16px 66px; }
 </style>

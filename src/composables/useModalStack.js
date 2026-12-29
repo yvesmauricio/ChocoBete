@@ -15,13 +15,32 @@ export function useModalStack(initialValue = null) {
   const modal = ref(initialValue)
   const stack = [] // [{ token, previous }]
 
-  function abrirModal(next) {
+  // guarda (opcional): { segurar(), aoSegurar() }. Se segurar() for true, o "Voltar"
+  // do aparelho não fecha o modal. fecharModal() sempre fecha.
+  function abrirModal(next, guarda) {
     const previous = modal.value
-    const token = pushOverlayHistory(() => {
-      stack.pop()
+    const entrada = { token: null, porCodigo: false }
+
+    entrada.restaurar = () => {
+      const i = stack.indexOf(entrada)
+      if (i >= 0) stack.splice(i, 1)
       modal.value = previous
-    })
-    stack.push({ token, previous })
+    }
+    const aoVoltar = () => {
+      if (!entrada.porCodigo && guarda?.segurar()) {
+        // Rearma depois que o tratamento do popstate terminar
+        setTimeout(() => {
+          if (!stack.includes(entrada)) return
+          entrada.token = pushOverlayHistory(aoVoltar)
+          guarda.aoSegurar()
+        })
+        return
+      }
+      entrada.restaurar()
+    }
+
+    entrada.token = pushOverlayHistory(aoVoltar)
+    stack.push(entrada)
     modal.value = next
   }
 
@@ -31,10 +50,8 @@ export function useModalStack(initialValue = null) {
       modal.value = null
       return
     }
-    closeOverlayHistory(current.token, () => {
-      stack.pop()
-      modal.value = current.previous
-    })
+    current.porCodigo = true
+    closeOverlayHistory(current.token, current.restaurar)
   }
 
   function fecharTudo() {

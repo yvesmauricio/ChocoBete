@@ -142,7 +142,11 @@
     </section>
 
     <!-- ─── Modal Receita ──────────────────────────────────────── -->
-    <BaseModal v-if="modal === 'receita'" :title="form.uuid ? 'Editar Receita' : 'Nova Receita'" @close="fecharModal">
+    <BaseModal v-if="modal === 'receita'" :title="form.uuid ? 'Editar Receita' : 'Nova Receita'" @close="fecharReceita">
+      <template #title>
+        {{ form.uuid ? 'Editar Receita' : 'Nova Receita' }}
+        <span v-if="foiAlterado" class="badge badge-orange rec-nao-salvo" role="status">Não salvo</span>
+      </template>
       <template v-if="form.uuid" #acao>
         <button type="button" class="btn-icon" aria-label="Mais ações da receita" title="Mais ações" @click="menuReceitaAberto = true"><i class="fas fa-ellipsis-vertical"></i></button>
       </template>
@@ -178,7 +182,8 @@
 
         <div class="fg">
           <label class="label label-req" for="rec-nome">Nome da receita</label>
-          <input id="rec-nome" v-model="form.nome" class="input" placeholder="Ex: Trufa Tradicional" autocomplete="off" />
+          <input id="rec-nome" v-model="form.nome" class="input" :class="{ 'input-erro': erroNome, 'input-tremer': tremer }" :aria-invalid="erroNome" :aria-describedby="erroNome ? 'rec-nome-erro' : undefined" placeholder="Ex: Trufa Tradicional" autocomplete="off" @input="limparErro" @animationend="tremer = false" />
+          <p v-if="erroNome" id="rec-nome-erro" class="erro-campo" role="alert">Informe o nome da receita</p>
         </div>
 
         <!-- Tipo → Categoria → Tamanho: a mesma hierarquia dos filtros da lista de receitas -->
@@ -569,8 +574,8 @@
           <i class="fas fa-share-nodes"></i>
         </button>
         <div class="spacer"></div>
-        <button class="btn btn-secondary" @click="fecharModal">Cancelar</button>
-        <button class="btn btn-primary" :disabled="!form.nome || saving" @click="salvar">
+        <button class="btn btn-secondary" @click="fecharReceita">Cancelar</button>
+        <button class="btn btn-primary" :disabled="saving" @click="salvar">
           <i v-if="saving" class="fas fa-spinner fa-spin"></i>
           <span v-else>{{ form.uuid ? 'Salvar' : 'Criar' }}</span>
         </button>
@@ -968,6 +973,7 @@ import ReceitasFiltroAvancado from '../components/receitas/ReceitasFiltroAvancad
 import ReceitaAbas from '../components/receitas/ReceitaAbas.vue'
 import CampoAjuda from '../components/receitas/CampoAjuda.vue'
 import { useModalStack } from '../composables/useModalStack.js'
+import { useFormProtegido } from '../composables/useFormProtegido.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useDeleteConfirm } from '../composables/useDeleteConfirm.js'
 import { useSwipe } from '../composables/useSwipe.js'
@@ -1355,7 +1361,7 @@ function duplicarComoTamanhoFesta(r) {
   Object.assign(form, getEmptyForm())
   Object.assign(form, clone)
   resetarAbaForm()
-  abrirModal('receita')
+  abrirReceita()
 
   if (!temCascaMarcada) {
     s.notify('Nenhum ingrediente estava marcado como "Casca" nesta receita — os valores foram estimados com escala uniforme. Marque a casca (botão "Papel" ao arrastar o ingrediente) para um cálculo mais preciso da próxima vez.', 'warning', 6000)
@@ -1371,7 +1377,7 @@ function duplicarReceita(r) {
   }
   Object.assign(form, clone)
   resetarAbaForm()
-  abrirModal('receita')
+  abrirReceita()
 }
 
 function handleNomeClick(ing, idx) {
@@ -1839,7 +1845,7 @@ function abrir(r) {
     validade_dias: r.validade_dias ?? null, conservacao: r.conservacao || '', forma_id: r.forma_id || '', foto: r.foto || '',
     ingredientes: (r.ingredientes || []).map(i => ({ ...i, _key: i.id + Math.random() }))
   })
-  abrirModal('receita')
+  abrirReceita()
 }
 
 const alertasAnalise = ref([])
@@ -2012,7 +2018,34 @@ async function preencherValidades() {
   s.notify(falhas ? `${falhas} receita(s) não foram atualizadas.` : 'Validades preenchidas.', falhas ? 'error' : 'success')
 }
 
+// ── Alterações não salvas e nome obrigatório ────────────────
+const {
+  foiAlterado, marcarInicial, fecharProtegido: fecharReceita, guarda,
+  erro: erroNome, tremer, limparErro, avisarCampo,
+} = useFormProtegido({
+  aberto: () => modal.value === 'receita',
+  estado: () => form,
+  fechar: fecharModal,
+  // O "Voltar" fecha primeiro o que está por cima da receita
+  camada: () => {
+    if (fotoEmEdicao.value) return () => { fotoEmEdicao.value = '' }
+    if (showPicker.value) return fecharPicker
+    if (ingOpcoesKey.value) return fecharOpcoesIng
+    if (menuReceitaAberto.value) return () => { menuReceitaAberto.value = false }
+    return null
+  },
+})
+
+function abrirReceita() {
+  abrirModal('receita', guarda)
+  marcarInicial()
+}
+
 async function salvar() {
+  if (!String(form.nome || '').trim()) {
+    trocarAba('basico')
+    return avisarCampo('rec-nome')
+  }
   if (!form.eh_intermediaria && pesoEsperado.value && Math.abs(diferencaPeso.value) > PESO_TOLERANCIA_G) {
     const ok = await confirm.ask(
       `A soma dos ingredientes (${totalIngredientesG.value.toFixed(0)}g) difere do peso esperado (${pesoEsperado.value.toFixed(0)}g). Deseja salvar assim mesmo?`,
@@ -2644,4 +2677,5 @@ async function excluirDireto(r) {
 }
 .rec-chips::-webkit-scrollbar { display: none; }
 .rec-chips > * { flex-shrink: 0; white-space: nowrap; }
+.rec-nao-salvo { display: table; margin-top: 2px; font-family: var(--font); line-height: 1.3; }
 </style>
