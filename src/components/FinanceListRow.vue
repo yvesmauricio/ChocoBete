@@ -52,7 +52,7 @@ const variantClass = computed(() => ({
   border-left: 5px solid transparent;
   border-radius: var(--r-md);
   box-shadow: var(--shadow-sm);
-  transition: background 0.15s, border-left-color 0.15s;
+  transition: background var(--t), border-left-color var(--t);
 }
 
 .finance-list-row.interactive { cursor: pointer; }
@@ -78,7 +78,7 @@ const variantClass = computed(() => ({
 }
 
 .finance-row-title {
-  font-size: .9rem;
+  font-size: var(--fs-md);
   font-weight: 500;
   color: var(--text);
   white-space: nowrap;
@@ -87,7 +87,7 @@ const variantClass = computed(() => ({
 }
 
 .finance-row-sub {
-  font-size: var(--fs-mini);
+  font-size: var(--fs-sm);
   color: var(--muted);
   display: flex;
   align-items: center;

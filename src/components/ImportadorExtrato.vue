@@ -40,7 +40,7 @@
 import { ref, watch, computed } from 'vue'
 import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
-import { R$, normalizar, formatarData, labelNatureza, processarCsv, parseValorBr, parseDataBr, detectarColunasExtrato, lerArquivoComoTexto } from '../utils.js'
+import { R$, processarCsv, parseValorBr, parseDataBr, detectarColunasExtrato, lerArquivoComoTexto } from '../utils.js'
 import ImportadorBase from './ImportadorBase.vue'
 
 const confirmar = useConfirm()
@@ -164,7 +164,7 @@ async function onDesfazer() {
 
 .stat-label {
   display: block;
-  font-size: var(--fs-mini);
+  font-size: var(--fs-sm);
   font-weight: 800;
   color: var(--muted);
   text-transform: uppercase;
@@ -174,9 +174,8 @@ async function onDesfazer() {
 
 .stat-value {
   font-family: var(--mono);
-  font-size: 1rem;
+  font-size: var(--fs-xl);
   color: var(--brown);
 }
 
-.c-green { color: var(--green); }
 </style>

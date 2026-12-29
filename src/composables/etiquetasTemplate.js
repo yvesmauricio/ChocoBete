@@ -229,7 +229,6 @@ export function templatesPersonalizados(company) {
 
 // Cada tipo de etiqueta ("uso") escolhe o seu template. 'produto' fica em etiqueta_template_id (como
 // desde o editor visual); os outros em company.etiqueta_templates_uso = { producao, armazenamento, marca }.
-export const USOS = Object.freeze(['produto', 'producao', 'armazenamento', 'marca'])
 
 export function idDoUso(company, uso = 'produto') {
   if (uso === 'produto') return String(company?.etiqueta_template_id || '')
@@ -243,7 +242,6 @@ export function templateDoUso(company, uso = 'produto') {
 }
 
 /** Template em uso nas etiquetas de produto, ou null (clássica). */
-export const templateAtual = (company) => templateDoUso(company, 'produto')
 
 // ── Modelo inicial ──────────────────────────────────────────────────────────
 // Na tela de Etiquetas não existe mais "etiqueta padrão" à parte: tudo é modelo. Enquanto a loja não

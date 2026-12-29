@@ -44,15 +44,15 @@ watch(() => props.aberto, async (aberto) => {
 
 <style scoped>
 .ma-backdrop { position: fixed; inset: 0; z-index: 1300; background: rgba(63,28,30,.55); display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
-.ma-sheet { width: min(480px,100%); max-height: 88dvh; overflow: auto; background: var(--bg); border-radius: 22px; padding: 16px; color: var(--brown-dark); outline: none; font-synthesis: none; }
+.ma-sheet { width: min(480px,100%); max-height: 88dvh; overflow: auto; background: var(--bg); border-radius: var(--r-xl); padding: 16px; color: var(--brown-dark); outline: none; font-synthesis: none; }
 .ma-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 8px; }
 .ma-txt { min-width: 0; }
-.ma-head h3 { margin: 0; font: 400 21px/1.25 var(--font-display, serif); overflow-wrap: anywhere; }
-.ma-head p { margin: 2px 0 0; font-size: .8125rem; color: var(--ink-soft); overflow-wrap: anywhere; }
-.ma-close { width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--border2); background: var(--surface); color: var(--brown-dark); font-size: 1rem; cursor: pointer; }
-.ma-lista { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+.ma-head h3 { margin: 0; font: 400 var(--fs-4xl)/1.25 var(--font-display); overflow-wrap: anywhere; }
+.ma-head p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--ink-soft); overflow-wrap: anywhere; }
+.ma-close { width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--border2); background: var(--surface); color: var(--brown-dark); font-size: var(--fs-xl); cursor: pointer; }
+.ma-lista { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
 .ma-lista li + li { border-top: 1px solid var(--border); }
-.ma-acao { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 16px; border: 0; background: transparent; color: var(--brown-dark); font: 600 1rem var(--font-body, inherit); text-align: left; cursor: pointer; }
+.ma-acao { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 16px; border: 0; background: transparent; color: var(--brown-dark); font: 600 var(--fs-xl) var(--font); text-align: left; cursor: pointer; }
 .ma-acao i { width: 20px; text-align: center; color: var(--brown-mid); }
 .ma-acao:active { background: var(--gold-bg); }
 .ma-acao--perigo, .ma-acao--perigo i { color: var(--red); }

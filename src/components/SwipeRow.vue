@@ -83,10 +83,10 @@ onBeforeUnmount(() => {
 .swipe-wrap {
   position: relative;
   overflow: hidden;
-  background: var(--surface, #fff);
+  background: var(--surface);
   margin: 0 12px 8px;
-  border: 1px solid var(--border, #e5e7eb);
-  border-radius: var(--r-md, 10px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
   box-shadow: 0 1px 3px rgba(95,45,47,.05);
   isolation: isolate;
   transform: translateZ(0);
@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   width: 100%;
-  background: var(--card, #fff);
+  background: var(--surface);
   display: flex;
   align-items: stretch;
 }
@@ -113,14 +113,14 @@ onBeforeUnmount(() => {
   height: 44px;
   margin-right: 2px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: transparent;
-  color: var(--muted, #9b8b7a);
-  font-size: 17px;
+  color: var(--muted);
+  font-size: var(--fs-2xl);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.swipe-more:active { background: var(--cream-deep, #f6e8e6); }
+.swipe-more:active { background: var(--cream-deep); }
 
 /* Botões inline: escondidos no celular; o desktop com mouse os reexibe (main.css) */
 .swipe-btns { display: none; }

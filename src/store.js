@@ -1101,7 +1101,7 @@ function calcularProducaoFantasma() {
  * Sugere possíveis produções da Bete baseado na diferença
  */
 function sugerirProducaoFantasma() {
-  const { diferenca, producaoBete, valorProducaoBete } = producaoFantasma.value
+  const { diferenca } = producaoFantasma.value
   
   if (diferenca <= 0) return null
   

@@ -46,11 +46,9 @@
 <script setup>
 import { inject, computed } from 'vue'
 import { useStore } from '../store.js'
-import { useConfirm } from '../composables/useConfirm.js'
 
 const s = useStore()
 const atalhoHeader = inject('atalhoHeader', null)
-const confirmar = useConfirm()
 
 // Esse perfil (Admin) não sincroniza sozinho a cada alteração — diferente
 // do perfil da Bete. Por isso o botão precisa continuar clicável também

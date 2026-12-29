@@ -78,10 +78,6 @@ export function precoDoKit(formato, escolhas) {
 export const totalEscolhido = (escolhas) => (escolhas || []).reduce((t, e) => t + (Number(e.qtd) || 0), 0)
 
 /** { ok, faltam, sobram } — o kit só entra no pedido com a caixa CHEIA. */
-export function validarEscolhas(formato, escolhas) {
-  const n = totalEscolhido(escolhas)
-  return { ok: n === formato.capacidade, faltam: Math.max(0, formato.capacidade - n), sobram: Math.max(0, n - formato.capacidade) }
-}
 
 /**
  * Custo de produzir 1 kit (só pro dono ver margem — nunca vai pro cliente).
@@ -102,10 +98,6 @@ export function custoDoKit(formato, { escolhas = null, opcoes = [], custoSabor, 
 }
 
 /** Texto curto pra nota/pedido: "Caixa 5 trufas: 2x Tradicional, 3x Maracujá" */
-export function descreverKit(formato, escolhas) {
-  const partes = (escolhas || []).filter(e => e.qtd > 0).map(e => `${e.qtd}x ${e.nome}`)
-  return `${formato.nome}: ${partes.join(', ')}`
-}
 
 /** Preço de venda sempre em reais inteiros, arredondado pra cima (nunca come o lucro). */
 export function precoInteiro(v) { return Math.ceil(round2(v)) }

@@ -26,7 +26,7 @@
 import { computed, ref, watch } from 'vue'
 import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
-import { R$, normalizar, parseValorBr, processarCsv, parseDataBr, detectarColunasExtrato, lerArquivoComoTexto } from '../utils.js'
+import { normalizar, parseValorBr, processarCsv, parseDataBr, detectarColunasExtrato, lerArquivoComoTexto } from '../utils.js'
 import ImportadorBase from './ImportadorBase.vue'
 
 const confirmar = useConfirm()

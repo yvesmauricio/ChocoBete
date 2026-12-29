@@ -47,15 +47,15 @@ const niveis = ORDEM_MARGEM.map(id => ({ id, rotulo: MARGEM_NIVEIS[id]?.rotulo |
 
 <style scoped>
 .rfa { padding: 16px; }
-.rfa-tit { margin: 0 0 10px; font-size: .9375rem; font-weight: 800; color: var(--brown-dark); }
+.rfa-tit { margin: 0 0 10px; font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); }
 .rfa-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .rfa-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
   border: 1.5px solid var(--border); border-radius: var(--r-full); background: var(--surface);
-  color: var(--ink-soft); font: inherit; font-size: var(--fs-mini); font-weight: 700; cursor: pointer;
+  color: var(--ink-soft); font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
 }
 .rfa-chip:disabled { opacity: .45; cursor: default; }
-.rfa-chip--ativo { background: #3E1F1B; border-color: #3E1F1B; color: #fff; }
+.rfa-chip--ativo { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .rfa-n { font-weight: 600; opacity: .7; }
 .rfa-foot { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; padding: 12px 16px; }
 </style>

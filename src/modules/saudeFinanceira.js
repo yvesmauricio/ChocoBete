@@ -182,7 +182,6 @@ export function statusDas({ financeiro = [], hoje, dasValor = 0, atribuicoes = {
     if (inicioExtrato && venc < inicioExtrato) continue // antes do extrato: não dá para saber
     competencias.push({ ym, venc })
   }
-  const emJanela = new Set(competencias.map(c => c.ym))
   const fora = new Set(Object.keys(atribuicoes).filter(k => k.startsWith('mes:') && atribuicoes[k] === 'fora').map(k => k.slice(4)))
 
   // 1) Ligar cada pagamento a uma competência

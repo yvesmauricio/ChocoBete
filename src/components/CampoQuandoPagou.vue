@@ -54,17 +54,17 @@ function onData(e) {
 
 <style scoped>
 .qp { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-.qp-rot { font-size: var(--fs-mini); font-weight: 700; color: var(--muted); }
+.qp-rot { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 .qp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .qp-chip {
   position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
   border-radius: var(--r-full); border: 1.5px solid var(--border); background: var(--surface); color: var(--muted);
-  font: 700 var(--fs-mini) var(--font); cursor: pointer; white-space: nowrap; transition: all var(--t);
+  font: 700 var(--fs-sm) var(--font); cursor: pointer; white-space: nowrap; transition: all var(--t);
 }
 .qp-chip:active { transform: scale(.96); }
 .qp-chip:focus-visible, .qp-chip--data:focus-within { outline: 3px solid rgba(138,72,76,.4); outline-offset: 2px; }
-.qp-chip.ativo { background: var(--brown); color: #fff; border-color: var(--brown); }
+.qp-chip.ativo { background: var(--brown); color: var(--surface); border-color: var(--brown); }
 .qp-data { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; margin: 0; }
-.qp-aviso { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--gold-bg); color: var(--brown-dark); font-size: .82rem; font-weight: 600; line-height: 1.35; }
+.qp-aviso { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--gold-bg); color: var(--brown-dark); font-size: var(--fs-sm); font-weight: 600; line-height: 1.35; }
 .qp-aviso i { margin-top: 2px; color: var(--gold-dark); }
 </style>

@@ -19,11 +19,6 @@ export function dataBuild(v) {
  * "v3.0.0 → v3.1.0". Se é o mesmo (publicou sem mudar o número), inclui a data
  * do build pra não parecer que nada mudou.
  */
-export function rotulosVersao(atual, nova) {
-  const mesmaVersao = atual?.versao === nova?.versao
-  const rot = (v) => `v${v?.versao ?? '?'}` + (mesmaVersao && dataBuild(v) ? ` · ${dataBuild(v)}` : '')
-  return { atual: rot(atual), nova: rot(nova) }
-}
 
 /**
  * Lê /version.json direto da rede (ignora cache e service worker) e diz POR QUE falhou:
@@ -50,10 +45,6 @@ export async function consultarVersaoPublicada() {
 }
 
 /** Como antes: a versão publicada, ou null se não deu para ler (o motivo está em consultarVersaoPublicada). */
-export async function buscarVersaoPublicada() {
-  const r = await consultarVersaoPublicada()
-  return r.ok ? r.dados : null
-}
 
 /** Mensagem em português, com o que fazer, para cada motivo de falha. */
 export function descreverFalhaVersao(motivo, status) {

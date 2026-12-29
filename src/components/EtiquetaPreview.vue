@@ -41,7 +41,7 @@ const descricao = computed(() => `Pré-visualização de etiquetas: ${props.sabo
 
 <style scoped>
 .etq-prev {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   padding: 10px 8px;

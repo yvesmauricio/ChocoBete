@@ -13,10 +13,6 @@ export function normalizarInstagram(bruto) {
   return t.toLowerCase()
 }
 
-export function urlInstagram(usuario) {
-  const u = normalizarInstagram(usuario)
-  return u ? `https://instagram.com/${u}` : ''
-}
 
 /** Só apresentação: "(21) 99943-0023" → "(21) 9 9943-0023". O dado salvo não muda. */
 export function telefoneBonito(bruto) {

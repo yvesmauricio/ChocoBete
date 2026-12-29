@@ -441,14 +441,14 @@ onUnmounted(() => {
   width: var(--fab-size); height: var(--fab-size);
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--surface);
   border: none;
-  font-size: 1.3rem;
+  font-size: var(--fs-3xl);
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 3px 12px rgba(95,45,47,.3);
   z-index: calc(var(--z-header) + 5);
   cursor: pointer;
-  transition: transform .15s, box-shadow .15s;
+  transition: transform var(--t), box-shadow var(--t);
 }
 .fab:active { transform: scale(.91); box-shadow: 0 2px 8px rgba(95,45,47,.2); }
 .fab-pop-enter-active { animation: fab-in .22s cubic-bezier(.34,1.56,.64,1); }

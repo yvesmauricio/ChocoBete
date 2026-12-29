@@ -55,53 +55,51 @@ const emit = defineEmits(['abrir'])
 </script>
 
 <style scoped>
-.pc {
-  --pc-choc: #3E1F1B; --pc-berry: #9E3B55;
-  display: flex; flex-direction: column; gap: 8px; min-width: 0;
-  padding: 12px 14px 0; background: #fff; border: 1px solid var(--border); border-radius: 16px;
+.pc { display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding: 12px 14px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm); cursor: pointer; text-align: left;
   transition: transform .1s, border-color var(--t);
 }
 .pc:active { transform: scale(.985); border-color: var(--brown-light); }
-.pc:focus-visible { outline: 3px solid var(--pc-berry); outline-offset: 2px; }
+.pc:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .pc--atraso { border-color: var(--red-dim); }
 .pc--cancelado { opacity: .75; }
 
 .pc-l1, .pc-l2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
 .pc-quem { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.pc-nome { min-width: 0; font-size: 1rem; font-weight: 800; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pc-valor { flex-shrink: 0; font-family: var(--mono); font-size: 1rem; font-weight: 800; color: var(--pc-choc); white-space: nowrap; }
+.pc-nome { min-width: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-valor { flex-shrink: 0; font-family: var(--mono); font-size: var(--fs-xl); font-weight: 800; color: var(--ink); white-space: nowrap; }
 
-.pc-pg { display: block; text-align: right; font-size: var(--fs-mini); font-weight: 700; color: var(--ink-soft); }
+.pc-pg { display: block; text-align: right; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-soft); }
 .pc-tipo {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
-  border-radius: var(--r-full); font-size: .75rem; font-weight: 800; white-space: nowrap;
+  border-radius: var(--r-full); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap;
 }
-.pc-tipo i { font-size: .7rem; }
+.pc-tipo i { font-size: var(--fs-2xs); }
 .pc-tipo--retirada { background: #E3F4EF; color: #1B6B5A; }
-.pc-tipo--entrega  { background: #F8E6EB; color: var(--pc-berry); }
+.pc-tipo--entrega  { background: var(--accent-soft); color: var(--accent); }
 
-.pc-quando { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-mini); font-weight: 700; color: var(--muted); }
-.pc-quando i { flex-shrink: 0; font-size: .75rem; opacity: .8; }
+.pc-quando { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.pc-quando i { flex-shrink: 0; font-size: var(--fs-xs); opacity: .8; }
 .pc-quando span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-quando--vazio { font-weight: 600; }
 .pc-quando--atraso { color: var(--red); }
 
 .pc-status {
   flex-shrink: 0; padding: 2px 10px; border-radius: var(--r-full); white-space: nowrap;
-  font-size: .75rem; font-weight: 800; background: var(--gold-bg); color: var(--gold-dark);
+  font-size: var(--fs-xs); font-weight: 800; background: var(--gold-bg); color: var(--gold-dark);
 }
 .pc-status.is-agendado  { background: #E6EEFB; color: #2A55A8; }
 .pc-status.is-pronto, .pc-status.is-entregue { background: var(--green-bg); color: var(--green); }
 .pc-status.is-atrasado  { background: var(--red-bg); color: var(--red); }
 .pc-status.is-cancelado { background: var(--cream-deep); color: var(--muted); }
 
-.pc-junto { margin: 0; display: flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 800; color: var(--pc-berry); }
-.pc-junto i { font-size: .7rem; }
+.pc-junto { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 800; color: var(--accent); }
+.pc-junto i { font-size: var(--fs-2xs); }
 
 /* Resumo dos itens: até 2 linhas, quebra só entre palavras */
 .pc-itens {
-  margin: 0; font-size: .875rem; line-height: 1.35; font-weight: 600; color: var(--text);
+  margin: 0; font-size: var(--fs-md); line-height: 1.35; font-weight: 600; color: var(--text);
   overflow-wrap: break-word; word-break: normal; hyphens: none;
   display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
@@ -112,10 +110,10 @@ const emit = defineEmits(['abrir'])
 }
 .pc-zap {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
-  font-size: .8125rem; font-weight: 800; color: var(--green); text-decoration: none; white-space: nowrap;
+  font-size: var(--fs-sm); font-weight: 800; color: var(--green); text-decoration: none; white-space: nowrap;
 }
-.pc-zap i { font-size: 1rem; }
+.pc-zap i { font-size: var(--fs-xl); }
 .pc-zap:active { opacity: .6; }
 .pc-zap--off { color: var(--text-faint); }
-.pc-detalhe { min-width: 0; font-size: .75rem; font-weight: 600; color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-detalhe { min-width: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

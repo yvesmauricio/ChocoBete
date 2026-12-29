@@ -120,21 +120,21 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.ep-ov { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
-.ep { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: #fff; }
+.ep-ov { position: fixed; inset: 0; z-index: var(--z-popover); display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
+.ep { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--surface); }
 header { display: flex; justify-content: space-between; align-items: center; }
 h3 { margin: 0; }
-button { min-width: 44px; min-height: 44px; border: 1px solid var(--border2); border-radius: 10px; background: #fff; color: var(--brown); font-weight: 800; }
+button { min-width: 44px; min-height: 44px; border: 1px solid var(--border2); border-radius: var(--r-sm); background: var(--surface); color: var(--brown); font-weight: 800; }
 button:disabled { opacity: .35; }
-.ep-aviso { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--orange-bg); color: var(--orange); font-weight: 700; }
+.ep-aviso { margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--orange-bg); color: var(--orange); font-weight: 700; }
 .ep-itens { list-style: none; margin: 0; padding: 0; }
 .ep-itens li { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .ep-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ep-nome small, .ep-antes { color: var(--muted); font-size: var(--fs-mini); }
+.ep-nome small, .ep-antes { color: var(--muted); font-size: var(--fs-sm); }
 .ep-qtd { min-width: 28px; text-align: center; font-weight: 800; }
-label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: var(--fs-mini); }
-select, input, textarea { min-height: 48px; padding: 10px 12px; border: 1px solid var(--border2); border-radius: 10px; background: #fff; font: inherit; font-size: 16px; }
-.ep-total { display: flex; justify-content: space-between; margin: 0; font-size: 1.1rem; }
+label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: var(--fs-sm); }
+select, input, textarea { min-height: 48px; padding: 10px 12px; border: 1px solid var(--border2); border-radius: var(--r-sm); background: var(--surface); font: inherit; font-size: var(--fs-xl); }
+.ep-total { display: flex; justify-content: space-between; margin: 0; font-size: var(--fs-2xl); }
 .ep-antes { margin: -10px 0 0; text-align: right; }
-.ep-salvar { min-height: 50px; border: 0; background: var(--brown); color: #fff; }
+.ep-salvar { min-height: 50px; border: 0; background: var(--brown); color: var(--surface); }
 </style>

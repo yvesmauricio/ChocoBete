@@ -28,5 +28,5 @@ defineProps({
 
 <style scoped>
 .sub-item-receita { font-weight: 700; }
-.sub-ico { font-size: var(--fs-mini); margin: 0 2px; opacity: .75; }
+.sub-ico { font-size: var(--fs-sm); margin: 0 2px; opacity: .75; }
 </style>

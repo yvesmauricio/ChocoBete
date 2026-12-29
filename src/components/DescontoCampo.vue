@@ -65,7 +65,7 @@ function onValor(e) {
 .dsc-add {
   width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px;
   background: transparent; border: 1.5px dashed var(--border); border-radius: var(--r-md);
-  color: var(--brown-mid); font-family: var(--font); font-size: 13px; font-weight: 800; cursor: pointer;
+  color: var(--brown-mid); font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; cursor: pointer;
 }
 .dsc-add:active { transform: scale(.98); }
 .dsc-card {
@@ -73,7 +73,7 @@ function onValor(e) {
   border-radius: var(--r-md); box-shadow: var(--shadow);
 }
 .dsc-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.dsc-titulo { font-size: 13px; font-weight: 800; color: var(--brown-mid); display: flex; gap: 6px; align-items: center; }
+.dsc-titulo { font-size: var(--fs-sm); font-weight: 800; color: var(--brown-mid); display: flex; gap: 6px; align-items: center; }
 .dsc-remover {
   width: 30px; height: 30px; border: none; border-radius: 50%; cursor: pointer;
   background: var(--red-bg); color: var(--red);
@@ -86,10 +86,10 @@ function onValor(e) {
 .dsc-valor span { font-weight: 800; color: var(--red); font-family: var(--mono); }
 .dsc-valor input {
   flex: 1; min-width: 0; border: none; outline: none; background: transparent;
-  font-size: 18px; font-weight: 800; font-family: var(--mono); color: var(--brown-dark);
+  font-size: var(--fs-2xl); font-weight: 800; font-family: var(--mono); color: var(--brown-dark);
 }
 .dsc-motivo {
   padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--r-sm);
-  font-size: 14px; color: var(--text); background: var(--surface); outline: none; font-family: var(--font);
+  font-size: var(--fs-md); color: var(--text); background: var(--surface); outline: none; font-family: var(--font);
 }
 </style>

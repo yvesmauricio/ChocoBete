@@ -25,7 +25,7 @@ const emit = defineEmits(['close'])
 .modal-bg {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-modal);
   display: flex;
   align-items: stretch;
   justify-content: center;
@@ -71,7 +71,7 @@ const emit = defineEmits(['close'])
   border: none;
   background: transparent;
   color: var(--brown-dark);
-  font-size: 1.05rem;
+  font-size: var(--fs-xl);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -89,7 +89,7 @@ const emit = defineEmits(['close'])
 .modal-title {
   flex: 1;
   min-width: 0;
-  font: 400 1.5rem/1.1 var(--font-display);
+  font: 400 var(--fs-5xl)/1.1 var(--font-display);
   letter-spacing: -.01em;
   font-synthesis: none;
   color: var(--brown-dark);

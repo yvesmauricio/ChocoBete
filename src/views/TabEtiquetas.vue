@@ -238,7 +238,7 @@ import {
   camposDaReceita, camposDoInsumo, camposUsadosPeloTemplate, proximoLote, consomeSequencia, dataISO, lerDataISO
 } from '../composables/etiquetasCampos.js'
 import {
-  modeloAtual, lerPosicao, patchPosicao, descreverModelo, montarSvgModelo, areaUtil, criarGrade
+  modeloAtual, lerPosicao, patchPosicao, montarSvgModelo, areaUtil, criarGrade
 } from '../composables/etiquetasModelos.js'
 import {
   imprimirEtiquetas, gerarPdfEtiquetas, lerMetodo, salvarMetodo, lerCalibracao, calibracaoAtiva, carregarPrefsEtiquetas
@@ -257,7 +257,6 @@ watch(() => s.company, (val) => {
 // Mora em company (etiqueta_modelo_id, etiqueta_modelos, posicoes_folha) → vai no backup e na sincronização.
 const modelo = computed(() => modeloAtual(company))
 const porFolha = computed(() => modelo.value.colunas * modelo.value.linhas)
-const descricaoFolha = computed(() => descreverModelo(modelo.value))
 const miniaturaFolha = computed(() => montarSvgModelo(modelo.value))
 
 // Próxima posição livre DESTA folha (1…porFolha). Edita só a cópia local; grava ao gerar.
@@ -841,10 +840,10 @@ async function gerarEtiquetasAvulsas(formato) {
 .etq-content { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
 .etq-corpo { padding: 12px; }
 .etq-passo { display: flex; flex-direction: column; }
-.etq-secao-tit { margin: 0 0 8px; font-size: .86rem; font-weight: 800; color: #3E1F1B; }
+.etq-secao-tit { margin: 0 0 8px; font-size: var(--fs-md); font-weight: 800; color: var(--ink); }
 .etq-secao-tit--prox { margin-top: 14px; }
-.etq-campos { margin-bottom: 12px; padding: 12px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--surface); }
-.etq-aviso { display: flex; gap: 8px; font-size: .78rem; color: var(--brown-mid); background: var(--orange-bg); border-radius: var(--r-sm); padding: 8px 10px; margin-top: 6px; line-height: 1.35; }
+.etq-campos { margin-bottom: 12px; padding: 12px; border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.etq-aviso { display: flex; gap: 8px; font-size: var(--fs-xs); color: var(--brown-mid); background: var(--orange-bg); border-radius: var(--r-sm); padding: 8px 10px; margin-top: 6px; line-height: 1.35; }
 .etq-resumo-final { margin-bottom: 12px; }
 
 /* Barra fixa no rodapé: Voltar/Continuar sempre visíveis, sem exigir rolagem até o fim da tela.
@@ -858,46 +857,46 @@ async function gerarEtiquetasAvulsas(formato) {
 
 /* ── Passo 2: busca ── */
 .etq-busca { position: relative; display: flex; align-items: center; margin-bottom: 10px; }
-.etq-busca i { position: absolute; left: 13px; color: var(--muted); font-size: .82rem; pointer-events: none; }
+.etq-busca i { position: absolute; left: 13px; color: var(--muted); font-size: var(--fs-sm); pointer-events: none; }
 .etq-busca-input {
-  width: 100%; height: 40px; padding: 0 12px 0 34px; border: 1.5px solid var(--border); border-radius: 20px;
-  background: var(--surface); color: var(--text); font-size: .9rem; outline: none;
+  width: 100%; height: 40px; padding: 0 12px 0 34px; border: 1.5px solid var(--border); border-radius: var(--r-xl);
+  background: var(--surface); color: var(--text); font-size: var(--fs-md); outline: none;
 }
-.etq-busca-input:focus { border-color: #3E1F1B; box-shadow: 0 0 0 3px rgba(62,31,27,.08); }
+.etq-busca-input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(62,31,27,.08); }
 
 /* ── Passo 3: Sequencial | Manual ── */
-.etq-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; margin-bottom: 8px; border-radius: 14px; background: #F5E6EA; }
-.etq-seg-btn { min-height: 38px; border: 0; border-radius: 11px; background: transparent; color: #9E3B55; font-size: .84rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.etq-seg-btn.ativo { background: #3E1F1B; color: #fff; }
-.etq-seg-btn:focus-visible { outline: 3px solid #9E3B55; outline-offset: 1px; }
-.etq-seg-dica { margin: 0 2px 8px; font-size: .78rem; line-height: 1.35; color: var(--muted); }
+.etq-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; margin-bottom: 8px; border-radius: var(--r-md); background: var(--accent-soft); }
+.etq-seg-btn { min-height: 38px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--accent); font-size: var(--fs-sm); font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.etq-seg-btn.ativo { background: var(--ink); color: var(--surface); }
+.etq-seg-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.etq-seg-dica { margin: 0 2px 8px; font-size: var(--fs-xs); line-height: 1.35; color: var(--muted); }
 
 /* ── Rótulos e dicas ── */
-.etq-outras-rotulo { font-size: .86rem; font-weight: 800; color: #3E1F1B; }
-.etq-outras-dica { margin: 10px 0 0; font-size: .82rem; line-height: 1.45; color: var(--muted); }
-.etq-outras-dica i { color: #9E3B55; margin-right: 4px; }
+.etq-outras-rotulo { font-size: var(--fs-md); font-weight: 800; color: var(--ink); }
+.etq-outras-dica { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
+.etq-outras-dica i { color: var(--accent); margin-right: 4px; }
 /* Prévia da etiqueta (passos Modelo e Imprimir) */
 .etq-estilo { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .etq-estilo-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .etq-estilo--primeiro { margin-top: 0; margin-bottom: 12px; }
-.etq-link { background: none; border: none; padding: 0; font: inherit; font-weight: 800; color: #9E3B55; text-decoration: underline; cursor: pointer; }
+.etq-link { background: none; border: none; padding: 0; font: inherit; font-weight: 800; color: var(--accent); text-decoration: underline; cursor: pointer; }
 
 /* ── Linha do modelo escolhido (passo Itens): o texto quebra, não é cortado ── */
 .etq-modelo-linha {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 10px; padding: 6px 12px;
-  border: 1px solid var(--border); border-radius: 12px; background: var(--cream); cursor: pointer; text-align: left;
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--cream); cursor: pointer; text-align: left;
 }
-.etq-modelo-linha-txt { min-width: 0; font-size: .84rem; font-weight: 700; color: #3E1F1B; overflow-wrap: anywhere; line-height: 1.25; }
-.etq-modelo-linha-txt i { color: #9E3B55; margin-right: 6px; }
+.etq-modelo-linha-txt { min-width: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ink); overflow-wrap: anywhere; line-height: 1.25; }
+.etq-modelo-linha-txt i { color: var(--accent); margin-right: 6px; }
 
 /* ── Depois de imprimir ── */
-.etq-apos { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--green-bg); border: 1px solid var(--border); }
+.etq-apos { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); background: var(--green-bg); border: 1px solid var(--border); }
 .etq-apos > i { color: var(--green); }
-.etq-apos-txt { flex: 1; font-size: .86rem; font-weight: 700; color: #3E1F1B; }
+.etq-apos-txt { flex: 1; font-size: var(--fs-md); font-weight: 700; color: var(--ink); }
 
 /* ── Mais opções (técnicas, escondidas) ── */
-.etq-mais { margin-top: 4px; border: 1px dashed var(--border2); border-radius: 12px; background: var(--bg); }
-.etq-mais summary { min-height: 48px; display: flex; align-items: center; padding: 0 14px; font-size: .88rem; font-weight: 800; color: var(--brown-mid); cursor: pointer; }
+.etq-mais { margin-top: 4px; border: 1px dashed var(--border2); border-radius: var(--r-md); background: var(--bg); }
+.etq-mais summary { min-height: 48px; display: flex; align-items: center; padding: 0 14px; font-size: var(--fs-md); font-weight: 800; color: var(--brown-mid); cursor: pointer; }
 .etq-mais-corpo { padding: 0 14px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .etq-mais-corpo .etq-outras-dica { margin: 0; }
 </style>

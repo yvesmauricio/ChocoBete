@@ -27,6 +27,6 @@ watch(() => [props.uuid, props.v], async () => {
 </script>
 
 <style scoped>
-.foto-ins { border-radius: 12px; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.foto-ins { border-radius: var(--r-md); overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .foto-ins img { width: 100%; height: 100%; object-fit: cover; display: block; }
 </style>

@@ -53,18 +53,18 @@ onUnmounted(fechar)
 /* Ícone pequeno, alvo de toque de 36px (área invisível em volta) */
 .aj-btn {
   position: relative; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
-  background: transparent; color: var(--text-faint); font-size: .85rem; cursor: pointer;
+  background: transparent; color: var(--text-faint); font-size: var(--fs-md); cursor: pointer;
 }
 .aj-btn::after { content: ''; position: absolute; inset: -8px; }
-.aj-btn--aberto, .aj-btn:active { color: var(--rc-berry, #9E3B55); }
-.aj-btn:focus-visible { outline: 3px solid var(--rc-berry, #9E3B55); outline-offset: 1px; }
+.aj-btn--aberto, .aj-btn:active { color: var(--accent); }
+.aj-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 
 .aj-pop {
-  position: fixed; z-index: 1200; padding: 10px 12px; border-radius: 12px;
-  background: var(--rc-choc, #3E1F1B); color: #fff; box-shadow: var(--shadow-md);
-  font-size: var(--fs-mini); font-weight: 500; line-height: 1.45; text-transform: none; letter-spacing: 0; text-align: left;
+  position: fixed; z-index: var(--z-popover); padding: 10px 12px; border-radius: var(--r-md);
+  background: var(--ink); color: var(--surface); box-shadow: var(--shadow-md);
+  font-size: var(--fs-sm); font-weight: 500; line-height: 1.45; text-transform: none; letter-spacing: 0; text-align: left;
 }
-.aj-fade-enter-active, .aj-fade-leave-active { transition: opacity .15s ease, transform .15s ease; }
+.aj-fade-enter-active, .aj-fade-leave-active { transition: opacity var(--t), transform var(--t); }
 .aj-fade-enter-from, .aj-fade-leave-to { opacity: 0; transform: translateY(-4px); }
 @media (prefers-reduced-motion: reduce) { .aj-fade-enter-active, .aj-fade-leave-active { transition: none; } }
 </style>

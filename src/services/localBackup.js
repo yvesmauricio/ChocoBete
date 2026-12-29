@@ -90,14 +90,7 @@ async function temPermissao(handle, modo) {
   }
 }
 
-export async function pastaBackupLocalConfigurada() {
-  return Boolean(await getHandleSalvo())
-}
 
-export async function nomePastaBackupLocal() {
-  const handle = await getHandleSalvo()
-  return handle?.name || null
-}
 
 /** Abre o seletor de pasta do sistema — precisa ser chamado a partir de um
  *  clique/toque do usuário, senão o navegador bloqueia. */
@@ -224,19 +217,6 @@ export async function salvarBackupLocalAutomatico(dados) {
 
 /** Usado na recuperação silenciosa: se a pasta ainda está configurada e com
  *  permissão válida, tenta ler o backup automático dela. */
-export async function restaurarDaPastaBackupLocal() {
-  const handle = await getHandleSalvo()
-  if (!handle) return null
-  if (!(await temPermissao(handle, 'read'))) return null
-  try {
-    const arquivo = await handle.getFileHandle(AUTO_FILE_NAME)
-    const texto = await (await arquivo.getFile()).text()
-    const data = JSON.parse(texto)
-    return data?.backup || data
-  } catch {
-    return null
-  }
-}
 
 /** Usado na tela de recuperação quando a referência à pasta se perdeu
  *  (ex.: depois de limpar os dados do app) — o usuário escolhe de novo a

@@ -15,7 +15,7 @@
 
 import { configGet, configSet } from '../db.js'
 import { resolverChavePix, limparTextoPix } from '../services/pixService.js'
-import { normalizarInstagram, urlInstagram } from '../services/contatoService.js'
+import { normalizarInstagram } from '../services/contatoService.js'
 // Gerador de QR Code (lib de terceiros, MIT — ver src/vendor/QRCODE_LICENSE.txt),
 // importado como texto puro (?raw) pra ser injetado dentro do <script> do
 // cardápio interativo: esse HTML precisa continuar autossuficiente (funciona
@@ -26,9 +26,8 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // (HTML autossuficiente p/ prévia/compartilhar); no ar, a Function também injeta um <link> pro
 // arquivo vivo, então ajuste de visual só precisa de deploy — sem republicar no D1.
 import TEMA_ATELIER_CSS from '../../public/tema-atelier.css?raw'
-// Logo padrão da ChocoBete como data URI (?inline) — vai dentro do HTML do cardápio.
-import LOGO_SELO_PADRAO from '../assets/logo-chocobete-selo.png?inline'
-// Versão maior do logo (600 px, sobre fundo branco) pro PDF impresso ficar nítido.
+// Logo padrão da ChocoBete como data URI (?inline), versão maior (600 px,
+// sobre fundo branco) pro PDF impresso ficar nítido.
 import LOGO_PDF_PADRAO from '../assets/logo-chocobete-pdf.jpg?inline'
 
 // R$() do utils.js não prefixa o símbolo (é usado com rótulos como "Venda:" já
@@ -832,20 +831,6 @@ export async function gerarPdfCardapioCompacto({ config, grupos, empresa, linkOn
   const { entregarPdf } = await import('./useEtiquetasPdf.js')
   const r = await entregarPdf(pdf.output('arraybuffer'), `${slug || 'cardapio'}-a4-dobrar`, 'Cardápio')
   return { cabeu, cancelado: !!r.cancelado }
-}
-
-function iconeOuFoto(item) {
-  return item.foto
-    ? `<img src="${item.foto}" alt="">`
-    : (item.emoji || '🍫')
-}
-
-/** Selo/logotipo de marca no topo do cardápio: usa o logotipo personalizado
- * (enviado em Ajustes) quando existe, ou o logo padrão da ChocoBete (embutido no HTML,
- * assim o cardápio funciona sozinho, inclusive como arquivo anexado). */
-function seloMarca(empresa) {
-  const src = empresa?.logo || LOGO_SELO_PADRAO
-  return `<img src="${src}" alt="${escHtml(empresa?.nome || 'ChocoBete')}" style="width:100%;height:100%;object-fit:contain;border-radius:50%;">`
 }
 
 /** Monta o texto do selo "Pedido mínimo" a partir de { valor, unidades } */
@@ -2029,16 +2014,6 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       <div class="ip-politica-titulo"><i class="ic ic-alert" aria-hidden="true"></i>Número não configurado</div>
       <div class="ip-politica-linha">Este arquivo ainda não tem o WhatsApp da loja configurado — peça pra loja gerar de novo antes de enviar o pedido.</div>
     </div>` : ''
-
-  // Selos de confiança na capa + "como pedir" em 3 passos (só cliente final, nunca no balcão).
-  // A antecedência NÃO fica na capa: o cliente é avisado na revisão do pedido
-  // (politicaAtual, mais abaixo), que é onde ele realmente decide.
-  const selosCapa = ['Feito à mão', 'Chocolate nobre']
-  // Nome em texto na capa: opção da empresa (Ajustes → Logotipo). O logo padrão é só o emblema (B com bombom e coração, sem texto),
-  // então o nome aparece por padrão; quem usa um logotipo que já traz o nome escrito desliga a opção.
-  const mostrarNomeCapa = empresa?.mostrar_nome_logo ?? true
-  const selosCapaHtml = selosCapa.map(t => `<li>${escHtml(t)}</li>`).join('')
-  const passosHtml = `<div class="ip-passos" aria-label="Como pedir"><span><b>1</b>Escolha</span><i></i>${pedidoDireto ? '' : '<span><b>2</b>Revise</span><i></i>'}<span><b>${pedidoDireto ? '2' : '3'}</b>${modoRapido ? 'Envie o pedido' : 'Envie no WhatsApp'}</span></div>`
 
   const chipsNavHtml = grupos.length > 1 ? `
   <div class="ip-cat-nav" id="ip-cat-nav">

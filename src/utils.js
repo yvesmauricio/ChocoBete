@@ -7,9 +7,6 @@ export const toNumber = (value) => {
 }
 
 /** Arredonda valores monetários para 2 casas decimais */
-export const roundMoney = (value) => {
-  return Math.round((toNumber(value) + Number.EPSILON) * 100) / 100
-}
 
 /** Quantidades são inteiras. Só kg e L aceitam casas (2), senão 1,5 kg viraria 2 kg. */
 export const casasEstoque = (unidade) => (unidade === 'kg' || unidade === 'L' ? 2 : 0)
@@ -355,11 +352,6 @@ export const getNowLocal = () => {
   return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
-const CORES = ['#7a4a1e','#0f766e','#1d4ed8','#7c3aed','#c45a09','#1a7a45','#b91c1c']
-export const avatarColor = (nome) => {
-  let h = 0; for (const c of String(nome || '')) h = (h * 31 + c.charCodeAt(0)) & 0xff
-  return CORES[h % CORES.length]
-}
 /** Remove sufixos técnicos do nome de uma receita (ex: "Trufa Ninho - Base" -> "Trufa Ninho") */
 export function limparNomeReceita(n) {
   return String(n || '')

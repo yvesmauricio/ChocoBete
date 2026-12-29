@@ -44,12 +44,12 @@ function aoClicarVoltar() {
 .tela-tit { flex: 1; min-width: 0; }
 .tela-tit .tab-title { min-width: 0; }
 .tela-titulo-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tela-sub { margin: 3px 0 0; font-size: var(--fs-mini); font-weight: 600; color: var(--muted); }
+.tela-sub { margin: 3px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .tela-voltar {
   display: grid; place-items: center; flex-shrink: 0;
   width: 44px; height: 44px; margin: -4px 0 -4px -8px;
   border: 0; border-radius: 50%; background: transparent;
-  color: var(--brown-dark); font-size: 1.05rem; cursor: pointer;
+  color: var(--brown-dark); font-size: var(--fs-xl); cursor: pointer;
   transition: background var(--t), transform var(--t);
 }
 .tela-voltar:active { background: var(--gold-bg); transform: scale(.92); }

@@ -115,19 +115,15 @@ const abaAtiva = computed(() => ABA_PAI[s.tab] || s.tab)
 <style scoped>
 /* Paleta da gaveta (identidade ChocoBete): off-white quente, chocolate, rosé e vinho/berry. */
 .nav-overflow-menu {
-  --mais-bg: #FAF7F5;
-  --mais-texto: #3E1F1B;
-  --mais-tinta: #F5E6EA;
-  --mais-berry: #9E3B55;
   position: fixed;
   bottom: calc(72px + env(safe-area-inset-bottom));
   left: 12px;
   right: 12px;
   max-width: 520px;
   margin-inline: auto;
-  background: var(--mais-bg);
+  background: var(--paper);
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   box-shadow: 0 -12px 36px rgba(63,28,30,.18);
   padding: 12px;
   z-index: calc(var(--z-header) + 10);
@@ -140,12 +136,12 @@ const abaAtiva = computed(() => ABA_PAI[s.tab] || s.tab)
 .nav-overflow-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 10px; }
 .nav-overflow-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .nav-overflow-textos { min-width: 0; }
-.nav-overflow-mark { display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; background: var(--mais-tinta); color: var(--mais-berry); font-size: .95rem; }
-.nav-overflow-head h2 { margin: 0; color: var(--mais-texto); font: 400 1.1rem/1.2 var(--font-display); }
-.nav-overflow-head p { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-mini); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nav-overflow-close { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 50%; background: #fff; color: var(--mais-texto); font-size: .9rem; cursor: pointer; }
+.nav-overflow-mark { display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-lg); }
+.nav-overflow-head h2 { margin: 0; color: var(--ink); font: 400 var(--fs-2xl)/1.2 var(--font-display); }
+.nav-overflow-head p { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-overflow-close { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: var(--fs-md); cursor: pointer; }
 .nav-overflow-grupo + .nav-overflow-grupo { margin-top: 10px; }
-.nav-overflow-grupo-nome { margin: 0 2px 6px; font: 400 .95rem/1.2 var(--font-display); color: var(--mais-texto); font-synthesis: none; }
+.nav-overflow-grupo-nome { margin: 0 2px 6px; font: 400 var(--fs-lg)/1.2 var(--font-display); color: var(--ink); font-synthesis: none; }
 .nav-overflow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 /* Se o perfil esconder um item e sobrar número ímpar, o último ocupa a linha toda (nunca fica buraco). */
 .nav-overflow-grid > .nav-overflow-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -157,28 +153,28 @@ const abaAtiva = computed(() => ABA_PAI[s.tab] || s.tab)
   height: 52px;
   padding: 0 10px 0 8px;
   border: 1px solid var(--border);
-  background: #fff;
-  color: var(--mais-texto);
+  background: var(--surface);
+  color: var(--ink);
   font-family: var(--font);
-  font-size: var(--fs-mini);
+  font-size: var(--fs-sm);
   font-weight: 700;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   text-align: left;
   cursor: pointer;
   transition: background var(--t), border-color var(--t), color var(--t), transform var(--t);
 }
 .nav-overflow-item:active { transform: scale(.98); }
-.nav-overflow-icon { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 11px; background: var(--mais-tinta); color: var(--mais-berry); font-size: .9rem; }
+.nav-overflow-icon { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-md); }
 .nav-overflow-label { flex: 1; min-width: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nav-overflow-item.active { border-color: var(--mais-berry); background: var(--mais-tinta); }
-.nav-overflow-item.active .nav-overflow-icon { background: var(--mais-berry); color: #fff; }
+.nav-overflow-item.active { border-color: var(--accent); background: var(--accent-soft); }
+.nav-overflow-item.active .nav-overflow-icon { background: var(--accent); color: var(--surface); }
 .nav-overflow-item:focus-visible, .nav-overflow-close:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
 
 /* Badge numérico (Compras) */
-.nav-overflow-badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; flex-shrink: 0; border-radius: 999px; background: var(--mais-berry); color: #fff; font-size: .72rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nav-overflow-badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; flex-shrink: 0; border-radius: var(--r-full); background: var(--accent); color: var(--surface); font-size: var(--fs-xs); font-weight: 800; font-variant-numeric: tabular-nums; }
 /* Indicador discreto (Backup): ✓ em dia · ponto âmbar atrasado */
 .nav-overflow-status { display: grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; }
-.nav-overflow-status--ok { background: var(--green-bg, #e6f4ea); color: var(--green, #2e7d4f); font-size: .6rem; }
+.nav-overflow-status--ok { background: var(--green-bg); color: var(--green); font-size: var(--fs-3xs); }
 .nav-overflow-status--alerta { width: 10px; height: 10px; margin-right: 4px; background: #E0A100; box-shadow: 0 0 0 3px rgba(224,161,0,.2); }
 
 .nav-overflow-backdrop {

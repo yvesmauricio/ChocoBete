@@ -125,20 +125,20 @@ async function removerFiado() {
 </script>
 
 <style scoped>
-.pg { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #fff; border: 1px solid var(--border); border-radius: 14px; }
+.pg { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
 .pg-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .pg-rot { font-weight: 800; }
-.pg-est { padding: 4px 10px; border-radius: 999px; font-size: var(--fs-mini); }
+.pg-est { padding: 4px 10px; border-radius: var(--r-full); font-size: var(--fs-sm); }
 .pg-est--pago { background: var(--green-bg); color: var(--green); }
 .pg-est--receber { background: var(--orange-bg); color: var(--orange); }
 .pg-est--fiado { background: var(--gold-bg); color: var(--gold-dark); }
 .pg-est--indefinido { background: var(--cream-deep); color: var(--ink-soft); }
-.pg-nota { font-size: var(--fs-mini); color: var(--ink-soft); }
+.pg-nota { font-size: var(--fs-sm); color: var(--ink-soft); }
 .pg-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
-.pg-acoes button { flex: 1; min-width: 104px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border2); border-radius: var(--r-lg); background: var(--surface); color: var(--brown); font-weight: 700; font-size: var(--fs-mini); }
-.pg-acoes button.cp-acao--principal { background: var(--brown); border-color: var(--brown); color: #fff; }
+.pg-acoes button { flex: 1; min-width: 104px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border2); border-radius: var(--r-lg); background: var(--surface); color: var(--brown); font-weight: 700; font-size: var(--fs-sm); }
+.pg-acoes button.cp-acao--principal { background: var(--brown); border-color: var(--brown); color: var(--surface); }
 .pg-acoes button:disabled { opacity: .6; }
 .pg-form { display: flex; flex-direction: column; gap: 10px; }
-.pg-form label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-mini); font-weight: 700; }
-.pg-form input, .pg-form select { min-height: 48px; padding: 0 12px; border: 1px solid var(--border2); border-radius: 10px; background: #fff; }
+.pg-form label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); font-weight: 700; }
+.pg-form input, .pg-form select { min-height: 48px; padding: 0 12px; border: 1px solid var(--border2); border-radius: var(--r-sm); background: var(--surface); }
 </style>

@@ -183,7 +183,6 @@ function dataHora(f, mostrarHora) {
   return hora ? `${fmtBR(f.dataVenda)} ${hora}` : fmtBR(f.dataVenda)
 }
 
-const hojeBR = () => fmtBR(new Date().toLocaleDateString('sv'))
 
 export function nomeArquivoCupom(prefixo, nome) {
   const slug = String(nome || 'cliente').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -235,40 +234,3 @@ export async function gerarCupomVenda(f, opts = {}) {
  * Não mostra vencimento (a data combinada fica só no cadastro, como na mensagem de texto).
  * opts: { empresa, mostrarHora, desconto: f => número, pix: { chave, nome } | null }
  */
-export async function gerarCupomCobranca(cli, abertos, opts = {}) {
-  const { empresa = {}, mostrarHora = true, desconto = () => 0, pix = null } = opts
-  const ordenadas = [...abertos].sort((a, b) => String(a.dataVenda || '').localeCompare(String(b.dataVenda || '')))
-  const total = ordenadas.reduce((s, f) => s + Number(f.saldo || 0), 0)
-
-  const linhas = [
-    ...cabecalho(empresa, 'RESUMO DAS COMPRAS'),
-    { t: 'lr', esq: 'Data', dir: hojeBR() },
-    { t: 'lr', esq: 'Cliente', dir: cli.clienteNome || '' },
-    { t: 'hr' },
-  ]
-
-  ordenadas.forEach((f, i) => {
-    if (i) linhas.push({ t: 'espaco', h: 4 })
-    linhas.push({ t: 'texto', texto: dataHora(f, mostrarHora), neg: true })
-    linhas.push(...linhasItens(f))
-    const d = desconto(f)
-    if (d > 0) linhas.push({ t: 'lr', esq: 'Desconto', dir: `- ${dinheiro(d)}` })
-    const totalCompra = Number(f.total ?? f.saldo)
-    const saldo = Number(f.saldo || 0)
-    if (saldo < totalCompra - 0.01) linhas.push({ t: 'lr', esq: 'Já pago', dir: dinheiro(totalCompra - saldo) })
-    linhas.push({ t: 'lr', esq: 'Em aberto', dir: dinheiro(saldo), neg: true })
-  })
-
-  linhas.push({ t: 'hr' })
-  linhas.push({ t: 'lr', esq: 'TOTAL', dir: dinheiro(total), neg: true, tam: 16 })
-
-  if (pix) {
-    linhas.push({ t: 'hr' })
-    linhas.push({ t: 'centro', texto: 'PAGAMENTO VIA PIX', neg: true })
-    if (pix.chave) linhas.push({ t: 'lr', esq: 'Chave', dir: pix.chave })
-    if (pix.nome)  linhas.push({ t: 'lr', esq: 'Nome', dir: pix.nome })
-    linhas.push({ t: 'texto', texto: 'O código copia e cola vai na mensagem seguinte.', suave: true, tam: 12 })
-  }
-  linhas.push(...rodape(empresa))
-  return renderizar(linhas)
-}

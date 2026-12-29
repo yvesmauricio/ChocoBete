@@ -17,7 +17,6 @@ export const PROMPTS = [
 const moedaBR = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const R = (n) => moedaBR.format(Math.round((Number(n) || 0) * 100) / 100).replace(/\s/g, ' ')
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
-const pct = (n) => (n === null || n === undefined ? 'n/d' : `${n}%`)
 
 const iniciaisAnon = (nome) => String(nome || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase() + '.').join('')
 

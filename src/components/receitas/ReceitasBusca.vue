@@ -43,31 +43,31 @@ const emit = defineEmits(['update:modelValue', 'abrir-filtros'])
   background: var(--surface);
   transition: border-color var(--t), box-shadow var(--t);
 }
-.rb-campo:focus-within { border-color: var(--rc-choc, #3E1F1B); box-shadow: 0 0 0 3px rgba(62, 31, 27, .08); }
+.rb-campo:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(62, 31, 27, .08); }
 
-.rb-lupa { position: absolute; left: 14px; color: var(--muted); font-size: .85rem; pointer-events: none; }
+.rb-lupa { position: absolute; left: 14px; color: var(--muted); font-size: var(--fs-md); pointer-events: none; }
 .rb-input {
   flex: 1; min-width: 0; height: 100%;
   padding: 0 4px 0 38px; border: 0; background: transparent; outline: none;
-  font-size: .9rem; color: var(--text);
+  font-size: var(--fs-md); color: var(--text);
 }
 .rb-input::placeholder { color: var(--text-faint); }
 
 .rb-filtro {
   position: relative; display: grid; place-items: center; flex-shrink: 0;
   width: 38px; height: 38px; margin-right: 1px; border: 0; border-radius: 50%;
-  background: transparent; color: var(--muted); font-size: .95rem; cursor: pointer;
+  background: transparent; color: var(--muted); font-size: var(--fs-lg); cursor: pointer;
   transition: background var(--t), color var(--t), transform var(--t);
 }
 .rb-filtro:active { transform: scale(.92); background: rgba(62, 31, 27, .08); }
-.rb-filtro:focus-visible { outline: 3px solid var(--rc-berry, #9E3B55); outline-offset: -1px; }
-.rb-filtro--ativo { color: var(--rc-choc, #3E1F1B); }
+.rb-filtro:focus-visible { outline: 3px solid var(--accent); outline-offset: -1px; }
+.rb-filtro--ativo { color: var(--ink); }
 
 .rb-badge {
   position: absolute; top: 1px; right: 0;
-  min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
-  background: var(--rc-choc, #3E1F1B); color: #fff;
-  font-size: .6875rem; font-weight: 800; line-height: 17px; text-align: center;
+  min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-s);
+  background: var(--ink); color: var(--surface);
+  font-size: var(--fs-2xs); font-weight: 800; line-height: 17px; text-align: center;
   box-shadow: 0 0 0 2px var(--surface);
 }
 </style>

@@ -28,7 +28,7 @@ const emit = defineEmits(['update:modelValue'])
 .rtab { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--border); }
 .rtab-btn {
   position: relative; min-height: 40px; padding: 0 4px; border: 0; background: transparent;
-  color: var(--muted); font: inherit; font-size: .875rem; font-weight: 700; white-space: nowrap; cursor: pointer;
+  color: var(--muted); font: inherit; font-size: var(--fs-md); font-weight: 700; white-space: nowrap; cursor: pointer;
   transition: color var(--t);
 }
 .rtab-n { font-weight: 600; opacity: .8; }
@@ -36,13 +36,13 @@ const emit = defineEmits(['update:modelValue'])
 /* Sublinhado ativo: barra de 2px que cresce do centro */
 .rtab-btn::after {
   content: ''; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 2px;
-  background: var(--rc-choc, #3E1F1B); border-radius: 2px 2px 0 0;
-  transform: scaleX(0); transition: transform .2s ease;
+  background: var(--ink); border-radius: var(--r-xs) var(--r-xs) 0 0;
+  transform: scaleX(0); transition: transform var(--t);
 }
-.rtab-btn--ativo { color: var(--rc-choc, #3E1F1B); }
+.rtab-btn--ativo { color: var(--ink); }
 .rtab-btn--ativo::after { transform: scaleX(1); }
 .rtab-btn:active { background: rgba(62, 31, 27, .05); }
-.rtab-btn:focus-visible { outline: 3px solid var(--rc-berry, #9E3B55); outline-offset: -3px; border-radius: 6px; }
+.rtab-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: var(--r-s); }
 
 @media (prefers-reduced-motion: reduce) { .rtab-btn::after { transition: none; } }
 </style>

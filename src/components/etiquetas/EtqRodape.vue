@@ -48,6 +48,6 @@ const outroMetodo = computed(() => (props.metodo === 'pdf' ? 'direta' : 'pdf'))
 .rd-voltar { flex: 0 0 auto; }
 .rd-voltar--ico { width: 48px; padding: 0; }
 .rd-main { flex: 1.3 1 0; line-height: 1.15; white-space: normal; }
-.rd-sec { flex: 1 1 0; gap: 6px; padding: 4px 8px; font-size: .78rem; line-height: 1.1; white-space: normal; }
+.rd-sec { flex: 1 1 0; gap: 6px; padding: 4px 8px; font-size: var(--fs-xs); line-height: 1.1; white-space: normal; }
 .rd-sec span { min-width: 0; text-align: left; }
 </style>

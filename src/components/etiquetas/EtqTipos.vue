@@ -38,14 +38,14 @@ const descricao = computed(() => {
 .ti-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ti-tipo {
   min-height: 56px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  border: 1.5px solid var(--border2); border-radius: 12px; background: var(--surface); color: var(--muted);
-  font-size: .78rem; font-weight: 800; cursor: pointer; transition: border-color .15s, background .15s;
+  border: 1.5px solid var(--border2); border-radius: var(--r-md); background: var(--surface); color: var(--muted);
+  font-size: var(--fs-xs); font-weight: 800; cursor: pointer; transition: border-color var(--t), background var(--t);
 }
-.ti-tipo i { font-size: 1.05rem; }
-.ti-tipo.ativo { background: #F5E6EA; border-color: #3E1F1B; color: #3E1F1B; }
-.ti-tipo.ativo i { color: #9E3B55; }
-.ti-tipo:focus-visible { outline: 3px solid #9E3B55; outline-offset: 1px; }
-.ti-desc { margin: 6px 2px 0; font-size: .8rem; color: var(--muted); }
+.ti-tipo i { font-size: var(--fs-xl); }
+.ti-tipo.ativo { background: var(--accent-soft); border-color: var(--ink); color: var(--ink); }
+.ti-tipo.ativo i { color: var(--accent); }
+.ti-tipo:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.ti-desc { margin: 6px 2px 0; font-size: var(--fs-sm); color: var(--muted); }
 .ti-tipo { padding-inline: 0; }
-.ti-tipo span { max-width: 100%; font-size: .72rem; letter-spacing: -.02em; }
+.ti-tipo span { max-width: 100%; font-size: var(--fs-xs); letter-spacing: -.02em; }
 </style>

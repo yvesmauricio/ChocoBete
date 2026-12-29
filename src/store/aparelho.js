@@ -17,7 +17,6 @@ export const aparelho = ref(null)            // { nome, papel } ou null (ainda n
 export const aparelhoCarregado = ref(false)  // já leu o banco?
 
 export const ehAparelhoAdmin = () => aparelho.value?.papel === PAPEIS.admin
-export const ehAparelhoVendedor = () => aparelho.value?.papel === PAPEIS.vendedor
 
 export async function carregarAparelho() {
   const v = await configGet(CHAVE_APARELHO, null)

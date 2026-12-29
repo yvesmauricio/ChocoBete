@@ -10,7 +10,7 @@
 // e quem são as pessoas que pagam à vista. Funções PURAS (sem banco, sem tela).
 // O app NUNCA dá baixa sozinho: sempre sugere e a pessoa confirma.
 
-import { norm, diasEntre, somaDias } from './guiaNegocio.js'
+import { norm, diasEntre } from './guiaNegocio.js'
 
 const c2 = (n) => Math.round((Number(n) || 0) * 100) / 100
 const dia = (iso) => String(iso || '').slice(0, 10)

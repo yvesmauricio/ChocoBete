@@ -9,7 +9,7 @@
 //  - receitas intermediárias (massa, ganache, recheio) não contam: não são produto vendido;
 //  - vendas à vista/dinheiro que não estão na Caderneta não aparecem na comparação.
 
-import { familia, categoriaDoItem, norm } from './guiaNegocio.js'
+import { categoriaDoItem, norm } from './guiaNegocio.js'
 
 const DIA = 86400000
 const r1 = (n) => Math.round((Number(n) || 0) * 10) / 10

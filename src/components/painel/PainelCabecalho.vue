@@ -39,19 +39,19 @@ const iso = computed(() => {
 </script>
 
 <style scoped>
-.pc { background: var(--pn-bg, #FAF7F5); padding: 10px 16px 0; border: 0; box-shadow: none; }
+.pc { background: var(--paper); padding: 10px 16px 0; border: 0; box-shadow: none; }
 .pc-linha { display: flex; align-items: center; gap: 8px; min-height: 24px; }
 .pc-voltar ~ .pc-data { margin-left: auto; }
-.pc-titulo { flex: 1; min-width: 0; font-size: 1.75rem; color: var(--pn-choc, #3E1F1B); }
+.pc-titulo { flex: 1; min-width: 0; font-size: var(--fs-6xl); color: var(--ink); }
 .pc-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.pc-data { flex-shrink: 0; font-size: var(--txt-2); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.pc-data { flex-shrink: 0; font-size: var(--fs-md); font-weight: 600; color: var(--muted); white-space: nowrap; }
 
 .pc-voltar {
   display: grid; place-items: center; flex-shrink: 0;
   width: 44px; height: 44px; margin-left: -12px; border: 0; border-radius: 50%;
-  background: transparent; color: var(--pn-choc, #3E1F1B); font-size: 1.05rem; cursor: pointer;
+  background: transparent; color: var(--ink); font-size: var(--fs-xl); cursor: pointer;
   transition: background var(--t), transform var(--t);
 }
 .pc-voltar:active { background: rgba(62, 31, 27, .08); transform: scale(.92); }
-.pc-voltar:focus-visible { outline: 3px solid var(--pn-berry, #9E3B55); outline-offset: 1px; }
+.pc-voltar:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 </style>

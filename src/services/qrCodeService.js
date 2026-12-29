@@ -49,22 +49,4 @@ export function gerarQrMatriz(texto, nivel = 'M') {
   return null
 }
 
-function linhaVCard(texto) {
-  // vCard usa ; e , como separadores de campo — escapa pra não quebrar o
-  // parser do app de contatos de quem escaneia.
-  return String(texto || '').replace(/([,;])/g, '\\$1')
-}
 
-/** Monta um vCard 3.0 — padrão aberto, lido offline pela câmera nativa do
- *  Android/iOS (oferece "Adicionar aos contatos" na hora, sem internet). */
-export function montarVCard({ nome, telefoneWhatsapp, instagramUrl, nota } = {}) {
-  const nomeLimpo = linhaVCard(nome || 'Loja')
-  const linhas = ['BEGIN:VCARD', 'VERSION:3.0', `N:;${nomeLimpo};;;`, `FN:${nomeLimpo}`]
-  if (telefoneWhatsapp) {
-    linhas.push(`TEL;TYPE=CELL:+${telefoneWhatsapp}`)
-  }
-  if (instagramUrl) linhas.push(`URL:${instagramUrl}`)
-  if (nota) linhas.push(`NOTE:${linhaVCard(nota)}`)
-  linhas.push('END:VCARD')
-  return linhas.join('\n')
-}

@@ -32,17 +32,17 @@ import { novaVersao, aviso, aplicarAtualizacao, adiarAtualizacao } from '../serv
   gap: 10px;
   padding: 10px 12px;
   background: var(--brown-dark);
-  color: #fff;
+  color: var(--surface);
   border-radius: var(--r-lg);
   box-shadow: 0 8px 28px rgba(43,21,22, 0.35);
 }
-.upd-icon { font-size: 1.3rem; color: var(--gold-light); flex-shrink: 0; }
+.upd-icon { font-size: var(--fs-3xl); color: var(--gold-light); flex-shrink: 0; }
 .upd-texto { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
-.upd-texto strong { font-size: .88rem; }
-.upd-texto span { font-size: var(--fs-mini); opacity: .8; }
+.upd-texto strong { font-size: var(--fs-md); }
+.upd-texto span { font-size: var(--fs-sm); opacity: .8; }
 .upd-btn {
   border: 0; border-radius: var(--r-full);
-  padding: 8px 14px; font-size: var(--fs-mini); font-weight: 700;
+  padding: 8px 14px; font-size: var(--fs-sm); font-weight: 700;
   cursor: pointer; flex-shrink: 0;
 }
 .upd-btn--pri { background: var(--gold-light); color: var(--brown-dark); }

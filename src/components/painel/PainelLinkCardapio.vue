@@ -55,23 +55,23 @@ async function enviar() {
 </script>
 
 <style scoped>
-.lk { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-2); }
+.lk { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
 .lk-topo { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.lk-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #F5E6EA; color: var(--pn-berry, #9E3B55); font-size: 1rem; }
+.lk-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xl); }
 .lk-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.lk-txt strong { font: 400 1.1rem/1.2 var(--font-display); color: var(--pn-choc, #3E1F1B); font-synthesis: none; }
-.lk-url { font-size: var(--fs-mini); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-txt strong { font: 400 var(--fs-2xl)/1.2 var(--font-display); color: var(--ink); font-synthesis: none; }
+.lk-url { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk-acoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .lk-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px;
-  background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-2);
-  color: var(--pn-choc, #3E1F1B); font: 700 .85rem var(--font); text-decoration: none; cursor: pointer; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--border2); border-radius: var(--r-md);
+  color: var(--ink); font: 700 var(--fs-md) var(--font); text-decoration: none; cursor: pointer; white-space: nowrap;
   transition: background var(--t), transform var(--t);
 }
-.lk-btn i { font-size: .85rem; color: var(--pn-berry, #9E3B55); }
+.lk-btn i { font-size: var(--fs-md); color: var(--accent); }
 .lk-btn:active { transform: scale(.97); }
-.lk-btn:focus-visible { outline: 3px solid var(--pn-berry, #9E3B55); outline-offset: 2px; }
-.lk-principal { background: var(--accent); border-color: var(--accent); color: #fff; }
-.lk-btn.lk-principal i { color: #fff; }
+.lk-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lk-principal { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.lk-btn.lk-principal i { color: var(--surface); }
 .lk-editar { width: 100%; border-color: transparent; color: var(--accent); }
 </style>

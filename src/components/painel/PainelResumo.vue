@@ -57,14 +57,14 @@ const proxima = computed(() => {
 </script>
 
 <style scoped>
-.rs { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.rs { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-sm); overflow: hidden; }
 .rs-linha { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px; border: 0; background: transparent; text-align: left; font-family: var(--font); cursor: pointer; }
 .rs-linha + .rs-linha { border-top: 1px solid var(--border); }
 .rs-linha:active { background: var(--cream-deep); }
-.rs-linha:focus-visible { outline: 3px solid var(--pn-berry, #9E3B55); outline-offset: -3px; }
-.rs-ico { flex-shrink: 0; width: 40px; text-align: center; color: var(--pn-berry, #9E3B55); }
+.rs-linha:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.rs-ico { flex-shrink: 0; width: 40px; text-align: center; color: var(--accent); }
 .rs-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rs-txt strong { font-size: .92rem; font-weight: 800; color: var(--pn-choc, #3E1F1B); }
-.rs-txt small { font-size: var(--fs-mini); color: var(--muted); }
-.rs-seta { color: var(--text-faint); font-size: var(--fs-mini); }
+.rs-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); }
+.rs-txt small { font-size: var(--fs-sm); color: var(--muted); }
+.rs-seta { color: var(--text-faint); font-size: var(--fs-sm); }
 </style>

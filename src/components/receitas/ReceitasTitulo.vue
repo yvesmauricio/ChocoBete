@@ -42,19 +42,19 @@ const rotuloAlertas = computed(() => `${props.qtdAlertas} ${props.qtdAlertas ===
   position: relative; display: inline-flex; align-items: center; gap: 5px;
   min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-full);
   background: var(--green-bg); color: var(--green);
-  font: inherit; font-size: var(--fs-mini); font-weight: 700; white-space: nowrap; cursor: pointer;
+  font: inherit; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; cursor: pointer;
   transition: transform var(--t);
 }
 .rt-status::after { content: ''; position: absolute; inset: -8px -2px; }
-.rt-status i { font-size: .72rem; }
+.rt-status i { font-size: var(--fs-xs); }
 .rt-status:active { transform: scale(.96); }
-.rt-status:focus-visible, .rt-menu:focus-visible { outline: 3px solid var(--rc-berry, #9E3B55); outline-offset: 1px; }
+.rt-status:focus-visible, .rt-menu:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .rt-status--alerta { background: var(--orange-bg); color: var(--orange); }
 
 .rt-menu {
   display: grid; place-items: center; flex-shrink: 0;
   width: 44px; height: 44px; border: 0; border-radius: 50%;
-  background: transparent; color: var(--rc-choc, #3E1F1B); font-size: 1.05rem; cursor: pointer;
+  background: transparent; color: var(--ink); font-size: var(--fs-xl); cursor: pointer;
   transition: background var(--t), transform var(--t);
 }
 .rt-menu:active { background: rgba(62, 31, 27, .08); transform: scale(.92); }

@@ -40,8 +40,8 @@ watch(() => props.modelValue, v => {
   padding: 8px 24px 8px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
   scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-x: contain;
   /* Esmaece a borda direita para sugerir que há mais chips */
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
-          mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  -webkit-mask-image: linear-gradient(to right, var(--black) calc(100% - 20px), transparent);
+          mask-image: linear-gradient(to right, var(--black) calc(100% - 20px), transparent);
 }
 .rc::-webkit-scrollbar { display: none; }
 
@@ -49,13 +49,13 @@ watch(() => props.modelValue, v => {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
   height: 36px; padding: 0 14px; border-radius: var(--r-full);
   border: 1.5px solid var(--border); background: var(--surface); color: var(--ink-soft);
-  font: inherit; font-size: var(--fs-mini); font-weight: 700; white-space: nowrap; cursor: pointer;
+  font: inherit; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; cursor: pointer;
   transition: background var(--t), color var(--t), border-color var(--t), transform var(--t);
 }
 .rc-chip:active { transform: scale(.96); }
-.rc-chip:focus-visible { outline: 3px solid var(--rc-berry, #9E3B55); outline-offset: 1px; }
+.rc-chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .rc-n { font-weight: 600; opacity: .7; }
-.rc-x { font-size: .72rem; }
+.rc-x { font-size: var(--fs-xs); }
 
-.rc-chip--ativo { background: var(--rc-choc, #3E1F1B); border-color: var(--rc-choc, #3E1F1B); color: #fff; padding-right: 11px; }
+.rc-chip--ativo { background: var(--ink); border-color: var(--ink); color: var(--surface); padding-right: 11px; }
 </style>

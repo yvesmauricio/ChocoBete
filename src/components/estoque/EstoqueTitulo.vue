@@ -37,13 +37,13 @@ const rotulo = computed(() => `${props.qtdRepor} para repor`)
   position: relative; display: inline-flex; align-items: center; gap: 5px;
   min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-full);
   background: var(--green-bg); color: var(--green);
-  font: inherit; font-size: var(--fs-mini); font-weight: 700; white-space: nowrap; cursor: pointer;
+  font: inherit; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; cursor: pointer;
   transition: transform var(--t);
 }
 .et-status::after { content: ''; position: absolute; inset: -8px -2px; }
-.et-status i { font-size: .72rem; }
+.et-status i { font-size: var(--fs-xs); }
 .et-status:active:not(:disabled) { transform: scale(.96); }
 .et-status:disabled { cursor: default; }
-.et-status:focus-visible { outline: 3px solid var(--rc-berry, #9E3B55); outline-offset: 1px; }
+.et-status:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .et-status--alerta { background: var(--orange-bg); color: var(--orange); }
 </style>

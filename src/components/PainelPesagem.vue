@@ -102,27 +102,27 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 <style src="../assets/producao-pesagem.css"></style>
 <style scoped>
 .pp-overlay { position: fixed; inset: 0; z-index: calc(var(--z-modal) + 500); display: flex; align-items: flex-end; justify-content: center; background: rgba(43,21,22,.55); }
-.pp-sheet { width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px 24px 0 0; background: var(--bg); animation: slideUp .25s var(--t-spring); }
+.pp-sheet { width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--bg); animation: slideUp .25s var(--t-spring); }
 .pp-hdr { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 12px; }
 .pp-hdr-txt { min-width: 0; }
-.pp-hdr-txt h3 { margin: 0; font: 400 1.625rem/1.15 var(--font-display, serif); color: var(--brown-dark); font-synthesis: none; }
-.pp-hdr-txt p { margin: 4px 0 0; font-size: .875rem; color: var(--ink-soft); }
-.pp-close { flex: none; width: 48px; height: 48px; margin-right: -8px; border: 0; border-radius: 50%; background: transparent; color: var(--brown); font-size: 1.25rem; cursor: pointer; }
+.pp-hdr-txt h3 { margin: 0; font: 400 var(--fs-5xl)/1.15 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
+.pp-hdr-txt p { margin: 4px 0 0; font-size: var(--fs-md); color: var(--ink-soft); }
+.pp-close { flex: none; width: 48px; height: 48px; margin-right: -8px; border: 0; border-radius: 50%; background: transparent; color: var(--brown); font-size: var(--fs-3xl); cursor: pointer; }
 .pp-close:active { background: var(--gold-bg); }
 .pp-corpo { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 20px; padding: 4px 20px 24px; }
 .pp-corpo > * { flex-shrink: 0; }
-.pp-prog { font-size: .875rem; color: var(--ink-soft); }
+.pp-prog { font-size: var(--fs-md); color: var(--ink-soft); }
 .pp-prog b { color: var(--brown-dark); }
-.pp-bar { height: 6px; margin-top: 8px; overflow: hidden; border-radius: 6px; background: var(--cream-deep); }
+.pp-bar { height: 6px; margin-top: 8px; overflow: hidden; border-radius: var(--r-s); background: var(--cream-deep); }
 .pp-bar span { display: block; height: 100%; background: var(--green); transition: width .25s ease; }
-.pp-ok { flex: none; color: var(--green); font-size: 1.25rem; }
+.pp-ok { flex: none; color: var(--green); font-size: var(--fs-3xl); }
 .pr-cartao--choco .pp-ok { color: var(--gold-light); }
 .pp-item--feito .pr-nome, .pp-item--feito .pr-qtd { opacity: .55; }
 .pp-item--feito .pr-nome { text-decoration: line-through; }
-.pp-vazio { padding: 32px 0; text-align: center; font-size: .9375rem; color: var(--ink-soft); }
+.pp-vazio { padding: 32px 0; text-align: center; font-size: var(--fs-lg); color: var(--ink-soft); }
 .pp-foot { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); }
-.pp-nota { min-width: 0; font-size: .8125rem; color: var(--ink-soft); }
-.pp-btn { flex: none; min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--brown); color: #fff; font: 800 .9375rem var(--font); cursor: pointer; }
+.pp-nota { min-width: 0; font-size: var(--fs-sm); color: var(--ink-soft); }
+.pp-btn { flex: none; min-height: 48px; padding: 0 28px; border: 0; border-radius: var(--r-full); background: var(--brown); color: var(--surface); font: 800 var(--fs-lg) var(--font); cursor: pointer; }
 .pp-close:focus-visible, .pp-btn:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .pp-sheet { animation: none; } }
 </style>

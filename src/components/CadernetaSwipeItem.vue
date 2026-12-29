@@ -89,11 +89,11 @@ defineExpose({
 .swipe-saldo {
   flex: 0 0 104px; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 2px; padding: 0 6px; text-align: center;
-  background: var(--red-bg, #fef2f2); color: var(--red, #dc2626);
-  border-left: 1px solid var(--border, #e5e7eb);
+  background: var(--red-bg); color: var(--red);
+  border-left: 1px solid var(--border);
 }
-.swipe-saldo--ok { background: var(--green-bg, #f0fdf4); color: var(--green, #16a34a); }
-.swipe-saldo i { font-size: 16px; }
-.swipe-saldo-label { font-size: var(--fs-mini); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-.swipe-saldo-valor { font-size: 14px; font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.swipe-saldo--ok { background: var(--green-bg); color: var(--green); }
+.swipe-saldo i { font-size: var(--fs-xl); }
+.swipe-saldo-label { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.swipe-saldo-valor { font-size: var(--fs-md); font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 </style>

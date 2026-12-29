@@ -184,7 +184,7 @@ async function excluir() {
 .cf-topo { padding: 12px 16px 8px; }
 .cf-cartao { margin: 4px 16px 24px; }
 .cf-linha { width: 100%; border-width: 0 0 1px; text-align: left; font: inherit; cursor: pointer; }
-.cf-mini { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+.cf-mini { width: 56px; height: 56px; border-radius: var(--r-md); object-fit: cover; flex-shrink: 0; }
 .cf-sec { background: var(--surface); }
 .cf-sec:last-of-type { margin-bottom: 0; }
 .cf-foto { display: flex; align-items: center; justify-content: center; height: 220px; background: var(--surface); overflow: hidden; flex-shrink: 0; }
@@ -196,6 +196,6 @@ async function excluir() {
 .cf-bloco { padding: 18px 18px 6px; }
 .cf-ficha { margin: 0; }
 .cf-ficha > div { padding: 10px 0; border-top: 1px solid var(--border); }
-.cf-ficha dt { font-size: var(--fs-mini); color: var(--muted); }
-.cf-ficha dd { margin: 2px 0 0; font-size: .95rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.cf-ficha dt { font-size: var(--fs-sm); color: var(--muted); }
+.cf-ficha dd { margin: 2px 0 0; font-size: var(--fs-lg); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
 </style>

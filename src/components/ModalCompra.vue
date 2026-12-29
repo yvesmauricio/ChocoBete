@@ -148,47 +148,47 @@ const qtdEntradaInput = defineModel('qtdEntradaInput', { type: String, required:
 .preco-mode-btn {
   flex: 1; padding: 8px 10px; border-radius: var(--r-sm);
   border: 1.5px solid var(--border); background: var(--bg);
-  font-size: var(--fs-mini); font-weight: 700; color: var(--muted); cursor: pointer;
+  font-size: var(--fs-sm); font-weight: 700; color: var(--muted); cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: 6px;
-  transition: all .15s;
+  transition: all var(--t);
 }
-.preco-mode-btn.active { background: var(--brown-dark); color: #fff; border-color: var(--brown-dark); }
+.preco-mode-btn.active { background: var(--brown-dark); color: var(--surface); border-color: var(--brown-dark); }
 .preco-form { display: flex; flex-direction: column; gap: 10px; }
 .preco-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .preco-field { display: flex; flex-direction: column; gap: 4px; }
 .preco-label {
-  font-size: var(--fs-mini); font-weight: 800; text-transform: uppercase; letter-spacing: .4px;
+  font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .4px;
   color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
 }
-.preco-label-sub { font-size: var(--fs-mini); color: var(--brown-mid); font-weight: 600; text-transform: none; letter-spacing: 0; }
+.preco-label-sub { font-size: var(--fs-sm); color: var(--brown-mid); font-weight: 600; text-transform: none; letter-spacing: 0; }
 .preco-input-row {
   display: flex; align-items: center; background: var(--bg);
   border: 1.5px solid var(--border); border-radius: var(--r-sm);
-  overflow: hidden; transition: border-color .15s;
+  overflow: hidden; transition: border-color var(--t);
 }
 .preco-input-row:focus-within { border-color: var(--brown); }
 .preco-prefix,
 .preco-suffix {
-  padding: 0 8px; font-size: var(--fs-mini); font-weight: 700; color: var(--muted);
+  padding: 0 8px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted);
   background: var(--surface); border-right: 1px solid var(--border);
   white-space: nowrap; align-self: stretch; display: flex; align-items: center;
 }
 .preco-suffix { border-right: none; border-left: 1px solid var(--border); }
 .preco-input {
   flex: 1; border: none; background: transparent; padding: 9px 10px;
-  font-size: .88rem; font-weight: 700; font-family: var(--mono);
+  font-size: var(--fs-md); font-weight: 700; font-family: var(--mono);
   color: var(--brown-dark); outline: none; width: 0;
 }
 .preco-resultado {
-  font-size: var(--fs-mini); color: var(--brown); background: var(--cream);
+  font-size: var(--fs-sm); color: var(--brown); background: var(--cream);
   border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px;
   display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
 }
-.preco-resultado i { font-size: var(--fs-mini); flex-shrink: 0; }
+.preco-resultado i { font-size: var(--fs-sm); flex-shrink: 0; }
 .preco-resultado strong { color: var(--brown-dark); }
 .preco-resultado-sec { background: var(--bg); color: var(--muted); }
 .preco-hint-valor {
-  font-size: var(--fs-mini); color: var(--brown-mid); background: var(--cream);
+  font-size: var(--fs-sm); color: var(--brown-mid); background: var(--cream);
   border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px;
   display: flex; align-items: flex-start; gap: 6px; line-height: 1.35;
 }

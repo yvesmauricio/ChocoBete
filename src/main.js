@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
+import './assets/tokens.css'
 import './assets/main.css'
 // Ícones: sólida completa; "regular" e "brands" enxutas (ver scripts/gerar-icones.mjs)
 import '@fortawesome/fontawesome-free/css/fontawesome.css'

@@ -59,7 +59,7 @@ defineEmits(['click', 'mousedown', 'mouseup', 'mouseleave', 'touchstart', 'touch
   top: 12px;
   bottom: 12px;
   width: 4px;
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
   z-index: 2;
 }
 /* Cores de Destaque sugeridas */

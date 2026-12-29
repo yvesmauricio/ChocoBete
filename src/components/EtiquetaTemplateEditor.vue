@@ -523,9 +523,9 @@ async function sair() {
 .te-ov { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .te-hit { fill: rgba(0,0,0,.001); stroke: rgba(160,110,40,.45); cursor: move; touch-action: none; }
 .te-hit.is-sel { stroke: var(--brown); fill: rgba(160,110,40,.07); }
-.te-alca { fill: #fff; stroke: var(--brown); touch-action: none; }
-.te-nota { margin: 8px 0 0; font-size: .74rem; color: var(--muted); display: flex; gap: 6px; line-height: 1.35; }
-.te-erro { margin-top: 6px; font-size: .8rem; font-weight: 700; color: var(--red); }
+.te-alca { fill: var(--surface); stroke: var(--brown); touch-action: none; }
+.te-nota { margin: 8px 0 0; font-size: var(--fs-xs); color: var(--muted); display: flex; gap: 6px; line-height: 1.35; }
+.te-erro { margin-top: 6px; font-size: var(--fs-sm); font-weight: 700; color: var(--red); }
 
 .te-grupo { margin-bottom: 14px; }
 .te-grupo .label, .te-campo .label { display: block; margin-bottom: 6px; }
@@ -536,17 +536,17 @@ async function sair() {
 .te-barra { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 4px 0 8px; }
 .te-rotulo { margin: 0; }
 .te-add { display: flex; gap: 6px; flex-wrap: wrap; }
-.te-add-btn { min-height: 36px; padding: 0 10px; border-radius: var(--r-sm); border: 1.5px solid var(--border2); background: var(--surface); color: var(--brown-dark); font-size: .74rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.te-add-btn { min-height: 36px; padding: 0 10px; border-radius: var(--r-sm); border: 1.5px solid var(--border2); background: var(--surface); color: var(--brown-dark); font-size: var(--fs-xs); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 .te-add-btn:active { background: var(--gold-bg); }
 
 .te-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; -webkit-overflow-scrolling: touch; }
-.te-chip { flex: 0 0 auto; min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--border2); background: var(--surface); color: var(--muted); font-size: .78rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.te-chip { flex: 0 0 auto; min-height: 38px; padding: 0 12px; border-radius: var(--r-full); border: 1.5px solid var(--border2); background: var(--surface); color: var(--muted); font-size: var(--fs-xs); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .te-chip.is-sel { background: var(--gold-bg); border-color: var(--gold-dark); color: var(--gold-dark); }
 .te-chip.is-off { opacity: .5; }
 
 .te-props { border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: 12px; margin-bottom: 16px; }
 .te-props-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.te-props-tit { font-size: .88rem; color: var(--brown-dark); display: inline-flex; gap: 6px; align-items: center; }
+.te-props-tit { font-size: var(--fs-md); color: var(--brown-dark); display: inline-flex; gap: 6px; align-items: center; }
 .te-acoes { display: flex; gap: 4px; }
 .te-ic { width: 38px; height: 38px; border-radius: var(--r-sm); border: 1.5px solid var(--border2); background: var(--bg); color: var(--brown-dark); cursor: pointer; }
 .te-ic:disabled { opacity: .35; cursor: default; }
@@ -557,7 +557,7 @@ async function sair() {
 .te-inserir { margin-top: 6px; }
 .te-cor { width: 100%; height: 44px; padding: 2px; border: 1.5px solid var(--border2); border-radius: var(--r-sm); background: var(--surface); }
 .te-chk { display: flex; gap: 18px; margin-bottom: 10px; }
-.te-chk-i { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 600; min-height: 36px; }
+.te-chk-i { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-md); font-weight: 600; min-height: 36px; }
 .te-fill { margin-bottom: 6px; }
 .te-seg { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .te-seg-btn { width: 44px; height: 44px; border-radius: var(--r-sm); border: 1.5px solid var(--border2); background: var(--surface); color: var(--muted); cursor: pointer; }
@@ -569,5 +569,5 @@ async function sair() {
 .te-imagem-preview { display: block; width: 64px; height: 64px; object-fit: contain; margin: 0 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background-color: var(--surface); background-image: linear-gradient(45deg, var(--bg) 25%, transparent 25%), linear-gradient(-45deg, var(--bg) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--bg) 75%), linear-gradient(-45deg, transparent 75%, var(--bg) 75%); background-size: 12px 12px; background-position: 0 0, 0 6px, 6px -6px, -6px 0; }
 .te-vazio { margin: 0 0 16px; }
 .te-salvar { flex: 1; }
-code { background: var(--gold-bg); padding: 0 4px; border-radius: 4px; }
+code { background: var(--gold-bg); padding: 0 4px; border-radius: var(--r-xs); }
 </style>

@@ -1,0 +1,135 @@
+/* ================================================================
+   ChocoBete — TOKENS (fonte única de verdade visual)
+   ----------------------------------------------------------------
+   Regra da casa: componente NÃO inventa cor, tamanho de fonte nem
+   raio. Se o valor não está aqui, ou ele entra aqui com nome e
+   motivo, ou não entra no sistema. Ver docs/design-system.md.
+
+   Otimizado para celular (360–384px, Android/Chrome).
+================================================================ */
+
+:root {
+  /* ── Superfícies e bordas ─────────────────────────────────── */
+  --bg:          #fbf5f3;  /* fundo geral do app */
+  --paper:       #faf7f5;  /* fundo das telas revisadas (Painel/Receitas/Produção) */
+  --surface:     #ffffff;  /* cartões, folhas, campos */
+  --cream:       #fdf7f4;  /* superfície quente suave (header, botões secundários) */
+  --cream-deep:  #f6e8e6;  /* superfície quente marcada */
+  --border:      #eedfdc;  /* borda padrão */
+  --border2:     #e0c9c6;  /* borda forte / divisores marcados */
+  --rose-border: #e8c3cc;  /* borda rosada (chips e cartões de destaque) */
+  --gray-border: #e5e7eb;
+  --gray-bg:     #f3f4f6;  /* borda neutra (swipe, listas) */
+  --black:       #000000;  /* só estado selecionado de chip/filtro */
+
+  /* ── Marca ────────────────────────────────────────────────── */
+  --brown:       #5f2d2f;  /* ação primária clássica, títulos */
+  --brown-mid:   #8a484c;  /* texto/ícone secundário quente */
+  --brown-light: #d99aa6;  /* detalhes rosados */
+  --brown-dark:  #3f1c1e;  /* texto forte clássico */
+  --ink:         #3e1f1b;  /* texto forte das telas revisadas */
+  --accent:      #9e3b55;  /* ação principal e destaque das telas revisadas */
+  --accent-soft: #f5e6ea;  /* fundo suave do accent */
+  --gold:        #d46484;  /* destaque rosado (apesar do nome, é rosa) */
+  --gold-bg:     #fdeef2;
+  --gold-light:  #f4a9bd;
+  --gold-dark:   #a83e5e;
+
+  /* ── Texto ────────────────────────────────────────────────── */
+  --text:        #2b1516;
+  --muted:       #7d5f60;  /* contraste ≥ 4,5:1 sobre o papel */
+  --ink-soft:    #7a5558;  /* texto secundário: contraste ≥ 5,9:1 */
+  --text-faint:  #9a7c7e;  /* só placeholders/dicas; ≥ 3,6:1 */
+  --gray:        #6b7280;  /* texto neutro frio (uso raro, preferir --muted) */
+
+  /* ── Semânticas ───────────────────────────────────────────── */
+  --green:       #1a7a45;
+  --green-bg:    #edfaf3;
+  --green-dim:   #c8eedd;
+  --red:         #c41c1c;  /* único vermelho de perigo/erro do sistema */
+  --red-bg:      #fef2f2;
+  --red-soft:    #fcebeb;  /* fundo de alerta mais marcado que --red-bg */
+  --red-border:  #fecaca;
+  --red-dim:     #fca5a5;
+  --orange:      #b04f06;  /* contraste ≥ 4,5:1 sobre branco e --orange-bg */
+  --orange-bg:   #fff4e8;
+  --orange-soft: #ffd0c4;
+  --orange-dim:  #f5c070;
+  --amber:       #f59e0b;
+  --amber-ink:   #8a5a00;  /* texto âmbar sobre --amber-bg */
+  --amber-bg:    #fdf0d5;
+  --blue:        #1d4ed8;
+  --blue-bg:     #eff6ff;
+  --blue-border: #bfdbfe;
+  --purple:      #7c3aed;
+  --purple-bg:   #f5f3ff;
+  --teal:        #0f766e;
+  --teal-bg:     #f0fdfa;
+  --whatsapp:    #25d366;  /* cor oficial do WhatsApp, só em botão dele */
+
+  /* ── Tipografia ───────────────────────────────────────────── */
+  --font:         'Plus Jakarta Sans', -apple-system, sans-serif;
+  --font-display: 'Young Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-hand:    'Caveat', cursive;
+  /* Valores e números: mesma fonte do app, algarismos tabulares */
+  --mono:         'Plus Jakarta Sans', -apple-system, sans-serif;
+
+  /* Escala única de tamanhos. Texto corrido: --fs-md pra cima;
+     --fs-sm é o mínimo de leitura; abaixo disso, só selo/badge. */
+  --fs-3xs: 10px;  /* só selo/contador */
+  --fs-2xs: 11px;
+  --fs-xs:  12px;
+  --fs-sm:  13px;
+  --fs-md:  14px;
+  --fs-lg:  15px;
+  --fs-xl:  16px;
+  --fs-2xl: 18px;
+  --fs-3xl: 20px;
+  --fs-4xl: 22px;
+  --fs-5xl: 26px;
+  --fs-6xl: 28px;
+  --fs-7xl: 34px;
+  --fs-8xl: 40px;
+
+  /* ── Espaçamento (grade de 4px) ───────────────────────────── */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* ── Raios ────────────────────────────────────────────────── */
+  --r-xs:   4px;
+  --r-s:    8px;
+  --r-sm:   10px;
+  --r-md:   12px;
+  --r-lg:   16px;
+  --r-xl:   22px;
+  --r-full: 999px;
+
+  /* ── Sombras, movimento, camadas ──────────────────────────── */
+  --shadow:    0 1px 3px rgba(95,45,47,.06), 0 4px 14px rgba(95,45,47,.07);
+  --shadow-md: 0 4px 20px rgba(95,45,47,.13);
+  --shadow-sm: 0 1px 3px rgba(95,45,47,.08);
+  --t:         .16s ease;
+  --t-spring:  cubic-bezier(.34,1.56,.64,1);
+  --z-sticky:   50;
+  --z-header:   100;
+  --z-fab:      105;
+  --z-overlay:  200;
+  --z-modal:    1000;
+  --z-popover:  1100;
+  --z-toast:    9000;
+  --z-critical: 9999;
+
+  /* Botões flutuantes (+): mesma posição e tamanho em todas as abas */
+  --fab-size: 56px;
+  --fab-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  --fab-right: 16px;
+}
+
+@media (min-width: 600px) {
+  :root { --fab-right: calc(50% - 176px); }
+}

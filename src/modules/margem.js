@@ -37,7 +37,6 @@ export function nivelMargem(pct) {
 }
 
 // Verdadeiro quando está abaixo do mínimo aceitável (baixa ou prejuízo).
-export const margemAbaixoDoMinimo = pct => Number(pct) < MARGEM_LIMITES.atencao
 
 // Preço (sem arredondar) para atingir uma margem-alvo sobre o custo unitário.
 // Ex.: custo 2,00 e margem 50% → 4,00.

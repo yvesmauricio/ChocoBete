@@ -122,12 +122,12 @@ function aplicar() {
 </script>
 
 <style scoped>
-.ef-fundo { position: fixed; inset: 0; z-index: 1100; display: flex; justify-content: center; background: rgba(0,0,0,.6); }
+.ef-fundo { position: fixed; inset: 0; z-index: var(--z-popover); display: flex; justify-content: center; background: rgba(0,0,0,.6); }
 .ef-caixa { display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100%; background: var(--surface); padding-top: env(safe-area-inset-top); }
 .ef-area { flex: 1; min-height: 180px; display: flex; align-items: center; justify-content: center; padding: 16px; background: #1d1716; overflow: hidden; }
-.ef-tela { max-width: 100%; max-height: 100%; touch-action: none; cursor: grab; border: 2px solid #fff; border-radius: 8px; }
+.ef-tela { max-width: 100%; max-height: 100%; touch-action: none; cursor: grab; border: 2px solid var(--surface); border-radius: var(--r-s); }
 .ef-controles { padding: 10px 16px; overflow-y: auto; }
-.ef-ajuste { display: grid; grid-template-columns: 80px 1fr; align-items: center; min-height: 40px; font-size: .85rem; font-weight: 700; color: var(--brown-dark); }
+.ef-ajuste { display: grid; grid-template-columns: 80px 1fr; align-items: center; min-height: 40px; font-size: var(--fs-md); font-weight: 700; color: var(--brown-dark); }
 .ef-ajuste input { width: 100%; accent-color: var(--brown); }
 .ef-rodape { display: flex; gap: 8px; justify-content: space-between; padding: 12px 16px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
 </style>

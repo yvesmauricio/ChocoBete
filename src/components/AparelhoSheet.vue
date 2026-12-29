@@ -128,55 +128,55 @@ const ultimaSync = computed(() => {
 @keyframes ap-fade { from { opacity: 0 } to { opacity: 1 } }
 .ap-folha {
   width: 100%; max-width: 560px; max-height: 90vh; display: flex; flex-direction: column; font-family: var(--font);
-  background: var(--bg); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(43,21,22, .25);
+  background: var(--bg); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: 0 -10px 40px rgba(43,21,22, .25);
   animation: ap-sobe .22s cubic-bezier(.34, 1.3, .64, 1);
 }
 @keyframes ap-sobe { from { transform: translateY(40px); opacity: .6 } to { transform: none; opacity: 1 } }
-@media (min-width: 700px) { .ap-ov { align-items: center; } .ap-folha { border-radius: 20px; } }
+@media (min-width: 700px) { .ap-ov { align-items: center; } .ap-folha { border-radius: var(--r-xl); } }
 
 .ap-topo { display: flex; align-items: center; gap: 10px; padding: 16px 16px 10px 20px; }
 .ap-topo-txt { flex: 1; min-width: 0; }
-.ap-rot { font-size: var(--fs-mini); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.ap-nome { font-size: 20px; font-weight: 900; color: var(--brown-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-rot { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ap-nome { font-size: var(--fs-3xl); font-weight: 900; color: var(--brown-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ap-papel {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--r-full);
-  background: var(--green-bg); color: var(--green); font-size: var(--fs-mini); font-weight: 800; white-space: nowrap;
+  background: var(--green-bg); color: var(--green); font-size: var(--fs-sm); font-weight: 800; white-space: nowrap;
 }
-.ap-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--cream-deep); color: var(--brown-mid); font-size: 15px; cursor: pointer; }
+.ap-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--cream-deep); color: var(--brown-mid); font-size: var(--fs-lg); cursor: pointer; }
 .ap-corpo { overflow-y: auto; padding: 4px 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 
 .ap-card { padding: 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
-.ap-card-tit { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--brown-mid); }
+.ap-card-tit { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--brown-mid); }
 .ap-status { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px; border-radius: var(--r-sm); background: var(--cream); color: var(--brown-dark); }
-.ap-status > i { font-size: 22px; }
-.ap-status-t { font-size: 14.5px; font-weight: 800; }
-.ap-status-s { margin-top: 1px; font-size: var(--fs-mini); font-weight: 600; color: var(--muted); }
+.ap-status > i { font-size: var(--fs-4xl); }
+.ap-status-t { font-size: var(--fs-lg); font-weight: 800; }
+.ap-status-s { margin-top: 1px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .ap-status--ok { background: var(--green-bg); color: var(--green); }
 .ap-status--erro { background: var(--red-bg); color: var(--red); }
 .ap-status--pend, .ap-status--sync { background: var(--gold-bg); color: var(--gold-dark); }
-.ap-txt { margin: 0 0 12px; font-size: 13px; line-height: 1.45; color: var(--muted); font-weight: 600; }
+.ap-txt { margin: 0 0 12px; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); font-weight: 600; }
 .ap-txt i { margin-right: 6px; }
 .ap-txt--ok { color: var(--green); }
 .ap-txt--alerta { color: var(--orange); }
-.ap-dica { margin: 10px 0 0; font-size: var(--fs-mini); line-height: 1.4; color: var(--muted); }
+.ap-dica { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
 
 .ap-btn {
   display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px;
   border-radius: var(--r-md); cursor: pointer; border: 1.5px solid var(--border); background: var(--surface); color: var(--brown-dark);
-  font-family: var(--font); font-size: 14.5px; font-weight: 800; transition: transform .1s, opacity var(--t);
+  font-family: var(--font); font-size: var(--fs-lg); font-weight: 800; transition: transform .1s, opacity var(--t);
 }
 .ap-btn:active { transform: scale(.98); }
 .ap-btn:disabled { opacity: .55; cursor: default; }
-.ap-btn--pri { background: var(--brown); border-color: var(--brown); color: #fff; }
+.ap-btn--pri { background: var(--brown); border-color: var(--brown); color: var(--surface); }
 
 .ap-opcao {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; margin-top: 8px; text-align: left; cursor: pointer;
   background: var(--cream); border: 1.5px solid transparent; border-radius: var(--r-sm); font-family: var(--font); transition: transform .1s, border-color var(--t);
 }
 .ap-opcao:active { transform: scale(.985); border-color: var(--brown-light); }
-.ap-opcao-ico { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; background: var(--brown); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.ap-opcao-ico { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; background: var(--brown); color: var(--surface); display: flex; align-items: center; justify-content: center; font-size: var(--fs-lg); }
 .ap-opcao-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ap-opcao-txt b { font-size: 14.5px; color: var(--brown-dark); }
-.ap-opcao-txt small { font-size: var(--fs-mini); line-height: 1.35; color: var(--muted); font-weight: 600; }
-.ap-opcao > i { color: var(--brown-light); font-size: 13px; }
+.ap-opcao-txt b { font-size: var(--fs-lg); color: var(--brown-dark); }
+.ap-opcao-txt small { font-size: var(--fs-sm); line-height: 1.35; color: var(--muted); font-weight: 600; }
+.ap-opcao > i { color: var(--brown-light); font-size: var(--fs-sm); }
 </style>

@@ -184,8 +184,3 @@ export async function armazenamentoPersistente() {
 }
 
 // Só para testes: reinicia o cache e o carregamento (simula abrir o app de novo).
-export function _reiniciarParaTeste() {
-  cache = doLocalStorage()
-  carregamento = null
-  gravacao = { ok: null, quando: 0 }
-}

@@ -151,23 +151,6 @@ export function estiloEhPadrao(estilo) {
   return Object.keys(ESTILO_PADRAO).every(k => e[k] === ESTILO_PADRAO[k])
 }
 
-const nomeCor = (hex) => CORES.find(c => c.hex === hex)?.nome.toLowerCase() || hex
-const fmt = (v) => String(v).replace('.', ',')
-
-/** Resumo em uma frase, para mostrar na tela de gerar. */
-export function descreverEstilo(estilo) {
-  const e = normalizarEstilo(estilo)
-  const alin = ALINHAMENTOS.find(a => a.id === e.alinhamento)?.nome.toLowerCase()
-  const partes = [
-    FONTES[e.fonte].rotulo.split(' (')[0].toLowerCase(),
-    `sabor ${fmt(e.tamSabor)} pt${e.negrito ? ' negrito' : ''}${e.maiusculas ? ' maiúsculas' : ''} ${nomeCor(e.corSabor)}`,
-    e.mostrarContato ? `contato ${fmt(e.tamContato)} pt ${nomeCor(e.corContato)}` : 'sem contato',
-    `alinhado ${e.alinhamento === 'center' ? 'ao centro' : 'à ' + alin}`
-  ]
-  if (e.dx || e.dy) partes.push(`deslocado ${fmt(e.dx)} / ${fmt(e.dy)} mm`)
-  const txt = partes.join(' · ')
-  return txt.charAt(0).toUpperCase() + txt.slice(1)
-}
 
 // ── Conversões de cor ───────────────────────────────────────────────────────
 /** '#523023' → [0.32, 0.19, 0.137] (PDF). */

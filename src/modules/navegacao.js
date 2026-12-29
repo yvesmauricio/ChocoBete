@@ -32,12 +32,6 @@ export function itemVisivel(id, modulos) {
 export const ITEM_COMPRAS = { id: 'compras', icon: 'fas fa-basket-shopping', label: 'Compras', local: true, destino: 'painel', aba: 'compras' }
 
 // Mapa único de áreas (Painel › Minhas áreas e menu "Mais"). Só agrupa ids que já existem.
-export const NAV_GRUPOS = [
-  { id: 'vender',   label: 'Vender',   icon: 'fas fa-bag-shopping', ids: ['pedidos', 'cardapio', 'clientes'] },
-  { id: 'produzir', label: 'Produzir', icon: 'fas fa-industry',     ids: ['producao', 'kits', 'etiquetas'] },
-  { id: 'dinheiro', label: 'Dinheiro', icon: 'fas fa-coins',        ids: ['financeiro', 'inteligencia'] },
-  { id: 'cuidar',   label: 'Cuidar',   icon: 'fas fa-heart',        ids: ['insumos', 'compras', 'ajustes'] },
-]
 
 // "Backup" também não é uma tela: abre Ajustes direto na aba Backup.
 export const ITEM_BACKUP = { id: 'backup', icon: 'fas fa-cloud-arrow-up', label: 'Backup', local: true, destino: 'ajustes', aba: 'backup' }
@@ -64,12 +58,6 @@ export function obterBarraMobile(modulos) {
 
 // Grupos com só os itens que o perfil pode ver.
 // `excluir`: ids a tirar (ex.: os que já estão na barra). `comCompras`: inclui o atalho local de Compras.
-export function obterGruposVisiveis(modulos, { excluir = [], comCompras = false } = {}) {
-  const ok = (id) => !excluir.includes(id) && (id === 'compras' ? comCompras && modulos.includes('painel') : itemVisivel(id, modulos))
-  return NAV_GRUPOS
-    .map(g => ({ ...g, itens: g.ids.filter(ok).map(porId) }))
-    .filter(g => g.itens.length)
-}
 
 // Itens locais da gaveta: Compras segue a permissão do Painel; Backup, a de Ajustes.
 function itemMaisVisivel(id, modulos) {
@@ -90,18 +78,8 @@ export function obterGruposMais(modulos) {
 
 // Painel › Acesso rápido: só atalhos que NÃO estão na barra de baixo (ver NAV_BARRA_MOBILE).
 // 'compras' é local (abre a lista de compras dentro do próprio Painel).
-export const ACESSO_RAPIDO = ['pedidos', 'producao', 'cardapio', 'kits', 'clientes', 'compras', 'etiquetas', 'inteligencia']
 
-export function obterAcessoRapido(modulos) {
-  return ACESSO_RAPIDO
-    .filter(id => id === 'compras' ? modulos.includes('painel') : itemVisivel(id, modulos))
-    .map(porId)
-}
 
-export function grupoDaAba(aba) {
-  const id = ABA_PAI[aba] || aba
-  return NAV_GRUPOS.find(g => g.ids.includes(id))?.id || null
-}
 
 // ── Voltar das telas secundárias ──
 // Telas-raiz: ficam na barra de baixo, não têm seta de voltar e zeram o histórico ao serem abertas.

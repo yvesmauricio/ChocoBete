@@ -99,7 +99,7 @@ onMounted(() => nextTick(() => campo.value?.focus()))
 
 <style scoped>
 .pin-bg {
-  position: fixed; inset: 0; z-index: var(--z-critical, 9999);
+  position: fixed; inset: 0; z-index: var(--z-critical);
   display: flex; align-items: center; justify-content: center; padding: 24px;
   background: rgba(43,21,22, .55); animation: pinFade .15s ease;
 }
@@ -111,11 +111,11 @@ onMounted(() => nextTick(() => campo.value?.focus()))
 }
 .pin-icone {
   width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%;
-  background: var(--cream); color: var(--brown); font-size: 20px;
+  background: var(--cream); color: var(--brown); font-size: var(--fs-3xl);
   display: flex; align-items: center; justify-content: center;
 }
-.pin-titulo { margin: 0 0 4px; font-size: 18px; font-weight: 800; color: var(--brown-dark); }
-.pin-sub { margin: 0 0 16px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.pin-titulo { margin: 0 0 4px; font-size: var(--fs-2xl); font-weight: 800; color: var(--brown-dark); }
+.pin-sub { margin: 0 0 16px; font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
 .pin-campo {
   display: block; margin: 0 auto 10px; border-radius: var(--r-md);
   border: 1.5px solid var(--border); background: var(--cream); transition: border-color var(--t);
@@ -124,21 +124,21 @@ onMounted(() => nextTick(() => campo.value?.focus()))
 .pin-campo--erro { border-color: var(--red); }
 .pin-campo input {
   width: 100%; height: 56px; border: 0; background: transparent; outline: none; text-align: center;
-  font-family: var(--mono); font-size: 26px; font-weight: 800; letter-spacing: .35em; text-indent: .35em;
+  font-family: var(--mono); font-size: var(--fs-5xl); font-weight: 800; letter-spacing: .35em; text-indent: .35em;
   color: var(--brown-dark);
 }
-.pin-campo--2 input { height: 48px; font-size: 18px; letter-spacing: .2em; }
-.pin-campo input::placeholder { letter-spacing: .1em; font-size: 15px; font-weight: 700; color: var(--text-faint); }
-.pin-erro { min-height: 18px; margin-bottom: 8px; font-size: var(--fs-mini); font-weight: 700; color: var(--red); opacity: 0; transition: opacity var(--t); }
+.pin-campo--2 input { height: 48px; font-size: var(--fs-2xl); letter-spacing: .2em; }
+.pin-campo input::placeholder { letter-spacing: .1em; font-size: var(--fs-lg); font-weight: 700; color: var(--text-faint); }
+.pin-erro { min-height: 18px; margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 700; color: var(--red); opacity: 0; transition: opacity var(--t); }
 .pin-erro--on { opacity: 1; }
 .pin-btns { display: flex; gap: 10px; }
 .pin-btn {
   flex: 1; min-height: 48px; border-radius: var(--r-md); cursor: pointer;
-  font-family: var(--font); font-size: 14px; font-weight: 800; transition: transform .1s, opacity var(--t);
+  font-family: var(--font); font-size: var(--fs-md); font-weight: 800; transition: transform .1s, opacity var(--t);
 }
 .pin-btn:active { transform: scale(.97); }
 .pin-btn--sec { background: var(--surface); border: 1.5px solid var(--border); color: var(--brown-mid); }
-.pin-btn--pri { background: var(--brown); border: 1.5px solid var(--brown); color: #fff; }
+.pin-btn--pri { background: var(--brown); border: 1.5px solid var(--brown); color: var(--surface); }
 .pin-btn:disabled { opacity: .45; cursor: default; }
-.pin-dica { margin: 12px 0 0; font-size: var(--fs-mini); line-height: 1.4; color: var(--muted); }
+.pin-dica { margin: 12px 0 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
 </style>

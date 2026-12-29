@@ -32,28 +32,28 @@ function abrir(p) {
 </script>
 
 <style scoped>
-.at-ok { display: flex; align-items: center; gap: 8px; font-size: var(--txt-2); color: var(--muted); }
+.at-ok { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--muted); }
 .at-ok i { color: var(--green); }
 .at { display: flex; flex-direction: column; gap: 8px; }
 .at-pilha { display: flex; flex-direction: column; gap: 8px; }
 
 .at-linha {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px 10px 10px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-sm);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-sm);
   text-align: left; font-family: var(--font); cursor: pointer;
   transition: background var(--t), transform var(--t);
 }
 .at-linha:active { background: var(--cream-deep); transform: scale(.99); }
-.at-linha:focus-visible { outline: 3px solid var(--pn-berry, #9E3B55); outline-offset: 2px; }
+.at-linha:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-.at-ico { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-size: .95rem; }
+.at-ico { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); font-size: var(--fs-lg); }
 .at-ico--atraso { background: var(--red-bg); color: var(--red); }
-.at-ico--producao { background: #EFE3DF; color: #5f2d2f; }
-.at-ico--estoque { background: #FDEBD3; color: #B04F06; }                    /* âmbar */
-.at-ico--receita { background: #F5E6EA; color: var(--pn-berry, #9E3B55); }   /* vinho */
+.at-ico--producao { background: #EFE3DF; color: var(--brown); }
+.at-ico--estoque { background: #FDEBD3; color: var(--orange); }                    /* âmbar */
+.at-ico--receita { background: var(--accent-soft); color: var(--accent); }   /* vinho */
 
 .at-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.at-txt strong { font-size: .96rem; font-weight: 800; color: var(--pn-choc, #3E1F1B); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.at-txt small { font-size: var(--fs-mini); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.at-seta { flex-shrink: 0; color: var(--text-faint); font-size: var(--fs-mini); }
+.at-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.at-txt small { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.at-seta { flex-shrink: 0; color: var(--text-faint); font-size: var(--fs-sm); }
 </style>

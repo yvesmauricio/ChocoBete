@@ -30,12 +30,12 @@ const emit = defineEmits(['update:modelValue'])
   background: var(--surface);
   transition: border-color var(--t), box-shadow var(--t);
 }
-.eb-campo:focus-within { border-color: var(--rc-choc, #3E1F1B); box-shadow: 0 0 0 3px rgba(62, 31, 27, .08); }
-.eb-lupa { position: absolute; left: 14px; color: var(--muted); font-size: .85rem; pointer-events: none; }
+.eb-campo:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(62, 31, 27, .08); }
+.eb-lupa { position: absolute; left: 14px; color: var(--muted); font-size: var(--fs-md); pointer-events: none; }
 .eb-input {
   flex: 1; min-width: 0; height: 100%;
   padding: 0 14px 0 38px; border: 0; background: transparent; outline: none;
-  font-size: .9rem; color: var(--text);
+  font-size: var(--fs-md); color: var(--text);
 }
 .eb-input::placeholder { color: var(--text-faint); }
 </style>

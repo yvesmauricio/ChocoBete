@@ -33,17 +33,17 @@ const emit = defineEmits(['update:modelValue'])
 .ra-btn {
   position: relative; flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   min-height: 44px; padding: 0 6px; border: 0; background: transparent;
-  color: var(--muted); font: inherit; font-size: var(--fs-mini); font-weight: 700; white-space: nowrap; cursor: pointer;
+  color: var(--muted); font: inherit; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; cursor: pointer;
   transition: color var(--t);
 }
 .ra-btn::after {
-  content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0;
-  background: var(--rc-choc, #3E1F1B); transform: scaleX(0); transition: transform .2s ease;
+  content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: var(--r-xs) var(--r-xs) 0 0;
+  background: var(--ink); transform: scaleX(0); transition: transform var(--t);
 }
-.ra-btn--ativo { color: var(--rc-choc, #3E1F1B); }
+.ra-btn--ativo { color: var(--ink); }
 .ra-btn--ativo::after { transform: scaleX(1); }
 .ra-btn:active { background: rgba(62, 31, 27, .05); }
-.ra-btn:focus-visible { outline: 3px solid var(--rc-berry, #9E3B55); outline-offset: -3px; border-radius: 6px; }
-.ra-ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--orange, #b04f06); flex-shrink: 0; }
+.ra-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: var(--r-s); }
+.ra-ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) { .ra-btn::after { transition: none; } }
 </style>

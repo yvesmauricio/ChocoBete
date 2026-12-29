@@ -224,95 +224,6 @@
           v-model:qtd-entrada-input="qtdEntradaInput"
         />
 
-        <!-- Modal historico de precos -->
-        <Teleport to="body">
-        <div v-if="modalHistorico" class="bottom-sheet-overlay" @click.self="modalHistorico = null">
-          <div class="lc-modal">
-            <div class="lc-modal-hdr">
-              <span class="lc-modal-titulo"><i class="fas fa-chart-line"></i> {{ modalHistorico.nome }}</span>
-              <button class="lc-modal-close" type="button" aria-label="Fechar" @click="modalHistorico = null"><i class="fas fa-xmark"></i></button>
-            </div>
-            <div class="lc-modal-body">
-              <div v-if="loadingHistorico" class="loading-box"><div class="spinner spinner-sm"></div></div>
-              <template v-else-if="historicoPrecos.length === 0">
-                <div class="lc-hist-empty">
-                  <i class="fas fa-clock-rotate-left"></i>
-                  <p>Nenhum registro ainda.<br>Edite o preço na lista de compras para começar a rastrear.</p>
-                </div>
-              </template>
-              <template v-else>
-                <!-- Resumo -->
-                <div class="lc-hist-resumo">
-                  <div class="lc-hist-kpi">
-                    <span class="lc-hist-kpi-lbl">Atual</span>
-                    <span class="lc-hist-kpi-val">{{ fmtPrecoBase(pbHist(historicoPrecos[historicoPrecos.length-1]), modalHistorico.unidade) }}</span>
-                  </div>
-                  <div class="lc-hist-kpi" v-if="historicoPrecos.length > 1">
-                    <span class="lc-hist-kpi-lbl">Variação</span>
-                    <span class="lc-hist-kpi-val" :class="variacaoPreco >= 0 ? 'c-red' : 'c-green'">
-                      {{ variacaoPreco >= 0 ? '+' : '' }}{{ variacaoPreco.toFixed(1) }}%
-                    </span>
-                  </div>
-                  <div class="lc-hist-kpi" v-if="historicoPrecos.length > 1">
-                    <span class="lc-hist-kpi-lbl">Mínimo</span>
-                    <span class="lc-hist-kpi-val">{{ fmtPrecoBase(Math.min(...historicoPrecos.map(pbHist)), modalHistorico.unidade) }}</span>
-                  </div>
-                  <div class="lc-hist-kpi" v-if="historicoPrecos.length > 1">
-                    <span class="lc-hist-kpi-lbl">Máximo</span>
-                    <span class="lc-hist-kpi-val">{{ fmtPrecoBase(Math.max(...historicoPrecos.map(pbHist)), modalHistorico.unidade) }}</span>
-                  </div>
-                </div>
-                <!-- Gráfico de barras simples SVG -->
-                <div class="lc-hist-chart-wrap">
-                  <svg class="lc-hist-svg" viewBox="0 0 300 90" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="var(--brown)" stop-opacity="0.9"/>
-                        <stop offset="100%" stop-color="var(--brown)" stop-opacity="0.3"/>
-                      </linearGradient>
-                    </defs>
-                    <template v-for="(h, idx) in historicoPrecos" :key="idx">
-                      <rect
-                        :x="idx * (300 / historicoPrecos.length) + 3"
-                        :y="90 - (pbHist(h) / maxPrecoHist) * 75"
-                        :width="(300 / historicoPrecos.length) - 6"
-                        :height="(pbHist(h) / maxPrecoHist) * 75"
-                        rx="3" fill="url(#barGrad)"
-                      />
-                      <text
-                        v-if="historicoPrecos.length <= 8 || idx % 2 === 0"
-                        :x="idx * (300 / historicoPrecos.length) + (300 / historicoPrecos.length) / 2"
-                        y="88"
-                        text-anchor="middle"
-                        font-size="10"
-                        fill="var(--muted)"
-                      >{{ fmtDataCurta(h.data) }}</text>
-                    </template>
-                  </svg>
-                </div>
-                <!-- Tabela -->
-                <div class="lc-hist-tabela">
-                  <div v-for="(h, idx) in [...historicoPrecos].reverse()" :key="idx" class="lc-hist-row">
-                    <span class="lc-hist-data">{{ fmtDataHist(h.data) }}</span>
-                    <span class="lc-hist-qtd" v-if="h.quantidade_comprada">+{{ fmtQ(h.quantidade_comprada, modalHistorico.unidade) }}</span>
-                    <span class="lc-hist-preco">{{ fmtPrecoBase(pbHist(h), modalHistorico.unidade) }}</span>
-                    <span v-if="idx < historicoPrecos.length - 1" class="lc-hist-delta"
-                      :class="pbHist(historicoPrecos[historicoPrecos.length-1-idx]) > pbHist(historicoPrecos[historicoPrecos.length-2-idx]) ? 'c-red' : 'c-green'">
-                      {{ pbHist(historicoPrecos[historicoPrecos.length-1-idx]) > pbHist(historicoPrecos[historicoPrecos.length-2-idx]) ? '▲' : '▼' }}
-                    </span>
-                    <span v-else class="lc-hist-delta lc-hist-delta--vazio">·</span>
-                    <span class="lc-hist-extra">
-                      <template v-if="h.valor_pago > 0">Pago {{ R$(h.valor_pago) }}<template v-if="h.estoque_apos != null"> · </template></template>
-                      <template v-if="h.estoque_apos != null">Estoque ficou {{ fmtQ(h.estoque_apos, modalHistorico.unidade) }}</template>
-                    </span>
-                  </div>
-                </div>
-              </template>
-            </div>
-          </div>
-        </div>
-        </Teleport>
-
       </template>
     </div>
 
@@ -323,14 +234,13 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useStore } from '../store.js'
 import { configGet, configSet } from '../db.js'
-import { R$, fmtQtd as fmtQ, getMesRef, normalizar, precoBaseHistorico, fmtPrecoBase } from '../utils.js'
+import { R$, fmtQtd as fmtQ, getMesRef, normalizar } from '../utils.js'
 import SwipeRow from '../components/SwipeRow.vue'
 import { useSwipe } from '../composables/useSwipe.js'
 import ModalCompra from '../components/ModalCompra.vue'
 import PainelCabecalho from '../components/painel/PainelCabecalho.vue'
 import PainelAtencao from '../components/painel/PainelAtencao.vue'
 import PainelResumo from '../components/painel/PainelResumo.vue'
-import PainelAcessoRapido from '../components/painel/PainelAcessoRapido.vue'
 import PainelLinkCardapio from '../components/painel/PainelLinkCardapio.vue'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import CartaoHoje from '../components/CartaoHoje.vue'
@@ -752,57 +662,15 @@ function ajustarValorCompra(item, delta) {
   persistirLista()
 }
 
-// Histórico de preços
-const modalHistorico = ref(null)
-const historicoPrecos = ref([])
-const loadingHistorico = ref(false)
-// Preço por unidade-base (R$/g → exibido como R$/kg) — comparável entre compras
-const pbHist = (h) => precoBaseHistorico(h, modalHistorico.value)
-const variacaoPreco = computed(() => {
-  if (historicoPrecos.value.length < 2) return 0
-  const primeiro = pbHist(historicoPrecos.value[0])
-  const ultimo = pbHist(historicoPrecos.value[historicoPrecos.value.length - 1])
-  return primeiro > 0 ? ((ultimo - primeiro) / primeiro) * 100 : 0
-})
-const maxPrecoHist = computed(() =>
-  Math.max(...historicoPrecos.value.map(pbHist), 0.000001)
-)
-
-async function abrirHistorico(item) {
-  modalHistorico.value = item
-  loadingHistorico.value = true
-  historicoPrecos.value = []
-  try {
-    historicoPrecos.value = await s.historicoPrecoProduto(item.id)
-  } finally {
-    loadingHistorico.value = false
-  }
-}
-
-function fmtDataHist(iso) {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: '2-digit' })
-}
-
-function fmtDataCurta(iso) {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`
-}
-
 function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false }) }
 </script>
 
 <style scoped>
 .tab-painel {
-  --pn-bg: #FAF7F5;     /* fundo off-white quente */
-  --pn-choc: var(--ink);   /* textos e destaques */
-  --pn-berry: var(--accent);  /* destaque secundário */
-  display: flex; flex-direction: column; min-height: 100%; background: var(--pn-bg);
+  display: flex; flex-direction: column; min-height: 100%; background: var(--paper);
 }
 /* Título de seção dos blocos do Painel (os blocos são componentes filhos, por isso :deep) */
-.tab-painel :deep(.pn-secao) { margin: 0; font: 400 1.1rem/1.2 var(--font-display); color: var(--pn-choc); font-synthesis: none; }
+.tab-painel :deep(.pn-secao) { margin: 0; font: 400 var(--fs-2xl)/1.2 var(--font-display); color: var(--ink); font-synthesis: none; }
 
 /* Título da tela: padrão único em main.css (.tab-title). */
 
@@ -822,26 +690,26 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 }
 .lc-resumo-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .lc-resumo-total { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lc-resumo-lbl { font-size: .9rem; font-weight: 600; color: var(--brown-light); }
+.lc-resumo-lbl { font-size: var(--fs-md); font-weight: 600; color: var(--brown-light); }
 .lc-resumo-val {
-  font: 400 2.1rem/1.1 var(--font-display); letter-spacing: -.01em; font-synthesis: none;
+  font: 400 var(--fs-7xl)/1.1 var(--font-display); letter-spacing: -.01em; font-synthesis: none;
   font-variant-numeric: tabular-nums; color: var(--cream);
 }
 .lc-resumo-val--sel { color: var(--gold-light); }
-.lc-resumo-val--vazio { font-size: 1.6rem; color: var(--brown-light); }
+.lc-resumo-val--vazio { font-size: var(--fs-5xl); color: var(--brown-light); }
 .lc-resumo-acoes { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 .lc-menu-wrap { position: relative; flex-shrink: 0; }
 .lc-menu-btn {
   width: 44px; height: 44px; display: grid; place-items: center;
   border: 1px solid rgba(253, 247, 244, .28); border-radius: 50%;
-  background: transparent; color: var(--cream); font-size: 1rem; cursor: pointer;
+  background: transparent; color: var(--cream); font-size: var(--fs-xl); cursor: pointer;
 }
 .lc-menu-btn:active { background: rgba(253, 247, 244, .12); }
 .btn-add-fab {
   width: 44px; height: 44px; border-radius: 50%; border: none; flex-shrink: 0;
   background: var(--gold-light); color: var(--brown-dark);
-  display: grid; place-items: center; font-size: 1rem; cursor: pointer;
+  display: grid; place-items: center; font-size: var(--fs-xl); cursor: pointer;
   transition: transform var(--t), background var(--t);
 }
 .btn-add-fab:active { transform: scale(.94); background: var(--gold); }
@@ -857,7 +725,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .lc-menu button {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px;
   border: 0; border-radius: var(--r-sm); background: none; color: var(--brown-dark);
-  font: 700 .9rem var(--font); text-align: left; cursor: pointer;
+  font: 700 var(--fs-md) var(--font); text-align: left; cursor: pointer;
 }
 .lc-menu button:active:not(:disabled) { background: var(--cream); }
 .lc-menu button:disabled { opacity: .45; cursor: default; }
@@ -867,7 +735,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .lc-progresso-fill { display: block; height: 100%; border-radius: inherit; background: var(--gold-light); transition: width .4s ease; }
 
 .lc-resumo-pe { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.lc-contador { font-size: var(--fs-mini); font-weight: 700; color: var(--brown-light); }
+.lc-contador { font-size: var(--fs-sm); font-weight: 700; color: var(--brown-light); }
 
 /* Previsão (seletor com select invisível por cima) */
 .proj-badge {
@@ -876,37 +744,37 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
   border-radius: var(--r-full); transition: background var(--t);
 }
 .proj-badge:active { background: rgba(253, 247, 244, .2); }
-.proj-badge i:first-child { color: var(--gold-light); font-size: .95rem; }
+.proj-badge i:first-child { color: var(--gold-light); font-size: var(--fs-lg); }
 .proj-body { display: flex; flex-direction: column; }
-.proj-label { font-size: var(--fs-mini); font-weight: 600; color: var(--brown-light); line-height: 1.1; }
+.proj-label { font-size: var(--fs-sm); font-weight: 600; color: var(--brown-light); line-height: 1.1; }
 .proj-trigger { display: flex; align-items: center; gap: 6px; position: relative; }
-.proj-trigger strong { font-size: .95rem; color: var(--cream); }
-.proj-trigger .fa-chevron-down { font-size: .7rem; color: var(--brown-light); }
+.proj-trigger strong { font-size: var(--fs-lg); color: var(--cream); }
+.proj-trigger .fa-chevron-down { font-size: var(--fs-2xs); color: var(--brown-light); }
 .proj-hidden-select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 
-.lc-dica { margin: 0 4px; font-size: var(--fs-mini); color: var(--muted); line-height: 1.45; }
+.lc-dica { margin: 0 4px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; }
 
 .lc-desfazer {
   display: flex; align-items: center; gap: 10px;
-  padding: 10px 14px; background: var(--gold-bg); border: 1px solid #f3c9d5; border-radius: var(--r-md);
-  font-size: .9rem; color: var(--brown-mid);
+  padding: 10px 14px; background: var(--gold-bg); border: 1px solid var(--rose-border); border-radius: var(--r-md);
+  font-size: var(--fs-md); color: var(--brown-mid);
 }
 .lc-desfazer i { color: var(--gold-dark); flex-shrink: 0; }
 .lc-desfazer span { flex: 1; }
 .lc-desfazer button {
   min-height: 40px; padding: 0 8px; background: none; border: none; color: var(--brown-dark);
-  font: 800 .9rem var(--font); text-decoration: underline; cursor: pointer; flex-shrink: 0;
+  font: 800 var(--fs-md) var(--font); text-decoration: underline; cursor: pointer; flex-shrink: 0;
 }
 
 /* Estado vazio: convite para agir */
 .lc-vazio { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 36px 20px 24px; text-align: center; color: var(--muted); }
-.lc-vazio > i { font-size: 2.2rem; color: var(--brown-light); }
-.lc-vazio p { max-width: 30ch; font-size: .95rem; line-height: 1.5; }
+.lc-vazio > i { font-size: var(--fs-7xl); color: var(--brown-light); }
+.lc-vazio p { max-width: 30ch; font-size: var(--fs-lg); line-height: 1.5; }
 .lc-vazio-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
 .lc-vazio-btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px;
   border: 1.5px solid var(--border2); border-radius: var(--r-full); background: var(--surface);
-  color: var(--brown-dark); font: 700 .9rem var(--font); cursor: pointer;
+  color: var(--brown-dark); font: 700 var(--fs-md) var(--font); cursor: pointer;
 }
 .lc-vazio-btn--pri { background: var(--brown-dark); border-color: var(--brown-dark); color: var(--cream); }
 .lc-vazio-btn:focus-visible { outline-color: var(--gold-dark); }
@@ -926,24 +794,24 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .lc-item--critico { border-left-color: var(--red); }
 .lc-checked { background: var(--cream); }
 .lc-checked .lc-right { opacity: .6; }
-.lc-ico-on { font-size: 1.5rem; color: var(--green); flex-shrink: 0; }
-.lc-ico-off { font-size: 1.5rem; color: var(--border2); flex-shrink: 0; }
+.lc-ico-on { font-size: var(--fs-5xl); color: var(--green); flex-shrink: 0; }
+.lc-ico-off { font-size: var(--fs-5xl); color: var(--border2); flex-shrink: 0; }
 
 .lc-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lc-nome-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .lc-nome {
-  font-size: 1rem; font-weight: 700; line-height: 1.25; color: var(--brown-dark);
+  font-size: var(--fs-xl); font-weight: 700; line-height: 1.25; color: var(--brown-dark);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .lc-nome.riscado { text-decoration: line-through; color: var(--muted); }
 .lc-sub {
-  font-size: var(--fs-mini); line-height: 1.3; color: var(--muted);
+  font-size: var(--fs-sm); line-height: 1.3; color: var(--muted);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .lc-item--critico .lc-sub { color: var(--red); font-weight: 600; }
 
 /* Ícone de origem (sem texto: a linha de baixo já explica) */
-.lc-tag { font-size: .85rem; flex-shrink: 0; line-height: 1; }
+.lc-tag { font-size: var(--fs-md); flex-shrink: 0; line-height: 1; }
 .lc-tag-critico { color: var(--red); }
 .lc-tag-manual { color: var(--brown-light); }
 
@@ -956,35 +824,35 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .lc-step-btn {
   width: 34px; height: 34px; border-radius: var(--r-sm); border: none; background: var(--surface);
   color: var(--brown); box-shadow: var(--shadow-sm); cursor: pointer;
-  display: grid; place-items: center; font-size: .8rem;
+  display: grid; place-items: center; font-size: var(--fs-sm);
 }
-.lc-step-btn:active { background: var(--brown); color: #fff; }
+.lc-step-btn:active { background: var(--brown); color: var(--surface); }
 .lc-step-btn:disabled { opacity: .35; box-shadow: none; cursor: default; }
 .lc-step-val {
   min-width: 54px; max-width: 76px; padding: 0 2px; text-align: center; line-height: 1.15;
-  font-size: 1rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark);
+  font-size: var(--fs-xl); font-weight: 800; font-family: var(--mono); color: var(--brown-dark);
 }
 .lc-step-val small {
-  display: block; font-size: var(--fs-mini); font-weight: 500; color: var(--muted);
+  display: block; font-size: var(--fs-sm); font-weight: 500; color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.lc-custo-label { font-size: .9rem; font-weight: 800; font-family: var(--mono); color: var(--green); text-align: right; }
+.lc-custo-label { font-size: var(--fs-md); font-weight: 800; font-family: var(--mono); color: var(--green); text-align: right; }
 
 /* Botões de swipe */
 .sw-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 4px; width: 72px; border: none; cursor: pointer; padding: 0;
-  font-size: var(--fs-mini); font-weight: 700; color: #fff;
+  font-size: var(--fs-sm); font-weight: 700; color: var(--surface);
 }
-.sw-btn i { font-size: 1rem; }
+.sw-btn i { font-size: var(--fs-xl); }
 .sw-btn-remove { background: var(--red); }
 .sw-btn-ignore { background: var(--brown-mid); }
 .sw-btn-remove:active { background: #9c1414; }
 .sw-btn-ignore:active { background: var(--brown-dark); }
 
-/* ── Sheets (adicionar item, histórico) ── */
+/* ── Sheet (adicionar item) ── */
 .lc-modal {
-  background: var(--surface); border-radius: 24px 24px 0 0; width: 100%; max-width: 520px;
+  background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0; width: 100%; max-width: 520px;
   max-height: 82vh; overflow-y: auto; box-shadow: 0 -8px 40px rgba(63, 28, 30, .22);
 }
 .lc-modal-hdr {
@@ -992,45 +860,27 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
   display: flex; align-items: center; justify-content: space-between;
   padding: 18px 18px 12px; border-bottom: 1px solid var(--border);
 }
-.lc-modal-titulo { font: 400 1.15rem/1.2 var(--font-display); color: var(--brown-dark); display: flex; align-items: center; gap: 10px; min-width: 0; }
-.lc-modal-titulo i { color: var(--gold-dark); font-size: .95rem; }
+.lc-modal-titulo { font: 400 var(--fs-2xl)/1.2 var(--font-display); color: var(--brown-dark); display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lc-modal-titulo i { color: var(--gold-dark); font-size: var(--fs-lg); }
 .lc-modal-close {
   width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0;
-  background: var(--bg); border: none; border-radius: 50%; font-size: 1rem; color: var(--brown-mid); cursor: pointer;
+  background: var(--bg); border: none; border-radius: 50%; font-size: var(--fs-xl); color: var(--brown-mid); cursor: pointer;
 }
 .lc-modal-body { padding: 14px 18px 28px; display: flex; flex-direction: column; gap: 14px; }
 
 .seletor-busca { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border: 1.5px solid var(--border2); border-radius: var(--r-lg); background: var(--bg); }
 .seletor-busca:focus-within { border-color: var(--gold-dark); background: var(--surface); }
-.seletor-busca i { color: var(--muted); font-size: .95rem; }
-.seletor-busca input { border: none; outline: none; background: transparent; flex: 1; min-width: 0; font-size: 1rem; color: var(--text); }
+.seletor-busca i { color: var(--muted); font-size: var(--fs-lg); }
+.seletor-busca input { border: none; outline: none; background: transparent; flex: 1; min-width: 0; font-size: var(--fs-xl); color: var(--text); }
 .seletor-lista { display: flex; flex-direction: column; max-height: 50vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .seletor-item {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   min-height: 52px; padding: 8px 4px; border: none; border-bottom: 1px solid var(--border);
-  background: transparent; text-align: left; font: 600 1rem var(--font); color: var(--brown-dark); cursor: pointer;
+  background: transparent; text-align: left; font: 600 var(--fs-xl) var(--font); color: var(--brown-dark); cursor: pointer;
 }
 .seletor-item:active { background: var(--gold-bg); }
-.seletor-item i { color: var(--gold-dark); font-size: .9rem; flex-shrink: 0; }
+.seletor-item i { color: var(--gold-dark); font-size: var(--fs-md); flex-shrink: 0; }
 .seletor-vazio { padding: 16px; }
-
-/* Histórico de preços */
-.lc-hist-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 0; color: var(--muted); text-align: center; font-size: .95rem; }
-.lc-hist-empty i { font-size: 2rem; opacity: .4; }
-.lc-hist-resumo { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.lc-hist-kpi { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
-.lc-hist-kpi-lbl { font-size: var(--fs-mini); font-weight: 600; color: var(--muted); }
-.lc-hist-kpi-val { font-size: 1.05rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark); }
-.lc-hist-chart-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px; }
-.lc-hist-svg { width: 100%; height: 110px; display: block; }
-.lc-hist-tabela { display: flex; flex-direction: column; gap: 6px; }
-.lc-hist-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); }
-.lc-hist-data { font-size: .9rem; color: var(--muted); flex: 1; }
-.lc-hist-qtd { font-size: var(--fs-mini); color: var(--muted); }
-.lc-hist-preco { font-size: 1rem; font-weight: 800; font-family: var(--mono); color: var(--brown-dark); }
-.lc-hist-delta { font-size: .85rem; font-weight: 700; width: 16px; text-align: center; }
-.lc-hist-delta--vazio { opacity: 0; }
-.lc-hist-extra { flex-basis: 100%; font-size: var(--fs-mini); color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .lc-progresso-fill, .btn-add-fab, .lc-item { transition: none; }

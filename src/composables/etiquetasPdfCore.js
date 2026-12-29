@@ -258,23 +258,7 @@ function pilhaNaCelula(blocos, cel, grade) {
  *   tamC    — tamanho inicial da 2ª linha
  *   boldC   — 2ª linha em negrito e sempre visível, mesmo com "mostrar contato" desligado
  */
-export function layoutEtiqueta(sabor, contato, larguraMax, estiloBruto = ESTILO_PADRAO, opts = {}) {
-  const estilo = normalizarEstilo(estiloBruto)
-  const t = templateDoEstilo(estilo)
-  const sec = { ...t.blocos[1], negrito: !!opts.boldC, tam: opts.tamC || estilo.tamContato, visivel: estilo.mostrarContato || !!opts.boldC }
-  const blocos = blocosDeTexto({ blocos: [t.blocos[0], sec] }, { sabor, contato }, {})
-  const { itens } = layoutPilha(blocos, larguraMax, (opts.altura ?? GRADE_PADRAO.alturaLinha) - 0.6)
-  return resumoClassico(itens, estilo)
-}
 
-function resumoClassico(itens, estilo) {
-  const p = itens.find(it => it.b.id === 'principal')
-  const c = itens.find(it => it.b.id === 'secundario')
-  return {
-    linhasS: p ? p.linhas : [], linhasC: c ? c.linhas : [],
-    tamS: p ? p.tam : estilo.tamSabor, tamC: c ? c.tam : estilo.tamContato
-  }
-}
 
 // ── Plano de folhas ─────────────────────────────────
 /**
@@ -511,17 +495,6 @@ export function montarSvgEtiqueta(template, campos, estiloBruto = ESTILO_PADRAO,
 }
 
 /** Quanto o sistema precisa reduzir um sabor para caber: { cabe, estoura, tamS, tamC } (cabe = sem redução). */
-export function medirEncaixe(sabor, contato, estiloBruto = ESTILO_PADRAO, coluna = 1, modelo = null) {
-  const estilo = normalizarEstilo(estiloBruto)
-  const grade = modelo ? criarGrade(modelo) : GRADE_PADRAO
-  const cel = grade.celula(Math.min(coluna, grade.colunas - 1))
-  const blocos = blocosDeTexto(templateDoEstilo(estilo), { sabor, contato }, {})
-  const { tamS, tamC, linhasS, linhasC } = resumoClassico(pilhaNaCelula(blocos, cel, grade).itens, estilo)
-  const cabe = tamS === estilo.tamSabor && (!estilo.mostrarContato || !contato || tamC === estilo.tamContato)
-  // estoura: mesmo no tamanho mínimo ainda passa de 2 linhas (o texto fica cortado na etiqueta)
-  const estoura = linhasS.length > 2 || linhasC.length > 2
-  return { cabe, estoura, tamS, tamC, linhasS: linhasS.length, linhasC: linhasC.length }
-}
 
 // ── Folha de teste (sempre SEM calibração) ──────────────────────────────────
 function desenharTeste(pg) {

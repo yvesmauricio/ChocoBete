@@ -88,10 +88,10 @@ const formas = computed(() => {
 
 <style scoped>
 .emm { display: block; width: 100%; height: 100%; }
-.emm-caixa { fill: #fff; stroke: #D8CBC2; }
-.emm-barra { fill: #3E1F1B; opacity: .78; }
-.emm-imagem { fill: #E8C3CC; }
-.emm-qr { fill: #fff; stroke: #3E1F1B; }
-.emm-linha { stroke: #9E3B55; stroke-linecap: round; }
-.emm-forma { fill: none; stroke: #9E3B55; }
+.emm-caixa { fill: var(--surface); stroke: #D8CBC2; }
+.emm-barra { fill: var(--ink); opacity: .78; }
+.emm-imagem { fill: var(--rose-border); }
+.emm-qr { fill: var(--surface); stroke: var(--ink); }
+.emm-linha { stroke: var(--accent); stroke-linecap: round; }
+.emm-forma { fill: none; stroke: var(--accent); }
 </style>
