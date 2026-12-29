@@ -748,7 +748,7 @@
               <div class="fg">
                 <label class="label" for="aj-token-d1">Chave de administrador</label>
                 <input id="aj-token-d1" v-model="d1.token" class="input" type="password" placeholder="mesma chave do ADMIN_TOKEN" autocomplete="off" />
-                <span class="aj-nota">Deixe vazio para continuar publicando pelo GitHub. Esta chave só permite editar o cardápio, nada mais.</span>
+                <span class="aj-nota">Deixe vazio para continuar publicando pelo GitHub. Esta chave também dá acesso aos pedidos do site: não compartilhe. Fica só neste aparelho, fora do backup.</span>
               </div>
               <button class="btn btn-secondary" :disabled="d1Testando" @click="salvarServidor">
                 <i class="fas fa-floppy-disk"></i> {{ d1Testando ? 'Testando…' : 'Salvar e testar' }}

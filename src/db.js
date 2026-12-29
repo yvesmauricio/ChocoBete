@@ -453,6 +453,8 @@ export const CONFIG_CHAVES_DO_APARELHO = [
   'd1_pedidos_status', // mudanças de status deste aparelho que o servidor ainda não recebeu
   'd1_pedidos_edicao', // edições de pedidos do site que o servidor ainda não recebeu
   'etq_impressao_aparelho', // forma de imprimir etiquetas + ajuste de impressão (A/B/C/D) DESTE aparelho
+  'd1_publish_config', // SEGREDO: chave de administrador do servidor — nunca vai para backup nem sincronização
+  'github_publish_config', // SEGREDO: token do GitHub — nunca vai para backup nem sincronização
 ]
 
 const ehChaveDoAparelho = (chave) => CONFIG_CHAVES_DO_APARELHO.includes(chave)
