@@ -14,7 +14,6 @@
       <!-- ── Forma de imprimir ── -->
       <section class="ai-secao" aria-labelledby="ai-forma">
         <h4 id="ai-forma" class="ai-titulo">Forma de imprimir neste aparelho</h4>
-        <p class="ai-desc">O botão Imprimir usa esta forma. Na tela de Etiquetas você pode usar a outra quando quiser, e o app lembra a última que você usou.</p>
         <div class="ai-card" role="radiogroup" aria-label="Forma de imprimir">
           <button
             v-for="m in FORMAS" :key="m.id" type="button" class="ai-opcao"
@@ -24,7 +23,6 @@
             <span class="ai-tile"><i :class="m.icone" aria-hidden="true"></i></span>
             <span class="ai-txt">
               <span class="ai-nome">{{ m.nome }}</span>
-              <span class="ai-sub">{{ m.desc }}</span>
             </span>
             <span class="ai-radio" aria-hidden="true"></span>
           </button>
@@ -33,8 +31,8 @@
 
       <!-- ── Calibração ── -->
       <section class="ai-secao" aria-labelledby="ai-cal">
-        <h4 id="ai-cal" class="ai-titulo">A etiqueta sai menor ou deslocada?</h4>
-        <p class="ai-desc">Calibre uma vez. Cada forma de imprimir tem o seu ajuste, então calibre só a que você usa. O ajuste do PDF vale para este celular com a sua impressora; o arquivo enviado a outro aparelho pode sair deslocado.</p>
+        <details class="ai-mais">
+        <summary id="ai-cal" class="ai-titulo">A etiqueta sai menor ou deslocada?</summary>
 
         <div class="ai-card">
           <div class="ai-abas" role="tablist" aria-label="Qual forma ajustar">
@@ -52,45 +50,52 @@
             <span class="ai-tile" :class="{ 'ai-tile--on': calAtiva }"><i class="fas fa-ruler-combined" aria-hidden="true"></i></span>
             <span class="ai-txt">
               <span class="ai-nome">{{ calAtiva ? 'Ajuste aplicado' : 'Sem ajuste' }}</span>
-              <span class="ai-sub">{{ calAtiva ? calDescricao : 'As etiquetas saem exatamente como desenhadas. Só calibre se perceber diferença na folha.' }}</span>
+              <span class="ai-sub">{{ calAtiva ? calDescricao : 'Imprime como desenhado.' }}</span>
             </span>
           </div>
 
-          <ol class="ai-passos">
-            <li>Toque em <b>Imprimir folha de teste</b> e imprima em papel comum <b>A4</b> (sem “ajustar à página”, se houver a opção).</li>
-            <li>Meça com régua as quatro distâncias, em milímetros.</li>
-            <li>Digite os valores e toque em <b>Calcular e salvar</b>.</li>
-          </ol>
+          <details class="ai-ajuda">
+            <summary><i class="fas fa-circle-info" aria-hidden="true"></i> Como medir</summary>
+            <ol class="ai-passos">
+              <li>Imprima a folha de teste em <b>A4</b>, sem “ajustar à página”.</li>
+              <li>Meça com régua, em milímetros, as distâncias A, B, C e D.</li>
+              <li>Digite os valores e salve.</li>
+            </ol>
+          </details>
 
           <div class="ai-acoes">
             <button type="button" class="btn btn-secondary" @click="imprimirTeste"><i class="fas fa-print"></i> Imprimir folha de teste</button>
           </div>
 
+          <div class="ai-acoes">
+            <button type="button" class="btn btn-secondary" @click="usarPadrao"><i class="fas fa-rotate-left"></i> Padrão: 190 · 270 · 10 · 10</button>
+          </div>
+
           <div class="ai-campos">
             <div class="fg">
-              <label class="label" for="ai-a">A · Largura da moldura <span class="ai-ideal">ideal 190</span></label>
-              <input id="ai-a" v-model="med.larguraMm" class="input" inputmode="decimal" placeholder="190" />
+              <label class="label" for="ai-a">A · Largura</label>
+              <input id="ai-a" v-model="med.larguraMm" class="input" inputmode="decimal" placeholder="mm" />
             </div>
             <div class="fg">
-              <label class="label" for="ai-b">B · Altura da moldura <span class="ai-ideal">ideal 270</span></label>
-              <input id="ai-b" v-model="med.alturaMm" class="input" inputmode="decimal" placeholder="270" />
+              <label class="label" for="ai-b">B · Altura</label>
+              <input id="ai-b" v-model="med.alturaMm" class="input" inputmode="decimal" placeholder="mm" />
             </div>
             <div class="fg">
-              <label class="label" for="ai-c">C · Borda esquerda até a moldura <span class="ai-ideal">ideal 10</span></label>
-              <input id="ai-c" v-model="med.esquerdaMm" class="input" inputmode="decimal" placeholder="10" />
+              <label class="label" for="ai-c">C · Esquerda</label>
+              <input id="ai-c" v-model="med.esquerdaMm" class="input" inputmode="decimal" placeholder="mm" />
             </div>
             <div class="fg">
-              <label class="label" for="ai-d">D · Borda de cima até a moldura <span class="ai-ideal">ideal 10</span></label>
-              <input id="ai-d" v-model="med.topoMm" class="input" inputmode="decimal" placeholder="10" />
+              <label class="label" for="ai-d">D · Topo</label>
+              <input id="ai-d" v-model="med.topoMm" class="input" inputmode="decimal" placeholder="mm" />
             </div>
           </div>
           <p v-if="erro" class="ai-erro" role="alert">{{ erro }}</p>
 
           <div class="ai-acoes">
-            <button type="button" class="btn btn-primary" @click="salvarCal"><i class="fas fa-check"></i> Calcular e salvar</button>
-            <button v-if="calAtiva" type="button" class="btn btn-secondary" @click="removerCal"><i class="fas fa-rotate-left"></i> Remover ajuste</button>
+            <button type="button" class="btn btn-primary" @click="salvarCal"><i class="fas fa-check"></i> Salvar</button>
           </div>
         </div>
+        </details>
       </section>
     </div>
   </BaseModal>
@@ -102,7 +107,7 @@ import BaseModal from './BaseModal.vue'
 import { useStore } from '../store.js'
 import { calcularCalibracao } from '../composables/etiquetasPdfCore.js'
 import {
-  lerMetodo, salvarMetodo, lerCalibracao, lerMedidas, salvarCalibracao, limparCalibracao, carregarPrefsEtiquetas,
+  lerMetodo, salvarMetodo, lerCalibracao, lerMedidas, salvarCalibracao, carregarPrefsEtiquetas,
   calibracaoAtiva, descreverCalibracao, imprimirFolhaTeste, statusGravacaoPrefs, armazenamentoPersistente
 } from '../composables/useEtiquetasPdf.js'
 
@@ -188,10 +193,10 @@ async function salvarCal() {
   confirmarSalvamento(gravou, 'Ajuste salvo neste aparelho. Imprima as etiquetas e confira na folha.')
 }
 
-async function removerCal() {
-  const gravou = await limparCalibracao(caminho.value)
-  preencherCampos()
-  confirmarSalvamento(gravou, 'Ajuste removido.')
+// Medidas ideais da folha de teste: aplicar volta a imprimir sem correção
+async function usarPadrao() {
+  Object.assign(med, { larguraMm: '190', alturaMm: '270', esquerdaMm: '10', topoMm: '10' })
+  await salvarCal()
 }
 
 </script>
@@ -239,4 +244,10 @@ async function removerCal() {
 .ai-ideal { font-weight: 600; color: var(--muted); font-size: .76rem; }
 .ai-erro { margin: 0; padding: 0 16px 12px; font-size: .84rem; font-weight: 700; color: var(--red); }
 @media (max-width: 380px) { .ai-campos { grid-template-columns: 1fr; } }
+.ai-mais > summary, .ai-ajuda > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.ai-mais > summary { justify-content: space-between; margin: 0; }
+.ai-mais > summary::after { content: '›'; font-size: 1.4rem; color: var(--accent); }
+.ai-mais[open] > summary::after { transform: rotate(90deg); }
+.ai-ajuda > summary { font-size: var(--txt-2); color: var(--accent); font-weight: 700; padding-inline: 12px; }
+.ai-campos { grid-template-columns: 1fr 1fr; }
 </style>

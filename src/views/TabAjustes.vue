@@ -14,47 +14,10 @@
     </TelaHeader>
 
     <div class="ajustes-content">
-      <!-- ── SEÇÃO: PERFIS ── -->
-      <section v-if="abaAtiva === 'perfis'" class="aj-pagina fade-in">
-        <header class="aj-cab">
-          <h3 class="aj-titulo">Perfis de uso</h3>
-          <p class="aj-desc">Defina o nome de cada perfil.</p>
-        </header>
-
-        <div class="aj-grupo">
-          <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo">Perfis do sistema</h4>
-            <p class="aj-grupo-desc">Toque para editar o nome. Admin acessa tudo (em Vendas, só consulta); Vendas é o fluxo de clientes e pedidos.</p>
-          </div>
-
-          <details v-for="perfilId in ['ym', 'bete']" :key="perfilId" class="aj-card aj-colapso">
-            <summary class="aj-row">
-              <div class="aj-tile"><i class="fas" :class="perfilId === 'ym' ? 'fa-chart-line' : 'fa-book-open'"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">{{ perfilConfig[perfilId].nome || (perfilId === 'ym' ? 'Admin' : 'Vendas') }}</div>
-                <div class="aj-row-sub">{{ descricoesPerfil[perfilId] }}</div>
-              </div>
-            </summary>
-            <div class="aj-form">
-              <div class="fg">
-                <label class="label" :for="`aj-nome-${perfilId}`">Nome do perfil</label>
-                <input :id="`aj-nome-${perfilId}`" v-model="perfilConfig[perfilId].nome" class="input" maxlength="30" />
-              </div>
-              <p class="aj-nota">{{ notasPerfil[perfilId] }}</p>
-            </div>
-          </details>
-        </div>
-
-        <button class="btn btn-primary aj-salvar" @click="salvarPerfis">
-          <i class="fas fa-floppy-disk"></i> Salvar perfis
-        </button>
-      </section>
-
       <!-- ── SEÇÃO: IDENTIDADE ── -->
       <section v-if="abaAtiva === 'perfil'" class="aj-pagina fade-in">
         <header class="aj-cab">
           <h3 class="aj-titulo">Identidade da marca</h3>
-          <p class="aj-desc">Esses dados aparecem nos cabeçalhos dos documentos e das etiquetas.</p>
         </header>
 
         <div class="aj-grupo">
@@ -68,7 +31,6 @@
               </div>
               <div class="aj-row-txt">
                 <div class="aj-row-titulo">{{ company.logo ? 'Logotipo personalizado' : 'Logotipo padrão ChocoBete' }}</div>
-                <div class="aj-row-sub">PNG ou JPG, de qualquer tamanho: o app ajusta sozinho. PNG com fundo transparente fica melhor no cabeçalho.</div>
               </div>
             </div>
             <div class="aj-acoes">
@@ -83,7 +45,6 @@
             <label class="aj-switch-linha">
               <div class="aj-row-txt">
                 <div class="aj-row-titulo">Mostrar o nome da empresa ao lado do logotipo</div>
-                <div class="aj-row-sub">Na capa dos cardápios. O logo padrão ChocoBete é só o emblema, sem texto, então deixe ligado. Desligue apenas se você enviar um logotipo que já traz o nome escrito.</div>
               </div>
               <input :checked="mostrarNomeLogo" type="checkbox" role="switch" class="aj-switch" @change="alternarNomeLogo($event.target.checked)">
             </label>
@@ -172,17 +133,187 @@
         </button>
       </section>
 
+      <section v-if="abaAtiva === 'vendas'" class="aj-pagina fade-in">
+        <header class="aj-cab">
+          <h3 class="aj-titulo">Vendas</h3>
+        </header>
+
+        <div class="aj-grupo">
+          <div class="aj-grupo-cab">
+            <h4 class="aj-grupo-titulo">Comprovantes e cobrança</h4>
+          </div>
+          <article class="aj-card">
+            <label class="aj-switch-linha aj-switch-linha--tile">
+              <div class="aj-tile"><i class="fas fa-clock"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Mostrar o horário da venda</div>
+              </div>
+              <input :checked="s.company.mostrar_hora_venda" type="checkbox" role="switch" class="aj-switch"
+                @change="s.saveCompany({ mostrar_hora_venda: $event.target.checked })">
+            </label>
+          </article>
+        </div>
+
+        <div v-if="aparelho?.papel === 'vendedor'" class="aj-grupo">
+          <div class="aj-grupo-cab">
+            <h4 class="aj-grupo-titulo">Lançamento de vendas</h4>
+          </div>
+          <div class="aj-card" role="radiogroup" aria-label="Modo de lançamento de vendas">
+            <button
+              class="aj-opcao" :class="{ 'is-ativa': modoLancamentoCaderneta === 'categorias' }"
+              role="radio" :aria-checked="modoLancamentoCaderneta === 'categorias'"
+              @click="alterarModoLancamentoCaderneta('categorias')"
+            >
+              <div class="aj-tile"><i class="fas fa-layer-group"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Categorias resumidas</div>
+              </div>
+              <span class="aj-radio" aria-hidden="true"></span>
+            </button>
+            <button
+              class="aj-opcao" :class="{ 'is-ativa': modoLancamentoCaderneta === 'produtos' }"
+              role="radio" :aria-checked="modoLancamentoCaderneta === 'produtos'"
+              @click="alterarModoLancamentoCaderneta('produtos')"
+            >
+              <div class="aj-tile"><i class="fas fa-cookie-bite"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Produtos por categoria</div>
+              </div>
+              <span class="aj-radio" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="aj-grupo">
+          <div class="aj-grupo-cab">
+            <h4 class="aj-grupo-titulo">Lista de compras</h4>
+          </div>
+          <div class="aj-card" role="radiogroup" aria-label="Lista de compras">
+            <button
+              class="aj-opcao" :class="{ 'is-ativa': modoCompras === 'lista' }"
+              role="radio" :aria-checked="modoCompras === 'lista'"
+              @click="alterarModoCompras('lista')"
+            >
+              <div class="aj-tile"><i class="fas fa-list-check"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Lista de planejamento</div>
+              </div>
+              <span class="aj-radio" aria-hidden="true"></span>
+            </button>
+            <button
+              class="aj-opcao" :class="{ 'is-ativa': modoCompras === 'estoque' }"
+              role="radio" :aria-checked="modoCompras === 'estoque'"
+              @click="alterarModoCompras('estoque')"
+            >
+              <div class="aj-tile"><i class="fas fa-boxes-stacked"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Controle de estoque</div>
+              </div>
+              <span class="aj-radio" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="abaAtiva === 'aparelho'" class="aj-pagina fade-in">
+        <header class="aj-cab">
+          <h3 class="aj-titulo">Aparelho e acesso</h3>
+        </header>
+
+        <!-- Quem é este aparelho + PIN do Admin -->
+        <div class="aj-grupo">
+          <div class="aj-grupo-cab">
+            <h4 class="aj-grupo-titulo">Este aparelho</h4>
+          </div>
+          <article class="aj-card">
+            <div class="aj-row">
+              <div class="aj-tile"><i :class="aparelho?.papel === 'vendedor' ? 'fas fa-book-open' : 'fas fa-gauge-high'"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">{{ aparelho?.nome || 'Sem nome' }}</div>
+                <div class="aj-row-sub">{{ aparelho?.papel === 'vendedor' ? 'Vendedor — só abre a Caderneta de vendas' : 'Admin — vendas só para consulta' }}</div>
+              </div>
+            </div>
+            <div class="aj-acoes">
+              <button class="btn btn-secondary" @click="editandoAparelho = true"><i class="fas fa-pen"></i> Mudar nome ou tipo</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="aj-grupo">
+          <div class="aj-grupo-cab">
+            <h4 class="aj-grupo-titulo">PIN do Admin</h4>
+          </div>
+          <article class="aj-card">
+            <div class="aj-row">
+              <div class="aj-tile"><i class="fas fa-lock"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">{{ pinExiste ? 'PIN definido' : 'Nenhum PIN definido' }}</div>
+                <div v-if="!pinExiste" class="aj-row-sub">{{ pinExiste ? 'Para esquecer o PIN antigo, basta definir um novo aqui.' : 'Sem PIN, qualquer pessoa consegue abrir a área do Admin num aparelho Vendedor.' }}</div>
+              </div>
+            </div>
+            <div class="aj-acoes">
+              <button class="btn btn-secondary" @click="criandoPin = true"><i class="fas fa-key"></i> {{ pinExiste ? 'Trocar PIN' : 'Definir PIN' }}</button>
+              <button v-if="pinExiste" class="btn btn-secondary" @click="tirarPin"><i class="fas fa-trash"></i> Remover</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="aj-grupo">
+          <div class="aj-grupo-cab">
+            <h4 class="aj-grupo-titulo">Perfis do sistema</h4>
+          </div>
+
+          <details v-for="perfilId in ['ym', 'bete']" :key="perfilId" class="aj-card aj-colapso">
+            <summary class="aj-row">
+              <div class="aj-tile"><i class="fas" :class="perfilId === 'ym' ? 'fa-chart-line' : 'fa-book-open'"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">{{ perfilConfig[perfilId].nome || (perfilId === 'ym' ? 'Admin' : 'Vendas') }}</div>
+                <div class="aj-row-sub">{{ descricoesPerfil[perfilId] }}</div>
+              </div>
+            </summary>
+            <div class="aj-form">
+              <div class="fg">
+                <label class="label" :for="`aj-nome-${perfilId}`">Nome do perfil</label>
+                <input :id="`aj-nome-${perfilId}`" v-model="perfilConfig[perfilId].nome" class="input" maxlength="30" />
+              </div>
+              <p class="aj-nota">{{ notasPerfil[perfilId] }}</p>
+            </div>
+          </details>
+        </div>
+        <button class="btn btn-primary aj-salvar" @click="salvarPerfis">
+          <i class="fas fa-floppy-disk"></i> Salvar perfis
+        </button>
+
+        <!-- Impressão de etiquetas: valem só para este aparelho. O ajuste em si abre em um modal
+             (o mesmo da tela de Etiquetas), para ter um único código e um único lugar que grava. -->
+        <div class="aj-grupo">
+          <div class="aj-grupo-cab">
+            <h4 class="aj-grupo-titulo">Impressão de etiquetas</h4>
+          </div>
+          <article class="aj-card">
+            <div class="aj-row">
+              <div class="aj-tile" :class="{ 'aj-tile--on': resumoImpressao.algumAjuste }"><i :class="resumoImpressao.metodo === 'pdf' ? 'fas fa-file-pdf' : 'fas fa-print'"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">{{ resumoImpressao.metodo === 'pdf' ? 'Gerar PDF' : 'Imprimir direto' }}</div>
+                <div class="aj-row-sub">Ajuste de impressão: Direto {{ resumoImpressao.direta ? 'ajustado' : 'sem ajuste' }} · PDF {{ resumoImpressao.pdf ? 'ajustado' : 'sem ajuste' }}.</div>
+              </div>
+            </div>
+            <div class="aj-acoes">
+              <button type="button" class="btn btn-secondary" @click="modalImpressao = true"><i class="fas fa-sliders"></i> Ajustar impressão</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
       <!-- ── SEÇÃO: FINANCEIRO ── -->
       <section v-if="abaAtiva === 'financeiro'" class="aj-pagina fade-in">
         <header class="aj-cab">
           <h3 class="aj-titulo">Financeiro</h3>
-          <p class="aj-desc">Contas, categorias, metas e taxas usadas nos extratos e nos cálculos de preço.</p>
         </header>
 
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Contas financeiras</h4>
-            <p class="aj-grupo-desc">Cadastre as contas para importar extratos do PagBank, Itaú ou Banco do Brasil.</p>
           </div>
           <article class="aj-card">
             <p v-if="!s.contasFinanceiras.length" class="aj-vazio">Nenhuma conta cadastrada ainda. Adicione uma para começar a importar extratos.</p>
@@ -207,7 +338,6 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Categorias de lançamento</h4>
-            <p class="aj-grupo-desc">Aparecem ao editar um lançamento e já batem com a importação de extratos. Se você mudar um nome, os lançamentos antigos são atualizados junto.</p>
           </div>
 
           <details v-for="grupo in gruposCategorias" :key="grupo.nome" class="aj-card aj-colapso">
@@ -280,7 +410,6 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Taxas da máquina</h4>
-            <p class="aj-grupo-desc">Usadas na calculadora de taxas da Caderneta.</p>
           </div>
           <article class="aj-card">
             <div class="aj-form">
@@ -301,13 +430,31 @@
         <button class="btn btn-primary aj-salvar" @click="save">
           <i class="fas fa-floppy-disk"></i> Salvar alterações
         </button>
+
+        <div class="aj-grupo">
+          <div class="aj-grupo-cab">
+            <h4 class="aj-grupo-titulo">Ferramentas</h4>
+          </div>
+          <article class="aj-card">
+            <div class="aj-row">
+              <div class="aj-tile"><i class="fas fa-wand-magic-sparkles"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Reclassificar extratos</div>
+              </div>
+            </div>
+            <div class="aj-acoes">
+              <button class="btn btn-secondary" @click="reclassificarLancamentos">
+                <i class="fas fa-rotate"></i> Reclassificar agora
+              </button>
+            </div>
+          </article>
+        </div>
       </section>
 
       <!-- ── SEÇÃO: BACKUP ── -->
       <section v-if="abaAtiva === 'backup'" class="aj-pagina fade-in">
         <header class="aj-cab">
-          <h3 class="aj-titulo">Backup</h3>
-          <p class="aj-desc">Cópias dos seus dados para você não perder nada se trocar de celular ou se der algum problema.</p>
+          <h3 class="aj-titulo">Dados e backup</h3>
         </header>
 
         <!-- Resumo: uma olhada e já sabe se está tudo certo -->
@@ -329,7 +476,6 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Onde guardar suas cópias</h4>
-            <p class="aj-grupo-desc">O Google Drive é o mais prático: salva sozinho. As outras opções são extras.</p>
           </div>
 
           <!-- Google Drive -->
@@ -347,7 +493,6 @@
                   <div v-if="s.contaGoogle && s.contaGoogle.nome && s.contaGoogle.email" class="aj-row-sub">{{ s.contaGoogle.email }}</div>
                   <div v-if="!s.contaGoogle" class="aj-row-sub">Salva sozinho a cada alteração</div>
                 </template>
-                <div v-else class="aj-row-sub">Salva sozinho na sua conta Google e deixa abrir o app em outro aparelho.</div>
               </div>
             </div>
 
@@ -410,7 +555,6 @@
               <div class="aj-tile"><i class="fas fa-file-arrow-down"></i></div>
               <div class="aj-row-txt">
                 <div class="aj-row-titulo">Arquivo no aparelho</div>
-                <div class="aj-row-sub">Funciona sem internet e sem conta Google. Guarde o arquivo em lugar seguro, como e-mail ou pendrive.</div>
               </div>
             </div>
             <div class="aj-acoes">
@@ -439,7 +583,6 @@
                   Gravando em “{{ backupLocal.nome }}”<template v-if="backupLocal.ultimo"> · última vez {{ dataHoraBR(backupLocal.ultimo) }}</template>
                 </div>
                 <div class="aj-row-sub" v-else-if="backupLocal.configurada">A pasta “{{ backupLocal.nome }}” precisa de autorização de novo.</div>
-                <div class="aj-row-sub" v-else>Grava uma cópia numa pasta do computador, sozinho.</div>
               </div>
             </div>
             <div class="aj-acoes">
@@ -469,7 +612,6 @@
               <div class="aj-tile aj-tile--warn"><i class="fas fa-shield-halved"></i></div>
               <div class="aj-row-txt">
                 <div class="aj-row-titulo">Cópias de segurança do aparelho</div>
-                <div class="aj-row-sub">Guardadas antes de seus dados serem substituídos</div>
               </div>
               <span class="aj-contagem">{{ s.snapshotsSeguranca.length }}</span>
             </summary>
@@ -493,137 +635,36 @@
           Tamanho dos seus dados: {{ s.tamanhoDadosBytes != null ? formatarBytes(s.tamanhoDadosBytes) : 'calculando…' }}
           <template v-if="s.googleDriveConfigured && s.infoBackupDrive"> · {{ formatarBytes(s.infoBackupDrive.tamanhoTotal) }} usados no Drive</template>
         </p>
+
+        <div class="aj-grupo">
+          <div class="aj-grupo-cab">
+            <h4 class="aj-grupo-titulo aj-grupo-titulo--risco">Zona de risco</h4>
+          </div>
+          <article class="aj-card aj-card--risco">
+            <div class="aj-row">
+              <div class="aj-tile aj-tile--risco"><i class="fas fa-trash-can"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Excluir todos os dados</div>
+                <div class="aj-row-sub">Remove para sempre receitas, produtos e histórico financeiro. Não dá para desfazer.</div>
+              </div>
+            </div>
+            <div class="aj-acoes">
+              <button class="btn aj-btn-risco" @click="zerarDados">
+                <i class="fas fa-trash-can"></i> Excluir tudo
+              </button>
+            </div>
+          </article>
+        </div>
       </section>
 
-      <!-- ── SEÇÃO: SISTEMA ── -->
       <section v-if="abaAtiva === 'sistema'" class="aj-pagina fade-in">
         <header class="aj-cab">
           <h3 class="aj-titulo">Sistema</h3>
-          <p class="aj-desc">Preferências do app. As escolhas valem na hora, não precisa salvar.</p>
         </header>
-
-        <!-- Quem é este aparelho + PIN do Admin -->
-        <div class="aj-grupo">
-          <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo">Este aparelho</h4>
-            <p class="aj-grupo-desc">O nome e o tipo (Vendedor ou Admin) valem só para este aparelho e não vão para o backup.</p>
-          </div>
-          <article class="aj-card">
-            <div class="aj-row">
-              <div class="aj-tile"><i :class="aparelho?.papel === 'vendedor' ? 'fas fa-book-open' : 'fas fa-gauge-high'"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">{{ aparelho?.nome || 'Sem nome' }}</div>
-                <div class="aj-row-sub">{{ aparelho?.papel === 'vendedor' ? 'Vendedor — só abre a Caderneta de vendas' : 'Admin — vendas só para consulta' }}</div>
-              </div>
-            </div>
-            <div class="aj-acoes">
-              <button class="btn btn-secondary" @click="editandoAparelho = true"><i class="fas fa-pen"></i> Mudar nome ou tipo</button>
-            </div>
-          </article>
-        </div>
-
-        <div class="aj-grupo">
-          <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo">PIN do Admin</h4>
-            <p class="aj-grupo-desc">Protege restaurar dados, importar e trocar o tipo de um aparelho Vendedor. Vale para todos os aparelhos.</p>
-          </div>
-          <article class="aj-card">
-            <div class="aj-row">
-              <div class="aj-tile"><i class="fas fa-lock"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">{{ pinExiste ? 'PIN definido' : 'Nenhum PIN definido' }}</div>
-                <div class="aj-row-sub">{{ pinExiste ? 'Para esquecer o PIN antigo, basta definir um novo aqui.' : 'Sem PIN, qualquer pessoa consegue abrir a área do Admin num aparelho Vendedor.' }}</div>
-              </div>
-            </div>
-            <div class="aj-acoes">
-              <button class="btn btn-secondary" @click="criandoPin = true"><i class="fas fa-key"></i> {{ pinExiste ? 'Trocar PIN' : 'Definir PIN' }}</button>
-              <button v-if="pinExiste" class="btn btn-secondary" @click="tirarPin"><i class="fas fa-trash"></i> Remover</button>
-            </div>
-          </article>
-        </div>
-
-        <PinDialog v-if="criandoPin" modo="criar" :titulo="pinExiste ? 'Novo PIN do Admin' : 'Crie um PIN de Admin'" subtitulo="De 4 a 6 números." @ok="aoSalvarPin" @cancelar="criandoPin = false" />
-        <div v-if="editandoAparelho" class="aj-aparelho-ov">
-          <ConfigurarAparelho edicao @pronto="editandoAparelho = false" @cancelar="editandoAparelho = false" />
-        </div>
-
-        <!-- Impressão de etiquetas: valem só para este aparelho. O ajuste em si abre em um modal
-             (o mesmo da tela de Etiquetas), para ter um único código e um único lugar que grava. -->
-        <div class="aj-grupo">
-          <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo">Impressão de etiquetas</h4>
-            <p class="aj-grupo-desc">Vale só para este aparelho. Também dá para abrir direto da tela de Etiquetas, em Mais opções.</p>
-          </div>
-          <article class="aj-card">
-            <div class="aj-row">
-              <div class="aj-tile" :class="{ 'aj-tile--on': resumoImpressao.algumAjuste }"><i :class="resumoImpressao.metodo === 'pdf' ? 'fas fa-file-pdf' : 'fas fa-print'"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">{{ resumoImpressao.metodo === 'pdf' ? 'Gerar PDF' : 'Imprimir direto' }}</div>
-                <div class="aj-row-sub">Ajuste de impressão: Direto {{ resumoImpressao.direta ? 'ajustado' : 'sem ajuste' }} · PDF {{ resumoImpressao.pdf ? 'ajustado' : 'sem ajuste' }}.</div>
-              </div>
-            </div>
-            <div class="aj-acoes">
-              <button type="button" class="btn btn-secondary" @click="modalImpressao = true"><i class="fas fa-sliders"></i> Ajustar impressão</button>
-            </div>
-          </article>
-        </div>
-        <AjusteImpressaoModal v-if="modalImpressao" @close="fecharModalImpressao" @mudou="atualizarResumoImpressao" />
-
-        <div class="aj-grupo">
-          <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo">Comprovantes e cobrança</h4>
-            <p class="aj-grupo-desc">Vale para as mensagens de WhatsApp da Caderneta, em todos os aparelhos.</p>
-          </div>
-          <article class="aj-card">
-            <label class="aj-switch-linha aj-switch-linha--tile">
-              <div class="aj-tile"><i class="fas fa-clock"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">Mostrar o horário da venda</div>
-                <div class="aj-row-sub">Desligue se você costuma lançar vendas fiado fora do horário real (ex.: fechando o dia à noite). O comprovante passa a mostrar só a data.</div>
-              </div>
-              <input :checked="s.company.mostrar_hora_venda" type="checkbox" role="switch" class="aj-switch"
-                @change="s.saveCompany({ mostrar_hora_venda: $event.target.checked })">
-            </label>
-          </article>
-        </div>
-
-        <div v-if="aparelho?.papel === 'vendedor'" class="aj-grupo">
-          <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo">Lançamento de vendas</h4>
-            <p class="aj-grupo-desc">Escolha como os itens aparecem na Nova Venda da Caderneta.</p>
-          </div>
-          <div class="aj-card" role="radiogroup" aria-label="Modo de lançamento de vendas">
-            <button
-              class="aj-opcao" :class="{ 'is-ativa': modoLancamentoCaderneta === 'categorias' }"
-              role="radio" :aria-checked="modoLancamentoCaderneta === 'categorias'"
-              @click="alterarModoLancamentoCaderneta('categorias')"
-            >
-              <div class="aj-tile"><i class="fas fa-layer-group"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">Categorias resumidas</div>
-                <div class="aj-row-sub">Mantém a lista atual da Caderneta, com atalhos por categoria e opções personalizadas.</div>
-              </div>
-              <span class="aj-radio" aria-hidden="true"></span>
-            </button>
-            <button
-              class="aj-opcao" :class="{ 'is-ativa': modoLancamentoCaderneta === 'produtos' }"
-              role="radio" :aria-checked="modoLancamentoCaderneta === 'produtos'"
-              @click="alterarModoLancamentoCaderneta('produtos')"
-            >
-              <div class="aj-tile"><i class="fas fa-cookie-bite"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">Produtos por categoria</div>
-                <div class="aj-row-sub">Mostra os produtos ativos no Dia a dia ou em Festas, agrupados por categoria. Se estiverem nos dois, usa o preço do Dia a dia.</div>
-              </div>
-              <span class="aj-radio" aria-hidden="true"></span>
-            </button>
-          </div>
-        </div>
 
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Versão e atualização</h4>
-            <p class="aj-grupo-desc">O app confere sozinho ao abrir e de tempos em tempos. Aqui você força a verificação na hora.</p>
           </div>
           <article class="aj-card">
             <div class="aj-row">
@@ -658,57 +699,8 @@
 
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo">Lista de compras</h4>
-            <p class="aj-grupo-desc">Como a aba Compras do Painel sugere o que comprar.</p>
+            <h4 class="aj-grupo-titulo">Avançado</h4>
           </div>
-          <div class="aj-card" role="radiogroup" aria-label="Lista de compras">
-            <button
-              class="aj-opcao" :class="{ 'is-ativa': modoCompras === 'lista' }"
-              role="radio" :aria-checked="modoCompras === 'lista'"
-              @click="alterarModoCompras('lista')"
-            >
-              <div class="aj-tile"><i class="fas fa-list-check"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">Lista de planejamento</div>
-                <div class="aj-row-sub">Mostra o que a produção recente vai consumir e o custo estimado. Você mesmo risca o que já tem.</div>
-              </div>
-              <span class="aj-radio" aria-hidden="true"></span>
-            </button>
-            <button
-              class="aj-opcao" :class="{ 'is-ativa': modoCompras === 'estoque' }"
-              role="radio" :aria-checked="modoCompras === 'estoque'"
-              @click="alterarModoCompras('estoque')"
-            >
-              <div class="aj-tile"><i class="fas fa-boxes-stacked"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">Controle de estoque</div>
-                <div class="aj-row-sub">Usa a quantidade que você tem de cada insumo e avisa só o que está acabando.</div>
-              </div>
-              <span class="aj-radio" aria-hidden="true"></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="aj-grupo">
-          <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo">Ferramentas</h4>
-          </div>
-
-          <article class="aj-card">
-            <div class="aj-row">
-              <div class="aj-tile"><i class="fas fa-wand-magic-sparkles"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">Reclassificar extratos</div>
-                <div class="aj-row-sub">Aplica as regras automáticas de categoria nos lançamentos que você não editou à mão.</div>
-              </div>
-            </div>
-            <div class="aj-acoes">
-              <button class="btn btn-secondary" @click="reclassificarLancamentos">
-                <i class="fas fa-rotate"></i> Reclassificar agora
-              </button>
-            </div>
-          </article>
-
           <!-- Publicação do Cardápio Interativo (GitHub + Cloudflare) -->
           <details class="aj-card aj-colapso">
             <summary class="aj-row">
@@ -718,7 +710,6 @@
                   <div class="aj-row-titulo">Link do Cardápio Interativo</div>
                   <span class="aj-pill aj-pill--off">Avançado</span>
                 </div>
-                <div class="aj-row-sub">Publica o cardápio num link fixo, em vez de enviar o arquivo .html.</div>
               </div>
             </summary>
             <div class="aj-form">
@@ -751,7 +742,6 @@
                   <div class="aj-row-titulo">Servidor do Cardápio (D1)</div>
                   <span class="aj-pill" :class="d1Configurado(d1) ? 'aj-pill--ok' : 'aj-pill--off'">{{ d1Configurado(d1) ? 'Ligado' : 'Desligado' }}</span>
                 </div>
-                <div class="aj-row-sub">Publica no servidor e confere os preços de cada pedido. Mais seguro que o token do GitHub.</div>
               </div>
             </summary>
             <div class="aj-form">
@@ -766,27 +756,13 @@
             </div>
           </details>
         </div>
-
-        <div class="aj-grupo">
-          <div class="aj-grupo-cab">
-            <h4 class="aj-grupo-titulo aj-grupo-titulo--risco">Zona de risco</h4>
-          </div>
-          <article class="aj-card aj-card--risco">
-            <div class="aj-row">
-              <div class="aj-tile aj-tile--risco"><i class="fas fa-trash-can"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">Excluir todos os dados</div>
-                <div class="aj-row-sub">Remove para sempre receitas, produtos e histórico financeiro. Não dá para desfazer.</div>
-              </div>
-            </div>
-            <div class="aj-acoes">
-              <button class="btn aj-btn-risco" @click="zerarDados">
-                <i class="fas fa-trash-can"></i> Excluir tudo
-              </button>
-            </div>
-          </article>
-        </div>
       </section>
+
+        <PinDialog v-if="criandoPin" modo="criar" :titulo="pinExiste ? 'Novo PIN do Admin' : 'Crie um PIN de Admin'" subtitulo="De 4 a 6 números." @ok="aoSalvarPin" @cancelar="criandoPin = false" />
+        <div v-if="editandoAparelho" class="aj-aparelho-ov">
+          <ConfigurarAparelho edicao @pronto="editandoAparelho = false" @cancelar="editandoAparelho = false" />
+        </div>
+        <AjusteImpressaoModal v-if="modalImpressao" @close="fecharModalImpressao" @mudou="atualizarResumoImpressao" />
 
       <div class="version-info">v3.2 · Local Storage & IndexedDB</div>
     </div>
@@ -1166,11 +1142,12 @@ async function desconectarPastaLocal() {
 }
 const { stripEl: abaStripEl, setTabRef: setAbaRef } = useTabScroll(abaAtiva)
 const menus = [
-  { id: 'perfis',      label: 'Perfis',            icon: 'fas fa-user-gear' },
-  { id: 'perfil',     label: 'Identidade',       icon: 'fas fa-id-card' },
-  { id: 'financeiro', label: 'Financeiro',        icon: 'fas fa-university' },
-  { id: 'backup',     label: 'Backup',            icon: 'fas fa-cloud-arrow-up' },
-  { id: 'sistema',    label: 'Sistema',           icon: 'fas fa-gears' }
+  { id: 'perfil',     label: 'Negócio',    icon: 'fas fa-id-card' },
+  { id: 'vendas',     label: 'Vendas',     icon: 'fas fa-bag-shopping' },
+  { id: 'aparelho',   label: 'Aparelho',   icon: 'fas fa-mobile-screen' },
+  { id: 'financeiro', label: 'Financeiro', icon: 'fas fa-university' },
+  { id: 'backup',     label: 'Dados',      icon: 'fas fa-cloud-arrow-up' },
+  { id: 'sistema',    label: 'Sistema',    icon: 'fas fa-gears' }
 ]
 
 watch(() => s.perfis, (novoValor) => {
@@ -1192,6 +1169,11 @@ watch(abaAtiva, (aba) => {
   atualizarBackupLocal()
   if (s.googleDriveConfigured) { s.carregarHistoricoDrive(); s.carregarContaGoogle() }
 }, { immediate: true })
+
+// Trocar de aba volta ao começo da página
+watch(abaAtiva, () => {
+  document.querySelector('.main')?.scrollTo({ top: 0 })
+}, { flush: 'post' })
 
 // ── Gerenciamento de Contas ──
 const modalConta = ref(false)

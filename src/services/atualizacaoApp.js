@@ -79,6 +79,12 @@ export async function buscarAtualizacaoAgora() {
   if (!navigator.onLine) return { estado: 'offline', publicada: null }
   const consulta = await consultarVersaoPublicada()
   const publicada = consulta.ok ? consulta.dados : null
+  // Caminho rápido: a versão publicada é a instalada, então não há o que esperar
+  const igual = publicada?.commit && versaoInstalada.commit && publicada.commit === versaoInstalada.commit
+  if (igual && !novaVersao.value) {
+    registro?.update().catch(() => {})   // confere o service worker em segundo plano
+    return { estado: 'atualizado', publicada }
+  }
   if (registro) {
     try { await registro.update() } catch { /* sem rede no meio do caminho: segue com o que há */ }
     for (let i = 0; i < 40 && !novaVersao.value; i++) {
@@ -109,5 +115,9 @@ export async function forcarAtualizacaoCompleta() {
     const chaves = await caches.keys()
     await Promise.all(chaves.filter(k => !/^(font-awesome|google-fonts)/.test(k)).map(k => caches.delete(k)))
   }
-  location.reload()
+  // Busca a página de novo ignorando o cache do navegador e abre um endereço inédito,
+  // para o service worker antigo não entregar uma cópia guardada.
+  const base = import.meta.env?.BASE_URL ?? '/'
+  try { await fetch(`${base}index.html`, { cache: 'reload' }) } catch { /* a recarga abaixo tenta de novo */ }
+  location.replace(`${base}?atualizado=${Date.now()}${location.hash}`)
 }
