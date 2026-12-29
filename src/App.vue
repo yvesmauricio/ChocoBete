@@ -436,9 +436,9 @@ onUnmounted(() => {
 /* ── FAB ─────────────────────────────────────────────────── */
 .fab {
   position: fixed;
-  bottom: 80px;
-  right: 16px;
-  width: 52px; height: 52px;
+  bottom: var(--fab-bottom);
+  right: var(--fab-right);
+  width: var(--fab-size); height: var(--fab-size);
   border-radius: 50%;
   background: var(--accent);
   color: #fff;

@@ -756,6 +756,56 @@
             </div>
           </details>
         </div>
+        <div class="aj-grupo">
+          <div class="aj-grupo-cab">
+            <h4 class="aj-grupo-titulo">Sobre o ChocoBete</h4>
+          </div>
+          <article class="aj-card">
+            <div class="aj-row">
+              <div class="aj-tile"><i class="fas fa-mobile-screen" aria-hidden="true"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Aplicativo</div>
+                <div class="aj-row-sub">Vue 3, Pinia e Vite</div>
+              </div>
+            </div>
+            <div class="aj-row">
+              <div class="aj-tile"><i class="fas fa-wifi" aria-hidden="true"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Instalação e uso offline</div>
+                <div class="aj-row-sub">PWA com Workbox</div>
+              </div>
+            </div>
+            <div class="aj-row">
+              <div class="aj-tile"><i class="fas fa-database" aria-hidden="true"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Dados no aparelho</div>
+                <div class="aj-row-sub">IndexedDB (Dexie) e localStorage</div>
+              </div>
+            </div>
+            <div class="aj-row">
+              <div class="aj-tile"><i class="fas fa-cloud" aria-hidden="true"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Nuvem</div>
+                <div class="aj-row-sub">Cloudflare Pages Functions, D1 e R2</div>
+              </div>
+            </div>
+            <div class="aj-row">
+              <div class="aj-tile"><i class="fas fa-file-pdf" aria-hidden="true"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">PDF e arquivos</div>
+                <div class="aj-row-sub">jsPDF e FileSaver</div>
+              </div>
+            </div>
+            <div class="aj-row">
+              <div class="aj-tile"><i class="fas fa-icons" aria-hidden="true"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Ícones</div>
+                <div class="aj-row-sub">Font Awesome</div>
+              </div>
+            </div>
+          </article>
+          <div class="version-info">ChocoBete v{{ versaoInstalada.versao }}</div>
+        </div>
       </section>
 
         <PinDialog v-if="criandoPin" modo="criar" :titulo="pinExiste ? 'Novo PIN do Admin' : 'Crie um PIN de Admin'" subtitulo="De 4 a 6 números." @ok="aoSalvarPin" @cancelar="criandoPin = false" />
@@ -764,7 +814,6 @@
         </div>
         <AjusteImpressaoModal v-if="modalImpressao" @close="fecharModalImpressao" @mudou="atualizarResumoImpressao" />
 
-      <div class="version-info">v3.2 · Local Storage & IndexedDB</div>
     </div>
 
     <!-- ── Modal de Conta Bancária ── -->

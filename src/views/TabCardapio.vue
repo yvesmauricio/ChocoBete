@@ -3424,7 +3424,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 
 .cp-body { display: flex; flex-direction: column; gap: 14px; padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 /* Botões flutuantes (acima da barra de navegação, no canto direito) */
-.cx-fab-grupo { position: fixed; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 105; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.cx-fab-grupo { position: fixed; right: var(--fab-right); bottom: var(--fab-bottom); z-index: 105; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
 .cx-fab-grupo > * { pointer-events: auto; }
 .cp-hoje-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); min-height: 48px; margin: 12px 16px; padding: 0 16px; border-radius: var(--r-lg); border: 1.5px solid var(--gold); background: var(--gold-bg); color: var(--brown); font-weight: 800; }
 .cp-hoje { padding: 16px 16px 24px; }
@@ -3450,7 +3450,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-fab-publicar--pendente { background: linear-gradient(135deg, #f4a9bd, #d46484); border-color: transparent; color: #fff; }
 .cx-fab-publicar--pendente i { color: #fff; }
 .cx-fab-ponto { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #d93025; border: 2px solid #fff; }
-.cx-fab-tela { width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--brown-dark); color: #fff; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 12px rgba(95,45,47, .3); touch-action: manipulation; transition: transform .15s; }
+.cx-fab-tela { width: var(--fab-size); height: var(--fab-size); border-radius: 50%; border: none; background: var(--brown-dark); color: #fff; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 12px rgba(95,45,47, .3); touch-action: manipulation; transition: transform .15s; }
 .cx-fab-tela:active { transform: scale(.92); }
 .cp-conteudo { display: flex; flex-direction: column; gap: 14px; }
 .cp-tabs--sticky { position: sticky; top: -14px; z-index: 3; margin: 0 -16px; flex-shrink: 0; }
@@ -4135,12 +4135,12 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 }
 .ped-lista { gap: 12px; padding-bottom: 80px; }   /* respiro para o FAB não cobrir o último card */
 .ped-fab {
-  position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); right: max(16px, calc((100vw - 480px) / 2 + 16px));
-  z-index: 5; width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer;
+  position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); right: var(--fab-right);
+  z-index: 5; width: var(--fab-size); height: var(--fab-size); border-radius: 50%; border: 0; cursor: pointer;
   display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
   background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(62, 31, 27, .25); transition: transform .15s;
 }
-.tp-corpo .ped-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
+.tp-corpo .ped-fab { bottom: var(--fab-bottom); }
 .ped-fab:active { transform: scale(.92); }
 .ped-fab:focus-visible { outline: 3px solid #9E3B55; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .ped-aba::after, .ped-fab { transition: none; } }
