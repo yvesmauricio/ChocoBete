@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { useStore } from '../store.js'
-import { maskMoney, parseMoney } from '../utils.js'
+import { maskMoney, parseMoney, arredondar, casasEstoque } from '../utils.js'
 import { hojeLocal, dataCompraISO, validadeValida, proximaValidade } from '../modules/validade.js'
 
 // Campos extras da tela de compra. Ficam fora da função para a ModalCompra.vue
@@ -152,6 +152,8 @@ export function useModalCompra(options = {}) {
       qtdBase = qtdEmbInput * fator
       valorPago = custoPorEmbalagem * qtdEmbInput
     }
+    qtdBase = arredondar(qtdBase, casasEstoque(prod.unidade_base))
+    if (qtdBase <= 0) { s.notify('Informe uma quantidade inteira maior que zero.', 'error'); return false }
     const qtdEmb = qtdBase / fator
     const novoEstoque = Math.max(0, Number(prod.estoque_atual) || 0) + qtdBase
 

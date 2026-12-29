@@ -10,6 +10,7 @@
 // Os registros ficam na tabela `config` (chave abaixo) como objeto {id: registro},
 // formato que o merge entre aparelhos combina item a item, sem mudar o banco.
 import { db, configGet, configSet } from '../db.js'
+import { arredondar, casasEstoque } from '../utils.js'
 
 export const CFG_AJUSTES = 'ajustes_estoque'
 
@@ -64,7 +65,8 @@ export async function registrarAjuste(s, produto, { tipo, valor, motivo = '', ob
   if (!TIPOS_AJUSTE.some(t => t.id === tipo)) throw new Error('Tipo de ajuste inválido.')
 
   const saldoAntes = Math.max(0, Number(prod.estoque_atual) || 0)
-  const r = calcularAjuste({ tipo, valor, saldo: saldoAntes })
+  const casas = casasEstoque(prod.unidade_base)
+  const r = calcularAjuste({ tipo, valor: arredondar(valor, casas), saldo: saldoAntes })
   if (!r.valido) throw new Error('Esse ajuste não muda o saldo.')
 
   const precoUnit = s.getPrecoUnitarioInsumo ? s.getPrecoUnitarioInsumo(prod) : 0

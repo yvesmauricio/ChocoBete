@@ -251,7 +251,7 @@
             <label class="label" for="rec-rend">Rendimento</label>
             <div class="rec-passo">
               <button type="button" aria-label="Diminuir rendimento" :disabled="!(form.rendimento > 1)" @click="form.rendimento = Math.max(1, +((Number(form.rendimento) || 0) - 1).toFixed(3))">−</button>
-              <input id="rec-rend" v-model.number="form.rendimento" class="input" type="number" min="0" step="any" placeholder="1" inputmode="decimal" />
+              <input id="rec-rend" v-model.number="form.rendimento" @change="form.rendimento && (form.rendimento = arredondar(form.rendimento, casasEstoque(form.unidade_rendimento)))" class="input" type="number" min="0" step="any" placeholder="1" inputmode="decimal" />
               <button type="button" aria-label="Aumentar rendimento" @click="form.rendimento = +((Number(form.rendimento) || 0) + 1).toFixed(3)">+</button>
             </div>
           </div>
@@ -267,7 +267,7 @@
         </div>
         <div class="fg">
           <label class="label" for="rec-peso">Peso de cada unidade <span class="label-opt">(g)</span></label>
-          <input id="rec-peso" v-model.number="form.peso_unitario" class="input" type="number" inputmode="decimal" placeholder="Ex: 30" />
+          <input id="rec-peso" v-model.number="form.peso_unitario" @change="form.peso_unitario && (form.peso_unitario = arredondar(form.peso_unitario))" class="input" type="number" inputmode="decimal" placeholder="Ex: 30" />
         </div>
 
         <!-- Forma: define peso e formato da peça -->
@@ -362,6 +362,7 @@
                   <input
                     :id="'ing-qty-' + i"
                     v-model.number="ing.quantidade"
+                    @change="ing.quantidade && (ing.quantidade = arredondar(ing.quantidade, casasReceita(getUnidade(ing))))"
                     type="number"
                     inputmode="decimal"
                     class="ing-input-slim"
@@ -405,7 +406,7 @@
             <label class="label" for="rec-tempo">Tempo de preparo <span class="label-opt">(minutos)</span></label>
             <CampoAjuda>Some preparo, espera e limpeza (150 = 2h30). É só uma referência para organizar o dia; não altera o custo da receita.</CampoAjuda>
           </div>
-          <input id="rec-tempo" v-model.number="form.tempo_preparo_min" class="input" type="number" inputmode="numeric" placeholder="Ex: 150" />
+          <input id="rec-tempo" v-model.number="form.tempo_preparo_min" @change="form.tempo_preparo_min && (form.tempo_preparo_min = arredondar(form.tempo_preparo_min))" class="input" type="number" inputmode="numeric" placeholder="Ex: 150" />
         </div>
       </div>
 
@@ -424,7 +425,7 @@
           </div>
           <div class="input-with-prefix">
             <span class="input-prefix">R$</span>
-            <input id="rec-mo" v-model.number="form.mao_de_obra_fixa" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
+            <input id="rec-mo" v-model.number="form.mao_de_obra_fixa" @change="form.mao_de_obra_fixa && (form.mao_de_obra_fixa = arredondarCima(form.mao_de_obra_fixa))" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
           </div>
         </div>
 
@@ -956,7 +957,7 @@
 <script setup>
 import { ref, computed, reactive, watch, nextTick, onMounted, onUnmounted, inject } from 'vue'
 import { useStore } from '../store.js';
-import { R$, normalizar, getNowLocal, maskMoney, parseMoney, isProdutoEmbalagem, fmtQtd } from '../utils.js';
+import { R$, normalizar, getNowLocal, maskMoney, parseMoney, isProdutoEmbalagem, fmtQtd, arredondar, arredondarCima, casasEstoque, casasReceita } from '../utils.js';
 import BaseModal from '../components/BaseModal.vue'
 import { redimensionarImagem } from '../composables/useCardapio.js'
 import EditorFoto from '../components/EditorFoto.vue'
@@ -1597,7 +1598,7 @@ const propFator = ref(1)
 
 function arredondarProp(v, unidade) {
   if (!isFinite(v) || v < 0) return 0
-  return unidade === 'un' ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10
+  return arredondar(v, casasReceita(unidade))
 }
 
 function abrirProporcao(r) {

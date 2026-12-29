@@ -11,6 +11,23 @@ export const roundMoney = (value) => {
   return Math.round((toNumber(value) + Number.EPSILON) * 100) / 100
 }
 
+/** Quantidades são inteiras. Só kg e L aceitam casas (2), senão 1,5 kg viraria 2 kg. */
+export const casasEstoque = (unidade) => (unidade === 'kg' || unidade === 'L' ? 2 : 0)
+
+/** Em receita, g, ml e cm são inteiros; un, kg etc. aceitam 2 casas (ex.: 0,5 ovo). */
+export const casasReceita = (unidade) => (['g', 'ml', 'cm'].includes(unidade) ? 0 : 2)
+
+export const arredondar = (value, casas = 0) => {
+  const f = 10 ** casas
+  return Math.round((toNumber(value) + Number.EPSILON) * f) / f
+}
+
+/** Arredonda para cima (0,3333 → 0,34). A folga evita que 0,34000000001 vire 0,35. */
+export const arredondarCima = (value, casas = 2) => {
+  const f = 10 ** casas
+  return Math.ceil(toNumber(value) * f - 1e-7) / f
+}
+
 export const R$ = (v, compact = false) => {
   const n = Number(v || 0)
   if (compact && Math.abs(n) >= 1000) {

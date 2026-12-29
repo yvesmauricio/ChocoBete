@@ -208,7 +208,7 @@
               <input id="est-preco" :value="maskMoney(form.custo_por_unidade)" @input="e => form.custo_por_unidade = parseMoney(e.target.value)" inputmode="numeric" class="input input-prefixed" />
             </div>
             <label class="label" for="est-fator">por</label>
-            <input id="est-fator" v-model.number="form.fator_conversao" @input="fatorEditado = true" class="input" type="number" inputmode="decimal" step="any" aria-label="Quantidade na embalagem" />
+            <input id="est-fator" v-model.number="form.fator_conversao" @input="fatorEditado = true" @change="inteirar('fator_conversao')" class="input" type="number" inputmode="numeric" step="any" aria-label="Quantidade na embalagem" />
             <select v-model="form.unidade_base" class="input" aria-label="Unidade base">
               <option value="g">g</option>
               <option value="ml">ml</option>
@@ -243,7 +243,7 @@
               <label class="label" for="est-atual">Estoque atual</label>
               <div class="passo">
                 <button type="button" class="passo-btn" aria-label="Diminuir estoque atual" @click="passar('estoque_atual', -1)">−</button>
-                <input id="est-atual" v-model.number="form.estoque_atual" class="input" type="number" inputmode="decimal" step="any" />
+                <input id="est-atual" v-model.number="form.estoque_atual" @change="inteirar('estoque_atual')" class="input" type="number" min="0" inputmode="numeric" step="any" />
                 <button type="button" class="passo-btn" aria-label="Aumentar estoque atual" @click="passar('estoque_atual', 1)">+</button>
               </div>
             </div>
@@ -260,7 +260,7 @@
               <label class="label" for="est-min">Mínimo ideal</label>
               <div class="passo">
                 <button type="button" class="passo-btn" aria-label="Diminuir mínimo ideal" @click="passar('estoque_minimo', -1)">−</button>
-                <input id="est-min" v-model.number="form.estoque_minimo" class="input" type="number" inputmode="decimal" step="any" />
+                <input id="est-min" v-model.number="form.estoque_minimo" @change="inteirar('estoque_minimo')" class="input" type="number" min="0" inputmode="numeric" step="any" />
                 <button type="button" class="passo-btn" aria-label="Aumentar mínimo ideal" @click="passar('estoque_minimo', 1)">+</button>
               </div>
             </div>
@@ -297,9 +297,17 @@
     <!-- ─── Modal Ajustar estoque (sem compra, sem efeito financeiro) ─── -->
     <Teleport to="body">
       <div v-if="modalAjuste" class="bottom-sheet-overlay" @click.self="fecharAjuste">
-        <div class="lc-modal">
+        <div class="lc-modal aj-modal">
           <div class="lc-modal-hdr">
-            <span class="lc-modal-titulo"><i class="fas fa-sliders"></i> Ajustar estoque</span>
+            <span class="lc-modal-titulo">
+              <button v-if="ajPasso === 2" type="button" class="lc-modal-close" aria-label="Voltar" @click="ajPasso = 1"><i class="fas fa-arrow-left"></i></button>
+              <i v-else class="fas fa-sliders"></i>
+              {{ ajPasso === 1 ? 'Ajustar estoque' : tipoAjusteAtual.label }}
+              <CampoAjuda :key="ajPasso + ajTipo">
+                <template v-if="ajPasso === 1">Corrige só o saldo. Não vira compra nem mexe no financeiro, no histórico de preços ou no custo das produções.</template>
+                <template v-else>{{ tipoAjusteAtual.ajuda }}</template>
+              </CampoAjuda>
+            </span>
             <button class="lc-modal-close" @click="fecharAjuste"><i class="fas fa-xmark"></i></button>
           </div>
           <div class="lc-modal-body">
@@ -308,19 +316,19 @@
               <span>Saldo no sistema: <b>{{ fmtQ(modalAjuste.estoque_atual || 0, modalAjuste.unidade_base) }}</b></span>
             </div>
 
-            <div class="option-grid">
-              <button v-for="t in TIPOS_AJUSTE" :key="t.id" type="button" class="option-card" :class="{ active: ajTipo === t.id }" @click="ajTipo = t.id">
+            <div v-if="ajPasso === 1" class="option-grid">
+              <button v-for="t in TIPOS_AJUSTE" :key="t.id" type="button" class="option-card" @click="escolherTipoAjuste(t.id)">
                 <i class="fas option-ico" :class="t.icone"></i>
                 <span class="option-label">{{ t.label }}</span>
               </button>
             </div>
-            <p class="hint aj-ajuda">{{ tipoAjusteAtual.ajuda }}</p>
 
+            <template v-else>
             <div class="fg">
               <label class="label">{{ tipoAjusteAtual.pergunta }}</label>
               <div class="input-with-suffix">
                 <button type="button" class="passo-btn" aria-label="Diminuir quantidade" @click="passarAjuste(-1)">−</button>
-                <input v-model.number="ajValor" class="input" type="number" inputmode="decimal" min="0" step="any" />
+                <input v-model.number="ajValor" @change="inteirarAjuste" class="input" type="number" inputmode="numeric" min="0" step="any" />
                 <button type="button" class="passo-btn" aria-label="Aumentar quantidade" @click="passarAjuste(1)">+</button>
                 <span class="input-suffix">{{ modalAjuste.unidade_base }}</span>
               </div>
@@ -358,23 +366,22 @@
               <small v-if="ajPrev.limitado">Você informou mais do que o saldo; o estoque fica em zero.</small>
             </div>
 
-            <p class="hint">Corrige só o saldo deste insumo. <b>Não</b> vira compra, não muda o histórico de preços, o custo das produções nem o financeiro. O valor acima é só uma estimativa (quantidade × preço atual) para você saber quanto isso custou.</p>
-
             <button class="btn btn-primary" :disabled="!ajPrev.valido || ajSalvando" @click="confirmarAjuste">
               <i class="fas fa-check"></i> Confirmar ajuste
             </button>
+            </template>
 
-            <div v-if="ajHistorico.length" class="aj-hist">
-              <div class="aj-hist-tit">
-                Ajustes anteriores
+            <details v-if="ajPasso === 1 && ajHistorico.length" class="aj-hist">
+              <summary class="aj-hist-tit">
+                Ajustes anteriores ({{ ajHistorico.length }})
                 <small v-if="perdasMesAjuste > 0">Saiu neste mês (estimado): {{ R$(perdasMesAjuste) }}</small>
-              </div>
+              </summary>
               <div v-for="a in ajHistorico.slice(0, 10)" :key="a.id" class="lc-hist-row aj-hist-row">
                 <span class="lc-hist-data">{{ new Date(a.data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: '2-digit' }) }}</span>
                 <span class="aj-delta" :class="a.delta < 0 ? 'aj-neg' : 'aj-pos'">{{ a.delta > 0 ? '+' : '−' }}{{ fmtQ(Math.abs(a.delta), a.unidade) }}</span>
                 <span class="aj-hist-sub">{{ a.motivo }}<template v-if="a.obs"> · {{ a.obs }}</template><template v-if="a.delta < 0 && a.valor_estimado"> · ≈ {{ R$(Math.abs(a.valor_estimado)) }}</template></span>
               </div>
-            </div>
+            </details>
           </div>
         </div>
       </div>
@@ -458,7 +465,7 @@
             <div class="fg">
               <label class="label">Quanto de {{ modalSimulador.nome }} eu tenho?</label>
               <div class="input-with-suffix">
-                <input v-model.number="simQtd" class="input" type="number" inputmode="decimal" min="0" step="any" />
+                <input v-model.number="simQtd" @change="simQtd = arredondar(simQtd, casasEstoque(modalSimulador.unidade_base))" class="input" type="number" inputmode="numeric" min="0" step="any" />
                 <span class="input-suffix">{{ modalSimulador.unidade_base }}</span>
               </div>
             </div>
@@ -579,7 +586,7 @@
 import { precisaRepor } from '../modules/painelSugestoes.js'
 import { ref, computed, reactive, onMounted, onUnmounted, inject, watch } from 'vue'
 import { useStore } from '../store.js'
-import { R$, normalizar, maskMoney, parseMoney, fmtQtd as fmtQ, precoBaseHistorico, fmtPrecoBase } from '../utils.js'
+import { R$, normalizar, maskMoney, parseMoney, fmtQtd as fmtQ, precoBaseHistorico, fmtPrecoBase, arredondar, casasEstoque } from '../utils.js'
 import BaseModal from '../components/BaseModal.vue'
 import AppListRow from '../components/AppListRow.vue'
 import EstoqueTitulo from '../components/estoque/EstoqueTitulo.vue'
@@ -718,6 +725,10 @@ function escolherFator(q) {
 // Passo dos botões − e +, na unidade do item
 const PASSOS = { g: 50, ml: 50, cm: 10, un: 1, kg: 1 }
 const somar = (valor, delta) => Math.max(0, Math.round(((Number(valor) || 0) + delta) * 1000) / 1000)
+function inteirar(campo) {
+  if (form[campo] === '' || form[campo] == null) return
+  form[campo] = Math.max(0, arredondar(form[campo], casasEstoque(form.unidade_base)))
+}
 function passar(campo, sentido) {
   form[campo] = somar(form[campo], sentido * (PASSOS[form.unidade_base] || 1))
 }
@@ -1093,6 +1104,7 @@ function fecharSimulador() {
 const modalAjuste = ref(null)          // insumo sendo ajustado
 const ajTipo = ref('retirada')
 const ajValor = ref(null)
+const ajPasso = ref(1)
 const ajMotivo = ref(MOTIVOS_RETIRADA[0])
 const ajObs = ref('')
 const ajSalvando = ref(false)
@@ -1108,8 +1120,17 @@ const ajPrev = computed(() => {
 const incrementosAjuste = computed(() =>
   ['g', 'ml', 'cm'].includes(modalAjuste.value?.unidade_base) ? [10, 50, 100] : [1, 5, 10]
 )
+function escolherTipoAjuste(id) {
+  if (id !== ajTipo.value) ajValor.value = null // o número muda de sentido entre os tipos
+  ajTipo.value = id
+  ajPasso.value = 2
+}
 function somarAjuste(n) {
   ajValor.value = Math.round(((Number(ajValor.value) || 0) + n) * 1000) / 1000
+}
+function inteirarAjuste() {
+  if (ajValor.value === '' || ajValor.value == null) return
+  ajValor.value = Math.max(0, arredondar(ajValor.value, casasEstoque(modalAjuste.value?.unidade_base)))
 }
 function passarAjuste(sentido) {
   ajValor.value = somar(ajValor.value, sentido * (PASSOS[modalAjuste.value?.unidade_base] || 1))
@@ -1125,6 +1146,7 @@ async function abrirAjuste(p) {
   if (modal.value === 'detalhe') fecharModal()
   modalHistorico.value = null
   modalSimulador.value = null
+  ajPasso.value = 1
   ajTipo.value = 'retirada'
   ajValor.value = null
   ajMotivo.value = MOTIVOS_RETIRADA[0]
@@ -1249,7 +1271,12 @@ async function confirmarAjuste() {
 /* Ajustar estoque */
 .aj-saldo { display:flex; flex-direction:column; gap:2px; padding:12px 14px; background:var(--bg); border:1px solid var(--border); border-radius:var(--r-md); font-size:.88rem; color:var(--brown-dark); }
 .aj-saldo span { color:var(--muted); font-size:.82rem; }
-.aj-ajuda { margin:-6px 0 0; }
+.aj-hist > * + * { margin-top:6px; }
+.aj-hist summary { cursor:pointer; }
+.aj-hist summary::after { content:'Ver ▾'; font-size:var(--fs-mini); color:var(--muted); }
+.aj-hist[open] summary::after { content:'Ocultar ▴'; }
+/* sem isto o balão de ajuda (position: fixed) aparece fora do lugar dentro da folha */
+.aj-modal { will-change:auto; }
 .aj-prev { display:flex; flex-direction:column; gap:6px; padding:12px 14px; background:var(--gold-bg); border-radius:var(--r-md); }
 .aj-prev > div { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:.85rem; }
 .aj-prev span { color:var(--muted); font-weight:700; }

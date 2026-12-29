@@ -10,7 +10,7 @@ import {
   restaurarBackupDoDriveComInfo,
   lerContaGoogleEmCache,
 } from './services/googleDriveBackup.js'
-import { normalizar, getMesRef } from './utils.js'
+import { normalizar, getMesRef, arredondar, arredondarCima, casasEstoque } from './utils.js'
 import { ABAS_RAIZ, ABAS_PAINEL } from './modules/navegacao.js'
 import { useConfirm } from './composables/useConfirm.js'
 import { suportaBackupLocalAutomatico, salvarBackupLocalAutomatico } from './services/localBackup.js'
@@ -929,7 +929,7 @@ export const useStore = defineStore('choco', () => {
       const receitasMigradas = receitas.value
         .filter(r => r.mao_de_obra_fixa === undefined || r.mao_de_obra_fixa === null)
         .map(r => clean({ ...r, mao_de_obra_fixa: horaLegada > 0
-          ? (Math.max(0, Number(r.tempo_preparo_min) || 0) / 60) * horaLegada
+          ? arredondarCima((Math.max(0, Number(r.tempo_preparo_min) || 0) / 60) * horaLegada)
           : 0 }))
       if (receitasMigradas.length) {
         await db.receitas.bulkPut(receitasMigradas)
@@ -937,6 +937,7 @@ export const useStore = defineStore('choco', () => {
         receitas.value = receitas.value.map(r => porId.get(r.uuid) || r)
         agendarSync()
       }
+      await corrigirCasasDecimais()
       perfis.value = normalizarPerfis(perfisCfg)
       contasFinanceiras.value = Array.isArray(contasCfg)
         ? contasCfg.map(normalizarContaFinanceira).filter(conta => conta.nome)
@@ -1479,8 +1480,13 @@ async function registrarProducaoFantasma(dados) {
     if (Number(obj.estoque_atual || 0) < 0) failValidation('O estoque atual nao pode ser negativo.')
     if (Number(obj.estoque_minimo || 0) < 0) failValidation('O estoque minimo nao pode ser negativo.')
 
+    Object.assign(obj, quantidadesAjustadas(obj))
+    if (Number(obj.fator_conversao) > 0) {
+      obj.fator_conversao = arredondar(obj.fator_conversao, casasEstoque(obj.unidade_base)) || 1
+    }
+
     const antigo = await db.produtos.get(obj.uuid)
-    const estoqueAntigo = antigo ? Number(antigo.estoque_atual || 0) : 0
+    const estoqueAntigo = antigo ? Number(quantidadesAjustadas(antigo).estoque_atual || 0) : 0
     const estoqueNovo = Number(obj.estoque_atual || 0)
     const qtdMeta = Number(meta?.quantidade_comprada || 0)
     const quantidadeComprada = qtdMeta > 0 ? qtdMeta : estoqueNovo - estoqueAntigo
@@ -1562,6 +1568,7 @@ async function registrarProducaoFantasma(dados) {
     if (obj.mao_de_obra_fixa === undefined || obj.mao_de_obra_fixa === null) {
       obj.mao_de_obra_fixa = Number(antiga?.mao_de_obra_fixa) || 0
     }
+    obj.mao_de_obra_fixa = arredondarCima(obj.mao_de_obra_fixa)
     const precoVendaMudou = Number(antiga?.preco_sugerido || 0) !== Number(obj.preco_sugerido || 0)
 
     await db.receitas.put(obj)
@@ -1832,6 +1839,37 @@ async function registrarProducaoFantasma(dados) {
   }
 
 
+  // Estoque atual arredonda para o mais próximo; o mínimo, para cima (0,4 não pode virar "sem mínimo").
+  function quantidadesAjustadas(p) {
+    const casas = casasEstoque(p.unidade_base)
+    const out = {}
+    if (p.estoque_atual) out.estoque_atual = arredondar(p.estoque_atual, casas)
+    if (p.estoque_minimo) out.estoque_minimo = arredondarCima(p.estoque_minimo, casas)
+    return out
+  }
+
+  // Corrige o que já estava gravado com frações. Pode rodar várias vezes sem efeito extra.
+  async function corrigirCasasDecimais() {
+    const prods = produtos.value
+      .map(p => ({ p, novo: quantidadesAjustadas(p) }))
+      .filter(({ p, novo }) => Object.keys(novo).some(k => novo[k] !== p[k]))
+      .map(({ p, novo }) => clean({ ...p, ...novo }))
+    const recs = receitas.value
+      .filter(r => r.mao_de_obra_fixa && arredondarCima(r.mao_de_obra_fixa) !== r.mao_de_obra_fixa)
+      .map(r => clean({ ...r, mao_de_obra_fixa: arredondarCima(r.mao_de_obra_fixa) }))
+    if (prods.length) {
+      await db.produtos.bulkPut(prods)
+      const porId = new Map(prods.map(p => [p.uuid, p]))
+      produtos.value = produtos.value.map(p => porId.get(p.uuid) || p)
+    }
+    if (recs.length) {
+      await db.receitas.bulkPut(recs)
+      const porId = new Map(recs.map(r => [r.uuid, r]))
+      receitas.value = receitas.value.map(r => porId.get(r.uuid) || r)
+    }
+    if (prods.length || recs.length) agendarSync()
+  }
+
     async function baixarEstoqueInsumos(listaUso) {
     const updates = []
     const deficit = (await configGet('estoque_deficit', {})) || {}
@@ -1839,7 +1877,8 @@ async function registrarProducaoFantasma(dados) {
       const prod = produtos.value.find(p => p.uuid === item.id)
       if (prod) {
         // Trava em zero: estoque negativo impediria salvar/editar o insumo depois
-        const desejado = (prod.estoque_atual || 0) - item.total
+        const casas = casasEstoque(prod.unidade_base)
+        const desejado = arredondar((prod.estoque_atual || 0) - arredondarCima(item.total, casas), casas)
         const novoEstoque = Math.max(0, desejado)
         // O que a trava em zero deixou de baixar é lembrado: ao estornar, volta só o que de fato saiu
         if (desejado < 0) deficit[prod.uuid] = (deficit[prod.uuid] || 0) + (novoEstoque - desejado)
@@ -1873,9 +1912,11 @@ async function registrarProducaoFantasma(dados) {
       if (prod) {
         // Primeiro abate o que nunca chegou a ser baixado (estoque travado em zero na baixa)
         const pendente = deficit[id] || 0
-        const devolver = Math.max(0, mapaResgate[id].total - pendente)
-        if (pendente) { deficit[id] = Math.max(0, pendente - mapaResgate[id].total); if (!deficit[id]) delete deficit[id] }
-        const novoEstoque = (prod.estoque_atual || 0) + devolver
+        const casas = casasEstoque(prod.unidade_base)
+        const consumo = arredondarCima(mapaResgate[id].total, casas)
+        const devolver = Math.max(0, consumo - pendente)
+        if (pendente) { deficit[id] = Math.max(0, pendente - consumo); if (!deficit[id]) delete deficit[id] }
+        const novoEstoque = arredondar((prod.estoque_atual || 0) + devolver, casas)
         prod.estoque_atual = novoEstoque
         updates.push(db.produtos.update(prod.uuid, { estoque_atual: novoEstoque }))
       }
