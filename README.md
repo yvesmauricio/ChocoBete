@@ -23,6 +23,9 @@ npm run check:estilo  # trava do design system (tokens)
 
 ## Documentação
 
+- [`docs/manual-usuario.md`](docs/manual-usuario.md) — manual de uso
+  para vendedora e Admin: primeiros passos, caderneta, encomendas,
+  receitas, estoque, produção, financeiro e problemas comuns.
 - [`docs/operacao.md`](docs/operacao.md) — publicar, token, Cloudflare
   Access, R2, D1 e conserto dos problemas conhecidos. **Leia antes de
   publicar código novo ou trocar chaves.**

@@ -84,6 +84,15 @@
           <button type="button" class="btn-add-outline" @click="f.extras.push({ uuid: embalagens[0]?.uuid || '', qtd: 1 })" :disabled="!embalagens.length"><i class="fas fa-plus"></i> Adicionar extra</button>
         </div>
 
+        <label class="fg">
+          <span class="label">Montagem por kit (opcional)</span>
+          <div class="input-with-prefix">
+            <span class="input-prefix">R$</span>
+            <CampoMoeda class="input input-prefixed" v-model="f.montagem" />
+          </div>
+          <span class="hint">Tempo de montar a caixa. A mão de obra dos sabores já entra no custo deles; a montagem só entra se você lançar aqui.</span>
+        </label>
+
 
           </div>
           <div v-show="passo === 'preco'" class="km-passo">
@@ -104,7 +113,9 @@
           </div>
         </label>
 
-        <label class="fg"><span class="label">Lucro que você quer (% da venda)</span><input class="input" type="number" inputmode="decimal" min="0" max="90" v-model.number="f.margem" /></label>
+        <label class="fg"><span class="label">Lucro que você quer (% da venda)</span><input class="input" type="number" inputmode="decimal" min="0" max="90" v-model.number="f.margem" />
+          <span class="hint">Mesma régua da margem das Receitas (boa: 50–65%), mas aqui é a meta do kit inteiro, já com caixa e extras. No Preço Certo a “sobra” é menor porque desconta custos fixos e fiado.</span>
+        </label>
             <button v-if="analise(f).sabores.length" type="button" class="btn btn-secondary btn-full" @click="aplicar(f)">
               Usar {{ R$(analise(f).sugerido) }} {{ f.preco_modo === 'fixo' ? 'como preço' : 'de adicional' }} (garante {{ f.margem }}%)
             </button>
@@ -133,7 +144,7 @@
                   <small>Calculado como se toda a caixa fosse preenchida com o item que deixa menos lucro (em geral, o mais caro).</small>
                 </template>
               </div>
-              <div class="km-res-linha"><span>Custo real</span><b>{{ R$(analise(f).custo) }}</b></div>
+              <div class="km-res-linha"><span>Custo real{{ analise(f).semCusto.length ? ' (parcial)' : '' }} <small>(reposição)</small></span><b>{{ R$(analise(f).custo) }}</b></div>
               <div class="km-res-linha"><span>Mínimo sem prejuízo (inteiro)</span><b>{{ R$(Math.ceil(analise(f).custo)) }}</b></div>
               <div class="km-res-linha"><span>Preço de venda</span><b>{{ R$(analise(f).preco) }}</b></div>
               <div class="km-res-linha"><span>Lucro</span><b :class="analise(f).lucro < 0 ? 'km-neg' : 'km-pos'">{{ R$(analise(f).lucro) }}</b></div>
@@ -269,6 +280,7 @@ function alternarCat(f, c) {
 // Custo por unidade calculado uma vez (só refaz se receitas/insumos mudarem),
 // e não a cada tecla digitada no cadastro do kit.
 const custosSabor = computed(() => new Map((s.receitas || []).map(r => [r.uuid, r.rendimento ? s.getCustoTotal(r) / r.rendimento : 0])))
+const faltandoSabor = computed(() => new Map((s.receitas || []).map(r => [r.uuid, s.getCustoInfo(r).faltando])))
 const custoSabor = (uuid) => custosSabor.value.get(uuid) || 0
 const custoProduto = (uuid) => s.getPrecoUnitarioInsumo((s.produtos || []).find(p => p.uuid === uuid)) || 0
 
@@ -320,6 +332,8 @@ function calcular(raw) {
   const preco = precoDoKit(f, base), custo = base.length ? custoCaixa(base) : fixo
   const lucro = Math.round((preco - custo) * 100) / 100
   const semCusto = sabores.filter(o => !(o.custo > 0)).map(o => o.nome)
+  // Sabor com custo parcial (ingrediente sem preço) também é conta incompleta.
+  for (const o of sabores) for (const nome of faltandoSabor.value.get(o.uuid) || []) if (!semCusto.includes(nome)) semCusto.push(nome)
   for (const uuid of [f.caixa_uuid, ...f.extras.map(e => e.uuid)]) {
     if (uuid && !(custoProduto(uuid) > 0)) semCusto.push((s.produtos || []).find(p => p.uuid === uuid)?.nome || 'embalagem')
   }

@@ -56,6 +56,8 @@ export function analisarProducao({ producoes = [], receitas = [], fiados = [], h
   let ignoradasOutraUnidade = 0
 
   for (const p of producoes || []) {
+    if (p.agendado) continue // lote a produzir ainda não foi produzido (C16)
+    if (p.presente === true || (p.gerar_financeiro === false && p.origem === 'bete')) continue // presente não é produção pra vender
     if (p.eh_intermediaria) continue
     const r = porUuid.get(p.receita_id)
     if (r?.eh_intermediaria) continue

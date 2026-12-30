@@ -23,6 +23,7 @@ import { criarCustos } from './store/custos.js'
 import { criarAnalytics } from './store/analytics.js'
 import { criarBackup } from './store/backup.js'
 import { ehLotePedido, entregaDoLote } from './modules/producaoPedidos.js'
+import { aplicarMovimentoEstoque } from './modules/estoqueProducao.js'
 import { atualizarPedidoNoServidor } from './services/pedidosSite.js'
 
 export { PERFIS_PADRAO, MODULOS_VALIDOS } from './store/perfis.js'
@@ -329,13 +330,14 @@ export const useStore = defineStore('choco', () => {
   let _resolvendoConflito = false
   let _arquivarSempreNoProximo = false
 
+  // Devolve 'ok' | 'offline' | 'token' | 'error' | 'conflict' | 'enfileirado' | 'sem-drive'.
   async function _executarSync({ manual = false, arquivarSempre = false } = {}) {
-    if (!googleDriveConfigured.value) return
+    if (!googleDriveConfigured.value) return 'sem-drive'
     if (arquivarSempre) _arquivarSempreNoProximo = true
     // Com conflito aberto, envios automáticos esperam — só o toque manual
     // (que abre a decisão) segue.
-    if (syncStatus.value === 'conflict' && !manual) return
-    if (_syncRodando) { _syncPediuDeNovo = true; return }
+    if (syncStatus.value === 'conflict' && !manual) return 'conflict'
+    if (_syncRodando) { _syncPediuDeNovo = true; return 'enfileirado' }
 
     _syncRodando = true
     let resultado = 'ok'
@@ -350,6 +352,7 @@ export const useStore = defineStore('choco', () => {
       _syncRodando = false
     }
     if (resultado === 'conflict') await resolverConflitoSync()
+    return resultado
   }
 
   const MARCA_MIGRACAO = { chave: '__legacy_migrated__', valor: true }
@@ -438,7 +441,10 @@ export const useStore = defineStore('choco', () => {
           // Há dados do outro aparelho entrando: guarda uma cópia antes (só
           // quando este aparelho também tinha alterações suas — o merge de
           // verdade; num simples "baixar" não há nada local a proteger).
-          if (localSujo) await _guardarSnapshot('antes de mesclar com o Drive')
+          // S5: sem cópia de segurança, o merge não sobrescreve nada.
+          if (localSujo && !(await _guardarSnapshot('antes de mesclar com o Drive'))) {
+            throw new Error('SNAPSHOT_FALHOU')
+          }
           const assinatura = assinaturaDeDados(local)
           try {
             await importarDados(dadosMesclados, { guarda: (atual) => assinaturaDeDados(atual) === assinatura })
@@ -487,6 +493,11 @@ export const useStore = defineStore('choco', () => {
       if (err?.message === 'OFFLINE') {
         syncStatus.value = 'idle'
         return 'offline'
+      }
+      if (err?.message === 'SNAPSHOT_FALHOU') {
+        syncStatus.value = 'error'
+        notify('Não foi possível guardar a cópia de segurança — sincronização interrompida e nada foi alterado.', 'error')
+        return 'error'
       }
       console.error('[sync] Falha ao sincronizar com o Drive:', err)
       syncStatus.value = 'error'
@@ -575,7 +586,9 @@ export const useStore = defineStore('choco', () => {
       if (!alvoId) return { ok: false, erro: 'Nenhuma cópia local de segurança encontrada neste aparelho.' }
       const snap = await lerSnapshot(alvoId)
       if (!snap?.dados) return { ok: false, erro: 'Essa cópia não pôde ser lida.' }
-      await _guardarSnapshot('antes de restaurar uma cópia local')
+      if (!(await _guardarSnapshot('antes de restaurar uma cópia local'))) {
+        return { ok: false, erro: 'Não foi possível guardar a cópia de segurança do estado atual — nada foi alterado.' }
+      }
       // No Admin, vendas/clientes não voltam no tempo (ver importarDados).
       await importarDados(snap.dados, { manterCaderneta: ehAparelhoAdmin() })
       await _recarregarEstadoAposImport()
@@ -692,8 +705,8 @@ export const useStore = defineStore('choco', () => {
    * envios, então nunca roda em paralelo com um.
    */
   async function iniciarSync() {
-    if (!googleDriveConfigured.value) return
-    await _executarSync()
+    if (!googleDriveConfigured.value) return 'sem-drive'
+    return _executarSync()
   }
 
   /** Consulta leve (só a data do arquivo no Drive): se outro aparelho salvou, faz a sincronização.
@@ -741,7 +754,7 @@ export const useStore = defineStore('choco', () => {
     aprenderRegraDescricao,
     reconciliarTransferenciasInternas,
     classificarLancamentoFinanceiro,
-    getAssinaturasDuplicidadeFinanceiro,
+    planejarImportacaoFinanceiro,
     normalizarLancamentoFinanceiro
   } = criarRegrasFinanceiras({ contasFinanceiras })
 
@@ -947,47 +960,9 @@ export const useStore = defineStore('choco', () => {
       // Os tempos já gravados em produções antigas permanecem preservados.
       await configSet('active_timer', null)
 
-      const reclassificados = fin.map(item => {
-        if (item.editado_manualmente || item.categoria === 'A classificar') return item
-        const conta = resolverContaFinanceira(item)
-        const cl = classificarLancamentoFinanceiro({
-          tipo: item.tipo,
-          descricao: item.descricao_original || item.descricao,
-          valor: item.valor,
-          banco: item.banco || 'pagbank',
-          conta
-        })
-        return {
-          ...item,
-          banco: conta?.banco || item.banco || 'pagbank',
-          conta_id: conta?.id || item.conta_id || '',
-          conta_nome: conta?.nome || item.conta_nome || '',
-          conta_titular: conta?.titular || item.conta_titular || '',
-          conta_natureza: conta?.natureza || item.conta_natureza || '',
-          conta_papel: conta?.papel || item.conta_papel || '',
-          categoria: cl.categoria,
-          natureza: cl.natureza
-        }
-      })
-      const reconciliados = reconciliarTransferenciasInternas(reclassificados)
-      const alterados = reconciliados.filter((item, index) => {
-        const atual = fin[index]
-        return atual && (
-          atual.banco !== item.banco ||
-          atual.conta_id !== item.conta_id ||
-          atual.conta_nome !== item.conta_nome ||
-          atual.conta_titular !== item.conta_titular ||
-          atual.conta_natureza !== item.conta_natureza ||
-          atual.conta_papel !== item.conta_papel ||
-          atual.categoria !== item.categoria ||
-          atual.natureza !== item.natureza
-        )
-      })
-
-      if (alterados.length) {
-        await db.financeiro.bulkPut(alterados)
-        financeiro.value = await db.financeiro.orderBy('data').reverse().toArray()
-      }
+      // F5: histórico NÃO é reclassificado ao abrir o app (mês fechado não
+      // muda de número sozinho). Classificação só na importação de extrato
+      // novo ou pelo comando manual "Reclassificar todos" no Financeiro.
     } finally {
       loading.value = false
     }
@@ -1018,7 +993,7 @@ export const useStore = defineStore('choco', () => {
     desconectarGoogleDrive
   } = criarBackup({
     notify, googleDriveConfigured, googleDriveAvailable, googleDriveConnected, contaGoogle,
-    confirmarAcao, _guardarSnapshot, _aposRestauracaoManual, ultimoSyncTs, syncStatus,
+    confirmarAcao, _guardarSnapshot, _aposRestauracaoManual, syncStatus,
     marcarBackupManual, iniciarSync, infoBackupDrive, _aplicarVersaoDoDrive
   })
 
@@ -1183,19 +1158,9 @@ async function registrarProducaoFantasma(dados) {
   }
 
   async function importarLancamentosFinanceiros(lancamentos = []) {
-    const preparadosBase = lancamentos
+    const preparados = lancamentos
       .map(normalizarLancamentoFinanceiro)
       .filter(item => item.data && item.descricao && Number.isFinite(item.valor) && item.tipo)
-
-    const preparados = []
-    const assinaturasNoArquivo = new Set()
-
-    for (const item of preparadosBase) {
-      const assinaturas = getAssinaturasDuplicidadeFinanceiro(item)
-      if (assinaturas.some(assinatura => assinaturasNoArquivo.has(assinatura))) continue
-      assinaturas.forEach(assinatura => assinaturasNoArquivo.add(assinatura))
-      preparados.push(item)
-    }
 
     if (!preparados.length) {
       return {
@@ -1203,28 +1168,36 @@ async function registrarProducaoFantasma(dados) {
         validos: 0,
         importadosCount: 0,
         duplicados: 0,
+        gemeas: 0,
+        gemeasImportadas: 0,
+        gemeasNaoImportadas: 0,
         totalImportado: 0
       }
     }
 
     const existentes = await db.financeiro.toArray()
-    const assinaturasExistentes = new Set()
-
-    for (const item of existentes) {
-      getAssinaturasDuplicidadeFinanceiro(item).forEach(assinatura => assinaturasExistentes.add(assinatura))
-      if (item.hash_duplicidade) assinaturasExistentes.add(item.hash_duplicidade)
-    }
-
-    const novos = preparados.filter(item => {
-      const assinaturas = getAssinaturasDuplicidadeFinanceiro(item)
-      const ehDuplicado = assinaturas.some(assinatura => assinaturasExistentes.has(assinatura))
-      if (ehDuplicado || (item.hash_duplicidade && assinaturasExistentes.has(item.hash_duplicidade))) {
-        return false
+    // F1: repetição dentro do próprio extrato pode ser transação gêmea
+    // legítima (dois Pix iguais da mesma cliente no mesmo dia). Não descarta
+    // em silêncio: conta no resumo e pergunta antes de importar as extras.
+    const plano = planejarImportacaoFinanceiro(preparados, existentes)
+    let gemeasImportadas = 0
+    let gemeasNaoImportadas = 0
+    let novos = plano.novos
+    if (plano.gemeas.length) {
+      const exemplos = plano.gemeas.slice(0, 3)
+        .map(g => `• ${g.data.split('-').reverse().join('/')} — ${g.descricao} (${Number(g.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })})`)
+        .join('\n')
+      const importarGemeas = await confirmarAcao.ask(
+        `Este extrato tem ${plano.gemeas.length} lançamento(s) repetido(s) (mesma data, valor e descrição de outro do arquivo):\n\n${exemplos}${plano.gemeas.length > 3 ? '\n…' : ''}\n\nPodem ser transações gêmeas de verdade (ex.: dois Pix iguais no mesmo dia) ou repetição do arquivo. Importar também as repetidas, como lançamentos separados?`,
+        { title: 'Possíveis transações gêmeas', confirmLabel: 'Importar também', cancelLabel: 'Só uma de cada', type: 'warning', icon: 'fas fa-clone' }
+      )
+      if (importarGemeas) {
+        novos = [...novos, ...plano.gemeas]
+        gemeasImportadas = plano.gemeas.length
+      } else {
+        gemeasNaoImportadas = plano.gemeas.length
       }
-      assinaturas.forEach(assinatura => assinaturasExistentes.add(assinatura))
-      if (item.hash_duplicidade) assinaturasExistentes.add(item.hash_duplicidade)
-      return true
-    })
+    }
 
     let idsNovos = []
     if (novos.length) {
@@ -1258,7 +1231,10 @@ async function registrarProducaoFantasma(dados) {
       recebidos: lancamentos.length,
       validos: preparados.length,
       importadosCount: novos.length,
-      duplicados: preparados.length - novos.length,
+      duplicados: plano.duplicados,
+      gemeas: plano.gemeas.length,
+      gemeasImportadas,
+      gemeasNaoImportadas,
       totalImportado: novos.reduce((acc, item) => acc + Number(item.valor || 0), 0),
       receitasImportadas: novos
         .filter(item => item.natureza === 'entrada')
@@ -1380,7 +1356,9 @@ async function registrarProducaoFantasma(dados) {
       const conta = resolverContaFinanceira(item)
       const cl = classificarLancamentoFinanceiro({
         tipo: item.tipo,
-        descricao: item.descricao,
+        // Mesma chave da importação: a descrição original do banco (a
+        // padronizada fazia a regra aprendida não bater neste comando).
+        descricao: item.descricao_original || item.descricao,
         valor: item.valor,
         banco: item.banco || 'pagbank',
         conta
@@ -1401,11 +1379,27 @@ async function registrarProducaoFantasma(dados) {
     const consolidados = reconciliarTransferenciasInternas(
       todos.map(item => porId.get(item.id) || item)
     )
-    const atualizados = consolidados.filter(item => !item.editado_manualmente)
-    await db.financeiro.bulkPut(atualizados)
+    const originalPorId = new Map(todos.map(item => [item.id, item]))
+    const atualizados = consolidados.filter(item => {
+      if (item.editado_manualmente) return false
+      const atual = originalPorId.get(item.id)
+      return atual && (
+        atual.banco !== item.banco ||
+        atual.conta_id !== item.conta_id ||
+        atual.conta_nome !== item.conta_nome ||
+        atual.conta_titular !== item.conta_titular ||
+        atual.conta_natureza !== item.conta_natureza ||
+        atual.conta_papel !== item.conta_papel ||
+        atual.categoria !== item.categoria ||
+        atual.natureza !== item.natureza
+      )
+    })
+    if (atualizados.length) await db.financeiro.bulkPut(atualizados)
     await carregarFinanceiro()
-    notify(`${atualizados.length} lançamento(s) reclassificados!`)
-    agendarSync()
+    notify(atualizados.length
+      ? `${atualizados.length} lançamento(s) reclassificados!`
+      : 'Nenhum lançamento mudou — já estava tudo no padrão atual.')
+    if (atualizados.length) agendarSync()
     return atualizados.length
   }
 
@@ -1486,12 +1480,30 @@ async function registrarProducaoFantasma(dados) {
     }
 
     const antigo = await db.produtos.get(obj.uuid)
+    // C3: trocar a unidade base sem converter estoque/mínimo e as quantidades
+    // das receitas multiplica custo e baixa (g→kg = 1000×). Em vez de
+    // converter dados de forma arriscada, bloqueia quando já há uso/saldo e
+    // explica a saída segura. Item novo ou sem uso e sem saldo troca livre.
+    if (antigo && antigo.unidade_base && obj.unidade_base && antigo.unidade_base !== obj.unidade_base) {
+      const uso = contarUsoProduto(obj.uuid)
+      const temSaldo = Number(antigo.estoque_atual || 0) > 0 || Number(antigo.estoque_minimo || 0) > 0
+        || Number(obj.estoque_atual || 0) > 0 || Number(obj.estoque_minimo || 0) > 0
+      if (uso.total > 0 || temSaldo) {
+        failValidation(`Não dá para trocar a unidade de "${obj.nome}" de ${antigo.unidade_base} para ${obj.unidade_base}: `
+          + `${uso.total ? `ela já está em uso (${formatarUso(uso)})` : 'ela já tem estoque/mínimo lançado'} e a troca sem converter multiplicaria o custo e a baixa. `
+          + 'Crie um item novo na unidade certa e troque nas receitas, ou zere o estoque e tire das receitas antes.')
+      }
+    }
     const estoqueAntigo = antigo ? Number(quantidadesAjustadas(antigo).estoque_atual || 0) : 0
     const estoqueNovo = Number(obj.estoque_atual || 0)
     const qtdMeta = Number(meta?.quantidade_comprada || 0)
     const quantidadeComprada = qtdMeta > 0 ? qtdMeta : estoqueNovo - estoqueAntigo
     const houveEntradaEstoque = quantidadeComprada > 0 && (qtdMeta > 0 || estoqueNovo > estoqueAntigo)
+    // Mudar só o fator (tamanho da embalagem) muda o custo por unidade-base:
+    // também entra no histórico, senão a mudança ficava invisível (C3).
     const precoMudou = !antigo || antigo.custo_por_unidade !== obj.custo_por_unidade
+      || Number(antigo.fator_conversao || 0) !== Number(obj.fator_conversao || 0)
+      || antigo.unidade_base !== obj.unidade_base
 
     await db.produtos.put(obj)
 
@@ -1517,6 +1529,8 @@ async function registrarProducaoFantasma(dados) {
           ? (valorPagoMeta > 0 ? valorPagoMeta : (precoUnitHist ? precoUnitHist * quantidadeComprada : null))
           : null,
         estoque_apos: estoqueNovo,
+        fator_conversao: fatorHist || null,
+        unidade_base: obj.unidade_base || null,
         // validade informada nesta compra (opcional)
         validade: houveEntradaEstoque && meta?.validade_compra ? meta.validade_compra : null
       })
@@ -1565,6 +1579,18 @@ async function registrarProducaoFantasma(dados) {
     if (temIngredienteInvalido) failValidation('Revise os ingredientes: cada item precisa ter nome e quantidade maior que zero.')
 
     const antiga = await db.receitas.get(obj.uuid)
+    // C3: trocar a unidade do rendimento (un→g etc.) sem converter muda o
+    // custo por unidade de tudo que usa esta receita e o sentido das
+    // produções já registradas. Bloqueia com explicação quando há uso.
+    if (antiga && antiga.unidade_rendimento && obj.unidade_rendimento
+      && antiga.unidade_rendimento !== obj.unidade_rendimento) {
+      const uso = contarUsoReceita(obj.uuid)
+      if (uso.total > 0) {
+        failValidation(`Não dá para trocar o rendimento de "${obj.nome}" de ${antiga.unidade_rendimento} para ${obj.unidade_rendimento}: `
+          + `ela já está em uso (${formatarUso(uso)}) e a troca sem converter mudaria o custo de tudo que a usa. `
+          + 'Crie uma receita nova na unidade certa se precisar.')
+      }
+    }
     if (obj.mao_de_obra_fixa === undefined || obj.mao_de_obra_fixa === null) {
       obj.mao_de_obra_fixa = Number(antiga?.mao_de_obra_fixa) || 0
     }
@@ -1624,29 +1650,32 @@ async function registrarProducaoFantasma(dados) {
   }
 
   async function atualizarLoteProducao(dataProducaoOriginal, novosDados) {
-    const itensLote = producoes.value.filter(p => p.data_producao === dataProducaoOriginal)
-    if (!itensLote.length) return
-
-    // Recalcula o snapshot de custo com a mão de obra fixa da receita. Os
-    // campos de tempo antigos ficam intactos nos registros, sem uso no fluxo.
-    const atualizados = itensLote.map(item => {
-      const cleanedItem = clean(item)
-      const r = receitas.value.find(rec => rec.uuid === cleanedItem.receita_id)
-      const qtd = cleanedItem.quantidade_produzida || cleanedItem.quantidade || 1
-      const novoCustoSnapshot = r
-        ? getCustoProducaoReceita(r, qtd) / qtd
-        : cleanedItem.custo_unitario_snapshot
-      return clean({
-        ...cleanedItem,
-        data_producao: novosDados.data_producao_nova || cleanedItem.data_producao,
-        custo_unitario_snapshot: novoCustoSnapshot,
-        preco_unitario_snapshot: cleanedItem.preco_unitario_snapshot ?? (r?.preco_sugerido || 0),
-        custo_snapshot_version: 2
-      })
-    })
-
+    const novaData = novosDados?.data_producao_nova || dataProducaoOriginal
+    let atualizados = []
     try {
-      await db.producoes.bulkPut(atualizados)
+      await db.transaction('rw', db.producoes, db.config, async () => {
+        const itensLote = await db.producoes.where('data_producao').equals(dataProducaoOriginal).toArray()
+        if (!itensLote.length) return
+        // C6: mudar a data NÃO recalcula custo/preço snapshot com preços de
+        // hoje — o histórico do lote continua o que era. Só a data muda.
+        atualizados = itensLote.map(item => clean({ ...item, data_producao: novaData }))
+        await db.producoes.bulkPut(atualizados)
+        // O déficit é guardado por lote (data): acompanha a mudança de data.
+        if (novaData !== dataProducaoOriginal) {
+          const row = await db.config.get('estoque_deficit_lotes')
+          const porLote = (row?.valor && typeof row.valor === 'object') ? row.valor : {}
+          if (porLote[dataProducaoOriginal]) {
+            const destino = porLote[novaData] || {}
+            for (const [id, qtd] of Object.entries(porLote[dataProducaoOriginal])) {
+              destino[id] = (Number(destino[id]) || 0) + (Number(qtd) || 0)
+            }
+            porLote[novaData] = destino
+            delete porLote[dataProducaoOriginal]
+            await db.config.put({ chave: 'estoque_deficit_lotes', valor: porLote })
+          }
+        }
+      })
+      if (!atualizados.length) return
       await carregarProducoes(0)
       notify('Lote atualizado com sucesso!')
       agendarSync()
@@ -1730,22 +1759,57 @@ async function registrarProducaoFantasma(dados) {
     if (typeof window !== 'undefined') window.dispatchEvent(new Event('pedidos:atualizados'))
   }
 
-  // Conclui um lote a produzir direto pela lista: baixa os insumos e libera os pedidos
+  // Conclui um lote a produzir direto pela lista: baixa os insumos e libera os pedidos.
+  // C4/C17: produção + baixa + déficit numa transação só (fechar o app no meio
+  // não deixa meio caminho), conclusão idempotente por lote e snapshot de
+  // custo/preço recalculado AO CONCLUIR (não o do dia de agendar).
   async function concluirLoteAgendado(dataProducao) {
-    const itens = producoes.value.filter(p => p.data_producao === dataProducao && p.agendado)
-    if (!itens.length) return false
-    const uso = {}
-    for (const p of itens) {
-      const r = receitas.value.find(x => x.uuid === p.receita_id)
-      const fator = (p.quantidade_produzida || 0) / (Number(p.rendimento_base) || Number(r?.rendimento) || 1)
-      expandirIngredientes(p.ingredientes_snapshot || r?.ingredientes || [], fator, uso)
+    let resultado = null
+    await _transacaoEstoque([db.producoes, db.produtos, db.config], async () => {
+      const todos = await db.producoes.where('data_producao').equals(dataProducao).toArray()
+      const itens = todos.filter(p => p.agendado)
+      if (!itens.length) {
+        // Já concluído com baixa (ex.: segundo toque): não baixa de novo.
+        resultado = todos.length && todos.every(p => p.estoque_baixado === true) ? 'ja-concluido' : null
+        return
+      }
+      const uso = {}
+      const feitos = itens.map(p => {
+        const r = receitas.value.find(x => x.uuid === p.receita_id)
+        const qtd = Number(p.quantidade_produzida || p.quantidade || 0)
+        const fator = qtd / (Number(p.rendimento_base) || Number(r?.rendimento) || 1)
+        expandirIngredientes(p.ingredientes_snapshot || r?.ingredientes || [], fator, uso)
+        return clean({
+          ...p, agendado: false, estoque_baixado: true,
+          ...(r && qtd > 0 ? {
+            custo_unitario_snapshot: getCustoProducaoReceita(r, qtd) / qtd,
+            preco_unitario_snapshot: r.preco_sugerido || 0,
+            custo_snapshot_version: 2,
+          } : {}),
+        })
+      })
+      const chave = chaveBaixaDe(feitos)
+      const baixas = await _lerConfigTx('estoque_baixas', {})
+      if (!baixas[chave]) {
+        await _aplicarUsoTx(Object.values(uso), { lote: dataProducao, sinal: -1 })
+        baixas[chave] = { lote: dataProducao, data: new Date().toISOString() }
+        await _gravarConfigTx('estoque_baixas', _podarBaixas(baixas))
+      }
+      await db.producoes.bulkPut(feitos)
+      resultado = feitos
+    })
+    if (!resultado) return false
+    await carregarProducoes(0)
+    // C17: faltando item sem receita, concluir a produção dos demais NÃO
+    // marca os pedidos como prontos — falta produto no pedido.
+    const semReceita = [...new Set(producoes.value
+      .filter(p => p.data_producao === dataProducao)
+      .flatMap(p => p.sem_receita || []))]
+    if (semReceita.length) {
+      notify(`Produção concluída, mas falta item sem receita (${semReceita.join(', ')}): os pedidos não foram marcados como prontos.`, 'warning', 6000)
+    } else {
+      await atualizarPedidosDoLote(dataProducao, true)
     }
-    const feitos = itens.map(p => clean({ ...p, agendado: false, estoque_baixado: true }))
-    const porId = new Map(feitos.map(p => [p.uuid, p]))
-    producoes.value = producoes.value.map(p => porId.get(p.uuid) || p) // antes de qualquer espera: dois toques não baixam duas vezes
-    await db.producoes.bulkPut(feitos)
-    await baixarEstoqueInsumos(Object.values(uso))
-    await atualizarPedidosDoLote(dataProducao, true)
     agendarSync()
     return true
   }
@@ -1803,16 +1867,77 @@ async function registrarProducaoFantasma(dados) {
     agendarSync()
   }
 
+  // Grava o lote inteiro ou nada (antes: item a item, falha no meio deixava
+  // lote parcial e a baixa rodava mesmo assim — C4).
   async function registrarLoteProducao(itens) {
-    for (const item of itens) {
-      try {
-        await registrarProducao(item)
-      } catch (error) {
-        console.error('Erro ao registrar item de produção:', item, error)
-        notify(`Erro ao registrar item de produção: ${error.message}`, 'error')
+    const gravados = (itens || []).map(item => clean({ ...item, uuid: item.uuid || crypto.randomUUID() }))
+    if (gravados.length) await db.producoes.bulkPut(gravados)
+    await carregarProducoes(0)
+    agendarSync()
+    return gravados
+  }
+
+  /**
+   * Registra um lote da Cozinha e baixa o estoque na MESMA transação.
+   * Com `loteAnterior` (edição), devolve o estoque do lote antigo e baixa o
+   * novo atomicamente — sem janela em que o lote some se algo falhar.
+   * Idempotente pelos uuids dos itens: repetir a chamada não baixa 2×.
+   * `baixar:false` = só agendar/substituir, sem mexer no estoque.
+   */
+  async function registrarLoteComBaixa(itens, uso, { loteAnterior = null, baixar = true } = {}) {
+    const gravados = (itens || []).map(item => clean({ ...item, uuid: item.uuid || crypto.randomUUID() }))
+    if (!gravados.length) return gravados
+    const chave = chaveBaixaDe(gravados)
+    let jaBaixado = false
+    await _transacaoEstoque([db.producoes, db.produtos, db.config], async () => {
+      const baixas = await _lerConfigTx('estoque_baixas', {})
+      if (baixar && baixas[chave]) { jaBaixado = true; return }
+      if (loteAnterior) {
+        const antigos = await db.producoes.where('data_producao').equals(loteAnterior).toArray()
+        const comBaixa = antigos.filter(p => !p.agendado && p.estoque_baixado !== false)
+        if (comBaixa.length) {
+          await _aplicarUsoTx(usoDosItens(comBaixa), { lote: loteAnterior, sinal: 1 })
+        }
+        if (antigos.length) await db.producoes.bulkDelete(antigos.map(p => p.uuid))
       }
+      await db.producoes.bulkPut(gravados)
+      if (baixar) {
+        await _aplicarUsoTx(uso || [], { lote: gravados[0].data_producao, sinal: -1 })
+        baixas[chave] = { lote: gravados[0].data_producao, data: new Date().toISOString() }
+        await _gravarConfigTx('estoque_baixas', _podarBaixas(baixas))
+      }
+    })
+    await carregarProducoes(0)
+    agendarSync()
+    return jaBaixado ? gravados : gravados
+  }
+
+  // Uso de insumos (expandido) de itens de produção já gravados.
+  function usoDosItens(itens) {
+    const mapa = {}
+    for (const p of itens || []) {
+      const r = receitas.value.find(x => x.uuid === p.receita_id)
+      const rendimentoBase = Number(p.rendimento_base) || Number(r?.rendimento) || 1
+      const fator = (Number(p.quantidade_produzida || p.quantidade || 0)) / rendimentoBase
+      expandirIngredientes(p.ingredientes_snapshot || r?.ingredientes || [], fator, mapa)
     }
-    await carregarProducoes(0) // Recarrega todas as produções para garantir que a lista esteja atualizada
+    return Object.values(mapa)
+  }
+
+  const chaveBaixaDe = (itens) => 'lote:' + itens.map(p => p.uuid).filter(Boolean).sort().join(',')
+  // Registro de baixas já aplicadas (idempotência): guarda as 500 mais recentes.
+  function _podarBaixas(baixas) {
+    const entradas = Object.entries(baixas)
+    if (entradas.length <= 500) return baixas
+    entradas.sort((a, b) => String(b[1]?.data || '').localeCompare(String(a[1]?.data || '')))
+    return Object.fromEntries(entradas.slice(0, 500))
+  }
+  async function _lerConfigTx(chave, padrao) {
+    const row = await db.config.get(chave)
+    return (row?.valor && typeof row.valor === 'object') ? clean(row.valor) : padrao
+  }
+  async function _gravarConfigTx(chave, valor) {
+    await db.config.put({ chave, valor: clean(valor) })
   }
 
   async function atualizarLoteFinanceiro(dataProducao, gerarFinanceiro, origem = 'bete') {
@@ -1870,62 +1995,116 @@ async function registrarProducaoFantasma(dados) {
     if (prods.length || recs.length) agendarSync()
   }
 
-    async function baixarEstoqueInsumos(listaUso) {
-    const updates = []
-    const deficit = (await configGet('estoque_deficit', {})) || {}
-    for (const item of listaUso) {
-      const prod = produtos.value.find(p => p.uuid === item.id)
-      if (prod) {
-        // Trava em zero: estoque negativo impediria salvar/editar o insumo depois
-        const casas = casasEstoque(prod.unidade_base)
-        const desejado = arredondar((prod.estoque_atual || 0) - arredondarCima(item.total, casas), casas)
-        const novoEstoque = Math.max(0, desejado)
-        // O que a trava em zero deixou de baixar é lembrado: ao estornar, volta só o que de fato saiu
-        if (desejado < 0) deficit[prod.uuid] = (deficit[prod.uuid] || 0) + (novoEstoque - desejado)
-        prod.estoque_atual = novoEstoque
-        updates.push(db.produtos.update(prod.uuid, { estoque_atual: novoEstoque }))
+  /**
+   * Aplica um uso de insumos ao estoque DENTRO de uma transação já aberta
+   * (produtos+config). sinal -1 = baixa, +1 = devolução. O saldo trava em
+   * zero e o que faltar vira déficit DO LOTE (config estoque_deficit_lotes);
+   * o déficit antigo global (estoque_deficit) continua valendo como legado e
+   * é adotado pelo lote na devolução, para o estorno devolver só o que saiu.
+   * Produção nunca trava por falta: aqui só se registra a conta.
+   */
+  async function _aplicarUsoTx(listaUso, { lote = null, sinal = -1 } = {}) {
+    const uso = (listaUso || []).filter(i => i?.id && Number(i.total) > 0)
+    if (!uso.length) return []
+    const global_ = await _lerConfigTx('estoque_deficit', {})
+    const porLote = await _lerConfigTx('estoque_deficit_lotes', {})
+    const atualizados = []
+    for (const item of uso) {
+      const prod = await db.produtos.get(item.id)
+      if (!prod) continue
+      const casas = casasEstoque(prod.unidade_base)
+      const consumo = arredondarCima(Number(item.total) || 0, casas)
+      const delta = sinal * consumo
+      let deficitLoteAtual = lote ? (Number(porLote[lote]?.[prod.uuid]) || 0) : (Number(global_[prod.uuid]) || 0)
+      let deficitOutros = lote
+        ? (Number(global_[prod.uuid]) || 0) + Object.entries(porLote)
+            .filter(([l]) => l !== lote)
+            .reduce((s, [, m]) => s + (Number(m?.[prod.uuid]) || 0), 0)
+        : Object.values(porLote).reduce((s, m) => s + (Number(m?.[prod.uuid]) || 0), 0)
+      // Devolução de lote antigo: parte do déficit global era deste lote.
+      if (lote && delta > 0 && Number(global_[prod.uuid]) > 0) {
+        const adotar = Math.min(Number(global_[prod.uuid]), Math.max(0, delta - deficitLoteAtual))
+        if (adotar > 0) {
+          global_[prod.uuid] = arredondar(Number(global_[prod.uuid]) - adotar, casas)
+          if (!global_[prod.uuid]) delete global_[prod.uuid]
+          deficitLoteAtual += adotar
+          deficitOutros -= adotar
+        }
+      }
+      const { saldo, deficitLote } = aplicarMovimentoEstoque({
+        saldo: prod.estoque_atual, deficitLoteAtual, deficitOutros, delta, casas,
+      })
+      const patch = { estoque_atual: saldo }
+      // Zerou na baixa: a validade antiga não pode ressuscitar numa entrada
+      // sem compra depois (C14).
+      if (delta < 0 && saldo === 0 && prod.validade) patch.validade = null
+      await db.produtos.update(prod.uuid, patch)
+      atualizados.push({ ...prod, ...patch })
+      if (lote) {
+        porLote[lote] = porLote[lote] || {}
+        if (deficitLote > 0) porLote[lote][prod.uuid] = deficitLote
+        else delete porLote[lote][prod.uuid]
+        if (!Object.keys(porLote[lote]).length) delete porLote[lote]
+      } else if (deficitLote > 0) {
+        global_[prod.uuid] = deficitLote
+      } else {
+        delete global_[prod.uuid]
       }
     }
-    await configSet('estoque_deficit', deficit)
-    if (updates.length) {
-      await Promise.all(updates)
-      agendarSync()
+    await _gravarConfigTx('estoque_deficit', global_)
+    await _gravarConfigTx('estoque_deficit_lotes', porLote)
+    _refletirProdutos(atualizados)
+    return atualizados
+  }
+
+  // Espelha no estado em memória o que a transação gravou — só DEPOIS do
+  // commit: durante a transação as linhas ficam na fila; se ela falhar, a
+  // fila é descartada e a memória continua igual ao banco.
+  let _filaRefletir = []
+  function _refletirProdutos(rows) { _filaRefletir.push(...(rows || [])) }
+  async function _transacaoEstoque(tabelas, fn) {
+    try {
+      const r = await db.transaction('rw', ...tabelas, fn)
+      for (const row of _filaRefletir) {
+        const atual = produtos.value.find(p => p.uuid === row.uuid)
+        if (atual) { atual.estoque_atual = row.estoque_atual; if ('validade' in row) atual.validade = row.validade }
+      }
+      _filaRefletir = []
+      return r
+    } catch (e) {
+      _filaRefletir = []
+      throw e
     }
   }
 
-  async function recomporEstoqueInsumos(producao) {
-    if (!producao.ingredientes_snapshot) return
-    
-    const updates = []
-    // Mesma escala usada na baixa (Cozinha): quantidade produzida ÷ rendimento da receita.
-    // O snapshot guarda os ingredientes para UM rendimento da receita, não por unidade.
-    // Registros novos gravam `rendimento_base`; os antigos usam o rendimento atual da receita.
-    const rec = receitas.value.find(r => r.uuid === producao.receita_id)
-    const rendimentoBase = Number(producao.rendimento_base) || Number(rec?.rendimento) || 1
-    const fator = (producao.quantidade_produzida || producao.quantidade || 0) / rendimentoBase
-    const mapaResgate = {}
-    expandirIngredientes(producao.ingredientes_snapshot, fator, mapaResgate)
-    const deficit = (await configGet('estoque_deficit', {})) || {}
-
-    for (const id in mapaResgate) {
-      const prod = produtos.value.find(p => p.uuid === id)
-      if (prod) {
-        // Primeiro abate o que nunca chegou a ser baixado (estoque travado em zero na baixa)
-        const pendente = deficit[id] || 0
-        const casas = casasEstoque(prod.unidade_base)
-        const consumo = arredondarCima(mapaResgate[id].total, casas)
-        const devolver = Math.max(0, consumo - pendente)
-        if (pendente) { deficit[id] = Math.max(0, pendente - consumo); if (!deficit[id]) delete deficit[id] }
-        const novoEstoque = arredondar((prod.estoque_atual || 0) + devolver, casas)
-        prod.estoque_atual = novoEstoque
-        updates.push(db.produtos.update(prod.uuid, { estoque_atual: novoEstoque }))
+  /**
+   * Baixa de estoque transacional e idempotente (C4). `chave` identifica a
+   * baixa (ex.: uuids do lote): repetir com a mesma chave não baixa 2×.
+   * Sem chave/lote, mantém o comportamento antigo (déficit global).
+   */
+  async function baixarEstoqueInsumos(listaUso, { lote = null, chave = null } = {}) {
+    let jaBaixado = false
+    await _transacaoEstoque([db.produtos, db.config], async () => {
+      if (chave) {
+        const baixas = await _lerConfigTx('estoque_baixas', {})
+        if (baixas[chave]) { jaBaixado = true; return }
+        await _aplicarUsoTx(listaUso, { lote, sinal: -1 })
+        baixas[chave] = { lote, data: new Date().toISOString() }
+        await _gravarConfigTx('estoque_baixas', _podarBaixas(baixas))
+      } else {
+        await _aplicarUsoTx(listaUso, { lote, sinal: -1 })
       }
-    }
-    await configSet('estoque_deficit', deficit)
-    if (updates.length) {
-      await Promise.all(updates)
-      agendarSync()
-    }
+    })
+    agendarSync()
+    return { jaBaixado }
+  }
+
+  async function recomporEstoqueInsumos(producao) {
+    if (!producao?.ingredientes_snapshot && !producao?.receita_id) return
+    await _transacaoEstoque([db.produtos, db.config], async () => {
+      await _aplicarUsoTx(usoDosItens([producao]), { lote: producao.data_producao || null, sinal: 1 })
+    })
+    agendarSync()
   }
 
   async function retomarLoteNaCozinha(dataProducao) {
@@ -1969,31 +2148,39 @@ async function registrarProducaoFantasma(dados) {
 
   async function estornarProducao(uuid) {
     if (!uuid) return console.error('Tentativa de estornar produção sem UUID')
-    const p = await db.producoes.get(uuid)
-    if (p) {
-      if (!p.agendado && p.estoque_baixado !== false) await recomporEstoqueInsumos(p)
-      await db.producoes.delete(uuid)
-      producoes.value = producoes.value.filter(item => item.uuid !== uuid)
-      if (!producoes.value.some(item => item.data_producao === p.data_producao)) {
-        await atualizarPedidosDoLote(p.data_producao, false)
+    let removida = null
+    await _transacaoEstoque([db.producoes, db.produtos, db.config], async () => {
+      const p = await db.producoes.get(uuid)
+      if (!p) return
+      removida = p
+      if (!p.agendado && p.estoque_baixado !== false) {
+        await _aplicarUsoTx(usoDosItens([p]), { lote: p.data_producao || null, sinal: 1 })
       }
-      notify('Produção estornada e insumos devolvidos ao estoque!')
+      await db.producoes.delete(uuid)
+    })
+    if (!removida) return
+    producoes.value = producoes.value.filter(item => item.uuid !== uuid)
+    if (!producoes.value.some(item => item.data_producao === removida.data_producao)) {
+      await atualizarPedidosDoLote(removida.data_producao, false)
     }
+    notify('Produção estornada e insumos devolvidos ao estoque!')
+    agendarSync()
   }
 
   async function estornarLotePorData(dataProducao) {
-    const itens = producoes.value.filter(p => p.data_producao === dataProducao)
-    if (!itens.length) return
-    
-    for (const p of itens) {
-      // Se não era apenas agendado, devolve os insumos ao estoque antes de excluir
-      if (!p.agendado && p.estoque_baixado !== false) {
-        await recomporEstoqueInsumos(p)
+    let removidos = []
+    await _transacaoEstoque([db.producoes, db.produtos, db.config], async () => {
+      const itens = await db.producoes.where('data_producao').equals(dataProducao).toArray()
+      if (!itens.length) return
+      removidos = itens
+      const comBaixa = itens.filter(p => !p.agendado && p.estoque_baixado !== false)
+      if (comBaixa.length) {
+        await _aplicarUsoTx(usoDosItens(comBaixa), { lote: dataProducao, sinal: 1 })
       }
-    }
-    
-    const ids = itens.map(p => p.uuid)
-    await db.producoes.bulkDelete(ids)
+      await db.producoes.bulkDelete(itens.map(p => p.uuid))
+    })
+    if (!removidos.length) return
+    const ids = removidos.map(p => p.uuid)
     producoes.value = producoes.value.filter(p => !ids.includes(p.uuid))
     await atualizarPedidosDoLote(dataProducao, false)
     agendarSync()
@@ -2001,23 +2188,46 @@ async function registrarProducaoFantasma(dados) {
 
   /**
    * Edita um item individual de produção (quantidade e/ou nome).
+   * C6: a diferença de quantidade ajusta o estoque (delta: produzir mais
+   * baixa a diferença, produzir menos devolve) e o snapshot de custo/preço
+   * NÃO é recalculado com preços de hoje. Lote agendado/sem baixa não mexe
+   * no estoque. Tudo numa transação.
    */
   async function editarItemProducao(uuid, dados) {
-    const idx = producoes.value.findIndex(p => p.uuid === uuid)
-    if (idx === -1) return
-    const atual = clean(producoes.value[idx])
-    const r = receitas.value.find(rec => rec.uuid === atual.receita_id)
-    const qtd = dados.quantidade_produzida ?? atual.quantidade_produzida
-    const novoCusto = r ? getCustoProducaoReceita(r, qtd) / (qtd || 1) : atual.custo_unitario_snapshot
-    const atualizado = clean({
-      ...atual,
-      ...dados,
-      quantidade_produzida: qtd,
-      custo_unitario_snapshot: novoCusto,
-      custo_snapshot_version: 2
+    let atualizado = null
+    await _transacaoEstoque([db.producoes, db.produtos, db.config], async () => {
+      const atual = await db.producoes.get(uuid)
+      if (!atual) return
+      const qtdNova = dados?.quantidade_produzida ?? atual.quantidade_produzida
+      const resto = { ...(dados || {}) }
+      delete resto.custo_unitario_snapshot
+      delete resto.preco_unitario_snapshot
+      delete resto.custo_snapshot_version
+      atualizado = clean({ ...atual, ...resto, quantidade_produzida: qtdNova })
+      const qtdAntiga = Number(atual.quantidade_produzida || atual.quantidade || 0)
+      if (!atual.agendado && atual.estoque_baixado !== false && Number(qtdNova) !== qtdAntiga) {
+        const usoAntigo = usoDosItens([atual])
+        const usoNovo = usoDosItens([atualizado])
+        const porId = new Map()
+        for (const i of usoAntigo) porId.set(i.id, { ...i, total: -(Number(i.total) || 0) })
+        for (const i of usoNovo) {
+          const e = porId.get(i.id) || { ...i, total: 0 }
+          e.total += Number(i.total) || 0
+          porId.set(i.id, e)
+        }
+        // delta positivo = consumir mais (baixa); negativo = devolver
+        for (const item of porId.values()) {
+          if (Math.abs(item.total) < 1e-9) continue
+          await _aplicarUsoTx([{ ...item, total: Math.abs(item.total) }], {
+            lote: atual.data_producao || null, sinal: item.total > 0 ? -1 : 1,
+          })
+        }
+      }
+      await db.producoes.put(atualizado)
     })
-    await db.producoes.put(atualizado)
-    producoes.value.splice(idx, 1, atualizado)
+    if (!atualizado) return
+    const idx = producoes.value.findIndex(p => p.uuid === uuid)
+    if (idx !== -1) producoes.value.splice(idx, 1, atualizado)
     notify('Item atualizado!')
     agendarSync()
   }
@@ -2172,6 +2382,7 @@ async function registrarProducaoFantasma(dados) {
     getCustoMaoDeObra,
     expandirIngredientes,
     getLucroInfo,
+    getCustoInfo,
     getPesoTotal
   } = criarCustos({ produtos, receitas })
 
@@ -2236,9 +2447,9 @@ async function registrarProducaoFantasma(dados) {
 
     // Ações
     init, carregarProducoes, registrarProducao, atualizarLoteProducao, marcarLoteProducaoConcluido, marcarLoteProducaoPendente, atualizarPresenteProducao, atualizarLoteFinanceiro, editarItemProducao,
-    registrarLoteProducao, salvarInfoLote, estornarProducao, salvarProduto, excluirProduto, retomarLoteNaCozinha,
+    registrarLoteProducao, registrarLoteComBaixa, salvarInfoLote, estornarProducao, salvarProduto, excluirProduto, retomarLoteNaCozinha,
     cancelarEdicaoLote, desagendarPedidos, concluirLoteAgendado, marcarPedidosComoProntos,
-    salvarReceita, excluirReceita, getCustoTotal, getLucroInfo, getPesoTotal,
+    salvarReceita, excluirReceita, getCustoTotal, getLucroInfo, getCustoInfo, getPesoTotal,
     baixarEstoqueInsumos, cozinhaLote, cozinhaChecklist, salvarCozinhaLocal,
     hasLocalChanges, recomporEstoqueInsumos, historicoPrecoProduto, estornarLotePorData,
     historicoPrecoVenda, sincronizarPrecoReceita,

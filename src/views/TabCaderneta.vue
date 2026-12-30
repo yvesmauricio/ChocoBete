@@ -1125,7 +1125,7 @@
             <div class="cad-dialog-title">Arquivar loja?</div>
             <div class="cad-dialog-sub">
               {{ paraExcluirLoja.nome }} tem {{ paraExcluirLoja._info.clientes }} cliente(s) e {{ paraExcluirLoja._info.vendas }} venda(s).
-              <template v-if="paraExcluirLoja._info.abertas"> Ainda há <strong>R$ {{ fmt(paraExcluirLoja._info.saldo) }}</strong> em aberto — a cobrança continua aparecendo.</template>
+              <template v-if="paraExcluirLoja._info.saldo > 0.01"> Atenção: ainda há <strong>saldo em aberto de R$ {{ fmt(paraExcluirLoja._info.saldo) }}</strong> em {{ paraExcluirLoja._info.abertas }} compra(s) — arquivar não apaga a dívida e a cobrança continua aparecendo.</template>
               Ela some da lista, mas o histórico fica guardado e você pode reativar depois.
             </div>
           </template>
@@ -1377,13 +1377,17 @@
       <!-- Dialog excluir fiado -->
       <div v-if="fiadoExcluir" class="cad-overlay" @click.self="fiadoExcluir=null">
         <div class="cad-dialog">
-          <div class="cad-dialog-title">{{ excluirBloqueado ? 'Esta compra já tem pagamentos' : 'Excluir esta compra?' }}</div>
+          <div class="cad-dialog-title">{{ fiadoExcluir.pedidoUuid ? 'Compra nascida de um pedido' : excluirBloqueado ? 'Esta compra já tem pagamentos' : 'Excluir esta compra?' }}</div>
           <div class="cad-excl-resumo">
             <b>{{ fiadoExcluir.clienteNome }}</b>
             <span>{{ fiadoExcluir.lojaNome }} · {{ fmtDataHora(fiadoExcluir) }}</span>
             <span>{{ qtdItens(fiadoExcluir) || 'Valor avulso' }} · total R$ {{ fmt(fiadoExcluir.total) }}</span>
           </div>
-          <div v-if="excluirBloqueado" class="cad-dialog-sub">
+          <div v-if="fiadoExcluir.pedidoUuid" class="cad-dialog-sub">
+            Esta dívida nasceu de um pedido: excluir aqui apagaria a dívida e o pedido voltaria a cobrar sem rastro.
+            Para corrigir, use o pedido (cancelar/editar) ou registre o recebimento aqui.
+          </div>
+          <div v-else-if="excluirBloqueado" class="cad-dialog-sub">
             Já foram recebidos <strong>R$ {{ fmt(totalPagoF(fiadoExcluir)) }}</strong>. Para não perder esse registro,
             estorne os pagamentos antes de excluir a compra.
           </div>
@@ -1393,7 +1397,8 @@
           </div>
           <div class="cad-dialog-btns">
             <button class="cad-btn-cancel" @click="fiadoExcluir=null">Cancelar</button>
-            <button v-if="excluirBloqueado" class="cad-btn-confirm" @click="fiadoDetalhe = fiadoExcluir; fiadoExcluir = null">Ver pagamentos</button>
+            <button v-if="fiadoExcluir.pedidoUuid" class="cad-btn-confirm" @click="fiadoExcluir=null">Entendi</button>
+            <button v-else-if="excluirBloqueado" class="cad-btn-confirm" @click="fiadoDetalhe = fiadoExcluir; fiadoExcluir = null">Ver pagamentos</button>
             <button v-else class="cad-btn-confirm danger" :disabled="salvandoExcluir" @click="excluirFiado_">Excluir</button>
           </div>
         </div>
@@ -1439,6 +1444,7 @@
             </div>
           </div>
 
+          <p v-if="fiadoDetalhe.pedidoUuid" class="cad-det-sem-pagto">Dívida nascida de um pedido: o valor é o do pedido e só muda lá. Aqui dá pra receber, estornar pagamento e mudar o vencimento.</p>
           <div class="cad-det-itens">
             <div v-if="fiadoDetalheItens(fiadoDetalhe).length" class="cad-det-lista">
               <div v-for="i in fiadoDetalheItens(fiadoDetalhe)" :key="i.id" class="cad-det-item">
@@ -1533,7 +1539,7 @@
           <template v-if="!corrigirPagamentos">
             <button type="button" class="cad-corr-opt" @click="corrigirEditar">
               <i class="fas fa-pen"></i>
-              <span><b>Digitei errado</b><small>Valor, itens ou data. O saldo é recalculado e os pagamentos já recebidos continuam.</small></span>
+              <span><b>Digitei errado</b><small>{{ fiadoCorrigir.pedidoUuid ? 'Valor e itens são do pedido (só leitura aqui); dá pra mudar vencimento e data.' : 'Valor, itens ou data. O saldo é recalculado e os pagamentos já recebidos continuam.' }}</small></span>
             </button>
             <button v-if="fiadoCorrigir.pagamentos?.length" type="button" class="cad-corr-opt" @click="corrigirEstornar">
               <i class="fas fa-rotate-left"></i>
@@ -1541,7 +1547,7 @@
             </button>
             <button type="button" class="cad-corr-opt cad-corr-opt--perigo" @click="corrigirExcluir">
               <i class="fas fa-trash"></i>
-              <span><b>Lancei esta compra por engano</b><small>Apaga a compra de vez.<template v-if="fiadoCorrigir.pagamentos?.length"> Antes é preciso estornar os pagamentos.</template></small></span>
+              <span><b>Lancei esta compra por engano</b><small>{{ fiadoCorrigir.pedidoUuid ? 'Compra de pedido não é apagada aqui.' : 'Apaga a compra de vez.' }}<template v-if="!fiadoCorrigir.pedidoUuid && fiadoCorrigir.pagamentos?.length"> Antes é preciso estornar os pagamentos.</template></small></span>
             </button>
           </template>
 
@@ -1597,6 +1603,8 @@
             </div>
           </div>
 
+          <p v-if="fiadoEditar.pedidoUuid" class="cad-det-sem-pagto">Esta dívida nasceu de um pedido: valor e itens são só leitura aqui (mudam no pedido). Você pode mudar a data da compra e o vencimento.</p>
+
           <!-- Itens -->
           <div class="cad-form-group">
             <div class="cad-form-label">O que levou?</div>
@@ -1609,6 +1617,7 @@
                   type="text" inputmode="numeric" placeholder="0,00"
                   v-model="rawValorLivreEditar"
                   @input="handleValorLivreEditarInput"
+                  :disabled="!!fiadoEditar.pedidoUuid"
                   aria-label="Valor da venda"
                 >
               </div>
@@ -1617,8 +1626,9 @@
                 type="text" maxlength="80"
                 placeholder="Descrição (opcional)"
                 v-model="notaLivreEditar"
+                :disabled="!!fiadoEditar.pedidoUuid"
               >
-              <button type="button" class="cad-link-detalhar" @click="modoDetalhadoEditar = true">
+              <button v-if="!fiadoEditar.pedidoUuid" type="button" class="cad-link-detalhar" @click="modoDetalhadoEditar = true">
                 <i class="fas fa-arrow-left"></i> Voltar pra lista de produtos
               </button>
             </div>
@@ -1643,15 +1653,15 @@
                       </div>
                     </div>
                     <div class="cad-stepper cad-stepper--linha">
-                      <button class="cad-stepper-btn" :disabled="!qtdsEditar[p.id]" @click="decEditar(p)">−</button>
+                      <button class="cad-stepper-btn" :disabled="!qtdsEditar[p.id] || !!fiadoEditar.pedidoUuid" @click="decEditar(p)">−</button>
                       <div class="cad-stepper-qty">{{ qtdsEditar[p.id] || 0 }}</div>
-                      <button class="cad-stepper-btn" @click="incEditar(p)">+</button>
+                      <button class="cad-stepper-btn" :disabled="!!fiadoEditar.pedidoUuid" @click="incEditar(p)">+</button>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div class="cad-nv-outro-painel" style="margin-left:0">
+              <div v-if="!fiadoEditar.pedidoUuid" class="cad-nv-outro-painel" style="margin-left:0">
                 <div class="cad-nv-outro-sub">Vendeu por outro valor? Escolha o produto e o preço:</div>
                 <div class="cad-nv-outro-linha">
                   <select class="cad-nv-outro-select" v-model="editarExtraCat">
@@ -1667,7 +1677,7 @@
               </div>
             </template>
 
-            <DescontoCampo v-if="modoDetalhadoEditar" v-model:valor="descontoEditarRaw" v-model:motivo="descontoEditarMotivo" />
+            <DescontoCampo v-if="modoDetalhadoEditar && !fiadoEditar.pedidoUuid" v-model:valor="descontoEditarRaw" v-model:motivo="descontoEditarMotivo" />
           </div>
 
           <!-- Data e hora da compra -->
@@ -1755,7 +1765,8 @@ import {
   getTaxas,
   getPrecosCategorias, salvarPrecosCategorias, getCategoriasOcultas, salvarCategoriasOcultas, getPrecosExtras, salvarPrecosExtras, getOpcoesCategoria, salvarOpcoesCategoria,
   getModoLancamentoCaderneta,
-  aplicarPagamento, receberParcialCliente, estornarPagamento,
+  receberParcialCliente, estornarPagamento, registrarPagamentoFiado, quitarFiados,
+  ehVencido, validarVencimento,
   fmt, fmtBR, fmtHora, iniciais, normalizar, resumoItens,
   hoje
 } from '../composables/useCaderneta.js'
@@ -3057,9 +3068,15 @@ watch(dataVenda, () => {
 async function salvarFiado(ignorarRepetida = false) {
   if (salvandoFiado.value) return
   if (brutoLancar.value === 0 || !clienteAtual.value || !lojaAtual.value) return
-  if (!dataVenc.value) {
-    s.notify('Escolha a data combinada para o pagamento', 'warning')
+  const vencNovo = validarVencimento(dataVenc.value, { hojeISO: hoje() })
+  if (vencNovo.erro) {
+    s.notify(vencNovo.erro, 'warning')
     return
+  }
+  if (vencNovo.aviso && !ignorarRepetida) {
+    const okVenc = await confirmar.ask(`${vencNovo.aviso} Lançar assim mesmo?`,
+      { title: 'Vencimento no passado', confirmLabel: 'Lançar vencido', cancelLabel: 'Voltar' })
+    if (!okVenc) return
   }
   avisoDuplicado.value = null
   // Trava ligada ANTES da conferência (que é assíncrona): senão um toque duplo
@@ -3252,7 +3269,7 @@ function montarGrupos() {
   if (modoResumo.value === 'historico') return []
   const hj = hoje()
   const fonte = fiadosAbertos.value
-    .filter(f => filtroSit.value === 'todos' || (f.dataVenc && f.dataVenc < hj))
+    .filter(f => filtroSit.value === 'todos' || ehVencido(f, hj))
     .filter(casaFiado)
   const porLoja = new Map()
   fonte.forEach(f => {
@@ -3266,7 +3283,7 @@ function montarGrupos() {
       })
     }
     const c = g.clientes.get(f.clienteId)
-    const atrasada = f.saldo > 0.01 && f.dataVenc && f.dataVenc < hj
+    const atrasada = ehVencido(f, hj)
     c.fiados.push({ ...f, atrasada })
     c.saldo += f.saldo || 0
     if (atrasada) {
@@ -3309,7 +3326,7 @@ const kpiResumo = computed(() => {
   const hj = hoje()
   const abertas = fiadosTodos.value.filter(f => f.saldo > 0.01)
   const soma = (l) => centavos(l.reduce((t, f) => t + Number(f.saldo), 0))
-  const vencidas = abertas.filter(f => f.dataVenc && f.dataVenc < hj)
+  const vencidas = abertas.filter(f => ehVencido(f, hj))
   const deHoje = abertas.filter(f => f.dataVenc === hj)
   return {
     totalAberto: soma(abertas), qtdAbertas: abertas.length,
@@ -3325,7 +3342,7 @@ const kpiResumo = computed(() => {
 const historicoOrdenado = computed(() => {
   const hj = hoje()
   return fiadosTodos.value
-    .map(f => ({ ...f, atrasada: f.saldo > 0.01 && !!f.dataVenc && f.dataVenc < hj }))
+    .map(f => ({ ...f, atrasada: ehVencido(f, hj) }))
     .sort((a, b) => chaveRecente(b).localeCompare(chaveRecente(a)))
 })
 // Cada pagamento (inclusive parcial) de cada compra, como um movimento próprio do histórico.
@@ -3378,7 +3395,7 @@ const filtrosListaResumo = computed(() => {
   const clientesDe = (l) => new Set(l.map(f => f.clienteId)).size
   return [
     { id: 'todos',    nome: 'Todos',    n: clientesDe(fiadosAbertos.value) },
-    { id: 'vencidos', nome: 'Vencidos', n: clientesDe(fiadosAbertos.value.filter(f => f.dataVenc && f.dataVenc < hj)) }
+    { id: 'vencidos', nome: 'Vencidos', n: clientesDe(fiadosAbertos.value.filter(f => ehVencido(f, hj))) }
   ]
 })
 const filtroSelecionadoResumo = computed(() => modoResumo.value === 'historico' ? filtroHist.value : filtroSit.value)
@@ -3698,8 +3715,8 @@ async function confirmarReceber() {
   if (!f || !valor || valor <= 0 || salvandoReceber.value) return
   salvandoReceber.value = true   // evita toque duplo registrar o pagamento duas vezes
   try {
-    const pago = Math.min(valor, f.saldo)
-    await atualizarFiado(f.id, aplicarPagamento(f, pago, extraDataPagamento()))
+    // Relê o banco em transação: pagamento de outro aparelho não é apagado.
+    await registrarPagamentoFiado(f.id, valor, extraDataPagamento())
     fiadoReceber.value = null
     s.notify('Pagamento registrado!')
     s.syncImediato()   // sync imediato no Drive
@@ -3708,7 +3725,8 @@ async function confirmarReceber() {
     Object.assign(stats, s2)
   } catch (err) {
     console.error(err)
-    s.notify('Não deu pra registrar o pagamento. Tenta de novo?', 'error')
+    s.notify(err?.message || 'Não deu pra registrar o pagamento. Tenta de novo?', 'error')
+    await carregarResumo().catch(() => {})
   } finally {
     salvandoReceber.value = false
   }
@@ -3793,13 +3811,15 @@ async function quitarTudo() {
   if (!c || salvandoQuitar.value) return
   salvandoQuitar.value = true
   try {
-    await Promise.all(c.fiados.map(f => atualizarFiado(f.id, aplicarPagamento(f, f.saldo, extraDataPagamento()))))
+    // Uma transação relendo o banco: ou quita tudo, ou nada (sem duplicar).
+    await quitarFiados(c.fiados.map(f => f.id), extraDataPagamento())
     clienteQuitar.value = null
     s.notify(`${c.clienteNome} quitado!`)
     await atualizarAposQuitar()
   } catch (err) {
     console.error(err)
-    s.notify('Não deu pra quitar. Tenta de novo?', 'error')
+    s.notify(err?.message || 'Não deu pra quitar. Tenta de novo?', 'error')
+    await carregarResumo().catch(() => {})
   } finally {
     salvandoQuitar.value = false
   }
@@ -3851,7 +3871,7 @@ async function confirmarEstorno() {
       fiadoDetalhe.value = {
         ...fiadoDetalhe.value,
         saldo: g.saldo, status: g.status, pagamentos: g.pagamentos, pagoEm: g.pagoEm, estornos: g.estornos,
-        atrasada: !!(g.dataVenc && g.dataVenc < hoje() && g.saldo > 0.01),
+        atrasada: ehVencido(g, hoje()),
       }
     }
     s.notify(r.reabriu ? 'Pagamento estornado — compra reaberta' : 'Pagamento estornado')
@@ -3910,6 +3930,10 @@ async function excluirFiado_() {
       s.notify('Esta compra tem pagamentos. Estorne antes de excluir.', 'error')
       return
     }
+    if (f.pedidoUuid) {
+      s.notify('Compra nascida de pedido não é apagada aqui. Corrija pelo pedido.', 'error')
+      return
+    }
     await dbExcluirFiado(f.id)
     fiadoExcluir.value = null
     s.notify('Compra removida')
@@ -3943,6 +3967,13 @@ watch(fiadoEditarData, () => {
 })
 async function salvarVencimento() {
   if (!fiadoEditarVenc.value || !dataVencEditar.value) return
+  const venc = validarVencimento(dataVencEditar.value, { hojeISO: hoje() })
+  if (venc.erro) { s.notify(venc.erro, 'warning'); return }
+  if (venc.aviso && dataVencEditar.value !== fiadoEditarVenc.value.dataVenc) {
+    const ok = await confirmar.ask(`${venc.aviso} Salvar assim mesmo?`,
+      { title: 'Vencimento no passado', confirmLabel: 'Salvar vencido', cancelLabel: 'Voltar' })
+    if (!ok) return
+  }
   await atualizarFiado(fiadoEditarVenc.value.id, { dataVenc: dataVencEditar.value })
   fiadoEditarVenc.value = null
   s.notify('Vencimento salvo!')
@@ -4075,8 +4106,32 @@ function compraSwipeActions(f) {
 async function salvarEdicaoFiado() {
   const f = fiadoEditar.value
   if (!f || brutoEditarGeral.value <= 0 || salvandoEdicao.value) return
+  // Dívida em aberto precisa de vencimento (sem data ela some do radar).
+  const saldoApos = f.pedidoUuid ? Number(f.saldo) || 0 : editarSaldoNovo.value
+  const venc = validarVencimento(dataVencEditar.value, { hojeISO: hoje(), obrigatorio: saldoApos > 0.01 })
+  if (venc.erro) { s.notify(venc.erro, 'warning'); return }
+  if (venc.aviso && dataVencEditar.value !== f.dataVenc) {
+    const ok = await confirmar.ask(`${venc.aviso} Salvar assim mesmo?`,
+      { title: 'Vencimento no passado', confirmLabel: 'Salvar vencido', cancelLabel: 'Voltar' })
+    if (!ok) return
+  }
   salvandoEdicao.value = true   // evita toque duplo
   try {
+    if (f.pedidoUuid) {
+      // Valor/itens são do pedido (só leitura aqui): salva só data e vencimento.
+      await atualizarFiado(f.id, {
+        dataVenda: fiadoEditarData.value,
+        horaVenda: fiadoEditarHora.value || null,
+        dataVenc: dataVencEditar.value || null,
+        editadoEm: new Date().toISOString(),
+      })
+      fiadoEditar.value = null
+      s.notify('Alterações salvas!')
+      s.syncImediato()
+      await carregarResumo()
+      Object.assign(stats, await getStats())
+      return
+    }
     const itens = modoDetalhadoEditar.value
       ? produtosEditar.value
           .filter(p => qtdsEditar[p.id] > 0)
@@ -4084,7 +4139,8 @@ async function salvarEdicaoFiado() {
       : []
     const novoTotal = totalEditarGeral.value
     const totalPago = (f.pagamentos || []).reduce((s, p) => s + Number(p.valor || 0), 0)
-    const novoSaldo = Math.max(0, novoTotal - totalPago)
+    const restoSaldo = Math.max(0, centavos(novoTotal - totalPago))
+    const novoSaldo = restoSaldo <= 0.01 ? 0 : restoSaldo
     await atualizarFiado(f.id, {
       itens,
       descricaoLivre: !modoDetalhadoEditar.value && notaLivreEditar.value.trim() ? notaLivreEditar.value.trim() : null,

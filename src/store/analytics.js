@@ -1,6 +1,7 @@
 // Resumos e projeções (financeiro por mês, MEI, provisionamento, produção por mês).
 import { computed } from 'vue'
 import { getMesRef } from '../utils.js'
+import { ehPagamentoDas } from '../modules/saudeFinanceira.js'
 
 export function criarAnalytics({ financeiro, producoes, receitas, company }) {
   const resumoFinanceiroPorMes = computed(() => {
@@ -38,10 +39,13 @@ export function criarAnalytics({ financeiro, producoes, receitas, company }) {
       atual.total += valor
       atual.quantidade += 1
 
-      // Lançamentos que ainda precisam de revisão (contam como despesa até lá)
+      // Lançamentos que ainda precisam de revisão: saída conta como despesa
+      // até lá; ENTRADA fica fora de receita e de despesa (F2) — Pix
+      // desconhecido não infla faturamento MEI nem vira despesa negativa.
       if (item.categoria === 'A classificar') {
         atual.a_classificar_qtd += 1
         atual.a_classificar_valor += Math.abs(valor)
+        if (valor > 0) return
       }
       // O que já saiu do negócio para o bolso: Pró-labore direto + dinheiro movido da conta PJ para conta própria
       if (item.categoria === 'Pró-labore / Retirada' && valor < 0) atual.retirada_direta += Math.abs(valor)
@@ -65,7 +69,9 @@ export function criarAnalytics({ financeiro, producoes, receitas, company }) {
         const cat = item.categoria || ''
         if (cat.includes('Insumos')) {
           atual.saidas_insumos -= valor
-        } else if (cat === 'DAS-MEI' || cat === 'Impostos e Contribuições') {
+        } else if (ehPagamentoDas(item)) {
+          // I5: só DAS de verdade (categoria DAS-MEI ou descrição de DAS);
+          // ISS/INSS/prefeitura na categoria genérica não são DAS.
           atual.saidas_das_mei -= valor
         }
       }
@@ -220,13 +226,17 @@ export function criarAnalytics({ financeiro, producoes, receitas, company }) {
       const m = meses.get(mesRef);
       const qtdRaw = prod.quantidade_produzida || prod.quantidade || 0;
       const validQtd = isNaN(Number(qtdRaw)) ? 0 : Number(qtdRaw);
-      
-      m.unidades_produzidas += validQtd;
 
-      // Lucro estimado da produção (Preço Snapshot - Custo Snapshot)
-      const pVenda = Number(prod.preco_unitario_snapshot || 0);
-      const cTotal = Number(prod.custo_unitario_snapshot || 0);
-      m.lucro_logado_producao += (pVenda - cTotal) * validQtd;
+      // C16: lote agendado ainda não foi produzido; presente e base
+      // intermediária não são venda. O número é POTENCIAL (preço × produzido,
+      // inclui sobra ainda não vendida), não lucro realizado.
+      const presente = prod.presente === true || (prod.gerar_financeiro === false && prod.origem === 'bete');
+      if (!prod.agendado) m.unidades_produzidas += validQtd;
+      if (!prod.agendado && !presente && !prod.eh_intermediaria) {
+        const pVenda = Number(prod.preco_unitario_snapshot || 0);
+        const cTotal = Number(prod.custo_unitario_snapshot || 0);
+        m.lucro_logado_producao += (pVenda - cTotal) * validQtd;
+      }
     })
 
     // 3. Finaliza cálculos de custo de mão de obra
@@ -239,6 +249,7 @@ export function criarAnalytics({ financeiro, producoes, receitas, company }) {
 
       // Identifica se houve lucro no banco além do que foi registrado na produção
       // Útil para identificar ganhos além do lucro registrado nas produções.
+      mes.lucro_potencial_producao = mes.lucro_logado_producao; // nome honesto do mesmo número (C16)
       const lucroBanco = mes.total_gerado_retirada;
       mes.tem_ganhos_nao_registrados = lucroBanco > (mes.lucro_logado_producao * 1.15); // Mais de 15% de diferença
     })

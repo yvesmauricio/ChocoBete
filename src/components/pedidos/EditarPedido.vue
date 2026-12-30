@@ -5,6 +5,7 @@
         <header><h3>Editar pedido</h3><button type="button" class="ep-x" aria-label="Fechar" @click="$emit('fechar')">✕</button></header>
 
         <p v-if="motivoBloqueio" class="ep-aviso">{{ motivoBloqueio }}</p>
+        <p v-else-if="fiadoQuitado" class="ep-aviso">O fiado deste pedido já foi quitado. Se mudar o valor, o histórico fica na Caderneta e a diferença aparece como a receber (ou excedente registrado).</p>
 
         <ul class="ep-itens">
           <li v-for="(i, idx) in itens" :key="idx">
@@ -25,12 +26,12 @@
           </select></label>
 
         <label><span>Como recebe</span>
-          <select v-model="recebimento" :disabled="!!fiado">
+          <select v-model="recebimento" :disabled="fiadoAberto">
             <option value="retirada">Retirada</option><option value="entrega">Entrega</option>
           </select></label>
         <template v-if="recebimento === 'entrega'">
           <label><span>Endereço</span><textarea v-model="endereco" rows="2"></textarea></label>
-          <label><span>Taxa de entrega (R$)</span><input v-model.number="taxa" type="number" inputmode="decimal" min="0" step="0.01" :disabled="!!fiado"></label>
+          <label><span>Taxa de entrega (R$)</span><input v-model.number="taxa" type="number" inputmode="decimal" min="0" step="0.01" :disabled="fiadoAberto"></label>
         </template>
         <label><span>Observação</span><textarea v-model="obs" rows="2"></textarea></label>
 
@@ -46,6 +47,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useStore } from '../../store.js'
 import { carregarConfigCardapio, montarItensCardapio } from '../../composables/useCardapio.js'
+import { fiadoQuitado as ehFiadoQuitado, fiadoAberto as ehFiadoAberto } from '../../modules/fiadoRegras.js'
 
 const props = defineProps({
   pedido: { type: Object, required: true },
@@ -66,9 +68,12 @@ const recebimento = ref(props.pedido.recebimento === 'entrega' || taxa.value > 0
 const novo = ref('')
 const catalogo = ref([])
 
-// Itens e valores ficam travados quando mexer neles desencontraria o estoque ou a dívida.
+const fiadoQuitado = computed(() => ehFiadoQuitado(props.fiado))
+const fiadoAberto = computed(() => ehFiadoAberto(props.fiado))
+// Itens e valores ficam travados quando mexer neles desencontraria o estoque
+// ou a dívida em aberto. Fiado quitado é histórico: não trava (P3).
 const motivoBloqueio = computed(() => {
-  if (props.fiado) return 'Este pedido está no fiado. Para mudar itens ou valores, tire do fiado primeiro.'
+  if (fiadoAberto.value) return 'Este pedido tem fiado em aberto. Para mudar itens ou valores, receba ou tire do fiado primeiro.'
   if (props.pedido.status === 'pronto') return 'Este pedido já está pronto, então os itens não mudam aqui. Desfaça o pronto ou estorne o lote primeiro.'
   return ''
 })

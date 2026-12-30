@@ -37,14 +37,22 @@
           <div class="ap-card ap-card--admin">
             <div class="ap-card-tit"><i class="fas fa-lock"></i> Área do Admin</div>
 
-            <template v-if="!liberado">
+            <template v-if="!liberado && semPin">
+              <p class="ap-txt ap-txt--alerta"><i class="fas fa-triangle-exclamation"></i> Nenhum PIN foi definido ainda. Sem PIN, qualquer pessoa abre esta área. Defina um agora, neste aparelho mesmo — ele vale para todos.</p>
+              <button class="ap-btn ap-btn--pri" :disabled="ocupado" @click="criandoPin = true"><i class="fas fa-key"></i> Definir PIN agora</button>
+            </template>
+
+            <template v-else-if="!liberado">
               <p class="ap-txt">Restaurar dados, importar e mudar o tipo deste aparelho precisam do PIN do Admin.</p>
               <button class="ap-btn" :disabled="ocupado" @click="pedirPin"><i class="fas fa-key"></i> Digitar PIN</button>
             </template>
 
             <template v-else>
               <p v-if="!semPin" class="ap-txt ap-txt--ok"><i class="fas fa-lock-open"></i> Liberado enquanto esta tela estiver aberta.</p>
-              <p v-else class="ap-txt ap-txt--alerta"><i class="fas fa-triangle-exclamation"></i> Nenhum PIN foi definido ainda. Defina um no aparelho Admin (Ajustes › Sistema).</p>
+              <template v-else>
+                <p class="ap-txt ap-txt--alerta"><i class="fas fa-triangle-exclamation"></i> Nenhum PIN foi definido ainda. Sem PIN, qualquer pessoa abre esta área. Defina um agora, neste aparelho mesmo — ele vale para todos.</p>
+                <button class="ap-btn ap-btn--pri" :disabled="ocupado" @click="criandoPin = true"><i class="fas fa-key"></i> Definir PIN agora</button>
+              </template>
 
               <button class="ap-opcao" @click="emit('abrir-admin')">
                 <span class="ap-opcao-ico"><i class="fas fa-gauge-high"></i></span>
@@ -69,6 +77,7 @@
     </div>
 
     <PinDialog v-if="pinAberto" titulo="PIN do Admin" subtitulo="Digite o PIN para abrir a Área do Admin." @ok="pinAberto = false; liberado = true" @cancelar="pinAberto = false" />
+    <PinDialog v-if="criandoPin" modo="criar" titulo="Crie um PIN de Admin" subtitulo="Ele protege restaurar dados e trocar o tipo dos aparelhos. De 4 a 6 números." @ok="aoCriarPin" @cancelar="criandoPin = false" />
   </Teleport>
 </template>
 
@@ -84,6 +93,7 @@ const s = useStore()
 const liberado = ref(false)
 const semPin = ref(false)
 const pinAberto = ref(false)
+const criandoPin = ref(false)
 const ocupado = ref(false)
 
 onMounted(async () => { semPin.value = !(await temPin()) })
@@ -91,6 +101,16 @@ onMounted(async () => { semPin.value = !(await temPin()) })
 async function pedirPin() {
   if (!(await temPin())) { semPin.value = true; liberado.value = true; return }
   pinAberto.value = true
+}
+
+// Sem PIN, o vendedor pode criar um aqui mesmo (não precisa virar Admin
+// antes). Com PIN existente, criar/trocar continua exigindo o PIN atual.
+function aoCriarPin() {
+  criandoPin.value = false
+  semPin.value = false
+  liberado.value = true
+  s.notify('PIN salvo')
+  s.agendarSync() // o PIN vale em todos os aparelhos: vai junto com o backup
 }
 
 async function sincronizar() {

@@ -128,6 +128,10 @@ async function onFileChange(event) {
       s.notify('Nenhum lançamento válido encontrado.', 'warning')
       return
     }
+    if (resumo.gemeasNaoImportadas) {
+      s.notify(`${resumo.gemeasNaoImportadas} possível(is) gêmea(s) ficou(aram) de fora, como você escolheu.`, 'warning')
+      if (resumo.importadosCount === 0) return
+    }
     if (resumo.importadosCount === 0) {
       s.notify('Todos os lançamentos já estavam registrados.', 'warning')
       return

@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { configSet, exportarDados, importarDados, backupValido } from '../db.js'
 import { dataHoraBR } from '../utils.js'
-import { conectarGoogleDriveBackup, desconectarGoogleDriveBackup, salvarBackupNoDrive, restaurarBackupDoDriveComInfo, listarHistoricoDrive, getInfoBackupDrive, getContaGoogle, restaurarVersaoHistoricoDrive } from '../services/googleDriveBackup.js'
+import { conectarGoogleDriveBackup, desconectarGoogleDriveBackup, restaurarBackupDoDriveComInfo, listarHistoricoDrive, getInfoBackupDrive, getContaGoogle, restaurarVersaoHistoricoDrive } from '../services/googleDriveBackup.js'
 import { suportaBackupLocalAutomatico, recuperarEscolhendoPastaBackupLocal } from '../services/localBackup.js'
 import { salvarBase, apagarBase } from '../services/safetyBackup.js'
 import { ehAparelhoAdmin } from './aparelho.js'
@@ -21,7 +21,6 @@ export function criarBackup(ctx) {
     confirmarAcao,
     _guardarSnapshot,
     _aposRestauracaoManual,
-    ultimoSyncTs,
     syncStatus,
     marcarBackupManual,
     iniciarSync,
@@ -74,19 +73,24 @@ export function criarBackup(ctx) {
       return
     }
 
+    // S1: "Salvar agora" passa pelo sync normal (confere o Drive, mescla o
+    // trabalho do outro aparelho e só então envia) — nunca o upload cru, que
+    // sobrescrevia o outro aparelho em silêncio.
     try {
-      const dados = await exportarDados()
-      await salvarBackupNoDrive(dados)
-      const tsAgora = new Date().toISOString()
-      await configSet('sync_ts', tsAgora)
-      ultimoSyncTs.value = tsAgora
-      notify('Backup salvo no Drive!')
-      carregarHistoricoDrive() // atualiza a lista de versões anteriores em segundo plano
-    } catch (error) {
-      if (error?.message === 'TOKEN_NEEDED') {
+      const resultado = await iniciarSync()
+      if (resultado === 'ok' || resultado === 'enfileirado') {
+        notify('Sincronizado com o Drive!')
+        carregarHistoricoDrive() // atualiza a lista de versões anteriores em segundo plano
+      } else if (resultado === 'token') {
         notify('Sessão Google expirada. Reconecte o Drive nos Ajustes.', 'warning')
-        return
+      } else if (resultado === 'offline') {
+        notify('Sem internet agora — nada foi salvo no Drive. As alterações ficam pendentes e sobem quando a conexão voltar.', 'warning')
+      } else if (resultado === 'conflict') {
+        notify('Há uma decisão de sincronização pendente — resolva para salvar no Drive.', 'warning')
+      } else {
+        notify('Erro ao salvar no Drive', 'error')
       }
+    } catch (error) {
       console.error(error)
       notify('Erro ao salvar no Drive', 'error')
     }
@@ -107,7 +111,11 @@ export function criarBackup(ctx) {
         )
         if (!ok) return
         if (ehAparelhoAdmin()) { try { await iniciarSync() } catch { /* segue com o que há aqui */ } }
-        await _guardarSnapshot('antes de restaurar arquivo local')
+        // S5: sem cópia de segurança guardada, não sobrescreve nada.
+        if (!(await _guardarSnapshot('antes de restaurar arquivo local'))) {
+          notify('Não foi possível guardar a cópia de segurança — nada foi alterado.', 'error')
+          return
+        }
         await importarDados(dados, { manterCaderneta: ehAparelhoAdmin() })
         await _aposRestauracaoManual()
         notify('Dados restaurados! Recarregando…')
@@ -187,7 +195,10 @@ export function criarBackup(ctx) {
     try {
       const dados = await restaurarVersaoHistoricoDrive(item.id)
       if (ehAparelhoAdmin()) { try { await iniciarSync() } catch { /* segue com o que há aqui */ } }
-      await _guardarSnapshot('antes de restaurar versão do histórico')
+      if (!(await _guardarSnapshot('antes de restaurar versão do histórico'))) {
+        notify('Não foi possível guardar a cópia de segurança — nada foi alterado.', 'error')
+        return
+      }
       await importarDados(dados, { manterCaderneta: ehAparelhoAdmin() })
       // A versão restaurada vira a verdade deste aparelho e é enviada ao Drive
       // (arquivando antes a versão que estava lá).

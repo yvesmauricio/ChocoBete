@@ -65,6 +65,7 @@
                 <div class="pd-receitas-chips" @click="selecionando && alternarGrupo(grupo)">
                   <span v-for="receita in receitasResumoGrupo(grupo)" :key="receita.nome + receita.unidade" class="pd-receita-chip"><b>{{ receita.qtd }}</b> {{ receita.nome }}</span>
                 </div>
+                <p v-if="semReceitaGrupo(grupo).length" class="pd-sem-receita"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Sem receita: {{ semReceitaGrupo(grupo).join(', ') }} — não entra na produção e o pedido não fica pronto ao concluir.</p>
                 <div v-if="!selecionando" class="pd-card-actions">
                   <button type="button" class="btn btn-primary pd-produzir" @click="abrirResumoLote(grupo)">Iniciar produção <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
                   <button type="button" class="btn btn-secondary pd-mais" :aria-label="'Mais ações de ' + tituloGrupo(grupo)" aria-haspopup="dialog" @click="abrirMenuLote(grupo)"><i class="fas fa-ellipsis" aria-hidden="true"></i></button>
@@ -219,6 +220,7 @@ import DiaProducao from '../components/DiaProducao.vue'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useListFilter } from '../composables/useListFilter.js'
 import { imprimirEtiquetasProducao } from '../composables/useEtiquetasProducao.js'
+import { conferirEstoqueProducao, textoAvisoEstoque } from '../modules/estoqueProducao.js'
 
 const s = useStore()
 const { modal: currentModal, abrirModal, fecharModal } = useModalStack()
@@ -310,9 +312,25 @@ function abrirSomaSelecionados() {
   diaProducaoAberto.value = true
 }
 
+const semReceitaGrupo = (grupo) => [...new Set((grupo.itens || []).flatMap(i => i.sem_receita || []))]
+
 async function concluirLoteDoDia(grupo) {
   if (travado(grupo)) return s.notify('Este lote está em edição. Termine ou cancele a edição.', 'error')
-  const ok = await confirm.ask(`Concluir "${grupo.titulo}"? Os insumos serão baixados do estoque.`, {
+  // C5/C17: avisa falta/vencido e item sem receita antes de concluir, mas
+  // nunca trava — confirmar conclui e o déficit fica registrado.
+  const mapaUso = {}
+  for (const item of grupo.itens || []) {
+    if (!item.agendado) continue
+    const r = s.receitas.find(x => x.uuid === item.receita_id)
+    const fator = (Number(item.quantidade_produzida || item.quantidade || 0)) / (Number(item.rendimento_base) || Number(r?.rendimento) || 1)
+    s.expandirIngredientes(item.ingredientes_snapshot || r?.ingredientes || [], fator, mapaUso)
+  }
+  const avisoEstoque = textoAvisoEstoque(conferirEstoqueProducao(Object.values(mapaUso), s.produtos))
+  const semReceita = semReceitaGrupo(grupo)
+  const texto = `Concluir "${grupo.titulo}"? Os insumos serão baixados do estoque.`
+    + (avisoEstoque ? `\n\n⚠️ Confira o estoque:\n${avisoEstoque}` : '')
+    + (semReceita.length ? `\n\n⚠️ Sem receita encontrada: ${semReceita.join(', ')}. Esse item não foi produzido e os pedidos não serão marcados como prontos.` : '')
+  const ok = await confirm.ask(texto, {
     title: 'Concluir produção', icon: 'fas fa-check-double', confirmLabel: 'Concluir', type: 'primary'
   })
   if (!ok) return
@@ -360,18 +378,22 @@ const listaPeriodo = computed(() => s.producoes
   .sort((a, b) => (b.data_producao || '').localeCompare(a.data_producao || '')))
 
 // O nome digitado permanece; lotes sem nome usam o resumo automático.
+const ehPresenteItem = (i) => i.presente === true || (i.gerar_financeiro === false && i.origem === 'bete')
 function automatico(itens) {
-  const presente = itens.every(i => i.gerar_financeiro === false)
+  // Presente e base intermediária não são venda; o resto é valor POTENCIAL
+  // (preço × produzido, inclui sobra ainda não vendida) — C16.
+  const vendaveis = itens.filter(i => !ehPresenteItem(i) && !i.eh_intermediaria)
   return {
     descricao_lote: descricaoAutomatica(itens, s.receitas),
-    valor_encomenda: presente ? 0 : Math.round(itens.reduce((t, i) => t + getVendaProducao(i), 0) * 100) / 100,
+    valor_encomenda: Math.round(vendaveis.reduce((t, i) => t + getVendaProducao(i), 0) * 100) / 100,
   }
 }
 function identificacao(itens) {
   const digitado = infoDoLote(itens), auto = automatico(itens)
   return {
     descricao_lote: digitado.descricao_lote || auto.descricao_lote,
-    valor_encomenda: digitado.valor_encomenda || auto.valor_encomenda,
+    // Zero digitado (cortesia) vale; só sem valor informado usa o automático.
+    valor_encomenda: digitado.valor_encomenda ?? auto.valor_encomenda,
   }
 }
 
@@ -396,8 +418,15 @@ const gruposProducao = computed(() => {
 
     const grupo = mapa.get(key)
     grupo.itens.push(item)
-    grupo.custoTotal += getCustoProducao(item)
-    grupo.vendaTotal += getVendaProducao(item) // Isso pode ser ajustado para usar o preço de venda do snapshot se houver
+    // C16: agendado não foi produzido; presente/intermediária não é venda.
+    // vendaTotal/lucroTotal são POTENCIAIS (incluem sobra não vendida).
+    if (!item.agendado) {
+      grupo.custoProducaoTotal = (grupo.custoProducaoTotal || 0) + getCustoProducao(item)
+      if (!ehPresenteItem(item) && !item.eh_intermediaria) {
+        grupo.custoTotal += getCustoProducao(item)
+        grupo.vendaTotal += getVendaProducao(item)
+      }
+    }
     grupo.quantidadeTotalNum += Number(item.quantidade_produzida || item.quantidade || 0)
     grupo.agendado = grupo.agendado || Boolean(item.agendado)
     if (item.eh_intermediaria) grupo.temBase = true
@@ -407,7 +436,8 @@ const gruposProducao = computed(() => {
   return Array.from(mapa.values()).map(grupo => ({
     ...grupo,
     ...identificacao(grupo.itens),
-    lucroTotal: grupo.vendaTotal - grupo.custoTotal,
+    lucroTotal: grupo.vendaTotal - grupo.custoTotal, // potencial, não realizado
+    lucroPotencialTotal: grupo.vendaTotal - grupo.custoTotal,
     quantidadeTotal: `${fmtQ(grupo.quantidadeTotalNum, grupo.unidadeResumo)} total`
   })).sort((a, b) => {
     if (a.agendado !== b.agendado) return a.agendado ? -1 : 1
@@ -943,6 +973,7 @@ onMounted(() => {
 .pd-abas { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg); }
 .pd-aba { flex: 1; min-height: 44px; border: 0; border-radius: var(--r-full); background: transparent; color: var(--ink-soft); font: 800 var(--fs-md) var(--font); cursor: pointer; }
 .pd-aba--on { background: var(--ink); color: var(--surface); }
+.pd-sem-receita { margin: 8px 0 0; padding: 8px 10px; border-radius: var(--r-md); background: var(--amber-bg); color: var(--amber-ink); font-size: var(--fs-sm); font-weight: 700; line-height: 1.35; }
 .pd-aviso { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 16px 0; padding: 4px 6px 4px 16px; border-radius: var(--r-md); background: var(--green-bg); color: var(--green); font-weight: 700; }
 .pd-aviso button { min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: inherit; font: 800 var(--fs-md) var(--font); text-decoration: underline; cursor: pointer; }
 .pd-produzir-head { min-height: 16px; padding: 4px 0; }

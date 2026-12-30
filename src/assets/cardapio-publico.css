@@ -1,6 +1,6 @@
 /* CSS compartilhado das páginas públicas de pedido (diaadia/festa).
    Fonte única: o gerador embute isto no modo balcão/arquivo e referencia
-   /cardapio-publico-v1.css nas páginas publicadas. Não editar a cópia em public/. */
+   /cardapio-publico-v2.css nas páginas publicadas. Não editar a cópia em public/. */
   :root {
     /* Unificado com as variáveis do design system do app (main.css) — mesmos
        tons de marrom/dourado usados em todas as outras telas. --terracota é

@@ -27,6 +27,8 @@ export function calcularPedido({ itens, linhas, config = {}, recebimento, cardap
     vistos.add(l.uuid)
     const qtd = l.qtd
     if (!Number.isInteger(qtd) || qtd < 1 || qtd > MAX_QTD) return { ok: false, erro: 'Quantidade inválida.' }
+    // Item sem preço não sai de graça, mesmo se um cardápio antigo o publicar.
+    if (!(Number(item.preco_centavos) > 0)) return { ok: false, erro: 'Item sem preço no cardápio. Atualize a página ou fale com a loja.' }
     resolvidas.push({ ...item, qtd, subtotal_centavos: item.preco_centavos * qtd })
   }
 
@@ -41,9 +43,11 @@ export function calcularPedido({ itens, linhas, config = {}, recebimento, cardap
   for (const [cat, min] of Object.entries(config.minimos || {})) {
     const atual = porCat[cat]
     if (!atual) continue
-    const falta = (min.valor_centavos > 0 && atual.valor < min.valor_centavos) ||
-                  (min.unidades > 0 && atual.unidades < min.unidades)
-    if (falta) pendencias.push(cat)
+    // Mínimo é valor OU quantidade (igual ao texto e à página): um basta.
+    const temMinimo = min.valor_centavos > 0 || min.unidades > 0
+    const atingiu = (min.valor_centavos > 0 && atual.valor >= min.valor_centavos) ||
+                    (min.unidades > 0 && atual.unidades >= min.unidades)
+    if (temMinimo && !atingiu) pendencias.push(cat)
   }
   if (pendencias.length) return { ok: false, erro: `Pedido mínimo não atingido: ${pendencias.join(', ')}.`, pendencias }
 

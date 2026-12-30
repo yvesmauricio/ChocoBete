@@ -149,7 +149,7 @@
 
       <div v-if="!editando && statusValidade(form)" class="banner-validade" :class="statusValidade(form).nivel">
         <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
-        <span><strong>{{ statusValidade(form).texto }}</strong> · validade {{ formatarDataBR(form.validade) }}</span>
+        <span><strong>{{ statusValidade(form).texto }}</strong> · validade {{ formatarDataBR(form.validade) }}<template v-if="statusValidade(form).nivel === 'vencido'"> · o alerta fica até o saldo vencido zerar, mesmo comprando de novo</template></span>
       </div>
       <div v-if="editando" class="banner-edicao"><i class="fas fa-pen" aria-hidden="true"></i> {{ form.uuid ? 'Você está editando' : 'Novo item' }} — nada salva até tocar em Salvar.</div>
       <!-- Ordem de preenchimento: o que é → como se compra → quanto tem -->
@@ -221,7 +221,8 @@
               </select>
             </div>
           </div>
-          <p v-if="editando" class="custo-resultado">{{ textoCustoCalculado }}</p>
+          <p v-if="editando" class="custo-resultado">{{ textoCustoCalculado }} <small>(custo de reposição: preço da última compra)</small></p>
+          <p v-if="editando && form.uuid" class="hint">Trocar a unidade de um item com estoque ou usado em receitas é bloqueado ao salvar, para não multiplicar custo e baixa sem converter.</p>
           <div class="custo-card valor-hint" v-if="form.unidade_base === 'cm'">
             <i class="fas fa-ruler custo-ico"></i>
             <span>Informe o rolo em centímetros: 10 m = <strong>1000</strong>.</span>
@@ -928,7 +929,12 @@ async function salvar() {
   // que ainda não existia → 404 em /api/admin/fotos/... e miniatura vazia.)
   if (fotoNova.value) await salvarFoto(uuid, fotoNova.value, foto_v)
 
-  await s.salvarProduto({ ...form, uuid, foto_v, validade: form.validade || null })
+  try {
+    await s.salvarProduto({ ...form, uuid, foto_v, validade: form.validade || null })
+  } catch (e) {
+    if (!e?.validation) console.error(e) // validação já avisou no toast; modal continua aberto
+    return
+  }
 
   // Remoção só depois que o cadastro salvou sem erro
   if (!fotoNova.value && fotoRemover.value) await removerFoto(uuid)

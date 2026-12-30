@@ -9,7 +9,7 @@
 //
 // Os registros ficam na tabela `config` (chave abaixo) como objeto {id: registro},
 // formato que o merge entre aparelhos combina item a item, sem mudar o banco.
-import { db, configGet, configSet } from '../db.js'
+import { db, configGet } from '../db.js'
 import { arredondar, casasEstoque } from '../utils.js'
 
 export const CFG_AJUSTES = 'ajustes_estoque'
@@ -87,13 +87,45 @@ export async function registrarAjuste(s, produto, { tipo, valor, motivo = '', ob
   }
 
   // Só o saldo do insumo muda (mesmo caminho da baixa automática da produção:
-  // não passa por salvarProduto, que trataria um aumento como compra)
-  await db.produtos.update(prod.uuid, { estoque_atual: r.saldoDepois })
-  prod.estoque_atual = r.saldoDepois
+  // não passa por salvarProduto, que trataria um aumento como compra).
+  // Saldo, registro e déficit gravam numa transação só.
+  await db.transaction('rw', db.produtos, db.config, async () => {
+    const patch = { estoque_atual: r.saldoDepois }
+    // Zerou: a validade antiga não ressuscita numa entrada depois (C14).
+    if (r.saldoDepois === 0 && prod.validade) patch.validade = null
+    await db.produtos.update(prod.uuid, patch)
+    if (patch.validade === null) prod.validade = null
 
-  const todos = await lerTodos()
-  todos[registro.id] = registro
-  await configSet(CFG_AJUSTES, todos)
+    // C5: acerto de contagem diz quanto tem DE VERDADE — o déficit lembrado
+    // das produções sem estoque fica reconciliado (zerado) para este insumo,
+    // senão o estorno de uma produção antiga devolveria a menos/maior.
+    // Entrada/retirada são relativas e não mexem no déficit.
+    if (tipo === 'contagem') {
+      let reconciliado = 0
+      for (const chave of ['estoque_deficit', 'estoque_deficit_lotes']) {
+        const row = await db.config.get(chave)
+        const mapa = (row?.valor && typeof row.valor === 'object') ? row.valor : {}
+        if (chave === 'estoque_deficit') {
+          reconciliado += Number(mapa[prod.uuid]) || 0
+          delete mapa[prod.uuid]
+        } else {
+          for (const lote of Object.values(mapa)) {
+            reconciliado += Number(lote?.[prod.uuid]) || 0
+            if (lote) delete lote[prod.uuid]
+          }
+          for (const [l, lote] of Object.entries(mapa)) if (!Object.keys(lote || {}).length) delete mapa[l]
+        }
+        await db.config.put({ chave, valor: mapa })
+      }
+      if (reconciliado > 0) registro.deficit_reconciliado = reconciliado
+    }
+
+    const rowAj = await db.config.get(CFG_AJUSTES)
+    const todos = (rowAj?.valor && typeof rowAj.valor === 'object') ? rowAj.valor : {}
+    todos[registro.id] = registro
+    await db.config.put({ chave: CFG_AJUSTES, valor: todos })
+  })
+  prod.estoque_atual = r.saldoDepois
   s.agendarSync?.()
   return registro
 }

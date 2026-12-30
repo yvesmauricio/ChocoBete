@@ -40,6 +40,7 @@ const mesmoLote = (existentes, lote) => existentes.length === lote.length
     return e && Number(e.quantidade_produzida) === Number(n.quantidade_produzida)
       && (e.descricao_lote || '') === (n.descricao_lote || '')
       && Number(e.valor_encomenda || 0) === Number(n.valor_encomenda || 0)
+      && JSON.stringify(e.sem_receita || []) === JSON.stringify(n.sem_receita || [])
   })
 
 let fila = Promise.resolve()
@@ -73,7 +74,11 @@ async function executar(s, datas, { pedidos, nomeDe, silencioso }) {
     for (const p of feitos) jaFeito.set(p.receita_id, (jaFeito.get(p.receita_id) || 0) + Number(p.quantidade_produzida || 0))
     // Lote complementar leva só o nome e o valor de quem ainda não foi atendido
     const info = infoDosPedidos(feitos.length ? doDia.filter(p => p.status === 'agendado') : doDia, nomeDe, existentes)
-    const lote = planoDeProducao(doDia, s.receitas, ajustesPorData[data] || {}).linhas.map(l => {
+    const plano = planoDeProducao(doDia, s.receitas, ajustesPorData[data] || {})
+    // C17: item do pedido sem receita não entra no lote — antes era descartado
+    // em silêncio e o aviso dizia "agendado" como se estivesse tudo certo.
+    const semReceita = plano.semReceita || []
+    const lote = plano.linhas.map(l => {
       const r = s.receitas.find(x => x.uuid === l.uuid)
       const porPeso = r.unidade_rendimento === 'g' ? Number(r.peso_unitario) || 1 : 1
       const qtd = l.produzir * porPeso - (jaFeito.get(r.uuid) || 0)
@@ -88,14 +93,19 @@ async function executar(s, datas, { pedidos, nomeDe, silencioso }) {
         custo_unitario_snapshot: s.getCustoProducaoReceita(r, qtd, null) / (qtd || 1),
         preco_unitario_snapshot: r.preco_sugerido || 0,
         custo_snapshot_version: 2, gerar_financeiro: true,
+        ...(semReceita.length ? { sem_receita: semReceita } : {}),
         ...info,
       }
     }).filter(Boolean)
-    const msgOk = lote.length
+    const avisoSemReceita = semReceita.length
+      ? ` Atenção: sem receita encontrada para ${semReceita.join(', ')} — esse item não entrou na produção e o pedido não será marcado como pronto ao concluir.`
+      : ''
+    const msgOk = (lote.length
       ? `${feitos.length ? 'Falta produzir: lote complementar agendado' : 'Produção agendada'} para ${dataBR(dia)}.`
-      : feitos.length ? `A produção já feita cobre os pedidos de ${dataBR(data)}. Confira se há sobra.` : 'Produção agendada removida.'
+      : feitos.length ? `A produção já feita cobre os pedidos de ${dataBR(data)}. Confira se há sobra.` : 'Produção agendada removida.') + avisoSemReceita
+    const tipoMsg = semReceita.length ? 'warning' : 'success'
     const marcas = [...new Set(existentes.map(p => p.data_producao))]
-    if (marcas.every(m => m === marca) && mesmoLote(existentes, lote)) { if (!silencioso) s.notify?.(msgOk, 'success'); continue }
+    if (marcas.every(m => m === marca) && mesmoLote(existentes, lote)) { if (!silencioso || semReceita.length) s.notify?.(msgOk, tipoMsg); continue }
 
     const antigos = existentes.map(p => JSON.parse(JSON.stringify(p)))
     try {
@@ -104,7 +114,7 @@ async function executar(s, datas, { pedidos, nomeDe, silencioso }) {
       if ((s.producoes || []).filter(p => p.data_producao === marca).length !== lote.length) {
         throw new Error('Alguns itens não foram gravados.')
       }
-      if (!silencioso) s.notify?.(msgOk, 'success')
+      if (!silencioso || semReceita.length) s.notify?.(msgOk, tipoMsg)
       else s.notify?.(`Produção de ${dataBR(dia)} atualizada por mudança em pedido.`, 'info')
     } catch (err) {
       try {

@@ -75,7 +75,8 @@ export function montarConfigServidor(config, grupos, cardapioId, pix = null) {
 
 export function montarItensServidor(grupos) {
   let ordem = 0
-  return grupos.flatMap(g => g.itens.map(i => ({
+  // Preço zero não sobe pro servidor (P10), mesmo vindo de grupo montado à mão.
+  return grupos.flatMap(g => g.itens.filter(i => Number(i.preco) > 0).map(i => ({
     uuid: i.uuid,
     nome: i.nome,
     categoria: i.categoria,

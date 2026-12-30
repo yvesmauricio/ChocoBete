@@ -6,6 +6,7 @@ import { categoriaDoItem, baseNomeItem, produtosDoCliente, diasEntre, somaDias }
 import { diaLocal } from './analisePedidosClientes.js'
 import { componentesOriginaisKitPedido } from './pedidoItens.js'
 import { combosComLucro } from './combosLucro.js'
+import { somaSaldoAberto } from './fiadoAberto.js'
 
 const c2 = (n) => Math.round((Number(n) || 0) * 100) / 100
 const qtdItem = (it) => Number(it.qty ?? it.qtd ?? 1) || 0
@@ -53,7 +54,8 @@ export function fichaDoCliente({ nome = '', pedidos = [], fiados = [], custoDoIt
   const totais = {
     gasto: soma(validas), compras: validas.length, ticket: validas.length ? c2(soma(validas) / validas.length) : 0,
     pedidos: { qtd: dePed.length, total: soma(dePed) },
-    fiado: { qtd: deFia.length, total: soma(deFia), emAberto: c2(fiados.reduce((s, f) => s + (Number(f.saldo) || 0), 0)) },
+    // emAberto pela definição única (saldo): pago com resíduo não soma.
+    fiado: { qtd: deFia.length, total: soma(deFia), emAberto: somaSaldoAberto(fiados) },
     primeira: dias[0] || null, ultima,
     diasSemComprar: ultima ? Math.max(0, diasEntre(ultima, hoje)) : null,
     freqDias,

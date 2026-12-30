@@ -11,6 +11,7 @@
 // O app NUNCA dá baixa sozinho: sempre sugere e a pessoa confirma.
 
 import { norm, diasEntre } from './guiaNegocio.js'
+import { estaAberto } from './fiadoAberto.js'
 
 const c2 = (n) => Math.round((Number(n) || 0) * 100) / 100
 const dia = (iso) => String(iso || '').slice(0, 10)
@@ -124,7 +125,7 @@ export function conciliar({ entradas = [], fiados = [], clientes = [], ignorados
   }
 
   // 2) Sugestões de baixa em fiados ainda em aberto
-  const abertos = fiados.filter(f => f.status !== 'pago' && Number(f.saldo) > 0.01)
+  const abertos = fiados.filter(estaAberto)
   const porCliente = new Map()
   for (const f of abertos) {
     if (!porCliente.has(f.clienteId)) porCliente.set(f.clienteId, [])

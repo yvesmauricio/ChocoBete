@@ -4,6 +4,9 @@
 
 import { liveQuery } from 'dexie'
 import { db } from '../db.js'
+import { ehVencido, saldoDerivado } from '../modules/fiadoRegras.js'
+
+export { ehVencido, validarVencimento, dataISOValida, saldoDerivado, totalPagoFiado, fiadoQuitado, fiadoAberto } from '../modules/fiadoRegras.js'
 
 // ── Helpers ──────────────────────────────────────────────────
 export const hoje = () => new Date().toLocaleDateString('sv')
@@ -408,7 +411,13 @@ export async function getFiadosVencendoHoje() {
 }
 
 export async function salvarFiado(obj) {
-  return db.cad_fiados.put(obj)
+  // Invariante já no nascimento: saldo = total − pagamentos (centavo zerado).
+  const registro = { ...obj }
+  if (Number(registro.total) > 0) {
+    registro.saldo = saldoDerivado(registro)
+    registro.status = registro.saldo > 0.01 ? 'aberto' : 'pago'
+  }
+  return db.cad_fiados.put(registro)
 }
 export async function atualizarFiado(id, changes) {
   // `changes` pode vir de dados reativos do Vue (Proxy), que o IndexedDB não
@@ -419,11 +428,31 @@ export async function atualizarFiado(id, changes) {
   return db.transaction('rw', db.cad_fiados, async () => {
     const atual = await db.cad_fiados.get(id)
     if (!atual) return
-    await db.cad_fiados.put({ ...atual, ...changesPuras })
+    // Fiado nascido de pedido: valor/itens são do pedido (P4). Edição pela
+    // Caderneta não pode desencontrar os dois lados — esses campos são
+    // ignorados aqui; vencimento e demais ajustes continuam valendo.
+    if (atual.pedidoUuid) {
+      for (const k of ['total', 'itens', 'desconto', 'descontoMotivo', 'descricaoLivre']) delete changesPuras[k]
+      if ('saldo' in changesPuras && !('pagamentos' in changesPuras)) delete changesPuras.saldo
+    }
+    const merged = { ...atual, ...changesPuras }
+    // Mexeu em valor? O saldo é DERIVADO do registro relido (total − pagamentos
+    // atuais do banco), nunca o número calculado sobre a tela desatualizada.
+    if (['total', 'saldo', 'pagamentos'].some(k => k in changesPuras) && Number(merged.total) > 0) {
+      merged.saldo = saldoDerivado(merged)
+      merged.status = merged.saldo > 0.01 ? 'aberto' : 'pago'
+    }
+    await db.cad_fiados.put(merged)
   })
 }
 export async function excluirFiado(id) {
-  return db.cad_fiados.delete(id)
+  return db.transaction('rw', db.cad_fiados, async () => {
+    const atual = await db.cad_fiados.get(id)
+    // Apagar o fiado do pedido apagaria a dívida e o pedido voltaria a
+    // cobrar sem rastro (P4): o caminho é pelo pedido/Caderneta de pagamentos.
+    if (atual?.pedidoUuid) throw new Error('FIADO_DE_PEDIDO')
+    await db.cad_fiados.delete(id)
+  })
 }
 
 // ── RESUMO / STATS ───────────────────────────────────────────
@@ -434,7 +463,7 @@ export async function getStats() {
   return {
     totalAberto:  centavos(abertos.reduce((s, f) => s + f.saldo, 0)),
     totalVencido: centavos(abertos
-      .filter(f => f.dataVenc && f.dataVenc < hj)
+      .filter(f => ehVencido(f, hj))
       .reduce((s, f) => s + f.saldo, 0)),
     qtdAbertos: abertos.length,
     qtdCompras: await db.cad_fiados.count(),
@@ -458,7 +487,9 @@ export function dadosPagamento(valor, saldoAntes, saldoDepois, extra = {}) {
 }
 export function aplicarPagamento(fiado, pago, extra = {}) {
   pago = centavos(Math.min(Number(pago) || 0, fiado.saldo))
-  const novoSaldo = centavos(Math.max(0, fiado.saldo - pago))
+  const resto = centavos(Math.max(0, fiado.saldo - pago))
+  // Quitou dentro da tolerância: o centavo some aqui, não fica "falta R$ 0,01".
+  const novoSaldo = resto <= 0.01 ? 0 : resto
   const pagamentos = [...(fiado.pagamentos || []), dadosPagamento(pago, fiado.saldo, novoSaldo, extra)]
   const quitado = novoSaldo <= 0.01
   return {
@@ -467,6 +498,52 @@ export function aplicarPagamento(fiado, pago, extra = {}) {
     pagamentos,
     pagoEm: quitado ? (extra.data ? `${extra.data}T12:00:00.000Z` : new Date().toISOString()) : (fiado.pagoEm || null)
   }
+}
+
+/** Recebe um pagamento numa compra relendo o banco em transação (P5):
+ *  pagamento lançado em outro aparelho entre abrir a tela e confirmar
+ *  não é apagado — o valor abate do saldo ATUAL, e a lista de pagamentos
+ *  gravada é a do banco mais este. Devolve { fiado, pago, quitou }. */
+export async function registrarPagamentoFiado(id, valor, extra = {}) {
+  const pedido = centavos(valor)
+  if (!(pedido > 0)) throw new Error('Informe um valor maior que zero.')
+  return db.transaction('rw', db.cad_fiados, async () => {
+    const atual = await db.cad_fiados.get(id)
+    if (!atual) throw new Error('Essa compra não existe mais. Nada foi alterado.')
+    if (!(centavos(atual.saldo) > 0.01)) throw new Error('Essa compra já está quitada.')
+    const pago = centavos(Math.min(pedido, atual.saldo))
+    const nova = { ...atual, ...aplicarPagamento(atual, pago, extra) }
+    await db.cad_fiados.put(nova)
+    const gravada = await db.cad_fiados.get(id)
+    if (!gravada || (gravada.pagamentos || []).length !== (atual.pagamentos || []).length + 1) {
+      throw new Error('A conferência dos valores falhou. Nada foi alterado.')
+    }
+    return { fiado: gravada, pago, quitou: gravada.saldo <= 0.01 }
+  })
+}
+
+/** Quita as compras listadas numa ÚNICA transação relendo o banco (P5):
+ *  ou quita todas, ou nenhuma; compra já quitada em outro aparelho é
+ *  pulada (não duplica pagamento). Devolve { quitadas, total }. */
+export async function quitarFiados(ids, extra = {}) {
+  const idsLimpos = [...new Set((ids || []).filter(i => i !== null && i !== undefined))]
+  if (!idsLimpos.length) throw new Error('Nenhuma compra selecionada.')
+  return db.transaction('rw', db.cad_fiados, async () => {
+    const atuais = (await db.cad_fiados.bulkGet(idsLimpos))
+      .filter(f => f && centavos(f.saldo) > 0.01)
+    if (!atuais.length) throw new Error('Essas compras já estão quitadas.')
+    let total = 0
+    for (const f of atuais) {
+      const pago = centavos(f.saldo)
+      total = centavos(total + pago)
+      await db.cad_fiados.put({ ...f, ...aplicarPagamento(f, pago, extra) })
+    }
+    const gravadas = await db.cad_fiados.bulkGet(atuais.map(f => f.id))
+    if (gravadas.some(f => !f || centavos(f.saldo) > 0.01)) {
+      throw new Error('A conferência dos valores falhou. Nada foi alterado.')
+    }
+    return { quitadas: atuais.length, total }
+  })
 }
 
 /** Recebe um valor PARCIAL de um cliente que tem várias compras em aberto e reagenda o
@@ -514,12 +591,16 @@ export async function receberParcialCliente(ids, valor, novaDataVenc = null, ext
     }
 
     let faltaAbater = alvo
+    let centavosAbsorvidos = 0
     const gravadas = []
     for (const f of abertas) {
       const parte = centavos(Math.min(faltaAbater, Number(f.saldo)))
       let mud = {}
       if (parte > 0) {
         mud = aplicarPagamento(f, parte, extra)
+        // Resto de até R$ 0,01 é zerado ao quitar (aplicarPagamento): conta
+        // na conferência para ela não acusar divergência falsa.
+        centavosAbsorvidos = centavos(centavosAbsorvidos + Math.max(0, centavos(Number(f.saldo) - parte - (mud.saldo || 0))))
         faltaAbater = centavos(faltaAbater - parte)
       }
       const continuaAberta = (mud.saldo ?? Number(f.saldo)) > 0.01
@@ -531,7 +612,7 @@ export async function receberParcialCliente(ids, valor, novaDataVenc = null, ext
 
     // Conferência final — qualquer divergência desfaz tudo.
     const saldoDepois = somaSaldos(gravadas)
-    if (faltaAbater > 0.005 || Math.abs(centavos(saldoAntes - saldoDepois) - alvo) > 0.005) {
+    if (faltaAbater > 0.005 || Math.abs(centavos(saldoAntes - saldoDepois) - centavos(alvo + centavosAbsorvidos)) > 0.005) {
       throw new Error('A conferência dos valores falhou. Nada foi alterado.')
     }
 
@@ -595,6 +676,7 @@ export async function estornarPagamento(fiadoId, alvo) {
     let novoSaldo = centavos(saldoAntes + valor)
     if (totalCompra > 0) novoSaldo = Math.min(novoSaldo, centavos(totalCompra))
 
+    if (novoSaldo <= 0.01) novoSaldo = 0
     const continuaAberta = novoSaldo > 0.01
     const novosPagamentos = lista.filter((_, i) => i !== idx)
     const estorno = {

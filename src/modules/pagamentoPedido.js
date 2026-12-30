@@ -4,6 +4,9 @@
 // O estado é sempre calculado, então mudar na Caderneta já reflete no pedido.
 import { db } from '../db.js'
 import { centavos, getNomesLojas } from '../composables/useCaderneta.js'
+import { fiadoQuitado, validarVencimento } from './fiadoRegras.js'
+
+export { fiadoQuitado, fiadoAberto } from './fiadoRegras.js'
 
 export const totalDoPedido = (p) => centavos(p?.total)
 
@@ -11,7 +14,10 @@ export function estadoPagamento(p, fiado) {
   const total = totalDoPedido(p)
   if (fiado) {
     const saldo = centavos(fiado.saldo)
-    return saldo > 0 ? { id: 'fiado', falta: saldo, recebido: centavos(total - saldo) } : { id: 'pago', falta: 0, recebido: total }
+    // Saldo de até R$ 0,01 é quitado (mesma tolerância da Caderneta).
+    return saldo > 0.01
+      ? { id: 'fiado', falta: saldo, recebido: centavos(Math.min(total, Math.max(0, total - saldo))) }
+      : { id: 'pago', falta: 0, recebido: total }
   }
   if (p?.pagoValor == null) return { id: 'indefinido', falta: total, recebido: 0 }
   const recebido = centavos(p.pagoValor)
@@ -19,10 +25,34 @@ export function estadoPagamento(p, fiado) {
   return { id: falta > 0 ? 'receber' : 'pago', falta, recebido }
 }
 
+/** Quanto falta receber DESTE pedido fora da Caderneta (P15): pedido com
+ *  fiado não entra (o saldo já conta no fiado, seria dobrar); pagamento
+ *  não informado também não (não se sabe se deve). Cancelado não deve. */
+export function recebivelDoPedido(pedido, fiado) {
+  if (!pedido || pedido.status === 'cancelado' || fiado) return 0
+  const e = estadoPagamento(pedido)
+  return e.id === 'receber' ? e.falta : 0
+}
+
+export function totalRecebivelPedidos(pedidos, fiados) {
+  const porPedido = new Map()
+  for (const f of fiados || []) if (f?.pedidoUuid && !porPedido.has(f.pedidoUuid)) porPedido.set(f.pedidoUuid, f)
+  return centavos((pedidos || []).reduce((t, p) => t + recebivelDoPedido(p, porPedido.get(p?.uuid)), 0))
+}
+
+/** Registro aditivo do destino do valor já recebido ao cancelar (P3).
+ *  Não mexe em fiado nem em histórico: só anota no pedido o que foi feito. */
+export function registroDestinoRecebido(pedido, fiado, destino, em = new Date().toISOString()) {
+  const recebido = estadoPagamento(pedido, fiado).recebido
+  return { destino, valorRecebido: recebido, em }
+}
+
 export const buscarFiadoDoPedido = (uuid) => db.cad_fiados.filter(f => f.pedidoUuid === uuid).first()
 
 /** Cria o fiado do que falta receber. Se o pedido já tem um, devolve o mesmo (nunca duplica a dívida). */
 export async function lancarNoFiado(pedido, clienteId, dataVenc) {
+  const { erro } = validarVencimento(dataVenc, { hojeISO: new Date().toLocaleDateString('sv') })
+  if (erro) throw new Error(erro)
   const nomes = await getNomesLojas()
   return db.transaction('rw', db.cad_fiados, db.cad_clientes, async () => {
     const existente = await buscarFiadoDoPedido(pedido.uuid)
@@ -47,14 +77,40 @@ export async function lancarNoFiado(pedido, clienteId, dataVenc) {
   })
 }
 
-/** Só apaga o fiado que ainda não teve nenhum recebimento; com histórico, o ajuste é na Caderneta. */
-export async function tirarDoFiado(uuid) {
-  return db.transaction('rw', db.cad_fiados, async () => {
+/** Desvincula o fiado QUITADO do pedido sem apagar histórico (P3): o fiado
+ *  continua na Caderneta com `pedidoUuidAnterior`, e o pedido passa a guardar
+ *  em `pagoValor` o que já foi recebido (senão voltaria a "faltar" tudo). */
+export async function desvincularFiadoQuitado(uuid, { pagoValor = null } = {}) {
+  return db.transaction('rw', db.cad_fiados, db.cardapio_pedidos, async () => {
     const f = await buscarFiadoDoPedido(uuid)
-    if (!f) return
-    if (f.pagamentos?.length || f.estornos?.length) {
+    if (!f) return null
+    if (!fiadoQuitado(f)) throw new Error('Este fiado ainda está em aberto. Receba ou ajuste pela Caderneta.')
+    await db.cad_fiados.update(f.id, {
+      pedidoUuid: null,
+      pedidoUuidAnterior: uuid,
+      desvinculadoEm: new Date().toISOString(),
+    })
+    if (pagoValor != null) await db.cardapio_pedidos.update(uuid, { pagoValor: centavos(pagoValor) })
+    return f
+  })
+}
+
+/** Fiado aberto sem recebimento: apaga. Quitado: desvincula mantendo o
+ *  histórico. Aberto com pagamento parcial: ajuste é na Caderneta. */
+export async function tirarDoFiado(uuid) {
+  const f = await buscarFiadoDoPedido(uuid)
+  if (!f) return
+  if (fiadoQuitado(f)) {
+    const pedido = await db.cardapio_pedidos.get(uuid)
+    await desvincularFiadoQuitado(uuid, { pagoValor: pedido ? totalDoPedido(pedido) : null })
+    return
+  }
+  return db.transaction('rw', db.cad_fiados, async () => {
+    const atual = await buscarFiadoDoPedido(uuid)
+    if (!atual) return
+    if (atual.pagamentos?.length || atual.estornos?.length) {
       throw new Error('Este fiado já tem pagamento registrado. Ajuste pela Caderneta.')
     }
-    await db.cad_fiados.delete(f.id)
+    await db.cad_fiados.delete(atual.id)
   })
 }

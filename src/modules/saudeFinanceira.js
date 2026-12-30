@@ -7,6 +7,7 @@
 // Funções PURAS (sem banco, sem tela).
 
 import { norm, diasEntre, somaDias } from './guiaNegocio.js'
+import { estaAberto } from './fiadoAberto.js'
 
 const c2 = (n) => Math.round((Number(n) || 0) * 100) / 100
 const dia = (iso) => String(iso || '').slice(0, 10)
@@ -14,6 +15,23 @@ const mesRefDe = (iso) => `${dia(iso).slice(5, 7)}/${dia(iso).slice(0, 4)}` // '
 const mesYm = (iso) => dia(iso).slice(0, 7)                                  // 'AAAA-MM'
 const media = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0)
 const CATEGORIAS_DAS = new Set(['DAS-MEI', 'Impostos e Contribuições'])
+
+// I5 — DAS só é DAS: a categoria genérica "Impostos e Contribuições" também
+// guarda ISS, INSS, prefeitura etc. Só conta como pagamento de DAS quem tem
+// categoria própria (DAS-MEI), descrição de DAS do MEI, ou foi ligado a uma
+// competência manualmente pela pessoa. Outro imposto nunca "quita" um DAS.
+const TERMOS_DAS = ['das mei', 'das-mei', 'contrib mei', 'das simples', 'documento de arrecadacao do simples']
+const TERMOS_NAO_DAS = ['issqn', 'iss ', 'inss', 'prefeitura', 'municipio', 'iptu', 'receita federal']
+export function ehPagamentoDas(e, atribuicoes = {}) {
+  if (!e || !(Number(e.valor) < 0)) return false
+  const chave = e.hash_duplicidade || `id-${e.id}`
+  if (atribuicoes && /^\d{4}-(0[1-9]|1[0-2])$/.test(String(atribuicoes[chave] || ''))) return true
+  if (e.categoria === 'DAS-MEI') return true
+  if (e.categoria !== 'Impostos e Contribuições') return false
+  const desc = norm(`${e.descricao_original || ''} ${e.descricao || ''}`)
+  if (TERMOS_NAO_DAS.some(tmo => desc.includes(tmo)) && !TERMOS_DAS.some(tmo => desc.includes(tmo))) return false
+  return TERMOS_DAS.some(tmo => desc.includes(tmo)) || /(^| )das( |$)/.test(desc)
+}
 
 /** Meses fechados mais recentes do relatório (sem o mês corrente), até `n`. */
 function mesesFechados(relatorio, hoje, n = 3, filtro = () => true) {
@@ -170,7 +188,7 @@ export function statusDas({ financeiro = [], hoje, dasValor = 0, atribuicoes = {
   const inicioExtrato = datas[0] || null
 
   const pagamentos = financeiro
-    .filter(e => Number(e.valor) < 0 && CATEGORIAS_DAS.has(e.categoria))
+    .filter(e => ehPagamentoDas(e, atribuicoes))
     .map(e => ({ chave: chaveEntrada(e), data: dia(e.data), valor: c2(Math.abs(Number(e.valor))), descricao: String(e.descricao || '') }))
     .sort((a, b) => a.data.localeCompare(b.data))
 
@@ -250,7 +268,7 @@ export function statusDas({ financeiro = [], hoje, dasValor = 0, atribuicoes = {
  *  Os fiados a vencer e os atrasados aparecem só como informação — vendas novas também geram entrada. */
 export function folegoDeCaixa({ fiados = [], relatorio = [], hoje, metaRetirada = 0, horizonte = 30 }) {
   const fim = somaDias(hoje, horizonte)
-  const abertos = fiados.filter(f => f.status !== 'pago' && Number(f.saldo) > 0.01)
+  const abertos = fiados.filter(estaAberto)
   const aVencer = abertos.filter(f => f.dataVenc && dia(f.dataVenc) >= hoje && dia(f.dataVenc) <= fim)
   const atrasados = abertos.filter(f => f.dataVenc && dia(f.dataVenc) < hoje)
   const somaSaldo = (l) => l.reduce((s, f) => s + Number(f.saldo || 0), 0)

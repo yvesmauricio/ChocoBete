@@ -6,8 +6,11 @@
 //   • viajam junto com o resto pelo Drive para os outros aparelhos (a tabela já está no merge).
 // Desligado enquanto não houver chave do servidor salva em Ajustes.
 
-import { configGet, configSet, importarPedidosSite, removerPedidosApagadosNoServidor } from '../db.js'
+import { db, configGet, configSet, importarPedidosSite, removerPedidosApagadosNoServidor } from '../db.js'
 import { carregarConfigD1, d1Configurado, buscarPedidosD1, apagarPedidoD1, atualizarPedidoD1 } from './d1Publish.js'
+import { montarSnapshotCustoPedido } from '../modules/snapshotCustoPedido.js'
+import { criarCustos } from '../store/custos.js'
+import { carregarKits } from '../modules/kitsMontaveis.js'
 
 export const CHAVE_CURSOR = 'd1_pedidos_cursor'
 export const CHAVE_FILA_APAGAR = 'd1_pedidos_apagar'
@@ -131,6 +134,31 @@ async function descarregarFilaStatus(cfg) {
   await configSet(CHAVE_FILA_STATUS, restantes)
 }
 
+/** Custo + quebra do kit gravados na importação, só em pedido NOVO neste
+ *  aparelho (existente não é reescrito). Falha aqui nunca trava a importação. */
+async function gravarSnapshotNosNovos(pedidos) {
+  try {
+    const novos = []
+    for (const p of pedidos) {
+      if (!p.custoSnapshot && !(await db.cardapio_pedidos.get(p.uuid))) novos.push(p)
+    }
+    if (!novos.length) return
+    const [receitas, produtos, kits] = await Promise.all([
+      db.receitas.toArray(), db.produtos.toArray(), carregarKits().catch(() => []),
+    ])
+    const custos = criarCustos({ produtos: { value: produtos }, receitas: { value: receitas } })
+    for (const p of novos) {
+      p.custoSnapshot = montarSnapshotCustoPedido(p, {
+        receitas,
+        custoReceita: (r, qtd) => custos.getCustoProducaoReceita(r, qtd),
+        maoDeObraReceita: (r, qtd) => custos.getCustoMaoDeObra(r) * (qtd / (Number(r.rendimento) || 1)),
+        formatosKit: kits,
+        custoProduto: (uuid) => custos.getPrecoUnitarioInsumo(produtos.find(x => x.uuid === uuid)) || 0,
+      })
+    }
+  } catch { /* snapshot é aditivo: sem ele, a tela usa o cálculo atual */ }
+}
+
 let emAndamento = null
 
 /** Busca o que chegou desde a última vez. Seguro de chamar de vários lugares ao mesmo tempo. */
@@ -161,7 +189,9 @@ export function importarPedidosDoSite() {
       const apagados = pedidos.filter(p => p.apagado_em != null)
       const vivos = pedidos.filter(p => p.apagado_em == null)
       if (apagados.length) removidos += await removerPedidosApagadosNoServidor(apagados.map(p => p.uuid), datas)
-      const resultado = await importarPedidosSite(vivos.map(p => pedidoSiteParaApp(p, itensPorPedido.get(p.uuid) || [])), datas)
+      const convertidos = vivos.map(p => pedidoSiteParaApp(p, itensPorPedido.get(p.uuid) || []))
+      await gravarSnapshotNosNovos(convertidos)
+      const resultado = await importarPedidosSite(convertidos, datas)
       novos += resultado.novos
       atualizados += resultado.atualizados
       // O cursor só avança DEPOIS de gravar: se algo falhar no meio, busca de novo na próxima.

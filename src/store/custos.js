@@ -180,15 +180,49 @@ export function criarCustos({ produtos, receitas }) {
     return mapa
   }
 
-  /** Informações de lucratividade de uma receita */
+  /**
+   * Custo + o que FALTA para ele ser completo (C2). Insumo sem preço/fator,
+   * ingrediente removido ou sub-receita inválida entram como custo zero na
+   * conta — sem este aviso, a margem parece melhor do que é. Mão de obra
+   * zero NÃO é falta (é opcional). Não muda nenhum valor calculado.
+   * @returns {{ custoTotal:number, completo:boolean, faltando:string[] }}
+   */
+  function getCustoInfo(recipe, visitados = new Set()) {
+    const faltando = []
+    const anotar = (nome) => { const n = String(nome || 'item sem nome'); if (!faltando.includes(n)) faltando.push(n) }
+    if (!recipe || !Array.isArray(recipe.ingredientes) || !recipe.ingredientes.length) {
+      return { custoTotal: getCustoTotal(recipe), completo: false, faltando: ['ingredientes da receita'] }
+    }
+    if (recipe.uuid) {
+      if (visitados.has(recipe.uuid)) return { custoTotal: 0, completo: false, faltando: [recipe.nome || 'sub-receita em ciclo'] }
+      visitados = new Set(visitados); visitados.add(recipe.uuid)
+    }
+    for (const ing of recipe.ingredientes) {
+      const qtd = Number(ing.quantidade || 0)
+      if (qtd <= 0) continue
+      if (ing.tipo === 'receita') {
+        const sub = receitas.value.find(x => x.uuid === ing.id)
+        if (!sub || !(Number(sub.rendimento) > 0)) { anotar(ing.nome || 'sub-receita removida'); continue }
+        for (const nome of getCustoInfo(sub, visitados).faltando) anotar(nome)
+      } else {
+        const prod = produtos.value.find(p => p.uuid === ing.id)
+        if (!prod) { anotar(ing.nome || 'ingrediente removido'); continue }
+        if (!(Number(prod.fator_conversao) > 0) || !(Number(prod.custo_por_unidade) > 0)) anotar(prod.nome)
+      }
+    }
+    return { custoTotal: getCustoTotal(recipe), completo: faltando.length === 0, faltando }
+  }
+
+  /** Informações de lucratividade de uma receita (custo de reposição: última compra). */
   function getLucroInfo(recipe) {
-    const custoTotal = getCustoTotal(recipe)
+    const info = getCustoInfo(recipe)
+    const custoTotal = info.custoTotal
     const rendimento = Number(recipe.rendimento || 1) || 1
     const custoUnit = custoTotal / rendimento
     const venda = Number(recipe.preco_sugerido || 0)
     const valor = venda - custoUnit
     const percentual = venda > 0 ? (valor / venda) * 100 : 0
-    return { valor, percentual, custoUnit, custoTotal }
+    return { valor, percentual, custoUnit, custoTotal, custoCompleto: info.completo, faltandoCusto: info.faltando }
   }
 
   /** Soma o peso físico de todos os ingredientes de uma receita */
@@ -241,6 +275,7 @@ export function criarCustos({ produtos, receitas }) {
     getCustoMaoDeObra,
     expandirIngredientes,
     getLucroInfo,
+    getCustoInfo,
     getPesoTotal
   }
 }

@@ -16,7 +16,7 @@
       </button>
       <button v-if="verFiado" type="button" class="dia-kpi" @click="s.setTab('clientes')">
         <small>A receber</small>
-        <strong>{{ reais(totalFiado) }}</strong>
+        <strong>{{ reais(totalAReceber) }}</strong>
         <span :class="{ alerta: fiadosVencidos > 0 }">{{ detalheFiado }}</span>
       </button>
     </div>
@@ -58,6 +58,8 @@ import { db, listarPedidosCardapio } from '../../db.js'
 import { getNowLocal } from '../../utils.js'
 import { itemVisivel } from '../../modules/navegacao.js'
 import { nomeExibicaoItemPedido } from '../../modules/pedidoItens.js'
+import { totalRecebivelPedidos } from '../../modules/pagamentoPedido.js'
+import { ehVencido } from '../../modules/fiadoRegras.js'
 
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
 const emit = defineEmits(['abrir-compras'])
@@ -70,7 +72,8 @@ const pedidos = ref([])
 const fiados = ref([])
 async function carregar() {
   try { pedidos.value = await listarPedidosCardapio() } catch { pedidos.value = [] }
-  try { fiados.value = await db.cad_fiados.where('status').equals('aberto').toArray() } catch { fiados.value = [] }
+  // Todos os fiados: o quitado também importa para não contar o pedido de novo.
+  try { fiados.value = await db.cad_fiados.toArray() } catch { fiados.value = [] }
 }
 const eventos = ['pedidos-site:novos', 'pedidos:atualizados']
 onMounted(() => { carregar(); eventos.forEach(e => window.addEventListener(e, carregar)) })
@@ -88,11 +91,18 @@ const proximas = computed(() => [...abertos.value]
 
 const fiadosAbertos = computed(() => fiados.value.filter(f => Number(f.saldo) > 0.01))
 const totalFiado = computed(() => fiadosAbertos.value.reduce((t, f) => t + Number(f.saldo || 0), 0))
-const fiadosVencidos = computed(() => fiadosAbertos.value.filter(f => f.dataVenc && f.dataVenc < hoje.value).length)
+// "A receber" = fiado + falta de pedido fora da Caderneta (sem dobrar:
+// pedido com fiado já está no saldo do fiado). Só exibição.
+const recebivelPedidos = computed(() => totalRecebivelPedidos(pedidos.value, fiados.value))
+const totalAReceber = computed(() => Math.round((totalFiado.value + recebivelPedidos.value) * 100) / 100)
+const fiadosVencidos = computed(() => fiadosAbertos.value.filter(f => ehVencido(f, hoje.value)).length)
 const detalheFiado = computed(() => {
-  if (!fiadosAbertos.value.length) return 'nada em aberto'
+  if (!fiadosAbertos.value.length && !recebivelPedidos.value) return 'nada em aberto'
   if (fiadosVencidos.value) return `${fiadosVencidos.value} ${fiadosVencidos.value === 1 ? 'vencido' : 'vencidos'}`
-  return `${fiadosAbertos.value.length} ${fiadosAbertos.value.length === 1 ? 'fiado' : 'fiados'} em aberto`
+  const partes = []
+  if (fiadosAbertos.value.length) partes.push(`${fiadosAbertos.value.length} ${fiadosAbertos.value.length === 1 ? 'fiado' : 'fiados'}`)
+  if (recebivelPedidos.value) partes.push(`${reais(recebivelPedidos.value)} de pedidos`)
+  return partes.join(' + ') + ' em aberto'
 })
 
 const agora = ref(new Date())

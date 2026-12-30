@@ -281,6 +281,7 @@ import {
   fmt, fmtBR, fmtHora, iniciais, normalizar, hoje, centavos
 } from '../composables/useCaderneta.js'
 import { telefoneBonito } from '../services/contatoService.js'
+import { ehVencido } from '../modules/fiadoRegras.js'
 
 const emit = defineEmits(['voltar'])
 const s = useStore()
@@ -428,7 +429,7 @@ const todosPagamentos = computed(() => fiados.value.flatMap(f =>
 const resumo = computed(() => {
   const hj = hoje()
   const soma = (lista) => centavos(lista.reduce((t, f) => t + Number(f.saldo), 0))
-  const vencidas = abertas.value.filter(f => f.dataVenc && f.dataVenc < hj)
+  const vencidas = abertas.value.filter(f => ehVencido(f, hj))
   const deHoje = abertas.value.filter(f => f.dataVenc === hj)
   return {
     totalAberto: soma(abertas.value), qtdAbertas: abertas.value.length,
@@ -460,7 +461,7 @@ const fiadosPorCliente = computed(() => {
 
 function montarCliente(c, hj) {
   const todos = (fiadosPorCliente.value.get(c.id) || [])
-    .map(f => ({ ...f, atrasada: f.status === 'aberto' && f.saldo > 0.01 && !!f.dataVenc && f.dataVenc < hj }))
+    .map(f => ({ ...f, atrasada: ehVencido(f, hj) }))
     .sort(maisRecentesPrimeiro)
   const abertos = todos.filter(f => f.status === 'aberto' && f.saldo > 0.01)
   const vencidos = abertos.filter(f => f.atrasada)
@@ -601,13 +602,13 @@ function qtdItens(f) {
 function statusTexto(f) {
   if (f.status === 'pago') return 'Pago'
   const hj = hoje()
-  if (f.dataVenc && f.dataVenc < hj) return `Atrasada desde ${fmtBR(f.dataVenc)}`
+  if (ehVencido(f, hj)) return `Atrasada desde ${fmtBR(f.dataVenc)}`
   if (f.dataVenc === hj) return 'Vence hoje'
   return f.saldo < f.total - 0.01 ? 'Pago em parte' : 'Em aberto'
 }
 function statusClasse(f) {
   if (f.status === 'pago') return 'vc-status--pago'
-  return f.dataVenc && f.dataVenc < hoje() ? 'vc-status--atraso' : ''
+  return ehVencido(f, hoje()) ? 'vc-status--atraso' : ''
 }
 </script>
 

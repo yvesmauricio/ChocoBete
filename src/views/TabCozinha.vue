@@ -285,6 +285,7 @@ import { listarPedidosCardapio, configGet } from '../db.js'
 import { ehLotePedido } from '../modules/producaoPedidos.js'
 import { pedidosCobertosPorProducao } from '../modules/pedidosProntos.js'
 import { sincronizarProducaoAgendada } from '../services/producaoAgendada.js'
+import { conferirEstoqueProducao, textoAvisoEstoque } from '../modules/estoqueProducao.js'
 
 const s = useStore()
 const confirm = useConfirm()
@@ -313,11 +314,13 @@ watch([descricaoLote, valorEncomenda], () => {
   try { localStorage.setItem(CHAVE_INFO, JSON.stringify({ descricao_lote: descricaoLote.value, valor_encomenda: valorEncomenda.value })) } catch { /* sem espaço: segue sem rascunho */ }
 })
 // Ao abrir um lote para corrigir, traz o que ele já tinha
+const valorZeroExplicito = ref(false) // lote de cortesia: valor 0 digitado, não "sem valor"
 watch(() => s.loteOriginalEmEdicao, (data, antes) => {
   if (!data && !antes) return
   const info = infoDoLote(s.producoes.filter(p => p.data_producao === data))
   descricaoLote.value = info.descricao_lote
-  valorEncomenda.value = info.valor_encomenda
+  valorEncomenda.value = info.valor_encomenda ?? 0
+  valorZeroExplicito.value = info.valor_encomenda === 0
 }, { immediate: true })
 
 // ── FAB ─────────────────────────────────────────────────────
@@ -748,12 +751,31 @@ const editandoAgendado = computed(() => !!s.loteOriginalEmEdicao
   && s.producoes.some(p => p.data_producao === s.loteOriginalEmEdicao && p.agendado))
 
 async function finalizarLote(apenasAgendar = false, isPresente = false) {
-  const eraAgendado = editandoAgendado.value // lido antes de estornar o lote antigo
+  const eraAgendado = editandoAgendado.value // lido antes de substituir o lote antigo
   if (eraAgendado) apenasAgendar = true
   // MELHORIA 5: Resumo detalhado antes de confirmar
   const linhas = s.cozinhaLote.map(item => `• ${item.qtd_produzir} ${item.unidade}  —  ${item.nome}`)
   const totalItens = s.cozinhaLote.reduce((acc, item) => acc + item.qtd_produzir, 0)
-  const resumo = linhas.join('\n') + `\n\nTotal: ${totalItens} unidades`
+  let resumo = linhas.join('\n') + `\n\nTotal: ${totalItens} unidades`
+  // C5: falta/vencido avisa ANTES de concluir, mas nunca trava — confirmar
+  // produz do mesmo jeito e o déficit fica registrado. Editando lote já
+  // baixado, o que o lote antigo devolve conta como estoque disponível.
+  if (!apenasAgendar) {
+    let produtosConferencia = s.produtos
+    if (s.loteOriginalEmEdicao && !eraAgendado) {
+      const devolve = {}
+      for (const p of s.producoes.filter(x => x.data_producao === s.loteOriginalEmEdicao && !x.agendado && x.estoque_baixado !== false)) {
+        const r = s.receitas.find(x => x.uuid === p.receita_id)
+        const fator = (Number(p.quantidade_produzida || p.quantidade || 0)) / (Number(p.rendimento_base) || Number(r?.rendimento) || 1)
+        s.expandirIngredientes(p.ingredientes_snapshot || r?.ingredientes || [], fator, devolve)
+      }
+      produtosConferencia = s.produtos.map(p => devolve[p.uuid]
+        ? { ...p, estoque_atual: (Number(p.estoque_atual) || 0) + devolve[p.uuid].total }
+        : p)
+    }
+    const aviso = textoAvisoEstoque(conferirEstoqueProducao(produtosNecessariosLote.value, produtosConferencia))
+    if (aviso) resumo += `\n\n⚠️ Confira o estoque:\n${aviso}`
+  }
 
   const titulo = eraAgendado
     ? 'Salvar alterações da produção?'
@@ -774,19 +796,22 @@ async function finalizarLote(apenasAgendar = false, isPresente = false) {
   )
   if (!ok) return
 
-  const infoPedidos = s.producoes.find(p => p.data_producao === s.loteOriginalEmEdicao && p.info_pedidos)?.info_pedidos
-
-  // Se estamos editando um lote que já existia, removemos a versão antiga
-  // (incluindo devolução de estoque se não era agendado) para evitar duplicidade
-  if (s.loteOriginalEmEdicao) {
-    await s.estornarLotePorData(s.loteOriginalEmEdicao)
-  }
+  const loteAntigo = s.loteOriginalEmEdicao
+    ? s.producoes.filter(p => p.data_producao === s.loteOriginalEmEdicao)
+    : []
+  const infoPedidos = loteAntigo.find(p => p.info_pedidos)?.info_pedidos
+  const semReceitaAntigo = [...new Set(loteAntigo.flatMap(p => p.sem_receita || []))]
+  // C6: corrigir um lote não reescreve o snapshot com preços de hoje.
+  const snapshotAntigo = new Map(loteAntigo.map(p => [p.receita_id, p]))
 
   // Se é uma edição de lote existente, mantém a data original para não sumir do histórico
   const data = s.loteOriginalEmEdicao || getNowLocal()
+  const tudoPresente = isPresente || (s.cozinhaLote.length > 0 && s.cozinhaLote.every(item => item.presente))
   const producoes = s.cozinhaLote.map(item => {
     const presente = isPresente || !!item.presente
+    const antigo = snapshotAntigo.get(item.receita_id)
     return ({
+    uuid: crypto.randomUUID(),
     receita_id: item.receita_id,
     receita_nome: item.nome,
     quantidade_produzida: item.qtd_produzir,
@@ -801,26 +826,45 @@ async function finalizarLote(apenasAgendar = false, isPresente = false) {
     data_fim: '',
     tempo_real_min: 0,
     ingredientes_snapshot: JSON.parse(JSON.stringify(item.ingredientes)),
-    custo_unitario_snapshot: (function() {
+    custo_unitario_snapshot: antigo?.custo_unitario_snapshot ?? (function() {
       const r = s.receitas.find(rec => rec.uuid === item.receita_id)
       if (!r) return 0
       return s.getCustoProducaoReceita(r, item.qtd_produzir) / (item.qtd_produzir || 1)
     })(),
-    preco_unitario_snapshot: s.receitas.find(rec => rec.uuid === item.receita_id)?.preco_sugerido || 0,
-    custo_snapshot_version: 2,
+    preco_unitario_snapshot: antigo?.preco_unitario_snapshot ?? (s.receitas.find(rec => rec.uuid === item.receita_id)?.preco_sugerido || 0),
+    custo_snapshot_version: antigo?.custo_snapshot_version ?? 2,
     presente,
     gerar_financeiro: !presente,
     origem: presente ? 'bete' : undefined,
     descricao_lote: descricaoLote.value.trim(),
-    valor_encomenda: isPresente ? 0 : Number(valorEncomenda.value) || 0,
+    // Cortesia/presente = 0 de verdade; sem valor informado = null (a tela
+    // de Produções calcula o automático). Não confundir os dois (C20).
+    valor_encomenda: tudoPresente ? 0
+      : Number(valorEncomenda.value) > 0 ? Number(valorEncomenda.value)
+      : valorZeroExplicito.value ? 0 : null,
     ...(infoPedidos ? { info_pedidos: { ...infoPedidos } } : {}),
+    ...(semReceitaAntigo.length ? { sem_receita: semReceitaAntigo } : {}),
   })})
-  await s.registrarLoteProducao(producoes)
-  
-  // Realiza a baixa dos insumos no estoque atual
+  try {
+    // C4: lote + baixa (e devolução do lote antigo, na edição) numa
+    // transação só — falha no meio não deixa lote parcial nem baixa órfã.
+    await s.registrarLoteComBaixa(producoes, produtosNecessariosLote.value, {
+      loteAnterior: s.loteOriginalEmEdicao || null,
+      baixar: !apenasAgendar,
+    })
+  } catch (err) {
+    console.error('Não deu para registrar o lote:', err)
+    s.notify('Não deu para registrar a produção. Nada foi alterado — confira e tente de novo.', 'error')
+    return
+  }
+
   if (!apenasAgendar) {
-    await s.baixarEstoqueInsumos(produtosNecessariosLote.value)
-    await s.marcarLoteProducaoConcluido(data)
+    // Faltando item sem receita, os pedidos não viram "prontos" (C17).
+    if (semReceitaAntigo.length) {
+      s.notify(`Falta item sem receita (${semReceitaAntigo.join(', ')}): os pedidos não foram marcados como prontos.`, 'warning', 6000)
+    } else {
+      await s.marcarLoteProducaoConcluido(data)
+    }
     // Produção feita fora do lote dos pedidos: oferece marcar como prontos os pedidos que ela cobre
     if (!isPresente && !ehLotePedido(data)) await oferecerMarcarProntos(producoes, data)
   }
@@ -857,6 +901,7 @@ function limparLote() {
   s.loteOriginalEmEdicao = null
   descricaoLote.value = 'Dia a Dia'
   valorEncomenda.value = 0
+  valorZeroExplicito.value = false
   s.salvarCozinhaLocal()
 }
 

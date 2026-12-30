@@ -1,6 +1,6 @@
 /* JS compartilhado das páginas públicas de pedido (diaadia/festa).
    Fonte única: o gerador embute isto no modo balcão/arquivo e referencia
-   /cardapio-publico-v1.js nas páginas publicadas. Os dados (ITENS, NUMERO,
+   /cardapio-publico-v2.js nas páginas publicadas. Os dados (ITENS, NUMERO,
    CHAVE_PIX etc.) vêm de um <script> inline curto antes deste arquivo.
    Não editar a cópia em public/. */
     var qtds = ITENS.map(function () { return 0 });
@@ -344,9 +344,12 @@
         var min = MINIMOS[cat];
         var atual = atuais[cat] || { valor: 0, unidades: 0 };
         if (atual.unidades === 0) continue; // categoria sem nenhum item selecionado ainda — nada a cobrar
+        // Mínimo é valor OU quantidade: atingiu um dos dois, libera.
         var faltaValor = min.valor > 0 && atual.valor < min.valor ? (min.valor - atual.valor) : 0;
         var faltaUnidades = min.unidades > 0 && atual.unidades < min.unidades ? (min.unidades - atual.unidades) : 0;
-        if (faltaValor > 0 || faltaUnidades > 0) {
+        var temMinimo = min.valor > 0 || min.unidades > 0;
+        var atingiu = (min.valor > 0 && faltaValor === 0) || (min.unidades > 0 && faltaUnidades === 0);
+        if (temMinimo && !atingiu) {
           pendencias.push({ categoria: cat, faltaValor: faltaValor, faltaUnidades: faltaUnidades });
         }
       }
@@ -459,7 +462,7 @@
           var partes = [];
           if (p.faltaValor > 0) partes.push(fmtBRL(p.faltaValor));
           if (p.faltaUnidades > 0) partes.push(p.faltaUnidades + ' un.');
-          return '<i class="ic ic-alert" aria-hidden="true"></i>Faltam ' + partes.join(' e ') + ' em <b>' + p.categoria + '</b> pra atingir o pedido mínimo dessa categoria.';
+          return '<i class="ic ic-alert" aria-hidden="true"></i>Faltam ' + partes.join(' ou ') + ' em <b>' + p.categoria + '</b> pra atingir o pedido mínimo dessa categoria.';
         }).join('<br>');
         avisoEl.style.display = 'block';
       } else {

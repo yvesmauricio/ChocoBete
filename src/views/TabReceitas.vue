@@ -82,20 +82,20 @@
             <span v-if="r.tamanho" class="recipe-tamanho-badge">{{ r.tamanho }}<template v-if="r.peso_unitario"> · {{ r.peso_unitario }}g</template></span>
           </template>
           <template #sub>
-            <span class="rec-sub-num">Custo R$ {{ R$(infoLinha(r).custo) }}</span>
+            <span class="rec-sub-num">Custo R$ {{ R$(infoLinha(r).custo) }}<template v-if="infoLinha(r).incompleto"> · custo incompleto</template></span>
           </template>
 
           <!-- Colunas da tabela (desktop) -->
           <template #right>
             <span class="rec-direita">
               <span class="rec-venda">R$ {{ R$(infoLinha(r).venda) }}</span>
-              <span class="rec-margem" :class="'margem-txt--' + infoLinha(r).nivel" :aria-label="'Margem ' + (infoLinha(r).semPreco ? 'sem preço' : infoLinha(r).pct.toFixed(0) + '%')">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' }}</span>
+              <span class="rec-margem" :class="'margem-txt--' + infoLinha(r).nivel" :aria-label="'Margem ' + (infoLinha(r).semPreco ? 'sem preço' : infoLinha(r).pct.toFixed(0) + '%')">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' + (infoLinha(r).incompleto ? '*' : '') }}</span>
             </span>
             <div class="row-cols row-cols--receitas">
               <span class="rc rc-num">R$ {{ R$(infoLinha(r).custo) }}</span>
               <span class="rc rc-num">R$ {{ R$(infoLinha(r).venda) }}</span>
               <span class="rc">
-                <span class="badge" :class="'margem-bd--' + infoLinha(r).nivel" :title="MARGEM_NIVEIS[infoLinha(r).nivel]?.rotulo || 'Sem preço de venda'">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' }}</span>
+                <span class="badge" :class="'margem-bd--' + infoLinha(r).nivel" :title="infoLinha(r).incompleto ? 'Custo incompleto: falta preço de algum ingrediente' : (MARGEM_NIVEIS[infoLinha(r).nivel]?.rotulo || 'Sem preço de venda')">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' + (infoLinha(r).incompleto ? '*' : '') }}</span>
               </span>
             </div>
           </template>
@@ -158,7 +158,7 @@
         <dl class="rec-resumo">
           <div><dt>Custo/un</dt><dd>{{ s.getCustoTotal(form) > 0 ? 'R$ ' + R$(lucro.custoUnit) : '-' }}</dd></div>
           <div><dt>Venda</dt><dd>{{ form.preco_sugerido ? 'R$ ' + R$(form.preco_sugerido) : '-' }}</dd></div>
-          <div><dt>Margem</dt><dd :class="'margem-txt--' + nivelForm">{{ form.preco_sugerido && s.getCustoTotal(form) > 0 ? lucro.percentual.toFixed(0) + '%' : '-' }}</dd></div>
+          <div><dt>Margem</dt><dd :class="'margem-txt--' + nivelForm">{{ form.preco_sugerido && s.getCustoTotal(form) > 0 ? lucro.percentual.toFixed(0) + '%' + (lucro.custoCompleto ? '' : '*') : '-' }}</dd></div>
         </dl>
         <ReceitaAbas :model-value="abaForm" :abas="ABAS_RECEITA" :alertas="abasComAlerta" @update:model-value="trocarAba" />
       </div>
@@ -417,6 +417,10 @@
 
       <!-- ═══════════ Aba 3 · Preço: custos e formação de preço ═══════════ -->
       <div v-show="abaForm === 'preco'" id="rec-pane-preco" class="rec-pane" role="tabpanel">
+        <div v-if="!lucro.custoCompleto && s.getCustoTotal(form) > 0" class="rec-aviso" role="alert">
+          <i class="fas fa-triangle-exclamation"></i>
+          <span><strong>Custo incompleto:</strong> falta preço de {{ lucro.faltandoCusto.join(', ') }}. A margem e as sugestões abaixo estão otimistas até cadastrar.</span>
+        </div>
         <div v-if="!(s.getCustoTotal(form) > 0)" class="rec-aviso">
           <i class="fas fa-circle-info"></i>
           <span>Adicione os ingredientes para ver o custo e as sugestões de preço.</span>
@@ -426,7 +430,7 @@
         <div class="fg">
           <div class="lbl">
             <label class="label" for="rec-mo">Mão de obra fixa por receita</label>
-            <CampoAjuda>Valor fixo para o rendimento padrão desta receita; entra no custo do lote. O tempo de preparo não altera o custo.</CampoAjuda>
+            <CampoAjuda>Valor para o rendimento padrão; escala junto com a quantidade produzida (meia forma = metade da mão de obra, sem custo fixo de preparo). O tempo de preparo não altera o custo.</CampoAjuda>
           </div>
           <div class="input-with-prefix">
             <span class="input-prefix">R$</span>
@@ -479,7 +483,7 @@
         <div v-if="s.getCustoTotal(form) > 0" class="profit-panel">
           <div class="profit-grupo">Por unidade</div>
           <div class="profit-row">
-            <span class="profit-label">Ingredientes / {{ form.unidade_rendimento }}</span>
+            <span class="profit-label">Ingredientes / {{ form.unidade_rendimento }} <small>(custo de reposição)</small></span>
             <span class="profit-val cost">R$ {{ R$((s.getCustoTotal(form) - custoMaoDeObraTotal) / (form.rendimento || 1)) }}</span>
           </div>
           <div class="profit-row">
@@ -492,7 +496,7 @@
               <span class="profit-val" :class="lucro.valor >= 0 ? 'gain' : 'loss'">R$ {{ R$(lucro.valor) }}</span>
             </div>
             <div class="profit-row">
-              <span class="profit-label">Margem <small>(sobre a venda)</small></span>
+              <span class="profit-label">Margem <small>(sobre a venda, sem custos fixos nem fiado — o Preço Certo desconta isso e chama de “sobra”)</small></span>
               <span class="profit-val" :class="'margem-txt--' + nivelForm">{{ lucro.percentual.toFixed(0) }}% · {{ MARGEM_NIVEIS[nivelForm]?.rotulo }}</span>
             </div>
           </template>
@@ -1157,7 +1161,7 @@ function infoLinha(r) {
   const l = s.getLucroInfo(r)
   const venda = Number(r.preco_sugerido || 0)
   const semPreco = !(venda > 0)
-  return { custo: l.custoUnit, venda, pct: l.percentual, semPreco, nivel: semPreco ? 'sempreco' : nivelMargem(l.percentual) }
+  return { custo: l.custoUnit, venda, pct: l.percentual, semPreco, nivel: semPreco ? 'sempreco' : nivelMargem(l.percentual), incompleto: !l.custoCompleto, faltando: l.faltandoCusto }
 }
 
 const getEmptyForm = () => ({

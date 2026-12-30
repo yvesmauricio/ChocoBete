@@ -35,12 +35,12 @@
           <span class="cl-av" :style="tom(c.nome)" aria-hidden="true">{{ iniciais(c.nome) }}</span>
           <span class="cl-corpo">
             <strong class="cl-nome">{{ c.nome }}</strong>
-            <span v-if="c.pedidos.length" class="cl-meta"><span>{{ pl(c.pedidos.length, 'pedido', 'pedidos') }}</span><span>{{ reais(c.total) }}</span><span>último em {{ ultimaCompra(c) }}</span></span>
+            <span v-if="c.pedidos.length" class="cl-meta"><span>{{ pl(c.pedidos.length, 'pedido', 'pedidos') }}</span><span>{{ reais(c.total) }}</span></span>
             <span v-else-if="c.soFiado" class="cl-meta"><span>{{ c.fiado.loja }}</span></span>
             <span v-else class="cl-meta"><span>Sem pedidos ainda</span></span>
             <span class="cl-chips">
               <span v-if="resumoAbertos(c)" class="cl-chip" :class="resumoAbertos(c).atrasado ? 'cl-chip--atraso' : 'cl-chip--aberto'">{{ resumoAbertos(c).texto }}</span>
-              <span v-if="!somenteLeitura && c.fiado" class="cl-chip" :class="c.fiado.saldo > 0.009 ? 'cl-chip--fiado' : 'cl-chip--emdia'">{{ c.fiado.saldo > 0.009 ? 'Fiado em aberto ' + reais(c.fiado.saldo) : 'Fiado em dia' }}</span>
+              <span v-if="!somenteLeitura && c.fiado" class="cl-chip" :class="estaAberto(c.fiado) ? 'cl-chip--fiado' : 'cl-chip--emdia'">{{ estaAberto(c.fiado) ? 'Fiado em aberto ' + reais(c.fiado.saldo) : 'Fiado em dia' }}</span>
               <span v-if="repetidos(c).length" class="cl-chip cl-chip--repetido">Telefone repetido</span>
             </span>
           </span>
@@ -102,8 +102,9 @@
             <div><small>Pedidos</small><b>{{ reais(ficha.totais.pedidos.total) }}</b><span>{{ pl(ficha.totais.pedidos.qtd, 'pedido', 'pedidos') }}</span></div>
             <div><small>Fiado</small><b>{{ reais(ficha.totais.fiado.total) }}</b>
               <span>{{ pl(ficha.totais.fiado.qtd, 'venda', 'vendas') }}</span>
-              <em v-if="ficha.totais.fiado.emAberto > 0.009">em aberto {{ reais(ficha.totais.fiado.emAberto) }}</em></div>
+              <em v-if="estaAberto({ saldo: ficha.totais.fiado.emAberto })">em aberto {{ reais(ficha.totais.fiado.emAberto) }}</em></div>
           </div>
+          <p v-if="ficha.c.fiado">Loja do fiado: <b>{{ ficha.c.fiado.loja }}</b>.</p>
           <p v-if="ficha.totais.ultima">
             Primeira compra em {{ data(ficha.totais.primeira) }}, última em {{ data(ficha.totais.ultima) }} (há {{ pl(ficha.totais.diasSemComprar, 'dia', 'dias') }}).
           </p>
@@ -250,6 +251,7 @@ import { montarClientes, paraSalvar, mesclarClientes } from '../modules/clientes
 import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
 import { telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
 import { mensagemCombo } from '../modules/combosLucro.js'
+import { estaAberto } from '../modules/fiadoAberto.js'
 
 const props = defineProps({
   somenteLeitura: { type: Boolean, default: false },
@@ -291,7 +293,7 @@ async function carregar() {
       const fiado = {
         clienteId: f.id,
         loja: lojas.find(l => l.id === f.lojaId)?.nome || 'Sem loja',
-        saldo: fiados.filter(v => v.clienteId === f.id && v.status === 'aberto').reduce((t, v) => t + Number(v.saldo || 0), 0),
+        saldo: fiados.filter(v => v.clienteId === f.id && estaAberto(v)).reduce((t, v) => t + Number(v.saldo || 0), 0),
       }
       const mesmo = porTel.get(chaveTelefone(f.telefone))
       if (mesmo && !mesmo.fiado) mesmo.fiado = fiado
@@ -387,7 +389,6 @@ function resumoAbertos(c) {
   const p = ab[0]
   return { texto: p.agendadoPara ? `${atrasado ? 'Atrasado, era para' : 'Entrega'} ${data(p.agendadoPara)}${p.horaAgendada ? ' às ' + p.horaAgendada : ''}` : 'Pedido sem data', atrasado }
 }
-function ultimaCompra(c) { return c.pedidos.length ? new Date(c.pedidos[0].criadoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '' }
 
 
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -437,7 +438,7 @@ const pl = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
 const ROTULO_PEDIDO = { entregue: 'Entregue', cancelado: 'Cancelado', agendado: 'Agendado', pendente: 'Pendente' }
 function rotuloHistorico(h) {
   if (h.origem === 'pedido') return ROTULO_PEDIDO[h.status] || h.status
-  return h.saldo > 0.009 ? `Em aberto ${reais(h.saldo)}` : 'Pago'
+  return estaAberto(h) ? `Em aberto ${reais(h.saldo)}` : 'Pago'
 }
 // "+ Pedido": abre o balcão do Cardápio com esta cliente já preenchida
 function novoPedido(c) {

@@ -1,0 +1,582 @@
+# Manual de uso do ChocoBete
+
+Este manual é para quem usa o ChocoBete no dia a dia. Ele explica, em
+passos curtos, como vender no fiado, cobrar, cuidar das encomendas,
+receitas, estoque, produção e dinheiro.
+
+Se você só quer resolver uma tarefa, use o sumário e vá direto nela.
+
+
+> **Atualização de 30/12/2026:** entrega conjunta cobra a taxa uma vez
+> só; a formação de custos do kit inclui caixa, extras e montagem (e
+> avisa quando o custo está incompleto); custo e quebra do kit ficam
+> gravados no pedido na venda. Estoque zerado ou insumo vencido
+> **nunca trava a produção** — o app avisa, você confirma e produz.
+> Fiado de pedido não se edita pela Caderneta (corrige no pedido) e
+> fiado quitado não trava o pedido. No Financeiro, Pix recebido na
+> conta da empresa é de cliente e entra como receita; na conta
+> pessoal, Pix novo que o app não reconhece cai em "A classificar".
+> Transações gêmeas pedem confirmação. Item sem preço não vai para o
+> cardápio publicado.
+
+## Sumário
+
+- [Qual perfil é o seu?](#qual-perfil-é-o-seu)
+- [Primeiros passos](#primeiros-passos)
+- [Uma regra que vale para todos os cadastros](#uma-regra-que-vale-para-todos-os-cadastros)
+- [Dia a dia da vendedora](#dia-a-dia-da-vendedora)
+- [Dia a dia do Admin](#dia-a-dia-do-admin)
+- [Perguntas frequentes e problemas comuns](#perguntas-frequentes-e-problemas-comuns)
+
+---
+
+## Qual perfil é o seu?
+
+Cada celular tem um tipo de aparelho. Isso evita que a pessoa errada
+mexa no que não deve.
+
+### Vendedor (a vendedora)
+
+É o aparelho de quem vende nas lojas, como a Bete. Ele abre direto na
+**Caderneta** e serve para:
+
+- lançar vendas no fiado;
+- ver quem deve, quem está vencido e cobrar;
+- registrar pagamentos e estornar um pagamento lançado por engano;
+- cadastrar clientes e lojas da caderneta;
+- ver as encomendas que chegam pelo cardápio;
+- ver, dentro da encomenda, quanto ela custou para fazer
+  (**formação de custos**).
+
+O aparelho vendedor **não** abre receitas, estoque, financeiro nem
+ajustes do negócio.
+
+### Admin (quem cuida do negócio)
+
+É o aparelho de quem administra a confeitaria. Ele abre tudo:
+
+- **Painel** — o resumo do dia e a lista de compras;
+- **Pedidos** e **Cardápio** — encomendas e o cardápio que o cliente vê;
+- **Receitas** — custo e preço de cada produto;
+- **Estoque** — insumos, quantidades e validade;
+- **Produções** e **Cozinha** — o que produzir e a pesagem;
+- **Clientes** — histórico de compras de cada pessoa;
+- **Financeiro** — lançamentos, extratos do banco e resumos;
+- **Etiquetas** — etiquetas para imprimir;
+- **Inteligência** — leituras e sugestões sobre o negócio;
+- **Ajustes** — dados do negócio, Pix, backup e publicação.
+
+No celular, as telas principais ficam na barra de baixo. O resto fica
+em **Mais**.
+
+> **Importante:** custo, margem e lucro são informações internas.
+> Eles nunca aparecem para o cliente: nem na mensagem de WhatsApp, nem
+> no comprovante, nem no cardápio. Pode usar sem medo.
+
+---
+
+## Primeiros passos
+
+### Instalar o ChocoBete no celular
+
+O ChocoBete funciona no navegador e pode virar um aplicativo na tela
+inicial, sem baixar de loja de aplicativos.
+
+1. Abra o endereço do ChocoBete no Chrome do celular.
+2. Toque no menu do navegador (os três pontinhos).
+3. Toque em **Instalar aplicativo** ou **Adicionar à tela inicial**
+   (o nome muda conforme o celular).
+4. Confirme. O ícone do ChocoBete aparece junto dos outros aplicativos.
+
+Depois disso, abra sempre pelo ícone. O app guarda os dados no próprio
+aparelho e continua funcionando mesmo sem internet para o uso do dia
+a dia; a sincronização acontece quando houver conexão.
+
+### Dizer para que serve este aparelho
+
+Na primeira abertura, o app pergunta o tipo do aparelho:
+
+1. Dê um nome ao aparelho (por exemplo, o nome de quem usa).
+2. Escolha **Vendedor** (só Caderneta) ou **Admin** (tudo).
+3. Confirme.
+
+Se o negócio já tem dados salvos, a tela inicial também oferece
+**Restaurar do Google Drive** ou de um arquivo de backup. Use isso ao
+trocar de celular, em vez de começar do zero.
+
+Para mudar o tipo do aparelho depois, é preciso o **PIN do Admin**
+(veja abaixo). Por isso, escolha com calma: aparelho da vendedora é
+**Vendedor**.
+
+### O PIN do Admin
+
+O PIN é uma senha de 4 a 6 números que protege as partes delicadas:
+virar Admin, restaurar dados, importar e mudar o tipo do aparelho.
+
+- O PIN é **do negócio, não do celular**: o mesmo PIN vale em todos
+  os aparelhos.
+- Se ainda não existe PIN, o primeiro aparelho Admin convida a criar
+  um. Também dá para criar no aparelho da vendedora, em
+  **Este aparelho › Área do Admin › Definir PIN agora**, sem trocar o
+  tipo do aparelho.
+- Para trocar o PIN depois, é preciso saber o PIN atual
+  (**Ajustes › Sistema › PIN do Admin** no aparelho Admin).
+- Cinco tentativas erradas seguidas travam a digitação por
+  30 segundos. Respire e tente de novo.
+- Sem PIN definido, qualquer pessoa com o celular na mão abre a área
+  do Admin. **Defina um PIN.**
+
+Guarde o PIN num lugar seguro, fora do celular. Ele não aparece em
+nenhuma tela depois de criado.
+
+---
+
+## Uma regra que vale para todos os cadastros
+
+Receitas, itens do estoque, clientes e itens do cardápio abrem sempre
+em **modo de leitura**: você vê os dados, mas nada muda se tocar sem
+querer.
+
+- Para alterar, toque em **Editar**. Aparece um aviso de que você está
+  editando.
+- Nada é salvo até tocar em **Salvar**.
+- **Cancelar** descarta o que foi mexido e volta para a leitura, sem
+  fechar a ficha.
+- Cadastro novo já abre pronto para preencher.
+- **Excluir** só aparece dentro da edição, para ninguém apagar sem
+  querer.
+
+Exceção: o item do **Cardápio** salva automaticamente enquanto você
+edita, e a tela avisa isso. Ao terminar, toque em **Concluído** e
+depois **publique** para o cliente ver a mudança (veja
+[Publicar o cardápio](#publicar-o-cardápio)).
+
+Outra regra de conforto: ao trocar de aba ou de tela, a página sempre
+volta ao início. Você nunca cai no meio de uma lista sem saber onde
+está.
+
+---
+
+## Dia a dia da vendedora
+
+Tudo nesta parte acontece na **Caderneta**, a tela que abre no aparelho
+vendedor. Nela você vê as lojas, os clientes de cada loja, o que está
+em aberto e o que venceu.
+
+### Vender no fiado
+
+1. Abra a **loja** onde a venda aconteceu.
+2. Toque na **cliente**. Se ela ainda não existe, cadastre com nome e
+   telefone (a função dela na loja ajuda a diferenciar xará).
+3. Toque em **Nova venda** / **Lançar fiado**.
+4. Monte a venda: escolha os itens e as quantidades, ou lance um
+   valor avulso quando for o caso.
+5. Confira o total e a data combinada para pagamento.
+6. Salve. A venda entra na caderneta da cliente como **em aberto**.
+
+Se o app avisar que uma venda igual já foi lançada, confira antes de
+salvar de novo — provavelmente é a mesma venda tocada duas vezes.
+
+### Ver quem deve e cobrar
+
+1. Na Caderneta, abra **Cobranças** (ou a loja e depois a cliente).
+2. Quem está **vencido** aparece destacado. Toque na cliente para ver
+   as vendas em aberto e o saldo.
+3. Para cobrar, use o botão de cobrança/WhatsApp da tela: a mensagem
+   sai pronta, só com valores de venda — custo nunca vai junto.
+
+### Cobrar com Pix (QR code)
+
+1. Abra a cobrança da cliente (ou o cartão do Pix na Caderneta).
+2. O QR fica **recolhido** para não ocupar a tela. Toque no título do
+   Pix para abrir.
+3. Se quiser, defina o valor antes de mostrar o código — o cliente
+   paga com o valor já preenchido.
+4. Mostre o QR para a cliente escanear, ou envie pela conversa.
+
+Se o Pix não estiver configurado, peça ao Admin para cadastrar a chave
+em **Ajustes** no aparelho dele.
+
+### Registrar um pagamento
+
+1. Abra a cliente e a venda em aberto.
+2. Toque em **Registrar pagamento** / **Receber**.
+3. Informe o valor recebido. Pode ser o total (**Quitar dívida**) ou
+   uma parte — o restante continua em aberto.
+4. Confirme. O saldo da cliente diminui na hora.
+
+Os pagamentos já feitos ficam recolhidos atrás de uma linha de resumo
+(“Recebido R$ X em N pagamentos”). Toque nela para ver a lista.
+
+### Estornar um pagamento lançado por engano
+
+1. Abra a venda e expanda a lista de pagamentos.
+2. Toque em **Estornar** no pagamento errado e confirme.
+3. A venda volta a ficar em aberto no valor estornado.
+
+Estorno é para corrigir engano, não apaga o histórico: o registro
+continua lá, marcado como estornado.
+
+### Ver as encomendas que chegam pelo cardápio
+
+1. Na Caderneta, toque no atalho **Pedidos** (o aviso no topo mostra
+   quantos estão aguardando).
+2. Toque numa encomenda para abrir os detalhes: itens, valores,
+   entrega ou retirada, sinal e o que falta receber.
+3. Para falar com a cliente, use os botões de WhatsApp da própria
+   encomenda.
+
+### Ver quanto a encomenda custou (formação de custos)
+
+Dentro do detalhe da encomenda existe o cartão **Formação de custos**:
+
+1. Fechado, ele mostra só o resumo: custo e margem.
+2. Toque para abrir e ver o custo de cada item.
+3. Toque em **Ver insumos e embalagens consumidos** para o detalhe
+   completo, com mão de obra, custo total e lucro.
+
+Nos kits, o cartão **Itens** mostra a quebra: quanto é das trufas e
+quanto é o adicional do kit (embalagem, laço etc.), por kit. Isso é
+só para você e para o Admin — a cliente nunca vê.
+
+### Cliente mudou de loja: como mover sem perder nada
+
+**Não cadastre a pessoa de novo na outra loja.** Mova o cadastro que
+já existe:
+
+1. Na Caderneta, abra a loja atual e a cliente.
+2. Edite o cadastro e troque o campo **Loja** para a loja nova.
+   (O campo aparece quando há mais de uma loja cadastrada.)
+3. Ao salvar, se ela tiver vendas em aberto, o app pergunta:
+   - **Só o cadastro** — as vendas em aberto ficam na loja antiga;
+   - **Cadastro + em aberto** — as vendas em aberto vão junto.
+4. Escolha e confirme.
+
+O histórico já pago **fica na loja onde aconteceu** e nada é apagado.
+Se um dia você tentar cadastrar a mesma pessoa em outra loja com o
+mesmo telefone, o app reconhece e oferece mover o cadastro em vez de
+duplicar.
+
+### Outras coisas úteis na Caderneta
+
+- **Clientes** (atalho): lista de clientes com busca.
+- **Cardápio** (atalho): enviar o link do cardápio para a cliente.
+- **Calculadora**: calculadora de taxas para conferir valores na hora.
+- Loja que fechou pode ser **arquivada**: some da lista, mas o
+  histórico continua guardado.
+
+---
+
+## Dia a dia do Admin
+
+### Painel: começar o dia
+
+O **Painel** é a primeira tela do Admin. Nele você vê, sem precisar
+procurar:
+
+- pedidos em aberto e valor **a receber** do fiado;
+- as **próximas entregas**;
+- o que precisa de atenção hoje (vencidos, estoque acabando etc.);
+- a aba **Compras**, com a lista do que comprar a partir do estoque
+  e das produções previstas.
+
+Toque num cartão para ir direto à tela daquele assunto. O botão
+**Novo pedido** começa um pedido manual.
+
+### Pedidos e encomendas
+
+Em **Pedidos** ficam as encomendas do cardápio e as lançadas à mão.
+
+1. Toque numa encomenda para ver itens, valores, entrega/retirada,
+   sinal pago e saldo.
+2. Atualize a situação conforme anda: aguardando, em produção,
+   pronta, entregue, concluída ou cancelada.
+3. Use os botões da encomenda para falar no WhatsApp e enviar o
+   comprovante. O comprovante mostra só valores de venda.
+4. O cartão **Formação de custos** (recolhido) mostra custo, margem e
+   lucro da encomenda, igual ao que a vendedora vê.
+
+Pedido que chega pelo site já vem com o preço certo: quem decide o
+preço é o sistema, não o celular do cliente. Se o cliente enviar o
+mesmo pedido duas vezes, ele não duplica.
+
+### Cardápio: montar e publicar
+
+O **Cardápio** é o que o cliente vê no link. São dois: **Dia a dia**
+e **Festa**, publicados juntos — o cliente recebe um link só e escolhe.
+
+Para montar:
+
+1. Em **Cardápio**, escolha Dia a dia ou Festa.
+2. Adicione itens a partir das receitas, com foto, descrição curta e
+   preço. Item desligado não aparece para o cliente.
+3. Ajuste as configurações: taxa de entrega, sinal no Pix, pedido
+   mínimo, antecedência de encomenda e aviso no topo.
+4. Kits montáveis (o cliente escolhe os sabores) ficam em
+   **Montar Kits**.
+
+#### Publicar o cardápio
+
+Editar no app **não** muda o link do cliente na hora. É preciso
+publicar:
+
+1. Toque em **Publicar** (no topo de **Receitas** ou no botão do
+   **Cardápio**).
+2. Aguarde a confirmação. Os dois cardápios, Dia a dia e Festa, são
+   publicados juntos.
+3. Abra o link como cliente para conferir (se der, numa janela
+   anônima do navegador — é exatamente o que ele vê).
+
+Com a publicação no servidor configurada, o cardápio novo vale em
+segundos. Cardápio sem nenhum item ativo não é publicado, para não
+apagar o que está no ar por engano.
+
+Também existe o modo **balcão**: o cardápio em tela cheia no próprio
+aparelho, que funciona sem internet, para o cliente montar o pedido
+na loja.
+
+### Receitas: custo e preço
+
+Em **Receitas** fica o cadastro de tudo que você produz.
+
+1. Toque numa receita para abrir a ficha em leitura: custo, preço de
+   venda e margem aparecem no resumo.
+2. Toque em **Editar** para mexer em ingredientes, rendimento, forma,
+   embalagem, mão de obra e preço.
+3. O custo é calculado sozinho a partir dos preços do **Estoque**.
+   Ingrediente que é outra receita (base, recheio) entra na proporção
+   do rendimento.
+4. Na aba de preço, o essencial aparece primeiro; a **conta completa**
+   fica recolhida atrás de um toque.
+5. **Duplicar** cria uma cópia para outro tamanho, sem redigitar tudo.
+
+O botão de **−/+ do rendimento** foi mantido de propósito para ajustar
+a receita de um em um. Depois de mudar preço ou receita que está no
+cardápio, **publique** para o cliente ver o valor novo.
+
+### Estoque: insumos, compra e validade
+
+Em **Estoque** ficam ingredientes e embalagens.
+
+- **Adicionar e editar usam o mesmo formulário.** Item novo já abre
+  para preencher; item existente abre em leitura e pede **Editar**.
+- Na compra, informe quanto pagou, por qual quantidade e a unidade.
+  O custo por unidade é calculado na hora e alimenta as receitas.
+- Quantidade em estoque e mínimo ideal são **digitados direto** no
+  campo, sem botões de atalho.
+- Na lista, quantidade em vermelho é sinal de repor. Nome e preço
+  aparecem inteiros, sem corte.
+- Validade perto de vencer (ou vencida) vira uma **exclamação** na
+  lista. Toque nela: a ficha abre com o alerta de validade no topo.
+- **Ajustar estoque** (dentro da ficha) corrige a quantidade sem
+  lançar compra e sem mexer no financeiro — use para contagem,
+  quebra ou perda. Compra de verdade entra editando o item.
+- Para repor rápido a partir da lista, use o toque longo no item.
+
+### Produções e Cozinha
+
+- **Produções** mostra os lotes a produzir, ligados às encomendas e
+  ao que você planejar, além do histórico do que já foi produzido.
+- Toque em **Iniciar produção** num lote para abrir a **Cozinha**.
+- Na Cozinha, os ingredientes aparecem por receita, para pesar e
+  preparar. **Total para pesar** abre recolhido: toque para ver a
+  soma de tudo que vai para a balança.
+- Ao concluir o lote, o estoque é baixado conforme os ingredientes.
+
+### Clientes
+
+Em **Clientes** você vê todo mundo num lugar só: quem compra pelo
+cardápio e quem compra no fiado.
+
+- A lista mostra nome, quantidade de pedidos e valor total. Cliente
+  só de fiado mostra a loja dela.
+- Abrindo a ficha: total gasto, ticket médio, quanto é de pedidos e
+  quanto é de fiado, **loja do fiado**, o que a pessoa costuma comprar,
+  sugestões de combo e o **histórico** completo com datas.
+- Telefone repetido aparece sinalizado. Se for a mesma pessoa
+  cadastrada duas vezes, dá para **mesclar**: os pedidos passam para
+  um cadastro só.
+- Cadastro do fiado (loja, saldo) quem edita é a **Caderneta** — em
+  Clientes é consulta, para não bagunçar a caderneta da vendedora.
+
+Não há foto de cliente do WhatsApp nem importação da agenda em lote:
+foi uma decisão do negócio, para a lista ficar limpa e rápida.
+
+### Financeiro
+
+O **Financeiro** organiza o dinheiro do negócio: lançamentos,
+contas, resumos do mês e do ano, e a parte do MEI (faturamento,
+teto, relatórios).
+
+#### Importar extrato do banco
+
+1. Abra **Financeiro › Importar**.
+2. Escolha o **banco** e a **conta**.
+3. Envie o arquivo do extrato (CSV) baixado do banco.
+4. Confira o resultado. Lançamentos repetidos são ignorados
+   automaticamente, então importar o mesmo período duas vezes não
+   duplica.
+5. Classifique o que ficar **a classificar** para os resumos ficarem
+   certos. Pix recebido na conta da empresa entra direto como receita
+   de cliente (transferência da sua própria conta, não); na conta
+   pessoal, Pix que o app não reconhece fica a classificar.
+
+Extrato importado por engano pode ser excluído na própria aba, na
+parte recolhida de extratos.
+
+### Etiquetas
+
+Em **Etiquetas** você monta e imprime as etiquetas dos produtos:
+
+1. Escolha o que imprimir e o modelo de etiqueta.
+2. Confira a prévia (**Como vai ficar**), incluindo lote e validade —
+   a validade é calculada a partir da data de produção.
+3. Ajuste a impressão se a folha sair desalinhada e imprima.
+
+Etiqueta mostra só informação do produto para o cliente. Custo nunca
+sai nela.
+
+### Inteligência
+
+A **Inteligência** lê os seus números e mostra o que eles dizem:
+resumo do mês, produtos que mais vendem e dão lucro, clientes que
+sumiram e próximos passos sugeridos. Detalhe fica recolhido atrás de
+toques como **Ver produtos** — a tela abre enxuta.
+
+Use como leitura de negócio, não como lançamento: nada ali altera
+dados sozinho.
+
+### Ajustes, backup e erros
+
+Em **Ajustes** ficam as configurações do negócio: dados da empresa,
+chave Pix, contas financeiras, impressão, publicação do cardápio e
+backup.
+
+#### Backup (cópia de segurança)
+
+- Conecte o **Google Drive** em Ajustes para ter cópia automática dos
+  dados. O cartão de backup avisa se está tudo certo ou desatualizado.
+- Em **Outras formas de backup** (recolhido) há as alternativas,
+  como arquivo no aparelho.
+- Ao trocar de celular: instale o app, escolha restaurar do Drive (ou
+  do arquivo) e confira os dados antes de apagar o aparelho antigo.
+- As chaves de publicação (servidor e GitHub) **não** vão no backup,
+  por segurança. Num aparelho novo, elas precisam ser digitadas de
+  novo em Ajustes. Guarde essas chaves num gerenciador de senhas.
+- O PIN do Admin viaja no backup de forma protegida e continua o
+  mesmo no aparelho novo.
+
+#### Erros recentes neste aparelho
+
+Se algo estranho acontecer, abra **Ajustes › Erros recentes neste
+aparelho**:
+
+- A lista mostra os últimos erros daquele celular, com data e hora.
+- **Copiar relatório** copia o texto para colar numa mensagem para
+  quem cuida do sistema.
+- **Limpar** apaga a lista depois de resolvido.
+- Lista vazia é o melhor sinal: nenhum erro registrado.
+
+Nada sai do aparelho sozinho: o relatório só vai se você copiar e
+enviar.
+
+---
+
+## Perguntas frequentes e problemas comuns
+
+### O app parece desatualizado / não vejo a mudança nova
+
+Feche o app **por completo** (tire da lista de aplicativos recentes) e
+abra de novo. O ChocoBete guarda uma cópia para abrir rápido e
+funcionar sem internet; fechar e reabrir faz ele buscar a versão nova.
+Se ainda assim não atualizar, confira a internet do aparelho.
+
+### Mudei o preço e o cliente continua vendo o antigo
+
+Editar no app não publica sozinho. Toque em **Publicar** (Receitas ou
+Cardápio), aguarde a confirmação e peça para o cliente fechar e abrir
+o link de novo.
+
+### O botão fica em “Publicando…” e não termina
+
+Confira a internet e tente publicar pela tela do **Cardápio**. Se
+persistir, anote o horário, copie o relatório em **Ajustes › Erros
+recentes neste aparelho** e envie para quem cuida do sistema.
+
+### O cliente abre o link e cai numa tela de login
+
+Isso não é do cardápio: é a proteção do domínio barrando o acesso
+público. Avise quem cuida do sistema — o conserto está descrito em
+`docs/operacao.md` (liberar os caminhos públicos). Teste sempre o
+link numa janela anônima depois de publicar.
+
+### Esqueci o PIN do Admin
+
+Não há botão de “esqueci minha senha”: o PIN não fica guardado em
+lugar nenhum legível. Quem sabe o PIN pode trocá-lo em
+**Ajustes › Sistema › PIN do Admin** num aparelho Admin. Se ninguém
+sabe, fale com quem cuida do sistema antes de tentar restaurar ou
+reinstalar — restaurar backup não apaga o PIN, ele continua o mesmo.
+
+Cinco erros seguidos travam por 30 segundos. Não adianta insistir
+rápido: espere e digite com calma.
+
+### O custo aparece para o cliente?
+
+Não. Custo, margem, lucro e a quebra do kit (trufas + adicional) só
+aparecem dentro do app, para Admin e vendedora. Mensagem de WhatsApp,
+comprovante, cardápio e etiqueta mostram só valores de venda. O único
+jeito de o cliente ver custo é alguém mandar print da tela interna —
+não mande.
+
+### Lancei um pagamento errado no fiado. E agora?
+
+Estorne: abra a venda, expanda os pagamentos e toque em **Estornar**
+no lançamento errado. A venda volta a ficar em aberto e você registra
+o pagamento certo. Não apague a venda por causa disso.
+
+### A cliente mudou de loja. Cadastro de novo?
+
+Não. Edite o cadastro dela na Caderneta e troque o campo **Loja**.
+O app pergunta se as vendas em aberto vão junto; o histórico pago
+fica onde aconteceu e nada se perde. Veja
+[Cliente mudou de loja](#cliente-mudou-de-loja-como-mover-sem-perder-nada).
+
+### Troquei de celular. Como levo meus dados?
+
+1. No celular antigo, confira em **Ajustes** se o backup no Google
+   Drive está atualizado.
+2. No celular novo, instale o app e escolha **Restaurar do Google
+   Drive** na primeira abertura.
+3. Diga o tipo do aparelho (Vendedor ou Admin) e confira os dados.
+4. Se for Admin e você publica o cardápio, digite de novo as chaves
+   de publicação em Ajustes — elas não viajam no backup.
+5. Só apague o aparelho antigo depois de conferir tudo no novo.
+
+### Preciso de internet para usar?
+
+Para o dia a dia, não: lançar fiado, ver clientes, receitas e estoque
+funciona no aparelho. Internet é necessária para sincronizar/backup,
+publicar o cardápio, receber pedidos do site e enviar mensagens.
+
+### Os dados somem se eu desinstalar o app?
+
+Os dados moram no aparelho e na cópia do Google Drive. Antes de
+desinstalar ou trocar de celular, confirme o backup atualizado em
+**Ajustes**. Com backup em dia, dá para restaurar em outro aparelho.
+
+### Quem pode ver o quê, resumindo?
+
+| | Vendedora | Admin | Cliente |
+|---|---|---|---|
+| Caderneta e fiado | Sim | Consulta | Não |
+| Encomendas | Sim | Sim | Só a dele, no link |
+| Formação de custos da encomenda | Sim | Sim | **Nunca** |
+| Receitas, estoque e financeiro | Não | Sim | Não |
+| Cardápio e preços de venda | Envia o link | Monta e publica | Sim, no link |
+
+---
+
+*Manual de uso do ChocoBete. Para publicação, chaves e problemas de
+servidor, veja `docs/operacao.md`. Para as regras que não podem mudar,
+veja `docs/regras-de-negocio.md`.*

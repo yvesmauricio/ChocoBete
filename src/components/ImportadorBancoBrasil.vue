@@ -106,6 +106,10 @@ async function onFileChange(event) {
       return
     }
 
+    if (resumo.gemeasNaoImportadas) {
+      s.notify(`${resumo.gemeasNaoImportadas} possível(is) gêmea(s) ficou(aram) de fora, como você escolheu.`, 'warning')
+      if (resumo.importadosCount === 0) return
+    }
     if (resumo.importadosCount === 0) {
       s.notify('Os lancamentos desse extrato ja estavam registrados.', 'warning')
       return

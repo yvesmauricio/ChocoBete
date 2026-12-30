@@ -14,9 +14,10 @@
           <button v-if="estado.falta > 0 && pedido.status !== 'cancelado'" type="button" class="cp-acao" @click="abrirFiado">Colocar no fiado</button>
           <button v-if="estado.id !== 'indefinido'" type="button" class="cp-acao" @click="$emit('receber', null)">Limpar</button>
         </template>
-        <button v-else type="button" class="cp-acao" @click="removerFiado">Tirar do fiado</button>
+        <button v-else type="button" class="cp-acao" @click="removerFiado">{{ fiadoQuitado ? 'Desvincular fiado quitado' : 'Tirar do fiado' }}</button>
       </div>
-      <p v-if="fiado" class="pg-nota">Fiado de {{ fiado.clienteNome }}. Os recebimentos são lançados na Caderneta.</p>
+      <p v-if="fiado && fiadoQuitado" class="pg-nota">Fiado de {{ fiado.clienteNome }} já quitado. Desvincular mantém o histórico na Caderneta.</p>
+      <p v-else-if="fiado" class="pg-nota">Fiado de {{ fiado.clienteNome }}. Os recebimentos são lançados na Caderneta.</p>
     </template>
 
     <div v-else-if="modo === 'valor'" class="pg-form">
@@ -55,7 +56,9 @@ import { ref, computed, watch } from 'vue'
 import { useStore } from '../../store.js'
 import { R$ } from '../../utils.js'
 import { getTodosClientes, getLojas, salvarClienteValidado, chaveTelefone, normalizar } from '../../composables/useCaderneta.js'
-import { estadoPagamento, totalDoPedido, lancarNoFiado, tirarDoFiado } from '../../modules/pagamentoPedido.js'
+import { estadoPagamento, totalDoPedido, lancarNoFiado, tirarDoFiado, fiadoQuitado as ehFiadoQuitado } from '../../modules/pagamentoPedido.js'
+import { validarVencimento } from '../../modules/fiadoRegras.js'
+import { useConfirm } from '../../composables/useConfirm.js'
 
 const props = defineProps({
   pedido: { type: Object, required: true },
@@ -65,6 +68,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['receber', 'mudou'])
 const s = useStore()
+const confirmar = useConfirm()
+const fiadoQuitado = computed(() => ehFiadoQuitado(props.fiado))
 const reais = (v) => `R$ ${R$(v)}`.replace('R$ R$', 'R$')
 const total = computed(() => totalDoPedido(props.pedido))
 const estado = computed(() => estadoPagamento(props.pedido, props.fiado))
@@ -103,12 +108,29 @@ async function abrirFiado() {
 }
 
 async function salvarNoFiado() {
+  const venc = validarVencimento(vencimento.value, { hojeISO: new Date().toLocaleDateString('sv') })
+  if (venc.erro) { s.notify(venc.erro, 'error'); return }
+  if (venc.aviso) {
+    const ok = await confirmar.ask(`${venc.aviso} Lançar assim mesmo?`,
+      { title: 'Vencimento no passado', confirmLabel: 'Lançar vencido', cancelLabel: 'Voltar' })
+    if (!ok) return
+  }
   salvando.value = true
   try {
     let id = clienteId.value
     if (id === 'novo') {
       const r = await salvarClienteValidado({ nome: props.nome, telefone: props.telefone, lojaId: lojaId.value })
-      id = r.ok ? r.id : r.dup?.id
+      // Duplicado (telefone já cadastrado, inclusive arquivado): oferece usar
+      // o cadastro existente em vez de falhar com "cliente não encontrado".
+      id = r.ok ? r.id : r.dup?.cliente?.id
+      if (!r.ok && id) {
+        const dup = r.dup.cliente
+        const ok = await confirmar.ask(
+          `Já existe ${dup.nome || 'um cliente'} cadastrado com esse telefone${dup.arquivado ? ' (arquivado)' : ''}. Lançar o fiado nesse cadastro${dup.arquivado ? ', reativando ele' : ''}?`,
+          { title: 'Cliente já cadastrado', confirmLabel: 'Usar esse cadastro', cancelLabel: 'Voltar' })
+        if (!ok) return
+        if (dup.arquivado) await salvarClienteValidado({ id, arquivado: false })
+      }
     }
     await lancarNoFiado(props.pedido, id, vencimento.value)
     modo.value = ''

@@ -136,10 +136,14 @@ async function coletarDados() {
   const entradas = financeiro.filter(e => e.categoria === 'Receita de Vendas' && Number(e.valor) > 0)
   const conc = conciliar({ entradas, fiados, clientes, hoje: hoje() })
   const hj = hoje()
-  const receitas = s.receitas.filter(r => !r.eh_intermediaria).map(r => ({
-    uuid: r.uuid, nome: r.nome, categoria: r.categoria, tamanho: r.tamanho,
-    custoUnit: s.getCustoTotal(r) / (r.rendimento || 1), preco: Number(r.preco_sugerido || 0),
-  }))
+  const receitas = s.receitas.filter(r => !r.eh_intermediaria).map(r => {
+    const info = s.getCustoInfo(r)
+    return {
+      uuid: r.uuid, nome: r.nome, categoria: r.categoria, tamanho: r.tamanho,
+      custoUnit: info.custoTotal / (r.rendimento || 1), preco: Number(r.preco_sugerido || 0),
+      custoCompleto: info.completo, faltandoCusto: info.faltando,
+    }
+  })
   const custoDoItem = criarCustoDoItem(receitas)
   // Produção semanal: usa TODAS as receitas (para reconhecer e descartar as intermediárias)
   const producao = analisarProducao({

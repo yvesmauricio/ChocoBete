@@ -29,6 +29,7 @@ export const FORMATO_DEFAULT = () => ({
   preco_modo: 'soma',     // 'soma' = soma dos sabores + adicional | 'fixo' = preço fechado
   preco_fixo: 0,
   adicional: 0,           // R$ somado no modo 'soma' (caixa, laço, montagem)
+  montagem: 0,            // R$/kit da montagem (opcional, campo novo): entra no CUSTO, não no preço
   margem: 40,             // % de lucro desejado sobre o preço de venda
 })
 
@@ -45,6 +46,7 @@ export function normalizarFormato(f) {
   x.preco_modo = x.preco_modo === 'fixo' ? 'fixo' : 'soma'
   x.preco_fixo = Math.max(0, Number(x.preco_fixo) || 0)
   x.adicional = Math.max(0, Number(x.adicional) || 0)
+  x.montagem = Math.max(0, Number(x.montagem) || 0)
   x.ativo = x.ativo !== false
   x.margem = Math.max(0, Math.min(90, Number(x.margem ?? 40) || 0))
   return x
@@ -92,9 +94,50 @@ export function custoDoKit(formato, { escolhas = null, opcoes = [], custoSabor, 
     const media = opcoes.reduce((t, o) => t + custoSabor(o.uuid), 0) / opcoes.length
     custoSabores = media * formato.capacidade
   }
-  const caixa = formato.caixa_uuid ? custoProduto(formato.caixa_uuid) : 0
-  const extras = formato.extras.reduce((t, e) => t + custoProduto(e.uuid) * e.qtd, 0)
-  return round2(custoSabores + caixa + extras)
+  return round2(custoSabores + custoFixoKit(formato, { custoProduto }).custo)
+}
+
+/**
+ * Custo fixo de 1 kit, sem os sabores: caixa + extras + montagem (se houver).
+ * `faltando` lista os uuids de caixa/extras sem custo (removidos ou sem preço):
+ * quem exibe marca "custo parcial" em vez de tratar como zero silencioso.
+ * existeProduto(uuid) é opcional; sem ele, custo zero conta como faltando.
+ */
+export function custoFixoKit(formato, { custoProduto, existeProduto = null }) {
+  const faltando = []
+  let custo = Math.max(0, Number(formato?.montagem) || 0)
+  const somar = (uuid, qtd) => {
+    if (!uuid || !(qtd > 0)) return
+    const unit = Number(custoProduto(uuid)) || 0
+    if (!(unit > 0) || (existeProduto && !existeProduto(uuid))) faltando.push(uuid)
+    custo += unit * qtd
+  }
+  somar(formato?.caixa_uuid, 1)
+  for (const e of formato?.extras || []) somar(e.uuid, Number(e.qtd) || 0)
+  return { custo: round2(custo), faltando, montagem: Math.max(0, Number(formato?.montagem) || 0) }
+}
+
+/**
+ * Quebra do preço cobrado num kit (C12/P24): quanto foi pelas trufas e quanto
+ * é o adicional, por kit. componentes = [{ precoUnit, qtd }] POR KIT, com o
+ * preço de venda de cada sabor (null = sabor não achado). Devolve null —
+ * esconde a quebra — se faltar sabor ou se o adicional ficar negativo além
+ * de arredondamento (preço atual dos sabores acima do que foi cobrado).
+ */
+export function quebraPrecoKit({ precoKit, componentes }) {
+  const preco = Number(precoKit)
+  if (!Number.isFinite(preco) || preco < 0 || !Array.isArray(componentes) || !componentes.length) return null
+  let trufas = 0
+  for (const c of componentes) {
+    const unit = c?.precoUnit == null ? NaN : Number(c.precoUnit)
+    const qtd = Number(c?.qtd) || 0
+    if (!Number.isFinite(unit) || unit < 0 || !(qtd > 0)) return null
+    trufas += unit * qtd
+  }
+  trufas = round2(trufas)
+  const adicionalBruto = round2(preco - trufas)
+  if (adicionalBruto < -0.01) return null
+  return { trufasPorKit: trufas, adicionalPorKit: Math.max(0, adicionalBruto), precoKit: round2(preco) }
 }
 
 /** Texto curto pra nota/pedido: "Caixa 5 trufas: 2x Tradicional, 3x Maracujá" */

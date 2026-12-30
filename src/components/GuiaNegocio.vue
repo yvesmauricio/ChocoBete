@@ -14,7 +14,7 @@
         <div class="gn-kpi">
           <div class="gn-kpi-topo">
             <div>
-              <div class="gn-kpi-rot">Vendido em {{ nomeMes }}</div>
+              <div class="gn-kpi-rot">Vendido no fiado em {{ nomeMes }}</div>
               <div class="gn-kpi-val">{{ R$(mes.vendido) }}</div>
             </div>
             <div class="gn-kpi-pilulas">

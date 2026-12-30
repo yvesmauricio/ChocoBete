@@ -27,7 +27,7 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // arquivo vivo, então ajuste de visual só precisa de deploy — sem republicar no D1.
 import TEMA_ATELIER_CSS from '../../public/tema-atelier.css?raw'
 // CSS/JS compartilhados das páginas públicas: fonte única em src/assets/.
-// Publicado no servidor/GitHub, a página referencia /cardapio-publico-v1.css|js
+// Publicado no servidor/GitHub, a página referencia /cardapio-publico-v2.css|js
 // (cache longo); balcão/arquivo embute o mesmo conteúdo (autossuficiente).
 import CARDAPIO_PUBLICO_CSS from '../assets/cardapio-publico.css?raw'
 import CARDAPIO_PUBLICO_JS from '../assets/cardapio-publico.js?raw'
@@ -291,17 +291,18 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
       const descricaoPdf = (cfg.descricao_origem_pdf || origemPadrao) === 'cardapio'
         ? descricaoPersonalizada
         : descricaoReceita
+      const preco = varejo19g
+        ? precoVarejo
+        : (cfg.preco_exibido != null ? Number(cfg.preco_exibido) : Number(r.preco_sugerido || 0))
       return {
         uuid: r.uuid,
         nome: nomeExibicao,
         nomeCardapio,
         categoria: categoriaFinal,
-        preco: varejo19g
-          ? precoVarejo
-          : (cfg.preco_exibido != null ? Number(cfg.preco_exibido) : Number(r.preco_sugerido || 0)),
+        preco,
         precoPropio: varejo19g,                          // true = o preço é deste cardápio, não o da receita
         precoFesta: Number(r.preco_sugerido || 0),       // referência: preço da Festa (só pra comparar)
-        semPreco: varejo19g && precoVarejo <= 0,         // 19g do Dia a dia ainda sem preço de varejo
+        semPreco: !(preco > 0),                          // sem preço não publica nem vende (P10)
         descricao: descricaoDigital,
         descricaoPdf,
         descricaoTipo,
@@ -844,7 +845,7 @@ function labelMinimoCategoria(cfgMinimo) {
   const partes = []
   if (cfgMinimo.valor > 0) partes.push(R$(cfgMinimo.valor))
   if (cfgMinimo.unidades > 0) partes.push(`${cfgMinimo.unidades} un.`)
-  return partes.join(' · ')
+  return partes.join(' ou ')
 }
 
 // ── Política de encomenda (antecedência / sinal) ───────────────────────────
@@ -1153,10 +1154,13 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // a foto só vai no HTML do botão — fora do JSON, pra não duplicar a imagem no arquivo
   const kitsJsonSeguro = JSON.stringify(kitsAtivos.map(({ foto, ...resto }) => resto)).replace(/</g, '\\u003c')
   // Preço curto na linha do nome (igual aos itens); o "a partir de" vai na linha de baixo
+  // Mesmo arredondamento da cobrança (precoInteiro/kitPreco: real inteiro
+  // para cima) — vitrine e caixa mostram o mesmo valor (C12).
+  const precoInteiroKit = (v) => Math.ceil(Math.round((Number(v) || 0) * 100) / 100)
   const kitPrecoTxt = (k) => {
-    if (k.modo === 'fixo') return R$(k.precoFixo)
+    if (k.modo === 'fixo') return R$(precoInteiroKit(k.precoFixo))
     const minimo = k.opcoes.reduce((m, o) => Math.min(m, o.preco), Infinity)
-    return R$(k.adicional + k.capacidade * (isFinite(minimo) ? minimo : 0))
+    return R$(precoInteiroKit(k.adicional + k.capacidade * (isFinite(minimo) ? minimo : 0)))
   }
   const kitMeta = (k) => `${k.capacidade} unidades`
   const kitAPartir = (k) => k.modo === 'fixo' ? '' : '<small class="kit-apartir">a partir de</small>'
@@ -1365,7 +1369,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 ${assetsExternos
-  ? '<link rel="stylesheet" href="/cardapio-publico-v1.css"><link rel="stylesheet" href="/tema-atelier.css">'
+  ? '<link rel="stylesheet" href="/cardapio-publico-v2.css"><link rel="stylesheet" href="/tema-atelier.css">'
   : `<style>${CARDAPIO_PUBLICO_CSS}
 ${TEMA_ATELIER_CSS}</style>`}
 </head>
@@ -1673,7 +1677,7 @@ ${TEMA_ATELIER_CSS}</style>`}
     var R_COM_ESCOLHA = ${JSON.stringify(!!comEscolhaRapido)};
   </script>
 ${modoBalcao ? `<script>${QRCODE_LIB_JS}</script>` : ''}
-${assetsExternos ? '<script src="/cardapio-publico-v1.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
+${assetsExternos ? '<script src="/cardapio-publico-v2.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
 </body>
 </html>`
 }

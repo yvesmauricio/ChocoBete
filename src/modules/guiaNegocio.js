@@ -4,6 +4,7 @@
 // Nada aqui lê banco nem mexe na tela — por isso dá para testar em Node.
 //
 // Base de tudo: as VENDAS REAIS da Caderneta (cad_fiados), não a produção.
+import { estaAberto } from './fiadoAberto.js'
 
 const DIA = 86400000
 const c2 = (n) => Math.round((Number(n) || 0) * 100) / 100
@@ -97,7 +98,7 @@ export function criarCustoDoItem(receitas) {
 
 // ── Pagamento de cada venda ──────────────────────────────────
 function situacaoPagamento(f, hoje) {
-  const aberto = f.status !== 'pago' && Number(f.saldo || 0) > 0.01
+  const aberto = estaAberto(f)
   const venc = f.dataVenc && ehIso(f.dataVenc) ? dia(f.dataVenc) : null
   if (aberto) {
     return { aberto: true, venc, diasVencido: venc ? Math.max(0, diasEntre(venc, hoje)) : 0 }
@@ -164,11 +165,31 @@ export function analisarClientes({ fiados, clientes, lojas, hoje }) {
     if (!fatos.length) fatos.push('Ainda sem histórico de pagamento suficiente')
 
     // Sugestão de limite de fiado
+    // I3: o limite é o teto TOTAL de fiado; o que ainda cabe desconta o
+    // saldo já aberto (senão o conselho autoriza dobrar a dívida).
+    const fmtLim = (v) => c2(v).toFixed(2).replace('.', ',')
     let conselho
-    if (status === 'bom') conselho = { texto: `Pode confiar: fiado até R$ ${Math.max(20, Math.round(Math.max(ticket * 2, maiorCompra) / 10) * 10)}.`, limite: Math.max(20, Math.round(Math.max(ticket * 2, maiorCompra) / 10) * 10) }
-    else if (status === 'atencao') conselho = { texto: saldoAtrasado > 0 ? 'Cobre o que está vencido antes de vender mais fiado.' : `Mantenha o fiado pequeno (até R$ ${Math.max(20, Math.round(ticket / 10) * 10)}).`, limite: Math.max(20, Math.round(ticket / 10) * 10) }
-    else if (status === 'problema') conselho = { texto: 'Venda só à vista, ou só depois de receber o que está atrasado.', limite: 0 }
-    else conselho = { texto: 'Cliente novo: comece com compras pequenas e veja como ela paga.', limite: null }
+    if (status === 'bom') {
+      const limite = Math.max(20, Math.round(Math.max(ticket * 2, maiorCompra) / 10) * 10)
+      const limiteDisponivel = c2(Math.max(0, limite - saldoAberto))
+      conselho = {
+        texto: saldoAberto > 0
+          ? `Pode confiar: fiado até R$ ${fmtLim(limite)} no total — já deve R$ ${fmtLim(saldoAberto)}, então cabem até R$ ${fmtLim(limiteDisponivel)} a mais.`
+          : `Pode confiar: fiado até R$ ${fmtLim(limite)}.`,
+        limite, limiteDisponivel,
+      }
+    } else if (status === 'atencao') {
+      const limite = Math.max(20, Math.round(ticket / 10) * 10)
+      const limiteDisponivel = c2(Math.max(0, limite - saldoAberto))
+      conselho = {
+        texto: saldoAtrasado > 0 ? 'Cobre o que está vencido antes de vender mais fiado.'
+          : saldoAberto > 0
+            ? `Mantenha o fiado pequeno (até R$ ${fmtLim(limite)} no total — já deve R$ ${fmtLim(saldoAberto)}, cabem até R$ ${fmtLim(limiteDisponivel)} a mais).`
+            : `Mantenha o fiado pequeno (até R$ ${fmtLim(limite)}).`,
+        limite, limiteDisponivel,
+      }
+    } else if (status === 'problema') conselho = { texto: 'Venda só à vista, ou só depois de receber o que está atrasado.', limite: 0, limiteDisponivel: 0 }
+    else conselho = { texto: 'Cliente novo: comece com compras pequenas e veja como ela paga.', limite: null, limiteDisponivel: null }
 
     resultado.push({
       id: cli.id, nome: cli.nome, funcao: cli.funcao || '', telefone: cli.telefone || '',
@@ -372,7 +393,7 @@ export function resumoDoMes({ fiados, custoDoItem, hoje }) {
     if (m === mes) { vendido += total; qtdVendas++; clientesMes.add(f.clienteId) }
     if (m === mesAnt) { vendidoAnt += total; if (Number(dia(f.dataVenda).slice(8, 10)) <= diaHoje) vendidoAntAteHoje += total }
     for (const p of f.pagamentos || []) if (mesDe(p.data) === mes) recebido += Number(p.valor || 0)
-    if (f.status !== 'pago' && Number(f.saldo || 0) > 0.01) {
+    if (estaAberto(f)) {
       aReceber += Number(f.saldo)
       if (f.dataVenc && dia(f.dataVenc) < hoje) atrasado += Number(f.saldo)
     }
@@ -387,11 +408,18 @@ export function resumoDoMes({ fiados, custoDoItem, hoje }) {
     lucroPorMes.set(m, (lucroPorMes.get(m) || 0) + lucroVenda)
     if (m === mes) { lucro += lucroVenda; fatComCusto += subsCusto; fatTotalItens += subs }
   }
-  // média de lucro dos 3 meses fechados anteriores (ignora meses sem venda)
+  // I1: média de lucro dos 3 meses fechados anteriores INCLUINDO mês ruim
+  // (lucro negativo), mês zerado e mês sem venda — desde que o negócio já
+  // existisse (havia venda em algum mês até ali). Excluir mês ruim fazia a
+  // "sobra estimada" e o "faltam R$ X" sempre otimistas.
+  const mesesComVenda = [...lucroPorMes.keys()].filter(m => m < mes).sort()
+  const primeiroMes = mesesComVenda[0] || null
   const anteriores = []
-  for (let i = 1; i <= 3; i++) {
-    const m = mesAnterior(mes, i)
-    if (lucroPorMes.has(m) && lucroPorMes.get(m) > 0) anteriores.push(lucroPorMes.get(m))
+  if (primeiroMes) {
+    for (let i = 1; i <= 3; i++) {
+      const m = mesAnterior(mes, i)
+      if (m >= primeiroMes) anteriores.push(lucroPorMes.get(m) || 0)
+    }
   }
   const lucroMedio = anteriores.length ? anteriores.reduce((a, b) => a + b, 0) / anteriores.length : lucro
   return {
@@ -400,7 +428,7 @@ export function resumoDoMes({ fiados, custoDoItem, hoje }) {
     variacao: vendidoAntAteHoje > 0 ? Math.round(((vendido - vendidoAntAteHoje) / vendidoAntAteHoje) * 100) : null,
     recebido: c2(recebido), aReceber: c2(aReceber), atrasado: c2(atrasado),
     qtdVendas, clientesAtivos: clientesMes.size, ticket: qtdVendas ? c2(vendido / qtdVendas) : 0,
-    lucro: c2(lucro), lucroMedio: c2(lucroMedio),
+    lucro: c2(lucro), lucroMedio: c2(lucroMedio), lucroMedioMeses: anteriores.length,
     coberturaCusto: fatTotalItens > 0 ? Math.round((fatComCusto / fatTotalItens) * 100) : null,
   }
 }
@@ -413,7 +441,7 @@ export function analisarLojas({ fiados, lojas, hoje, janela = 90 }) {
     if (!mapa.has(f.lojaId)) mapa.set(f.lojaId, { id: f.lojaId, nome: f.lojaNome || '', vendido: 0, vendas: 0, clientes: new Set(), aReceber: 0, atrasado: 0 })
     const l = mapa.get(f.lojaId)
     if (dia(f.dataVenda) >= desde) { l.vendido += Number(f.total || 0); l.vendas++; l.clientes.add(f.clienteId) }
-    if (f.status !== 'pago' && Number(f.saldo || 0) > 0.01) {
+    if (estaAberto(f)) {
       l.aReceber += Number(f.saldo)
       if (f.dataVenc && dia(f.dataVenc) < hoje) l.atrasado += Number(f.saldo)
     }
@@ -491,12 +519,14 @@ export function proximosPassos({ resumo, clientes, produtos, sumiram, metaRetira
       break
     }
   }
-  if (metaRetirada > 0 && resumo.lucroMedio > 0 && resumo.lucroMedio < metaRetirada) {
+  if (metaRetirada > 0 && resumo.lucroMedioMeses > 0 && resumo.lucroMedio < metaRetirada) {
     const falta = c2(metaRetirada - resumo.lucroMedio)
     cand.push({
       id: 'meta', icone: 'fa-bullseye', urgencia: 'media', score: 50,
       titulo: `Faltam ${R(falta)}/mês para sua retirada`,
-      texto: `Pelas vendas da Caderneta, sobram cerca de ${R(resumo.lucroMedio)} por mês e sua meta é ${R(metaRetirada)}. Preço melhor, combos e clientes de volta são os caminhos mais rápidos.`,
+      texto: resumo.lucroMedio > 0
+        ? `Pelas vendas da Caderneta, sobram cerca de ${R(resumo.lucroMedio)} por mês (média dos últimos ${resumo.lucroMedioMeses} ${resumo.lucroMedioMeses === 1 ? 'mês fechado' : 'meses fechados'}, incluindo os ruins) e sua meta é ${R(metaRetirada)}. Preço melhor, combos e clientes de volta são os caminhos mais rápidos.`
+        : `Pelas vendas da Caderneta, nos últimos ${resumo.lucroMedioMeses} ${resumo.lucroMedioMeses === 1 ? 'mês fechado' : 'meses fechados'} não sobrou lucro (média de ${R(resumo.lucroMedio)}) e sua meta é ${R(metaRetirada)}. Preço, custo e volume precisam de atenção antes de contar com a retirada.`,
       acao: { tipo: 'meta', rotulo: 'Ver meta' },
     })
   }

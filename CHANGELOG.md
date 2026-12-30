@@ -6,6 +6,34 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Pix na conta da empresa é de cliente**: Pix recebido novo na conta
+  marcada como empresarial entra direto como Receita de Vendas, sem ir
+  para "A classificar" (transferência de conta própria continua
+  interna). Na conta pessoal, Pix desconhecido continua a classificar.
+  Histórico já importado não muda.
+- **Correções da auditoria de lógica de negócio**: entrega conjunta não
+  cobra taxa dobrada; formação de custos do kit inclui caixa/extras/
+  montagem e marca custo parcial/incompleto; custo e quebra do kit
+  gravados no pedido na venda; estoque nunca trava produção (só avisa
+  falta/vencido e produz após confirmar), baixa transacional e aviso
+  de troca de unidade; fiado quitado não trava o pedido e fiado de
+  pedido é só-leitura na Caderneta; receber/quitar relê o banco;
+  mínimo do cardápio é valor OU quantidade; item sem preço não
+  publica; backup manual passa pelo sync e snapshot que falha aborta;
+  Pix novo desconhecido na conta pessoal vai para "A classificar" e
+  transações gêmeas
+  pedem confirmação; histórico financeiro não é reclassificado a cada
+  abertura; lucro médio inclui meses ruins. Nenhuma correção altera
+  dados existentes nem reescreve histórico.
+- **Manual de uso**: `docs/manual-usuario.md` em português simples,
+  por perfil (vendedora e Admin) e por tarefa — primeiros passos,
+  PIN, caderneta, encomendas e formação de custos, publicar cardápio,
+  receitas, estoque, produção, clientes, financeiro, etiquetas,
+  inteligência, backup/erros e perguntas frequentes. README linka.
+- **PIN definível no aparelho Vendedor**: se ainda não existe PIN, a
+  Área do Admin no aparelho da Bete mostra "Definir PIN agora" e cria o
+  PIN ali mesmo, sem precisar trocar o aparelho para Admin e voltar.
+  Com PIN existente, nada muda.
 - **Testes de backup e da API de pedidos**: 17 testes novos (35 no total)
   cobrindo ida-e-volta do backup, segredos fora do arquivo, recusa de
   arquivo inválido sem apagar dados, preço decidido no servidor,

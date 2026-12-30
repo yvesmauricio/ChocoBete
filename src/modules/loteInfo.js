@@ -3,9 +3,13 @@
 
 export function infoDoLote(itens = []) {
   const achar = (campo) => itens.find(i => i[campo])?.[campo]
+  // Zero digitado (cortesia/presente) é valor de verdade, diferente de "não
+  // informado" (null): sem distinguir, o lote de cortesia voltava a exibir o
+  // valor automático calculado pelos preços (C20).
+  const comValor = itens.find(i => i.valor_encomenda !== null && i.valor_encomenda !== undefined && i.valor_encomenda !== '')
   return {
     descricao_lote: achar('descricao_lote') || '',
-    valor_encomenda: Number(achar('valor_encomenda')) || 0,
+    valor_encomenda: comValor ? (Number(comValor.valor_encomenda) || 0) : null,
   }
 }
 
@@ -18,7 +22,7 @@ export function infoDosPedidos(pedidos, nomeDe, anteriores = []) {
   const atual = infoDoLote(anteriores)
   const antes = anteriores.find(i => i.info_pedidos)?.info_pedidos
   const manualDesc = atual.descricao_lote && atual.descricao_lote !== antes?.descricao
-  const manualValor = atual.valor_encomenda && atual.valor_encomenda !== antes?.valor
+  const manualValor = atual.valor_encomenda !== null && atual.valor_encomenda !== antes?.valor
   return {
     descricao_lote: manualDesc ? atual.descricao_lote : auto.descricao,
     valor_encomenda: manualValor ? atual.valor_encomenda : auto.valor,

@@ -10,7 +10,8 @@
           <div class="pc-resumo-txt">
             <b v-if="precisamAtencao">{{ precisamAtencao === 1 ? 'produto com preço' : 'produtos com preço' }} abaixo do ideal</b>
             <b v-else>Todos os preços estão saudáveis</b>
-            <span v-if="criticos">{{ criticos }} {{ criticos === 1 ? 'não cobre' : 'não cobrem' }} nem os custos.</span>
+            <span v-if="incompletos">{{ incompletos }} com custo incompleto (falta preço de ingrediente) — a conta está otimista.</span>
+            <span v-else-if="criticos">{{ criticos }} {{ criticos === 1 ? 'não cobre' : 'não cobrem' }} nem os custos.</span>
             <span v-else-if="precisamAtencao">Cobrem os custos, mas deixam pouca sobra para você.</span>
             <span v-else>Cada venda cobre custos, fiado e deixa sobra para você crescer.</span>
           </div>
@@ -34,7 +35,7 @@
       </button>
       <div v-if="comoAberto" class="pc-base">
         <div class="pc-base-linhas">
-          <div><i class="fas fa-bowl-food"></i> Ingredientes <small>custo de cada receita</small></div>
+          <div><i class="fas fa-bowl-food"></i> Ingredientes <small>custo de reposição de cada receita (última compra, já com mão de obra)</small></div>
           <div>
             <i class="fas fa-house"></i> Custos fixos <b>{{ Math.round(base.fixosPct * 100) }}%</b>
             <small v-if="base.fonte === 'financeiro'">{{ R$(base.fixosMensais) }}/mês, do seu Financeiro</small>
@@ -49,6 +50,7 @@
             <small>{{ base.metaRetirada > 0 ? 'sua meta de retirada ÷ faturamento' : 'defina a meta em Ajustes' }}</small>
           </div>
         </div>
+        <p class="pc-dica">A “sobra” daqui já desconta custos fixos e fiado, por isso é menor que a margem das Receitas (boa: 50–65%, sem fixos) e que a meta do kit. São réguas diferentes do mesmo preço.</p>
         <div class="pc-leg-regua">
           <b>Régua de cada produto:</b>
           <span><i class="z-custo"></i> ingredientes</span>
@@ -78,7 +80,7 @@
             <span class="pc-item-info">
               <span class="pc-item-l1">
                 <span class="pc-item-nome">{{ p.nome }}</span>
-                <span class="pc-selo" :class="'s-' + p.status">{{ ROTULO_CURTO[p.status] }}</span>
+                <span class="pc-selo" :class="'s-' + p.status">{{ p.custoIncompleto ? 'Custo incompleto' : ROTULO_CURTO[p.status] }}</span>
               </span>
               <span class="pc-item-l2">
                 Cobra <b>{{ R$(p.preco) }}</b>
@@ -118,6 +120,10 @@
               </div>
             </div>
 
+            <div v-if="p.custoIncompleto" class="pc-alerta">
+              <i class="fas fa-triangle-exclamation"></i> Custo incompleto: falta preço de {{ p.faltandoCusto.join(', ') }}.
+              O preço certo e a sobra estão otimistas até cadastrar — não aprove o preço só por esta conta.
+            </div>
             <div v-if="p.longe" class="pc-alerta">
               <i class="fas fa-lightbulb"></i> Pela conta, o preço ideal seria {{ R$(p.certo) }} — alto demais para cobrar de uma vez.
               O custo da receita está pesando; vale olhar ingredientes, rendimento ou tamanho da porção, e subir o preço aos poucos.
@@ -187,18 +193,23 @@ watch(() => s.tab, (t) => { if (t === 'inteligencia') carregar() })
 const metaRetirada = computed(() => Number(s.company?.meta_salario_mensal || 0))
 const base = computed(() => baseFinanceira({ relatorio: s.relatorioMensalMei, hoje: hoje(), metaRetirada: metaRetirada.value }))
 const risco = computed(() => riscoFiado({ fiados: fiados.value, hoje: hoje() }))
-const receitasFinais = computed(() => s.receitas.filter(r => !r.eh_intermediaria).map(r => ({
-  uuid: r.uuid, nome: r.nome, categoria: r.categoria,
-  custoUnit: s.getCustoTotal(r) / (r.rendimento || 1), preco: Number(r.preco_sugerido || 0),
-})))
+const receitasFinais = computed(() => s.receitas.filter(r => !r.eh_intermediaria).map(r => {
+  const info = s.getCustoInfo(r)
+  return {
+    uuid: r.uuid, nome: r.nome, categoria: r.categoria,
+    custoUnit: info.custoTotal / (r.rendimento || 1), preco: Number(r.preco_sugerido || 0),
+    custoCompleto: info.completo, faltandoCusto: info.faltando,
+  }
+}))
 const itens = computed(() => listaPrecoCerto({
   receitas: receitasFinais.value, base: base.value, risco: risco.value,
   fiados: fiados.value, historicoPrecos: historicoPrecos.value, hoje: hoje(),
 }))
 const criticos = computed(() => itens.value.filter(p => p.status === 'prejuizo' || p.status === 'abaixo_piso').length)
 const aposApertado = computed(() => itens.value.filter(p => p.status === 'abaixo_alvo').length)
-const saudaveis = computed(() => itens.value.filter(p => p.status === 'ok').length)
-const precisamAtencao = computed(() => criticos.value + aposApertado.value)
+const incompletos = computed(() => itens.value.filter(p => p.custoIncompleto).length)
+const saudaveis = computed(() => itens.value.filter(p => p.status === 'ok' && !p.custoIncompleto).length)
+const precisamAtencao = computed(() => itens.value.filter(p => p.status !== 'ok' || p.custoIncompleto).length)
 const alvoPct = computed(() => itens.value[0]?.alvoPct ?? Math.round(Math.min(0.4, Math.max(0.15, base.value.retiradaPct + 0.05)) * 100))
 
 // ── Filtros, busca e "ver mais" ──────────────────────────────
@@ -216,8 +227,8 @@ watch(precisamAtencao, (n) => { if (n === 0 && filtro.value === 'atencao') filtr
 watch([filtro, busca], () => { verTodos.value = false })
 const filtrados = computed(() => {
   let l = itens.value
-  if (filtro.value === 'atencao') l = l.filter(p => p.status !== 'ok')
-  else if (filtro.value === 'ok') l = l.filter(p => p.status === 'ok')
+  if (filtro.value === 'atencao') l = l.filter(p => p.status !== 'ok' || p.custoIncompleto)
+  else if (filtro.value === 'ok') l = l.filter(p => p.status === 'ok' && !p.custoIncompleto)
   const q = busca.value.trim().toLowerCase()
   return q ? l.filter(p => p.nome.toLowerCase().includes(q)) : l
 })

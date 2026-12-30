@@ -63,10 +63,16 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
   // natureza: 'entrada' | 'operacional' | 'pessoal' | 'interna'
   // ─────────────────────────────────────────────────────────────
   //
-  // Conta PJ → PagBank   (banco: 'pagbank')
-  // Conta PF → Itaú / BB (banco: 'itau' | 'bb')
-  // REGRA: TODO pix recebido = Receita de Vendas (empresa),
-  //        mesmo vindo do Itaú (período de migração PF→PJ).
+  // Conta da empresa: a marcada com natureza 'empresarial' no cadastro
+  // de contas (Ajustes). Sem conta resolvida, vale a convenção antiga do
+  // sistema: PagBank é a conta PJ e Itaú/BB são PF.
+  // REGRA (F2, ajustada): Pix recebido NOVO sem correspondência (regra
+  // aprendida, conta própria, renda pessoal) na conta da EMPRESA é de
+  // cliente e entra como Receita de Vendas; na conta PESSOAL cai em
+  // "A classificar" — empréstimo, reembolso ou devolução não viram
+  // receita MEI sozinhos. Ao classificar uma vez, o app aprende a
+  // descrição e acerta as próximas. Histórico já classificado não muda
+  // (reclassificação mantém o comportamento antigo).
   //
   // Transferências entre contas PRÓPRIAS (Itaú→PagBank ou PagBank→Itaú):
   //   natureza 'interna' → excluída dos totais de receita e despesa.
@@ -188,8 +194,17 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
   // PIX recebidos de Evelyn Ribeiro não compõem receita MEI (renda pessoal separada do negócio)
   const NOMES_RENDA_PESSOAL = ['evelyn', 'evelyn ribeiro']
 
+  // F3: nome pessoal só casa como NOME INTEIRO (palavra(s) completa(s) na
+  // descrição), nunca como pedaço de outra palavra — cliente com nome
+  // parecido não vira transferência interna/renda pessoal por substring.
+  // As regras/nomes em si não mudam.
+  function contemNomeInteiro(descNorm, nome) {
+    const palavras = ` ${String(descNorm || '').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim()} `
+    return palavras.includes(` ${nome} `)
+  }
+
   function hasNomeRendaPessoal(descNorm) {
-    return NOMES_RENDA_PESSOAL.some(nome => descNorm.includes(nome))
+    return NOMES_RENDA_PESSOAL.some(nome => contemNomeInteiro(descNorm, nome))
   }
 
   function isMovimentoTransferenciaSaida(tipoNorm, valorNum) {
@@ -212,7 +227,7 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
   }
 
   function hasNomeProprietario(descNorm) {
-    return NOMES_PROPRIETARIOS.some(nome => descNorm.includes(nome))
+    return NOMES_PROPRIETARIOS.some(nome => contemNomeInteiro(descNorm, nome))
   }
 
   function isTransferenciaInterna(descNorm, tipoNorm, valorNum) {
@@ -278,6 +293,10 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
       entradasPorValor.set(chave, bucket)
     })
 
+    // F4: pareamento 1-para-1 — cada entrada explica no máximo UMA saída.
+    // Se duas entradas servem para a mesma saída (ambiguidade), não
+    // reconcilia sozinho: fica para a pessoa classificar.
+    const entradasUsadas = new Set()
     atualizados.forEach((item, index) => {
       if (item.editado_manualmente) return
 
@@ -285,9 +304,12 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
       const tipoNorm = normalizarTipoFinanceiro(item.tipo)
       if (!isMovimentoTransferenciaSaida(tipoNorm, valor)) return
 
-      const candidatos = entradasPorValor.get(Math.abs(valor).toFixed(2)) || []
-      const par = candidatos.find(({ item: entrada }) => isParTransferenciaInterna(item, entrada))
-      if (!par) return
+      const candidatos = (entradasPorValor.get(Math.abs(valor).toFixed(2)) || [])
+        .filter(({ item: entrada, index: entradaIndex }) =>
+          !entradasUsadas.has(entradaIndex) && isParTransferenciaInterna(item, entrada))
+      if (candidatos.length !== 1) return
+      const par = candidatos[0]
+      entradasUsadas.add(par.index)
 
       atualizados[index] = {
         ...atualizados[index],
@@ -315,6 +337,9 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
     const valorNum = Number(valor || 0)
     const contaEmpresarial = conta?.natureza === 'empresarial'
     const contaPessoal = conta?.natureza === 'pessoal'
+    // Conta da empresa: marcação explícita do cadastro manda; sem conta
+    // resolvida, PagBank segue sendo a PJ pela convenção antiga.
+    const contaDaEmpresa = contaEmpresarial || (!conta && banco === 'pagbank')
 
     // ── Regra aprendida com o usuário tem prioridade sobre tudo ──
     // Se o usuário já classificou manualmente um lançamento com esta mesma
@@ -350,11 +375,19 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
       return { categoria: 'Renda Pessoal', natureza: 'pessoal' }
     }
 
-    // 3b. Demais PIX recebidos de clientes → Receita de Vendas MEI
+    // 3b. Demais PIX recebidos: na conta da EMPRESA, recebimento é de
+    // cliente — entra como Receita de Vendas, inclusive em lançamento
+    // NOVO sem correspondência (regra aprendida/conta própria/renda
+    // pessoal já tratados acima; transferência própria nunca vira
+    // receita). Na conta PESSOAL, lançamento novo sem correspondência
+    // fica "A classificar", fora da receita MEI, até a pessoa confirmar
+    // (e aí o app aprende a descrição). No histórico (reclassificação)
+    // mantém Receita de Vendas, como sempre foi.
     if (
       (tipoNorm.includes('pix recebido') || tipoNorm.includes('qr code pix recebido') ||
         tipoNorm.includes('pix transf')) && valorNum > 0
     ) {
+      if (novo && !contaDaEmpresa) return { categoria: 'A classificar', natureza: 'operacional' }
       return { categoria: 'Receita de Vendas', natureza: 'entrada' }
     }
 
@@ -529,6 +562,8 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
     }
 
     // ── fallback ─────────────────────────────────────────────
+    // Entrada nova sem correspondência também não vira receita sozinha.
+    if (novo && valorNum > 0) return { categoria: 'A classificar', natureza: 'operacional' }
     return {
       categoria: valorNum >= 0 ? 'Outras Receitas' : 'Outras Despesas',
       natureza: valorNum >= 0 ? 'entrada' : 'operacional'
@@ -566,6 +601,53 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
       hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24)
     }
     return `fin-${(hash >>> 0).toString(36)}-${base}`
+  }
+
+  /**
+   * F1 — Planeja a importação sem descartar transação gêmea em silêncio.
+   * `preparados`: lançamentos normalizados do arquivo (na ordem do extrato).
+   * `existentes`: lançamentos já gravados.
+   * Devolve { novos, gemeas, duplicados }:
+   *  - novos: primeira ocorrência de cada assinatura que ainda não existe;
+   *  - gemeas: 2ª+ ocorrência da MESMA assinatura dentro do arquivo (pode
+   *    ser Pix gêmeo legítimo) — quem chama pergunta antes de importar;
+   *    ganham hash próprio (`#2`, `#3`…, campo aditivo `ocorrencia_gemea`)
+   *    para o índice único e o merge enxergarem lançamentos separados, e
+   *    reimportar o mesmo arquivo reconhece a gêmea já importada;
+   *  - duplicados: já existiam (inclui gêmea já importada antes).
+   */
+  function planejarImportacaoFinanceiro(preparados = [], existentes = []) {
+    const assinaturasExistentes = new Set()
+    const hashesExistentes = new Set()
+    for (const item of existentes) {
+      getAssinaturasDuplicidadeFinanceiro(item).forEach(a => assinaturasExistentes.add(a))
+      if (item.hash_duplicidade) hashesExistentes.add(item.hash_duplicidade)
+    }
+    const ocorrenciasNoArquivo = new Map()
+    const novos = []
+    const gemeas = []
+    let duplicados = 0
+    for (const item of preparados) {
+      const assinaturas = getAssinaturasDuplicidadeFinanceiro(item)
+      const grupo = assinaturas[2] // data|valor|descrição
+      const ocorrencia = (ocorrenciasNoArquivo.get(grupo) || 0) + 1
+      ocorrenciasNoArquivo.set(grupo, ocorrencia)
+      if (ocorrencia > 1) {
+        const hashGemea = `${item.hash_duplicidade}#${ocorrencia}`
+        if (hashesExistentes.has(hashGemea)) { duplicados++; continue }
+        gemeas.push({ ...item, hash_duplicidade: hashGemea, ocorrencia_gemea: ocorrencia })
+        continue
+      }
+      if (assinaturas.some(a => assinaturasExistentes.has(a)) ||
+          (item.hash_duplicidade && hashesExistentes.has(item.hash_duplicidade))) {
+        duplicados++
+        continue
+      }
+      assinaturas.forEach(a => assinaturasExistentes.add(a))
+      if (item.hash_duplicidade) hashesExistentes.add(item.hash_duplicidade)
+      novos.push(item)
+    }
+    return { novos, gemeas, duplicados }
   }
 
   function normalizarLancamentoFinanceiro(dados = {}) {
@@ -628,6 +710,7 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
     TERMOS_ESTRITOS_INTERNA,
     NOMES_PROPRIETARIOS,
     NOMES_RENDA_PESSOAL,
+    contemNomeInteiro,
     hasNomeRendaPessoal,
     isMovimentoTransferenciaSaida,
     isMovimentoTransferenciaEntrada,
@@ -640,6 +723,7 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
     classificarLancamentoFinanceiro,
     getAssinaturasDuplicidadeFinanceiro,
     getHashDuplicidadeFinanceiro,
+    planejarImportacaoFinanceiro,
     normalizarLancamentoFinanceiro
   }
 }

@@ -974,7 +974,7 @@
                   <span class="pd-item-nome">
                     {{ nomeExibicaoItemPedido(item) }}
                     <small v-if="precoUnitItem(item) !== null">{{ R$(precoUnitItem(item)) }} cada</small>
-                    <small v-if="detalheKit(item)" class="pd-item-kit">Trufas {{ R$(detalheKit(item).trufasPorKit) }} + adicional {{ R$(detalheKit(item).adicionalPorKit) }} por kit</small>
+                    <small v-if="detalheKit(item, idx)" class="pd-item-kit">Trufas {{ R$(detalheKit(item, idx).trufasPorKit) }} + adicional {{ R$(detalheKit(item, idx).adicionalPorKit) }} por kit</small>
                     <small v-if="prontasDoItem(item)" class="pd-item-pronta"><i class="fas fa-box-open"></i> {{ prontasDoItem(item) }} já {{ prontasDoItem(item) === 1 ? 'pronta' : 'prontas' }}, fora da produção</small>
                     <span v-if="componentesKitPedido(item).length" class="pd-item-subitens">
                       <span v-for="(sub, subIdx) in componentesKitPedido(item)" :key="sub.nome + subIdx"><b>{{ sub.qtd }}×</b> {{ sub.nome }}<em v-if="prontasDoComponente(item, subIdx, sub.qtd)" class="pd-item-pronta"> · {{ prontasDoComponente(item, subIdx, sub.qtd) }} já prontas</em></span>
@@ -1004,7 +1004,7 @@
               <div v-if="formacaoCustos" class="pd-card pd-custos">
                 <button type="button" class="pd-prod-cab" :aria-expanded="custosAbertos" @click="custosAbertos = !custosAbertos">
                   <i class="fas fa-calculator"></i> <span>Formação de custos</span>
-                  <em>custo {{ R$(formacaoCustos.custoTotal) }} · margem {{ formacaoCustos.margemPct.toFixed(0) }}%</em>
+                  <em>custo {{ R$(formacaoCustos.custoTotal) }}{{ formacaoCustos.parcial ? ' (parcial)' : '' }} · margem {{ formacaoCustos.margemPct.toFixed(0) }}%{{ formacaoCustos.parcial ? '*' : '' }}</em>
                   <i class="fas pd-prod-seta" :class="custosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </button>
                 <div v-if="custosAbertos" class="pd-custos-corpo">
@@ -1026,9 +1026,9 @@
                   </template>
                   <div v-if="formacaoCustos.maoDeObra > 0.005" class="pd-linha"><span>Mão de obra</span><b>{{ R$(formacaoCustos.maoDeObra) }}</b></div>
                   <div v-if="formacaoCustos.outros > 0.005" class="pd-linha"><span>Sub-receitas e outros custos</span><b>{{ R$(formacaoCustos.outros) }}</b></div>
-                  <div class="pd-linha pd-linha--total"><span>Custo total da encomenda</span><b>{{ R$(formacaoCustos.custoTotal) }}</b></div>
+                  <div class="pd-linha pd-linha--total"><span>Custo total da encomenda{{ formacaoCustos.parcial ? ' (parcial)' : '' }}</span><b>{{ R$(formacaoCustos.custoTotal) }}</b></div>
                   <div class="pd-linha"><span>Lucro bruto</span><b class="pd-verde">{{ R$(formacaoCustos.lucro) }} · {{ formacaoCustos.margemPct.toFixed(0) }}%</b></div>
-                  <p class="pd-vazio pd-prod-nota">Custos calculados com os preços atuais dos insumos e das receitas. A taxa de entrega não entra na margem.</p>
+                  <p class="pd-vazio pd-prod-nota">{{ formacaoCustos.doSnapshot ? 'Custos gravados na venda (não mudam com reajuste de insumo ou preço).' : 'Custos calculados com os preços atuais dos insumos e das receitas.' }} A taxa de entrega não entra na margem.<template v-if="formacaoCustos.parcial"> Custo parcial: falta receita, caixa ou extra de algum item.</template></p>
                 </div>
               </div>
 
@@ -1207,14 +1207,16 @@
 import { planoDeProducao, diaDeProducao, eventoDeProducao, ehLotePedido, acharReceita, cavidades, prontasDoItem, prontasDoComponente } from '../modules/producaoPedidos.js'
 import { sincronizarProducaoAgendada } from '../services/producaoAgendada.js'
 import { montarClientes } from '../modules/clientesPedidos.js'
-import { nomeExibicaoItemPedido, componentesKitPedido } from '../modules/pedidoItens.js'
+import { nomeExibicaoItemPedido, componentesKitPedido, componentesOriginaisKitPedido } from '../modules/pedidoItens.js'
 import PedidoCard from '../components/pedidos/PedidoCard.vue'
 import PagamentoPedido from '../components/pedidos/PagamentoPedido.vue'
 import TelaPedidos from '../components/pedidos/TelaPedidos.vue'
 import EditarPedido from '../components/pedidos/EditarPedido.vue'
 import { useConfirm } from '../composables/useConfirm.js'
 import MenuAcoes from '../components/MenuAcoes.vue'
-import { estadoPagamento } from '../modules/pagamentoPedido.js'
+import { estadoPagamento, fiadoQuitado, fiadoAberto, registroDestinoRecebido, desvincularFiadoQuitado } from '../modules/pagamentoPedido.js'
+import { montarSnapshotCustoPedido } from '../modules/snapshotCustoPedido.js'
+import { zerarTaxaComplemento, restaurarTaxaComplemento } from '../modules/entregaConjunta.js'
 import { liveQuery } from 'dexie'
 import { gerarImagemComprovante } from '../modules/comprovante.js'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
@@ -1239,7 +1241,7 @@ import BaseModal from '../components/BaseModal.vue'
 import KitsMontaveisModal from '../components/KitsMontaveisModal.vue'
 import { useCapaFotos } from '../composables/useCapaFotos.js'
 import TelaHeader from '../components/TelaHeader.vue'
-import { carregarKits, carregarCapaKits } from '../modules/kitsMontaveis.js'
+import { carregarKits, carregarCapaKits, custoFixoKit, quebraPrecoKit } from '../modules/kitsMontaveis.js'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import { nivelMargem, MARGEM_NIVEIS } from '../modules/margem.js'
 import '../assets/lista-padrao.css'
@@ -1566,11 +1568,27 @@ const telefoneDoCliente = (p) => clientePorPedido.value.get(p.uuid)?.telefone ||
 // Voltou de Clientes (ou o sync trouxe dados novos): relê o cadastro sem mexer na lista de pedidos
 watch([() => s.tab, () => s.dadosVersao], () => { if (pedidosPainelAberto.value) carregarClientesSalvos() })
 
+// Custo + quebra do kit gravados na venda (snapshot aditivo; pedido antigo
+// sem ele usa o cálculo atual na tela). Nunca vai pro cliente.
+async function snapshotCusto(pedido) {
+  try {
+    if (!kitsMontaveis.value.length) kitsMontaveis.value = await carregarKits().catch(() => [])
+    return montarSnapshotCustoPedido(pedido, {
+      receitas: s.receitas || [],
+      custoReceita: (r, qtd) => s.getCustoProducaoReceita(r, qtd),
+      maoDeObraReceita: (r, qtd) => s.getCustoMaoDeObra(r) * (qtd / (Number(r.rendimento) || 1)),
+      formatosKit: kitsMontaveis.value,
+      custoProduto: (uuid) => s.getPrecoUnitarioInsumo((s.produtos || []).find(x => x.uuid === uuid)) || 0,
+    })
+  } catch { return null }
+}
+
 async function onMensagemJanela(event) {
   if (event.data === 'cardapio-recarregar') { telaCheiaRecarga.value++; return }
   if (event.data?.tipo !== 'cardapio:pedido-balcao' || !event.data?.pedido) return
   const pedido = event.data.pedido
   try {
+    if (!pedido.custoSnapshot) pedido.custoSnapshot = await snapshotCusto(pedido)
     await salvarPedidoCardapio(pedido)
     sincronizarDepois(true)
     s.notify?.(`Pedido de ${pedido.clienteNome || 'balcão'} salvo!`, 'success')
@@ -1773,12 +1791,38 @@ useVoltarAndroid(editandoPedido, () => { editandoPedido.value = false })
 // (o editor é fechado ao abrir outro pedido, em abrirPedidoDetalhe)
 async function salvarEdicao(pedido, campos) {
   campos.editadoEm = new Date().toISOString()
+  const fiado = fiadosPorPedido.value[pedido.uuid]
+  const mudouValor = campos.total != null && Math.abs(Number(campos.total) - Number(pedido.total || 0)) > 0.005
+  if (mudouValor && fiadoQuitado(fiado)) {
+    // Fiado quitado não trava a edição (P3): desvincula mantendo o histórico
+    // na Caderneta e o já recebido vira pagoValor (excedente fica registrado).
+    const recebidoAntes = Number(pedido.total) || 0
+    const pagoValor = Math.min(recebidoAntes, Number(campos.total) || 0)
+    campos.pagoValor = pagoValor
+    campos.edicaoAposFiadoQuitado = {
+      em: campos.editadoEm, totalAnterior: recebidoAntes, totalNovo: Number(campos.total) || 0,
+      excedente: Math.max(0, Math.round((recebidoAntes - (Number(campos.total) || 0)) * 100) / 100),
+    }
+    try { await desvincularFiadoQuitado(pedido.uuid, { pagoValor }) } catch { /* segue: fiado quitado não bloqueia */ }
+  }
+  if (campos.itens) {
+    // Itens mudaram: snapshot de custo novo, guardando o anterior (aditivo).
+    const snap = await snapshotCusto({ ...pedido, ...campos })
+    if (snap) {
+      if (pedido.custoSnapshot) campos.custoSnapshotAnterior = pedido.custoSnapshot
+      campos.custoSnapshot = snap
+    }
+  }
   Object.assign(pedido, campos)
   editandoPedido.value = false
   await atualizarStatusPedidoCardapio(pedido.uuid, pedido.status, campos)
   if (pedido.origem === 'site') {
     await atualizarPedidoNoServidor(pedido.uuid, pedido.status, pedido) // status em dia antes de a edição carimbar o pedido
-    editarPedidoNoServidor(pedido.uuid, campos)
+    // Custo é interno: snapshot nunca sobe pro servidor.
+    const camposServidor = { ...campos }
+    delete camposServidor.custoSnapshot
+    delete camposServidor.custoSnapshotAnterior
+    editarPedidoNoServidor(pedido.uuid, camposServidor)
   }
   sincronizarDepois(true)
   if (campos.itens && pedido.agendadoPara) await atualizarProducaoNaCozinha(pedido.agendadoPara)
@@ -1832,30 +1876,45 @@ function acaoDoPedido(id) {
   }
   acoes[id]?.()
 }
-function temFiado(p) {
-  if (!fiadosPorPedido.value[p.uuid]) return false
-  s.notify('Este pedido está no fiado. Tire do fiado antes de cancelar ou excluir.', 'error')
+// Só fiado ABERTO trava cancelar/excluir; quitado é histórico e não trava (P3).
+function temFiadoAberto(p) {
+  if (!fiadoAberto(fiadosPorPedido.value[p.uuid])) return false
+  s.notify('Este pedido tem fiado em aberto. Receba ou tire do fiado antes de cancelar ou excluir.', 'error')
   return true
 }
 
 async function cancelarPedido(pedido) {
-  if (temFiado(pedido)) return
+  if (temFiadoAberto(pedido)) return
+  const fiado = fiadosPorPedido.value[pedido.uuid]
+  const recebido = estadoPagamento(pedido, fiado).recebido
   const avisoPronto = pedido.status === 'pronto' ? '\n\nO pedido já está pronto: o produto continua feito e vira sobra (venda avulsa, doação ou perda).' : ''
-  const ok = await confirmar.ask(`Cancelar o pedido ${pedido.codigo ? `nº ${pedido.codigo}` : ''} de ${nomeDoCliente(pedido) || 'cliente'}? Ele continua no histórico.${avisoPronto}`,
+  const avisoRecebido = recebido > 0 ? `\n\nJá foram recebidos ${R$(recebido)}${fiadoQuitado(fiado) ? ' (fiado quitado — o histórico fica na Caderneta)' : ''}.` : ''
+  const ok = await confirmar.ask(`Cancelar o pedido ${pedido.codigo ? `nº ${pedido.codigo}` : ''} de ${nomeDoCliente(pedido) || 'cliente'}? Ele continua no histórico.${avisoPronto}${avisoRecebido}`,
     { title: 'Cancelar pedido', confirmLabel: 'Cancelar pedido', cancelLabel: 'Manter' })
   if (!ok) return
+  // Destino do valor recebido: só registro aditivo no pedido, sem mexer no fiado.
+  let destino = 'sem_recebimento'
+  if (recebido > 0) {
+    const devolvido = await confirmar.ask(`O que foi feito com os ${R$(recebido)} já recebidos? Isso fica registrado no pedido cancelado.`,
+      { title: 'Destino do valor recebido', confirmLabel: 'Devolvido ao cliente', cancelLabel: 'Ficou retido / crédito' })
+    destino = devolvido ? 'devolvido' : 'retido_credito'
+  }
   const canceladoEm = new Date().toISOString()
+  const cancelamentoDestino = registroDestinoRecebido(pedido, fiado, destino, canceladoEm)
   pedido.status = 'cancelado'
   pedido.canceladoEm = canceladoEm
-  await atualizarStatusPedidoCardapio(pedido.uuid, 'cancelado', { canceladoEm })
+  pedido.cancelamentoDestino = cancelamentoDestino
+  await atualizarStatusPedidoCardapio(pedido.uuid, 'cancelado', { canceladoEm, cancelamentoDestino })
   if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, 'cancelado', pedido)
   sincronizarDepois(true)
   await atualizarProducaoNaCozinha(pedido.agendadoPara)
 }
 
 async function removerPedido(pedido) {
-  if (temFiado(pedido)) return
-  const ok = await confirmar.ask(`Excluir o pedido de ${nomeDoCliente(pedido) || (pedido.origem === 'site' ? 'site' : 'balcão')}? Ele é apagado de vez.`,
+  if (temFiadoAberto(pedido)) return
+  const avisoFiado = fiadoQuitado(fiadosPorPedido.value[pedido.uuid])
+    ? ' O fiado quitado continua no histórico da Caderneta.' : ''
+  const ok = await confirmar.ask(`Excluir o pedido de ${nomeDoCliente(pedido) || (pedido.origem === 'site' ? 'site' : 'balcão')}? Ele é apagado de vez.${avisoFiado}`,
     { title: 'Excluir pedido', confirmLabel: 'Excluir', cancelLabel: 'Manter' })
   if (!ok) return
   await excluirPedidoCardapio(pedido.uuid)
@@ -2058,38 +2117,65 @@ const resumoCandidato = (c) => `${R$(c.total)} · ${c.agendadoPara ? dataCurtaPe
 
 // Junta os pedidos numa entrega só. O principal é o que já tem a taxa (ou é entrega); os outros herdam
 // tipo de recebimento, endereço, data e hora e deixam de cobrar taxa.
+const semUndefined = (o) => { for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k]; return o }
 async function juntarEntrega(pedido, alvo) {
   const todos = [...new Map([...membrosAbertosDoGrupo(pedido), ...membrosAbertosDoGrupo(alvo)].map(x => [x.uuid, x])).values()]
   const raiz = todos.find(x => Number(x.entregaValor) > 0) || todos.find(isEntrega) || todos.find(x => x.uuid === raizDoGrupo(alvo)) || todos[0]
+  const complementos = todos.filter(x => x.uuid !== raiz.uuid)
+  // Zerar a taxa do complemento desencontraria fiado (saldo continua com a
+  // taxa) ou pagamento já feito acima do novo total: nesses casos não junta.
+  for (const m of complementos) {
+    if (Number(m.entregaValor) > 0 && fiadosPorPedido.value[m.uuid]) {
+      s.notify?.('Um dos pedidos tem fiado com a taxa incluída. Ajuste o fiado na Caderneta antes de juntar a entrega.', 'error')
+      return
+    }
+    const novoTotal = zerarTaxaComplemento(m).total
+    if (m.pagoValor != null && Number(m.pagoValor) > novoTotal + 0.005) {
+      s.notify?.('Um dos pedidos já foi pago acima do total sem a taxa. Confira o recebimento antes de juntar a entrega.', 'error')
+      return
+    }
+  }
   const comData = raiz.agendadoPara ? raiz : todos.find(x => x.agendadoPara)
   const datas = new Set()
   if (raiz.entregaJuntoCom) {
-    raiz.entregaJuntoCom = null
-    await atualizarStatusPedidoCardapio(raiz.uuid, raiz.status, { entregaJuntoCom: null })
+    // Principal que era acréscimo volta a cobrar a taxa guardada.
+    const camposRaiz = semUndefined({ entregaJuntoCom: null, ...restaurarTaxaComplemento(raiz) })
+    Object.assign(raiz, camposRaiz)
+    await atualizarStatusPedidoCardapio(raiz.uuid, raiz.status, camposRaiz)
+    if (raiz.origem === 'site') editarPedidoNoServidor(raiz.uuid, { entregaValor: camposRaiz.entregaValor, total: camposRaiz.total, valorRestante: camposRaiz.valorRestante })
   }
-  for (const m of todos.filter(x => x.uuid !== raiz.uuid)) {
+  for (const m of complementos) {
     const data = comData?.agendadoPara || null
     const hora = comData?.horaAgendada || null
     const novoStatus = m.status === 'pendente' && data ? 'agendado' : m.status
     if (m.status !== 'pronto') { if (m.agendadoPara) datas.add(m.agendadoPara); if (data) datas.add(data) }
-    const campos = {
+    const campos = semUndefined({
       entregaJuntoCom: raiz.uuid, recebimento: isEntrega(raiz) ? 'entrega' : (m.recebimento || null),
-      endereco: raiz.endereco || m.endereco || '', agendadoPara: data, horaAgendada: hora
-    }
+      endereco: raiz.endereco || m.endereco || '', agendadoPara: data, horaAgendada: hora,
+      // Taxa uma vez só: complemento zera e guarda a original pra desfazer.
+      ...zerarTaxaComplemento(m)
+    })
     Object.assign(m, { status: novoStatus }, campos)
     await atualizarStatusPedidoCardapio(m.uuid, novoStatus, campos)
-    if (m.origem === 'site') atualizarPedidoNoServidor(m.uuid, novoStatus, { agendadoPara: data, horaAgendada: hora })
+    if (m.origem === 'site') {
+      atualizarPedidoNoServidor(m.uuid, novoStatus, { agendadoPara: data, horaAgendada: hora })
+      editarPedidoNoServidor(m.uuid, { entregaValor: campos.entregaValor, total: campos.total, valorRestante: campos.valorRestante })
+    }
   }
   sincronizarDepois(true)
   if (datas.size) await atualizarProducaoNaCozinha(...datas)
-  s.notify?.('Pedidos ligados: saem na mesma entrega.', 'success')
+  s.notify?.('Pedidos ligados: saem na mesma entrega, com a taxa cobrada uma vez só.', 'success')
 }
 
 async function desfazerEntregaJunta(pedido) {
   for (const m of membrosDoGrupo(pedido)) {
     if (!m.entregaJuntoCom) continue
-    m.entregaJuntoCom = null
-    await atualizarStatusPedidoCardapio(m.uuid, m.status, { entregaJuntoCom: null })
+    // Restaura a taxa guardada ao juntar; pedido juntado antes da regra não
+    // tem a original guardada e fica como está (sem reescrever histórico).
+    const campos = semUndefined({ entregaJuntoCom: null, ...restaurarTaxaComplemento(m) })
+    Object.assign(m, campos)
+    await atualizarStatusPedidoCardapio(m.uuid, m.status, campos)
+    if (m.origem === 'site') editarPedidoNoServidor(m.uuid, { entregaValor: campos.entregaValor, total: campos.total, valorRestante: campos.valorRestante })
   }
   sincronizarDepois(true)
 }
@@ -2164,27 +2250,46 @@ const fmtQtdCusto = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFract
 
 // Quebra do preço do kit: quanto foi cobrado pelas trufas (preço de venda de
 // cada sabor) e quanto é o adicional (caixa, laço, montagem), por kit e no total.
-function detalheKit(item) {
-  const comps = componentesKitPedido(item)
+function detalheKit(item, idx) {
+  const comps = componentesOriginaisKitPedido(item)
   if (!comps.length) return null
-  let trufas = 0, achou = false
-  for (const c of comps) {
-    const r = acharReceita(c, s.receitas || [])
-    if (r) { trufas += (Number(r.preco_sugerido) || 0) * (Number(c.qtd) || 0); achou = true }
-  }
-  if (!achou) return null
+  // Quebra gravada na venda vale mais que o preço atual dos sabores.
+  const gravado = pedidoDetalhe.value?.custoSnapshot?.itens?.[idx]?.kit
+  if (gravado && gravado.trufasPorKit != null && gravado.adicionalPorKit != null && gravado.adicionalPorKit >= 0) return gravado
+  // Sem snapshot: sabor não achado ou adicional negativo (preço atual acima
+  // do cobrado) esconde a quebra em vez de mostrar número que confunde.
   const qtdKits = Number(item.qtd) || 1
-  const adicional = subtotalItem(item) - trufas
-  return { trufas, adicional, trufasPorKit: trufas / qtdKits, adicionalPorKit: adicional / qtdKits }
+  return quebraPrecoKit({
+    precoKit: subtotalItem(item) / qtdKits,
+    componentes: comps.map(c => {
+      const r = acharReceita(c, s.receitas || [])
+      return { precoUnit: r ? Number(r.preco_sugerido) || 0 : null, qtd: Number(c.qtd) || 0 }
+    }),
+  })
 }
 
 const formacaoCustos = computed(() => {
   const ped = pedidoDetalhe.value
   if (!ped?.itens?.length) return null
+  // Snapshot da venda: custo congelado (inclui caixa/extras do kit).
+  // Pedido antigo sem snapshot cai no cálculo atual abaixo.
+  const snap = ped.custoSnapshot
+  if (snap?.itens?.length) {
+    const vendaSnap = subtotalPedido(ped)
+    const lucroSnap = vendaSnap - (Number(snap.custoTotal) || 0)
+    return {
+      linhas: snap.itens, insumos: [], maoDeObra: Number(snap.maoDeObra) || 0,
+      custoTotal: Number(snap.custoTotal) || 0, venda: vendaSnap, lucro: lucroSnap,
+      outros: Math.max(0, (Number(snap.custoTotal) || 0) - (Number(snap.maoDeObra) || 0)),
+      margemPct: vendaSnap > 0 ? (lucroSnap / vendaSnap) * 100 : 0,
+      doSnapshot: true, parcial: !!snap.parcial,
+    }
+  }
   const linhas = [], mapaInsumos = {}
-  let custoTotal = 0, maoDeObra = 0
+  let custoTotal = 0, maoDeObra = 0, parcial = false
   const somarReceita = (r, qtd) => {
-    if (!r || !(qtd > 0)) return null
+    if (!r || !(qtd > 0)) { parcial = true; return null }
+    if (!s.getCustoInfo(r).completo) parcial = true
     const custo = s.getCustoProducaoReceita(r, qtd)
     custoTotal += custo
     maoDeObra += s.getCustoMaoDeObra(r) * (qtd / (Number(r.rendimento) || 1))
@@ -2198,6 +2303,28 @@ const formacaoCustos = computed(() => {
       for (const c of comps) {
         const custo = somarReceita(acharReceita(c, s.receitas || []), c.qtd)
         if (custo !== null) { custoKit += custo; achou = true }
+      }
+      // C1: caixa + extras + montagem do formato entram no custo do kit.
+      // Formato não achado (kit antigo/excluído) marca custo parcial.
+      const formato = (kitsMontaveis.value || []).find(k => k.id === item.kit?.formatoId)
+      const qtdKits = Number(item.qtd) || 1
+      if (formato) {
+        const fixo = custoFixoKit(formato, {
+          custoProduto: (uuid) => s.getPrecoUnitarioInsumo((s.produtos || []).find(x => x.uuid === uuid)) || 0,
+          existeProduto: (uuid) => (s.produtos || []).some(x => x.uuid === uuid),
+        })
+        if (fixo.faltando.length) parcial = true
+        custoKit += fixo.custo * qtdKits
+        custoTotal += fixo.custo * qtdKits
+        maoDeObra += fixo.montagem * qtdKits
+        for (const e of [...(formato.caixa_uuid ? [{ uuid: formato.caixa_uuid, qtd: 1 }] : []), ...(formato.extras || [])]) {
+          const prod = (s.produtos || []).find(x => x.uuid === e.uuid)
+          if (!prod) continue
+          if (!mapaInsumos[prod.uuid]) mapaInsumos[prod.uuid] = { id: prod.uuid, nome: prod.nome, total: 0, unidade: prod.unidade_base }
+          mapaInsumos[prod.uuid].total += (Number(e.qtd) || 0) * qtdKits
+        }
+      } else {
+        parcial = true
       }
       linhas.push({ nome: nomeExibicaoItemPedido(item), qtd: item.qtd, custo: achou ? custoKit : null, custoUnit: achou && item.qtd ? custoKit / item.qtd : null })
     } else {
@@ -2213,8 +2340,8 @@ const formacaoCustos = computed(() => {
   const venda = subtotalPedido(ped)
   const lucro = venda - custoTotal
   return {
-    linhas, insumos, maoDeObra, custoTotal, venda, lucro,
-    outros: custoTotal - custoInsumos - maoDeObra,
+    linhas, insumos, maoDeObra, custoTotal, venda, lucro, parcial,
+    outros: Math.max(0, custoTotal - custoInsumos - maoDeObra),
     margemPct: venda > 0 ? (lucro / venda) * 100 : 0
   }
 })
@@ -3224,7 +3351,11 @@ watch(() => s.solicitacaoPublicacaoCardapio, async (solicitacao) => {
 async function dadosParaPublicar(id) {
   const cfg = id === cardapioAtivo.value ? config : await carregarConfigCardapio(id)
   const itens = montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, custoDe, cardapioId: id })
-  return { id, config: cfg, itens, grupos: ordenarGruposCardapio(agruparPorCategoria(itens)) }
+  // Item ativo sem preço NÃO é publicado (P10) — e quem publica é avisado.
+  const semPreco = montarItensCardapio(s.receitas, cfg, { apenasAtivos: false, cardapioId: id })
+    .filter(i => i.ativo && !(Number(i.preco) > 0))
+    .map(i => i.nome)
+  return { id, config: cfg, itens, grupos: ordenarGruposCardapio(agruparPorCategoria(itens)), semPreco }
 }
 
 /**
@@ -3269,6 +3400,10 @@ async function publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero }
   if (!prontos.length) {
     s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.')
     return null
+  }
+  const semPreco = [...new Set(prontos.flatMap(x => x.dados.semPreco || []))]
+  if (semPreco.length) {
+    s.notify?.(`Sem preço e fora do cardápio publicado: ${semPreco.slice(0, 4).join(', ')}${semPreco.length > 4 ? ` e mais ${semPreco.length - 4}` : ''}. Defina o preço para publicar.`, 'warning')
   }
   const publicados = []
   for (const { c, dados } of prontos) {

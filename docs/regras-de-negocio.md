@@ -36,7 +36,16 @@ precisa ser atualizado na mesma entrega.
   margem.
 - Cálculo de custo (`src/store/custos.js`): ingrediente de sub-receita
   entra proporcional ao rendimento; mão de obra fixa entra por lote;
-  custo de produção escala pela quantidade pedida.
+  custo de produção escala pela quantidade pedida. É **custo de
+  reposição** (última compra), não custo médio. Ingrediente sem preço,
+  removido ou sub-receita inválida marca **custo incompleto/parcial**
+  nas telas de margem, preço e formação — nunca vira margem "excelente"
+  silenciosa. A margem das Receitas (boa: 50–65%) é sobre a venda sem
+  custos fixos/fiados; a "sobra" do Preço Certo desconta isso e por
+  isso é menor; a meta do kit é do kit inteiro, com caixa/extras.
+- Formação de custos do kit inclui **caixa + extras + montagem** do
+  formato (montagem é campo opcional do kit); formato não encontrado
+  ou embalagem sem custo marca custo parcial.
 
 ## Kits: trufas + adicional
 
@@ -46,10 +55,10 @@ precisa ser atualizado na mesma entrega.
 - No detalhe da encomenda aparece a quebra: **quanto é das trufas e
   quanto é o adicional, por kit** (ex.: 2 trufas de R$ 7,00 + R$ 5,00
   de adicional). O adicional é a diferença para o subtotal gravado no
-  pedido, então encomenda antiga mostra o que foi cobrado nela; a
-  parte das trufas usa o preço atual de cada sabor (se o sabor for
-  reajustado, a quebra de encomendas antigas recalcula — gravar a
-  quebra na hora da venda é melhoria pendente, aguardando decisão).
+  pedido. Desde 2026-12-30, custo e quebra são **gravados no pedido
+  na hora da venda** (`custoSnapshot`, aditivo): reajuste posterior não
+  muda encomenda antiga. Pedido antigo sem snapshot usa o cálculo
+  atual como reserva, como antes.
 - A quebra aparece **só** no cartão Itens do detalhe, sem duplicar na
   formação de custos — e nunca para o cliente.
 
@@ -62,7 +71,23 @@ precisa ser atualizado na mesma entrega.
   uma linha-resumo ("Recebido R$ X em N pagamentos"); estornar continua
   possível ao expandir.
 - Saldo a receber e vencidos alimentam o Painel do Admin (KPI "A
-  receber") e a consulta de Vendas — sem mostrar blocos zerados.
+  receber", que soma fiado + falta de pedido fora da Caderneta, sem
+  dobrar) e a consulta de Vendas — sem mostrar blocos zerados.
+- Fiado nascido de pedido: valor/itens são **só-leitura na Caderneta**
+  (corrige-se no pedido); fiado **quitado** não trava cancelar/editar o
+  pedido. Receber/quitar relê o banco em transação. Entrega conjunta
+  cobra a taxa **uma vez** (complementos zerados, original guardado
+  para desfazer). Mínimo do cardápio é valor **ou** quantidade; item
+  sem preço não é publicado.
+- Financeiro: Pix recebido na **conta da empresa** (a marcada como
+  empresarial no cadastro de contas) é de cliente e entra como
+  **Receita de Vendas**, mesmo sem correspondência — transferência de
+  conta própria continua interna, nunca receita. Na conta **pessoal**,
+  Pix novo sem correspondência vai para **"A classificar"** (não vira
+  receita sozinho). Histórico já importado não é reclassificado a cada
+  abertura; transações gêmeas pedem confirmação em vez de sumir; lucro
+  médio inclui meses ruins. "Salvar no Drive" passa
+  pelo sync normal (confere/mescla o outro aparelho).
 
 ## Estoque e validade
 
@@ -78,7 +103,18 @@ precisa ser atualizado na mesma entrega.
   **exclamação clicável** que abre a ficha com o alerta de validade.
   Repor continua pelo toque longo e pela ficha.
 - "Ajustar estoque" corrige saldo sem lançar compra nem mexer no
-  financeiro; compra de verdade entra pelo cadastro do item.
+  financeiro; compra de verdade entra pelo cadastro do item. Acerto de
+  **contagem** reconcilia o déficit lembrado das produções sem estoque.
+- **Estoque zerado/negativo/vencido nunca trava a produção**: concluir
+  avisa falta/vencido, a pessoa confirma e produz; o que faltar vira
+  déficit **do lote**, para o estorno devolver só o que saiu. Baixa,
+  registro do lote, edição (delta) e estorno são transacionais e
+  idempotentes por lote.
+- Trocar a **unidade base** de item com estoque ou usado em receitas
+  (ou a unidade de rendimento de receita em uso) é **bloqueado** com
+  explicação, em vez de converter e multiplicar custo/baixa.
+- Validade: compra nova **não apaga** o alerta de saldo vencido — ele
+  fica até o saldo zerar; saldo zerado limpa a validade antiga.
 
 ## Produção
 
@@ -86,13 +122,26 @@ precisa ser atualizado na mesma entrega.
   número em banner e subtítulo) e histórico.
 - Na Cozinha, "Total para pesar" abre fechado, com resumo e progresso
   visíveis; o detalhe de pesagem é sob demanda.
+- Editar quantidade de produção ajusta o estoque pelo **delta** e não
+  reescreve o snapshot de custo/preço; mudar a data do lote também não.
+  Lote agendado ganha snapshot **ao concluir**; item de pedido sem
+  receita avisa e impede marcar o pedido como pronto ao concluir.
+- "Lucro de produção" é **potencial** (preço × produzido, inclui sobra
+  não vendida) e exclui agendado, presente e base intermediária. Lote
+  de cortesia com valor **zero digitado** continua zero (não volta ao
+  valor automático).
 
 ## Perfis, PIN e segredos
 
 - **PIN do Admin**: 4 a 6 dígitos, guardado só como hash **PBKDF2**
   com sal (150 mil iterações) — nunca o número. Hash antigo (SHA-256)
   migra automaticamente no primeiro desbloqueio correto. Cinco erros
-  seguidos travam por 30 segundos.
+  seguidos travam por 30 segundos. O PIN é do negócio: viaja no
+  backup/sincronização (só o hash) e vale igual em todos os aparelhos
+  — decisão confirmada por Yves em 2026-12-30. Se ainda não existe
+  PIN, ele pode ser criado no próprio aparelho Vendedor (Área do
+  Admin › Definir PIN agora), sem trocar o tipo do aparelho; com PIN
+  existente, trocar continua exigindo o PIN atual/Admin.
 - **Segredos fora do backup**: token do servidor (`ADMIN_TOKEN`),
   token do GitHub e perfil do aparelho ficam só no aparelho onde foram
   digitados — nunca vão para backup nem sincronização

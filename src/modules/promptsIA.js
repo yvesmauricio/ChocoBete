@@ -34,7 +34,7 @@ export function montarContexto({ empresa, hoje, mes, base, risco, precos, produt
 
   L.push('MÊS ATUAL (vendas registradas na caderneta)')
   L.push(`- Vendido: ${R(mes.vendido)} em ${plural(mes.qtdVendas, 'venda', 'vendas')} para ${plural(mes.clientesAtivos, 'cliente', 'clientes')} (mês em andamento)${mes.variacao !== null && mes.qtdVendas > 0 ? ` (${mes.variacao >= 0 ? '+' : ''}${mes.variacao}% vs mesmo período do mês anterior)` : ''}`)
-  L.push(`- Recebido no mês: ${R(mes.recebido)} | A receber: ${R(mes.aReceber)} | Atrasado: ${R(mes.atrasado)}`)
+  L.push(`- Recebido na Caderneta no mês (baixas do fiado): ${R(mes.recebido)} | A receber: ${R(mes.aReceber)} | Atrasado: ${R(mes.atrasado)}. Não some o recebido da Caderneta com o que entrou no extrato: o Pix da baixa é o mesmo dinheiro dos dois lados; dinheiro/cartão fora do extrato não aparece em nenhum dos dois.`)
   L.push(`- Lucro estimado do mês (preço − custo das receitas): ${R(mes.lucro)}; média recente: ${R(mes.lucroMedio)}${mes.coberturaCusto !== null ? ` (custo conhecido em ${mes.coberturaCusto}% do vendido)` : ''}`)
   L.push('')
 
@@ -50,7 +50,7 @@ export function montarContexto({ empresa, hoje, mes, base, risco, precos, produt
   L.push('')
 
   if (canais && canais.meses.length) {
-    L.push('VENDAS POR CANAL (pelo extrato bancário: Pix recebidos como venda)')
+    L.push('VENDAS POR CANAL (pelo extrato bancário: Pix classificados como venda; é a mesma entrada do "fiado recebido" acima, não some os dois)')
     for (const m of canais.meses.slice(0, 3)) {
       L.push(`- ${m.mes}: entrou ${R(m.total)} — fiado recebido ${R(m.fiado)}, possível fiado ${R(m.provavel)}, à vista estimado ${R(m.avista)}`)
     }

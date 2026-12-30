@@ -10,6 +10,7 @@
 // Funções PURAS (sem banco, sem tela).
 
 import { diasEntre, somaDias } from './guiaNegocio.js'
+import { estaAberto } from './fiadoAberto.js'
 
 const c2 = (n) => Math.round((Number(n) || 0) * 100) / 100
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
@@ -44,7 +45,7 @@ export function riscoFiado({ fiados = [], hoje }) {
   let vendido = 0, parado = 0
   for (const f of fiados) {
     if (String(f.dataVenda || '').slice(0, 10) >= desde) vendido += Number(f.total || 0)
-    if (f.status !== 'pago' && Number(f.saldo || 0) > 0.01 && f.dataVenc && diasEntre(f.dataVenc, hoje) > 60) parado += Number(f.saldo)
+    if (estaAberto(f) && f.dataVenc && diasEntre(f.dataVenc, hoje) > 60) parado += Number(f.saldo)
   }
   if (vendido < 200) return { pct: 0.02, parado: c2(parado), vendido: c2(vendido), fonte: 'padrao' }
   return { pct: clamp(parado / vendido, 0.01, 0.10), parado: c2(parado), vendido: c2(vendido), fonte: 'fiados' }
@@ -98,9 +99,12 @@ export function listaPrecoCerto({ receitas, base, risco, fiados = [], historicoP
     .filter(r => r.custoUnit > 0 && r.preco > 0)
     .map(r => {
       const a = precoCertoProduto({ custoUnit: r.custoUnit, precoAtual: r.preco, base, riscoPct: risco.pct })
-      return { uuid: r.uuid, nome: r.nome, categoria: r.categoria, custoUnit: r.custoUnit, preco: r.preco, ...a, efeitos: efeitoDosReajustes({ receitaUuid: r.uuid, historicoPrecos, fiados, hoje }) }
+      // Custo incompleto (insumo sem preço etc.): o número é parcial, então
+      // nunca vira "saudável" — a tela mostra o aviso e a lista põe antes dos ok.
+      const custoIncompleto = r.custoCompleto === false
+      return { uuid: r.uuid, nome: r.nome, categoria: r.categoria, custoUnit: r.custoUnit, preco: r.preco, ...a, custoIncompleto, faltandoCusto: r.faltandoCusto || [], efeitos: efeitoDosReajustes({ receitaUuid: r.uuid, historicoPrecos, fiados, hoje }) }
     })
-    .sort((x, y) => ordem[x.status] - ordem[y.status] || (y.certo - y.preco) - (x.certo - x.preco))
+    .sort((x, y) => ordem[x.status] - ordem[y.status] || Number(y.custoIncompleto) - Number(x.custoIncompleto) || (y.certo - y.preco) - (x.certo - x.preco))
 }
 
 /** O que aconteceu com as vendas quando você SUBIU o preço antes? Compara unidades por semana

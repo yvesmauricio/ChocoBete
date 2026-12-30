@@ -57,16 +57,18 @@ export function statusValidade(produto, hoje = hojeLocal()) {
 }
 
 /** Validade que o insumo passa a ter depois de uma compra.
- *  - Ainda há estoque com validade futura: vale a MAIS PRÓXIMA das duas.
- *  - Estoque zerado (ou validade antiga já vencida): vale a da compra nova.
+ *  - Ainda há estoque: vale a MAIS PRÓXIMA das duas — inclusive se a antiga
+ *    já venceu: o saldo vencido continua na prateleira e o alerta precisa
+ *    ficar até ele zerar (C14). Trocar pela validade nova escondia o vencido.
+ *  - Estoque zerado: vale a da compra nova (a antiga não ressuscita).
  *  - Compra sem validade informada: mantém a atual, se ainda há estoque dela. */
 export function proximaValidade({ atual, estoqueAntes, nova, hoje = hojeLocal() }) {
   const n = validadeValida(nova)
   const a = validadeValida(atual)
   const temEstoque = Number(estoqueAntes) > 0
-  if (!n) return temEstoque ? a : null
-  if (a && a >= hoje && temEstoque) return a < n ? a : n
-  return n
+  if (!temEstoque) return n
+  if (!n) return a
+  return a && a < n ? a : n
 }
 
 export function formatarDataBR(v) {

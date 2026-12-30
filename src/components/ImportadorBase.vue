@@ -52,14 +52,21 @@
               <p v-if="resultado.importadosCount > 0">
                 {{ resultado.importadosCount }} novos lançamentos foram registrados com sucesso.
               </p>
+              <p v-else-if="resultado.gemeasNaoImportadas">
+                Só entraram as primeiras de cada repetição — as {{ resultado.gemeasNaoImportadas }} possíveis gêmeas ficaram de fora, como você escolheu.
+              </p>
               <p v-else>
                 Todos os lançamentos deste arquivo já estavam registrados no sistema.
+              </p>
+              <p v-if="resultado.gemeasImportadas">
+                Incluí as {{ resultado.gemeasImportadas }} possíveis gêmeas como lançamentos separados, como você confirmou.
               </p>
             </div>
           </div>
 
         <div class="result-grid">
           <div class="result-item"><span>Duplicadas</span><strong>{{ resultado.duplicados }}</strong></div>
+          <div v-if="resultado.gemeas" class="result-item"><span>Possíveis gêmeas</span><strong>{{ resultado.gemeas }}</strong></div>
           <div class="result-item"><span>Importados</span><strong class="c-green">{{ resultado.importadosCount }}</strong></div>
           <div class="result-item"><span>Receitas</span><strong class="c-green">{{ R$(resultado.receitasImportadas || 0) }}</strong></div>
           <div class="result-item"><span>Saídas</span><strong class="c-red">{{ R$(resultado.saidasImportadas || 0) }}</strong></div>

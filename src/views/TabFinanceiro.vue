@@ -506,7 +506,7 @@
 
           <div v-if="itemMeta.a_classificar_qtd > 0" class="mt-classif">
             <i class="fas fa-circle-question"></i>
-            <span>{{ itemMeta.a_classificar_qtd }} {{ itemMeta.a_classificar_qtd === 1 ? 'lançamento' : 'lançamentos' }} ({{ Rs(itemMeta.a_classificar_valor) }}) em "A classificar" contam como despesa. Se forem retiradas, mude para Pró-labore / Retirada.</span>
+            <span>{{ itemMeta.a_classificar_qtd }} {{ itemMeta.a_classificar_qtd === 1 ? 'lançamento' : 'lançamentos' }} ({{ Rs(itemMeta.a_classificar_valor) }}) em "A classificar": entradas ficam fora da receita MEI e saídas contam como despesa até você revisar. Se forem venda ou retirada, classifique (o app aprende a descrição).</span>
             <button type="button" class="btn btn-secondary btn-sm" @click="abrirAClassificar(mesMeta)">Classificar</button>
           </div>
 
@@ -792,7 +792,7 @@
 
               <div v-if="dadosRelMensal && dadosRelMensal.a_classificar_qtd > 0" class="fin-aviso">
                 <i class="fas fa-circle-question"></i>
-                <span>{{ dadosRelMensal.a_classificar_qtd }} {{ dadosRelMensal.a_classificar_qtd === 1 ? 'lançamento' : 'lançamentos' }} ({{ R$(dadosRelMensal.a_classificar_valor) }}) em <strong>A classificar</strong>: contam como despesa até você revisar. Se forem retiradas, mude para Pró-labore / Retirada (o app aprende a descrição).</span>
+                <span>{{ dadosRelMensal.a_classificar_qtd }} {{ dadosRelMensal.a_classificar_qtd === 1 ? 'lançamento' : 'lançamentos' }} ({{ R$(dadosRelMensal.a_classificar_valor) }}) em <strong>A classificar</strong>: entradas ficam fora da receita MEI e saídas contam como despesa até você revisar. Se forem venda ou retirada, classifique (o app aprende a descrição).</span>
               </div>
               <div v-if="!dadosRelMensal" class="empty-mini">Sem dados para este mês.</div>
               <template v-else>
@@ -1814,7 +1814,7 @@ const situacaoBancos = computed(() => BANCOS_IMPORT.filter(b => b.tem.value).map
   else if (faltam.length) dica = 'Há meses sem lançamentos no meio do período. Se faltou importar, envie o extrato desses meses.'
   return { ...base, estado, selo: estado === 'em-dia' ? 'Em dia' : `Há ${dias} dias`, ultimaBr: brDe(ultima), dica }
 }))
-// Lançamentos sem categoria (contam como despesa do negócio até serem classificados)
+// Lançamentos sem categoria (entrada fora da receita MEI; saída conta como despesa até classificar)
 const pendClassificar = computed(() => {
   let qtd = 0, valor = 0
   for (const i of s.financeiro) if (i.categoria === 'A classificar') { qtd++; valor += Math.abs(Number(i.valor) || 0) }

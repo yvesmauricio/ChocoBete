@@ -30,7 +30,7 @@
           <div><i class="d prov"></i><span>Pode ser fiado</span><b>{{ R$(resumo.provavel) }}</b></div>
           <div><i class="d avista"></i><span>À vista (estimado)</span><b>{{ R$(resumo.avista) }}</b></div>
         </div>
-        <p class="cv-nota">À vista = o que entrou e não corresponde a nenhuma cobrança da Caderneta. Dinheiro vivo não passa pelo banco, então não aparece aqui.</p>
+        <p class="cv-nota">À vista = o que entrou e não corresponde a nenhuma cobrança da Caderneta. Dinheiro vivo não passa pelo banco, então não aparece aqui. Não some este total com o "recebido" da Caderneta: o Pix da baixa do fiado é o mesmo dinheiro, visto dos dois lados.</p>
       </div>
 
       <!-- Sugestões de baixa -->
