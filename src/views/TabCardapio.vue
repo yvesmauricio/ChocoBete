@@ -546,6 +546,10 @@
                 <span class="cx-linha-txt"><strong><i class="fas fa-coins"></i> Mais lucrativos primeiro</strong><small>Top 3 de lucro abrem cada categoria. Cliente não vê lucro.</small></span>
                 <span class="cp-switch" :class="{ on: config.destacar_lucrativos !== false }"><span class="cp-switch-bola"></span></span>
               </button>
+              <button type="button" class="cx-linha-switch" role="switch" :aria-checked="!!config.barra_progresso_minimo" @click="config.barra_progresso_minimo = !config.barra_progresso_minimo; salvar()">
+                <span class="cx-linha-txt"><strong><i class="fas fa-bars-progress"></i> Barra de progresso do mínimo</strong><small>Mostra quanto falta pro pedido mínimo.</small></span>
+                <span class="cp-switch" :class="{ on: !!config.barra_progresso_minimo }"><span class="cp-switch-bola"></span></span>
+              </button>
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="!!config.abrir_tela_cheia_padrao" @click="config.abrir_tela_cheia_padrao = !config.abrir_tela_cheia_padrao; salvar()">
                 <span class="cx-linha-txt"><strong><i class="fas fa-store"></i> Abrir sempre em tela cheia</strong><small>Pra balcão. Editar: segure o cadeado por 1s.</small></span>
                 <span class="cp-switch" :class="{ on: config.abrir_tela_cheia_padrao }"><span class="cp-switch-bola"></span></span>
@@ -1271,7 +1275,7 @@ const emit = defineEmits(['fechar'])
 
 const R$ = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-const config = reactive({ nome_cardapio: '', subtitulo: 'Chocolates Artesanais', mensagem_rodape: 'Peça já e encomende o seu! 🍫', abrir_tela_cheia_padrao: false, pedido_direto_whatsapp: false, pagamento_ativo: true, antecedencia_dias: 2, sinal_ativo: true, sinal_texto: 'Encomendas confirmadas mediante pagamento de um sinal. Após a confirmação, o sinal não é reembolsável, pois é usado para a compra dos insumos da sua encomenda.', taxa_entrega: 0, categorias_min: {}, categorias_img: {}, mostrar_foto_itens: true, mostrar_descricao_itens: true, mostrar_peso: false, destacar_lucrativos: true, itens: {} })
+const config = reactive({ nome_cardapio: '', subtitulo: 'Chocolates Artesanais', mensagem_rodape: 'Peça já e encomende o seu! 🍫', abrir_tela_cheia_padrao: false, pedido_direto_whatsapp: false, pagamento_ativo: true, antecedencia_dias: 2, sinal_ativo: true, sinal_texto: 'Encomendas confirmadas mediante pagamento de um sinal. Após a confirmação, o sinal não é reembolsável, pois é usado para a compra dos insumos da sua encomenda.', taxa_entrega: 0, categorias_min: {}, categorias_img: {}, mostrar_foto_itens: true, mostrar_descricao_itens: true, mostrar_peso: false, destacar_lucrativos: true, barra_progresso_minimo: false, itens: {} })
 const cardapioAtivo = ref('festa') // 'festa' | 'diaadia' — cada um é um cardápio 100% independente (itens, capa, regras, link)
 const abaPadrao = ref('festa') // qual dos dois abre por padrão ao entrar aqui (configurável em "Mais opções")
 const cardapioAtivoIndex = computed(() => Math.max(0, CARDAPIOS.findIndex(c => c.id === cardapioAtivo.value)))

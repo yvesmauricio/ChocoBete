@@ -332,7 +332,10 @@ Para montar:
 2. Adicione itens a partir das receitas, com foto, descrição curta e
    preço. Item desligado não aparece para o cliente.
 3. Ajuste as configurações: taxa de entrega, sinal no Pix, pedido
-   mínimo, antecedência de encomenda e aviso no topo.
+   mínimo, antecedência de encomenda e aviso no topo. Em
+   **Exibição**, a **Barra de progresso do mínimo** vem desligada:
+   ligando, o cliente vê no cardápio quanto falta pro pedido mínimo,
+   com uma sugestão barata pra completar.
 4. Kits montáveis (o cliente escolhe os sabores) ficam em
    **Montar kit**, em passo a passo (Caixa → Embalagem → Preço →
    Sabores; a vendedora chega pelo **Cardápio → Kits** da

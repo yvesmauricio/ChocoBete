@@ -6,6 +6,22 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Cardápio público no padrão do sistema**: o link do cliente agora
+  usa o mesmo visual Atelier do app — papel quente, cartões brancos
+  de borda fina, foto à esquerda, preço framboesa e botão **+**
+  redondo que vira **− quantidade +** no lugar. As categorias viraram
+  pílulas fixas no topo que acompanham a rolagem (todas as seções
+  abertas, sem acordeão), o **Monte seu kit** virou cartão escuro de
+  destaque com barra de progresso dos sabores, e a barra fixa de
+  baixo mostra itens + total sempre, com o botão de enviar. O
+  **"Leve junto?"** aparece só na revisão do pedido, com uma sugestão.
+  Nova opção em **Cardápios → Exibição**: **Barra de progresso do
+  mínimo**, **desligada por padrão** — ligada, o cliente vê quanto
+  falta pro pedido mínimo com uma sugestão barata ("que tal mais
+  2× Trufa de brigadeiro?"); desligada, vale o aviso de sempre.
+  Asset público subiu pra **v3** (v1/v2 mantidos pras páginas
+  antigas): publicar o código e **republicar os cardápios**.
+
 - **Painel enxuto**: saiu a contagem sob a saudação ("N entregas
   hoje") e a seção **Próximas entregas** inteira — Pedidos em aberto,
   Próximas entregas e Novo pedido levavam à mesma tela. Agora é um

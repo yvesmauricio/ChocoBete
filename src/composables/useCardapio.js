@@ -27,7 +27,7 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // arquivo vivo, então ajuste de visual só precisa de deploy — sem republicar no D1.
 import TEMA_ATELIER_CSS from '../../public/tema-atelier.css?raw'
 // CSS/JS compartilhados das páginas públicas: fonte única em src/assets/.
-// Publicado no servidor/GitHub, a página referencia /cardapio-publico-v2.css|js
+// Publicado no servidor/GitHub, a página referencia /cardapio-publico-v3.css|js
 // (cache longo); balcão/arquivo embute o mesmo conteúdo (autossuficiente).
 import CARDAPIO_PUBLICO_CSS from '../assets/cardapio-publico.css?raw'
 import CARDAPIO_PUBLICO_JS from '../assets/cardapio-publico.js?raw'
@@ -103,6 +103,7 @@ const CONFIG_DEFAULT = (id = 'festa') => ({
   mostrar_foto_itens: true, // false = esconde a foto/emoji de cada sabor no cardápio digital (só o banner da categoria aparece)
   mostrar_descricao_itens: true, // false = oculta descrições nas listas; a descrição continua na ampliação da foto
   destacar_lucrativos: true, // true = os 3 de maior lucro (R$) abrem cada categoria e têm preferência no "Leve junto"
+  barra_progresso_minimo: false, // true = barra de progresso pro pedido mínimo no cardápio publicado (desligada por padrão)
   categorias_img: {}, // { [categoria]: dataURL } — imagem do banner da categoria no cardápio digital (vazio = usa a foto do 1º item)
   categorias_min: {}, // { [categoria]: { valor, unidades } } — ex: { Festa: { valor: 80, unidades: 20 } } — 0/ausente = sem exigência nesse critério
   itens: {}, // { [receitaUuid]: { ativo, ordem, categoria, nome_exibicao, descricao, descricao_origem_digital, descricao_origem_pdf, emoji, foto, destaque, preco_exibido } }
@@ -1210,7 +1211,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     .kit-cancel { padding: 13px 16px; border: 1.5px solid var(--borda); border-radius: 999px; background: #fff; color: var(--marrom); font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
   </style>
   <!-- Mesmo visual e comportamento das categorias: banner com imagem de fundo que abre/fecha a lista -->
-  <div class="categoria-bloco kit-bloco" id="kit-sec">
+  <div class="categoria-bloco kit-bloco aberta" id="kit-sec">
     <button type="button" class="categoria-titulo com-capa" onclick="toggleKits()">
       ${capaDosKits
         ? `<img class="categoria-capa-img" src="${capaDosKits}" alt="">`
@@ -1251,7 +1252,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   <div class="kit-ov" id="kit-ov" onclick="if (event.target === this) fecharKit()">
     <div class="kit-card">
       <h3 id="kit-tit"></h3>
-      <div class="kit-prog" id="kit-prog"></div>
+      <div class="kit-prog" id="kit-prog"></div><div class="kit-prog-trilho" aria-hidden="true"><i id="kit-prog-fill"></i></div>
       <div class="kit-lista" id="kit-lista"></div>
       <div class="kit-rod"><strong id="kit-preco"></strong></div>
       <div class="kit-rod"><button type="button" class="kit-cancel" onclick="fecharKit()">Cancelar</button><button type="button" class="kit-ok" id="kit-ok" onclick="kitAdicionar()">Adicionar ao pedido</button></div>
@@ -1278,7 +1279,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     // Imagem do banner: a escolhida pra categoria; senão a foto do primeiro item que tiver foto.
     const capaImg = config?.categorias_img?.[g.categoria] || g.itens.find(it => it.foto)?.foto || ''
     return `
-    <div class="categoria-bloco${catIdx === 0 ? ' aberta' : ''}" id="ip-cat-${catIdx}">
+    <div class="categoria-bloco aberta" id="ip-cat-${catIdx}">
       <button type="button" class="categoria-titulo${capaImg ? ' com-capa' : ''}" onclick="toggleCategoria(${catIdx})">
         ${capaImg
           ? `<img class="categoria-capa-img" src="${capaImg}" alt="">`
@@ -1369,7 +1370,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 ${assetsExternos
-  ? '<link rel="stylesheet" href="/cardapio-publico-v2.css"><link rel="stylesheet" href="/tema-atelier.css">'
+  ? '<link rel="stylesheet" href="/cardapio-publico-v3.css"><link rel="stylesheet" href="/tema-atelier.css">'
   : `<style>${CARDAPIO_PUBLICO_CSS}
 ${TEMA_ATELIER_CSS}</style>`}
 </head>
@@ -1400,6 +1401,10 @@ ${TEMA_ATELIER_CSS}</style>`}
       <div id="ip-meu-lista" class="ip-meu-lista" hidden></div>
     </div>` : ''}
     <div id="ip-aviso-minimo" class="ip-aviso-minimo" style="display:none;"></div>
+    <div id="ip-progresso-minimo" class="ip-prog-min" style="display:none;">
+      <div class="ip-prog-trilho" aria-hidden="true"><i id="ip-prog-fill"></i></div>
+      <div id="ip-prog-texto" class="ip-prog-texto"></div>
+    </div>
     <div class="ip-barra-linha">
       <div class="ip-barra-info">
         <span id="ip-contador">0</span> <span id="ip-contador-rotulo">itens</span>
@@ -1675,9 +1680,10 @@ ${TEMA_ATELIER_CSS}</style>`}
     var TAXA_ENTREGA = ${JSON.stringify(taxaEntrega)};
     var API_PEDIDO = ${JSON.stringify(apiPedido && !modoBalcao && !pedidoDireto ? apiPedido : '')};
     var R_COM_ESCOLHA = ${JSON.stringify(!!comEscolhaRapido)};
+    var BARRA_PROGRESSO_MINIMO = ${JSON.stringify(config?.barra_progresso_minimo === true)};
   </script>
 ${modoBalcao ? `<script>${QRCODE_LIB_JS}</script>` : ''}
-${assetsExternos ? '<script src="/cardapio-publico-v2.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
+${assetsExternos ? '<script src="/cardapio-publico-v3.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
 </body>
 </html>`
 }
