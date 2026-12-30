@@ -155,6 +155,11 @@
           <p v-else class="gn-dica gn-matriz-dica">Toque numa bolinha para ver o produto. Quanto maior a bolinha, mais ele fatura.</p>
         </div>
 
+        <button type="button" class="gn-mais" :aria-expanded="produtosAbertos" @click="produtosAbertos = !produtosAbertos">
+          {{ produtosAbertos ? 'Esconder produtos' : 'Ver produtos' }}
+          <i class="fas" :class="produtosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+        </button>
+        <template v-if="produtosAbertos">
         <div class="gn-chips">
           <button v-for="g in filtrosProdutos" :key="g.id" type="button" class="chip" :class="{ ativo: filtroProduto === g.id }" @click="filtroProduto = g.id">
             {{ g.nome }}<span v-if="g.n" class="gn-chip-n">{{ g.n }}</span>
@@ -183,6 +188,7 @@
           {{ verTodosProdutos ? 'Mostrar menos' : `Ver mais ${produtosFiltrados.length - LIMITE_LISTA}` }}
           <i class="fas" :class="verTodosProdutos ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
         </button>
+        </template>
 
         <div v-if="combosJuntos.length" class="gn-combos">
           <div class="gn-sub">Costumam ser comprados juntos</div>
@@ -416,6 +422,7 @@ const produtosFiltrados = computed(() => filtroProduto.value === 'todos' ? produ
 const LIMITE_LISTA = 6
 const verTodosClientes = ref(false)
 const verTodosProdutos = ref(false)
+const produtosAbertos = ref(false)
 watch(filtroCliente, () => { verTodosClientes.value = false })
 watch(filtroProduto, () => { verTodosProdutos.value = false })
 const clientesVisiveis = computed(() => verTodosClientes.value ? clientesFiltrados.value : clientesFiltrados.value.slice(0, LIMITE_LISTA))
@@ -512,7 +519,7 @@ function executarAcao(a) {
 .red { color: var(--red); } .verde { color: var(--green); } .amarelo { color: var(--orange); } .mudo { color: var(--muted); }
 
 /* Mês */
-.gn-kpi { padding: 14px; border-radius: var(--r-md); color: var(--surface); background: linear-gradient(135deg, var(--brown-dark), var(--brown)); box-shadow: var(--shadow); }
+.gn-kpi { padding: 14px; border-radius: var(--r-md); color: var(--surface); background: linear-gradient(135deg, var(--brown-dark), var(--brown));  }
 .gn-kpi-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .gn-kpi-rot { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.7); }
 .gn-kpi-val { margin-top: 2px; font-family: var(--mono); font-size: var(--fs-6xl); font-weight: 800; line-height: 1.1; }
@@ -526,7 +533,7 @@ function executarAcao(a) {
 .gn-kpi-sub span { display: block; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: rgba(255,255,255,.7); }
 .gn-kpi-sub b { font-family: var(--mono); font-size: var(--fs-md); }
 .gn-kpi-sub.alerta { background: var(--red); }
-.gn-lucro { margin-top: 10px; padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.gn-lucro { margin-top: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .gn-lucro-linha { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-md); font-weight: 700; color: var(--brown-dark); }
 .gn-lucro-linha i { color: var(--gold-dark); margin-right: 6px; }
 .gn-lucro-linha b { font-family: var(--mono); font-size: var(--fs-xl); color: var(--green); }
@@ -537,13 +544,13 @@ function executarAcao(a) {
 
 /* Passos */
 .gn-passos { display: flex; flex-direction: column; gap: 10px; }
-.gn-passo { display: flex; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); border-left-width: 4px; }
+.gn-passo { display: flex; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  border-left-width: 4px; }
 .gn-passo.u-alta { border-left-color: var(--red); } .gn-passo.u-media { border-left-color: var(--orange); } .gn-passo.u-baixa { border-left-color: var(--gold-dark); }
 .gn-passo-num { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--cream-deep); color: var(--brown-dark); display: grid; place-items: center; font-weight: 800; font-size: var(--fs-sm); }
 .gn-passo-corpo { min-width: 0; flex: 1; }
 .gn-passo-titulo { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); line-height: 1.3; }
 .gn-passo-texto { margin-top: 3px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; }
-.gn-passo-btn { margin-top: 8px; padding: 7px 12px; border: 1.5px solid var(--border); border-radius: var(--r-full); background: var(--bg); color: var(--brown); font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.gn-passo-btn { margin-top: 8px; padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg); color: var(--brown); font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .gn-passo-btn:active { background: var(--cream-deep); }
 
 /* Chips e listas */
@@ -552,7 +559,7 @@ function executarAcao(a) {
 .gn-chip-n { margin-left: 6px; padding: 0 6px; border-radius: var(--r-full); background: rgba(0,0,0,.08); font-size: var(--fs-sm); }
 .chip.ativo .gn-chip-n { background: rgba(255,255,255,.25); }
 .gn-lista { display: flex; flex-direction: column; gap: 8px; }
-.gn-cli { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 12px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); cursor: pointer; font-family: var(--font); }
+.gn-cli { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  cursor: pointer; font-family: var(--font); }
 .gn-cli:active { background: var(--cream); }
 .gn-avatar { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-md); background: var(--cream-deep); color: var(--brown-dark); }
 .gn-avatar.grande { width: 52px; height: 52px; font-size: var(--fs-xl); }
@@ -573,7 +580,7 @@ function executarAcao(a) {
 .gn-badge.st-problema { background: var(--red-soft); color: var(--red); }
 
 /* Produtos */
-.gn-prod { padding: 11px 13px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); transition: border-color .3s, background .3s; }
+.gn-prod { padding: 11px 13px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  transition: border-color .3s, background .3s; }
 .gn-prod.destaque { border-color: var(--gold-dark); background: var(--cream); }
 .gn-prod-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .gn-prod-nome { font-weight: 800; font-size: var(--fs-lg); color: var(--brown-dark); }
@@ -588,11 +595,11 @@ function executarAcao(a) {
 .gn-prod-dica i { color: var(--gold-dark); margin-right: 4px; }
 .gn-combos { margin-top: 14px; }
 .gn-sub { margin: 14px 2px 6px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.gn-combo-par { padding: 8px 12px; margin-bottom: 6px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); font-size: var(--fs-md); font-weight: 700; color: var(--brown-dark); }
+.gn-combo-par { padding: 8px 12px; margin-bottom: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font-size: var(--fs-md); font-weight: 700; color: var(--brown-dark); }
 .gn-combo-par i { color: var(--gold-dark); margin-right: 6px; } .gn-combo-par small { color: var(--muted); font-weight: 600; margin-left: 6px; }
 
 /* Pontos */
-.gn-loja { padding: 10px 13px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); }
+.gn-loja { padding: 10px 13px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
 .gn-loja-nome { font-weight: 800; color: var(--brown-dark); font-size: var(--fs-lg); }
 .gn-loja-nums { margin-top: 2px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-sm); color: var(--muted); }
 .gn-loja-nums b { font-family: var(--mono); color: var(--brown-dark); }
@@ -607,16 +614,16 @@ function executarAcao(a) {
 .gn-conselho.st-atencao { background: var(--orange-bg); color: var(--orange); }
 .gn-conselho.st-problema { background: var(--red-soft); color: var(--red); }
 .gn-ficha-num { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
-.gn-ficha-num div { padding: 8px 10px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-sm); }
+.gn-ficha-num div { padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); }
 .gn-ficha-num span { display: block; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; color: var(--muted); }
 .gn-ficha-num b { font-family: var(--mono); font-size: var(--fs-lg); color: var(--brown-dark); }
 .gn-fatos { margin: 0 0 6px; padding-left: 18px; font-size: var(--fs-sm); color: var(--brown-dark); line-height: 1.55; }
-.gn-hist { display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.gn-hist { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
 .gn-hist-linha { display: grid; grid-template-columns: 78px 1fr auto; gap: 8px; padding: 8px 12px; font-size: var(--fs-sm); border-bottom: 1px solid var(--border); }
 .gn-hist-linha:last-child { border-bottom: 0; }
 .gn-hist-linha span:nth-child(2) { font-family: var(--mono); }
 .gn-hist-linha span:last-child { font-weight: 700; text-align: right; }
-.gn-levou { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.gn-levou { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
 .gn-levou-linha { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: var(--fs-md); }
 .gn-levou-linha:last-child { border-bottom: 0; }
 .gn-levou-nome { font-weight: 700; color: var(--brown-dark); }
@@ -634,7 +641,7 @@ function executarAcao(a) {
 .gn-btn-wa, .gn-btn-cobrar { margin-top: 10px; width: 100%; min-height: 46px; border: 0; border-radius: var(--r-md); font-family: var(--font); font-weight: 800; font-size: var(--fs-md); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; color: var(--surface); background: #25a244; }
 .gn-btn-cobrar { margin-top: 12px; background: var(--brown); }
 .gn-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.gn-tag { padding: 8px 14px; border-radius: var(--r-full); border: 1.5px solid var(--border); background: var(--surface); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.gn-tag { padding: 8px 14px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--surface); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .gn-tag.ativo.st-bom { background: var(--green); border-color: var(--green); color: var(--surface); }
 .gn-tag.ativo.st-atencao { background: var(--orange); border-color: var(--orange); color: var(--surface); }
 .gn-tag.ativo.st-problema { background: var(--red); border-color: var(--red); color: var(--surface); }
@@ -645,7 +652,7 @@ function executarAcao(a) {
 .gn-mais i { font-size: var(--fs-sm); }
 
 /* Matriz de produtos */
-.gn-matriz { margin-bottom: 12px; padding: 10px 10px 12px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.gn-matriz { margin-bottom: 12px; padding: 10px 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .gn-matriz-svg { display: block; width: 100%; height: auto; font-family: var(--font); }
 .gn-matriz-svg .q { opacity: .1; }
 .gn-matriz-svg .q-chefe { fill: var(--green); } .gn-matriz-svg .q-divulgar { fill: var(--blue); }

@@ -2,9 +2,6 @@
   <ImportadorBase
     bankKey="bb"
     bankLabel="Banco do Brasil"
-    heroIcon="fa-file-csv"
-    heroTitle="Importar extrato do Banco do Brasil"
-    heroDesc="Selecione a conta, depois o CSV do BB. Duplicidades são ignoradas automaticamente."
     :contas="contasBb"
     v-model:contaId="contaSelecionadaId"
     :loading="importando"
@@ -13,12 +10,6 @@
     @file-change="onFileChange"
     @desfazer="onDesfazer"
   >
-    <template #hint>
-      <div class="hint-box">
-        <i class="fas fa-circle-info"></i>
-        <span>Use o CSV exportado do BB. Linhas de saldo são ignoradas.</span>
-      </div>
-    </template>
   </ImportadorBase>
 </template>
 

@@ -78,14 +78,17 @@
 
           <template v-else>
             <div class="cd-pix-topo">
-              <div class="cd-pix-titulo"><i class="fas fa-qrcode"></i> Cobrar com Pix</div>
-              <button type="button" class="cd-pix-definir" :aria-expanded="definindoValor" aria-controls="cd-pix-valor-campo" @click="alternarDefinirValor">
+              <button type="button" class="cd-pix-titulo cd-pix-abrir" :aria-expanded="pixAberto" @click="pixAberto = !pixAberto">
+                <i class="fas fa-qrcode"></i> Cobrar com Pix
+                <i class="fas cd-pix-seta" :class="pixAberto ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+              </button>
+              <button v-if="pixAberto" type="button" class="cd-pix-definir" :aria-expanded="definindoValor" aria-controls="cd-pix-valor-campo" @click="alternarDefinirValor">
                 {{ definindoValor ? 'Sem valor' : (valorCobrancaNum > 0 ? 'Alterar valor' : 'Definir valor') }}
               </button>
             </div>
 
             <!-- Campo de valor: só aparece depois de tocar em "Definir valor" -->
-            <label v-if="definindoValor" id="cd-pix-valor-campo" class="cd-pix-valor">
+            <label v-if="pixAberto && definindoValor" id="cd-pix-valor-campo" class="cd-pix-valor">
               <span class="cd-pix-rs">R$</span>
               <input
                 ref="inputValorPix"
@@ -100,7 +103,7 @@
               >
             </label>
 
-            <div class="cd-pix-corpo">
+            <div v-if="pixAberto" class="cd-pix-corpo">
               <!-- O próprio QR também é botão: tocar nele copia o código Pix -->
               <button
                 type="button"
@@ -136,7 +139,6 @@
             </button>
             <button class="cd-atalho" @click="irPara('cardapio', { abrirPedidos: true })">
               <i class="fas fa-clipboard-list"></i><span>Pedidos</span>
-              <span v-if="pedidosBalcaoPendentes" class="cd-badge" :class="{ 'cd-badge--info': !pedidosBalcaoUrgentes }">{{ pedidosBalcaoPendentes }}</span>
             </button>
             <button class="cd-atalho" @click="irPara('cadastroClientes')">
               <i class="fas fa-address-book"></i><span>Clientes</span>
@@ -1462,7 +1464,12 @@
           </div>
 
           <div v-if="fiadoDetalhe.pagamentos?.length" class="cad-det-pagtos">
-            <div class="cad-det-pagtos-titulo"><i class="fas fa-hand-holding-dollar"></i> Pagamentos recebidos</div>
+            <button type="button" class="cad-det-pagtos-titulo cad-det-pagtos-abrir" :aria-expanded="pagtosAbertos" @click="pagtosAbertos = !pagtosAbertos">
+              <i class="fas fa-hand-holding-dollar"></i>
+              <span>Recebido R$ {{ fmt(fiadoDetalhe.pagamentos.reduce((t, p) => t + (Number(p.valor) || 0), 0)) }} em {{ fiadoDetalhe.pagamentos.length }} {{ fiadoDetalhe.pagamentos.length === 1 ? 'pagamento' : 'pagamentos' }}</span>
+              <i class="fas" :class="pagtosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            </button>
+            <template v-if="pagtosAbertos">
             <div v-for="(p, idx) in fiadoDetalhe.pagamentos" :key="idx" class="cad-det-pagto-row">
               <span>{{ fmtBR(p.data) }}{{ p.hora ? ' · ' + fmtHora(p.hora) : '' }}</span>
               <span class="cad-det-pagto-dir">
@@ -1471,13 +1478,14 @@
                   @click="pedirEstorno(fiadoDetalhe, p, idx)"><i class="fas fa-rotate-left"></i> Estornar</button>
               </span>
             </div>
+            </template>
           </div>
 
           <p v-else-if="fiadoDetalhe.saldo <= 0.01" class="cad-det-sem-pagto">
             Quitada sem pagamento registrado — não há pagamento para estornar.
           </p>
 
-          <div v-if="fiadoDetalhe.estornos?.length" class="cad-det-pagtos cad-det-estornos">
+          <div v-if="pagtosAbertos && fiadoDetalhe.estornos?.length" class="cad-det-pagtos cad-det-estornos">
             <div class="cad-det-pagtos-titulo"><i class="fas fa-rotate-left"></i> Estornos</div>
             <div v-for="(e, i) in fiadoDetalhe.estornos" :key="e.criadoEm || i" class="cad-det-pagto-row">
               <span>
@@ -1889,6 +1897,8 @@ async function carregarDashboard() {
 const valorCobrancaTexto = ref('') // já formatado (ex: "25,90") — mesmo padrão "bancário" usado no resto do app
 const pixCopiado = ref(false)
 // Valor da cobrança é opcional: começa fechado (QR sem valor); "Definir valor" expande o campo.
+const pixAberto = ref(false)
+const pagtosAbertos = ref(false)
 const definindoValor = ref(false)
 const inputValorPix = ref(null)
 async function alternarDefinirValor() {
@@ -4260,9 +4270,9 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 
 /* Hero — card ledger dominante: a única info que precisa saltar aos olhos */
 .cad-hero {
-  background: linear-gradient(155deg, var(--brown-dark) 0%, var(--brown) 62%, var(--brown-mid) 100%);
+  background: var(--brown);
   border-radius: var(--r-lg); padding: 18px 18px 0; color: var(--surface); position: relative; overflow: hidden;
-  box-shadow: var(--shadow-md); margin-bottom: 14px;
+  margin-bottom: 14px;
 }
 .cad-hero::before {
   content: ''; position: absolute; inset: 0;
@@ -4273,7 +4283,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   font-size: var(--fs-sm); font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
   color: var(--gold-light); display: flex; align-items: center; gap: 6px; position: relative;
 }
-.cad-hero-val { font-size: var(--fs-7xl); font-weight: 800; font-family: var(--mono); margin-top: 6px; letter-spacing: -.5px; position: relative; }
+.cad-hero-val { font: 400 var(--fs-7xl)/1.1 var(--font-display); font-synthesis: none; margin-top: 6px; position: relative; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cad-hero-sub { font-size: var(--fs-sm); color: rgba(255,255,255,.65); margin-top: 2px; font-weight: 600; position: relative; }
 .cad-hero-status {
   width: 100%; margin-top: 14px; display: flex; align-items: center; gap: 8px;
@@ -4331,8 +4341,8 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 /* Campo de valor — grande, fácil de tocar, some/reaparece o "limpar" */
 .cad-pix-valor-box {
   display: flex; align-items: center; gap: 6px; width: 100%; max-width: 280px;
-  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md);
-  padding: 6px 14px; margin-bottom: 16px; box-shadow: var(--shadow);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+  padding: 6px 14px; margin-bottom: 16px; 
 }
 .cad-pix-valor-prefixo { font-size: var(--fs-2xl); font-weight: 800; color: var(--brown-mid); }
 .cad-pix-valor-input {
@@ -4350,7 +4360,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 /* QR — grande e bem visível, é o protagonista da tela */
 .cad-pix-qr-wrap {
   width: 100%; max-width: 280px; aspect-ratio: 1 / 1; background: var(--surface);
-  border: 1.5px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-md);
+  border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-md);
   display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;
 }
 .cad-pix-qr { width: 100%; height: 100%; }
@@ -4388,16 +4398,16 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   flex: 1; padding: 14px 12px; border: none; border-radius: var(--r-md);
   font-family: var(--font); font-size: var(--fs-md); font-weight: 800;
   cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
-  box-shadow: var(--shadow);
+  
 }
 .cad-action-btn.primary  { background: var(--brown); color: var(--surface); }
-.cad-action-btn.secondary { background: var(--surface); color: var(--brown); border: 1.5px solid var(--border); }
+.cad-action-btn.secondary { background: var(--surface); color: var(--brown); border: 1px solid var(--border); }
 .cad-action-btn:active { opacity: .8; }
 
 .cad-nav-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .cad-nav-chip {
   display: flex; align-items: center; gap: 5px;
-  padding: 8px 14px; border-radius: var(--r-full); border: 1.5px solid var(--border);
+  padding: 8px 14px; border-radius: var(--r-full); border: 1px solid var(--border);
   background: var(--surface); color: var(--muted);
   font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
 }
@@ -4408,7 +4418,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-search-bar { padding: 10px 14px; flex-shrink: 0; }
 .cad-search-wrap {
   display: flex; align-items: center; gap: 8px;
-  background: var(--surface); border: 1.5px solid var(--border);
+  background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--r-full); padding: 0 14px; height: 44px;
   color: var(--muted);
 }
@@ -4469,10 +4479,10 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 
 .cad-produtos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cad-produto-card {
-  background: var(--surface); border: 1.5px solid var(--border);
+  background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--r-md); padding: 16px 12px 12px;
   display: flex; flex-direction: column; align-items: center; gap: 5px;
-  box-shadow: var(--shadow); transition: border-color var(--t), background var(--t);
+   transition: border-color var(--t), background var(--t);
 }
 .cad-produto-card.ativo { border-color: var(--brown-light); background: var(--cream); }
 .cad-prod-emoji { font-size: var(--fs-7xl); line-height: 1; }
@@ -4483,7 +4493,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
    (mesma lógica de leitura do cardápio interativo, sem depender de 2 colunas) */
 .cad-prod-busca {
   width: 100%; padding: 11px 14px; margin-bottom: 10px; box-sizing: border-box;
-  border: 1.5px solid var(--border); border-radius: var(--r-full);
+  border: 1px solid var(--border); border-radius: var(--r-full);
   font-size: var(--fs-md); background: var(--surface); outline: none; font-family: var(--font); color: var(--text);
 }
 .cad-prod-categoria { margin-bottom: 16px; }
@@ -4494,13 +4504,13 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-prod-lista { display: flex; flex-direction: column; gap: 8px; }
 .cad-prod-linha {
   display: flex; align-items: center; gap: 12px;
-  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md);
-  padding: 10px 12px; box-shadow: var(--shadow); transition: border-color var(--t), background var(--t);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+  padding: 10px 12px;  transition: border-color var(--t), background var(--t);
 }
 .cad-prod-linha.ativo { border-color: var(--brown-light); background: var(--cream); }
 .cad-prod-linha-avatar {
   width: 46px; height: 46px; flex-shrink: 0; border-radius: 50%;
-  background: var(--bg); border: 1.5px solid var(--border); overflow: hidden;
+  background: var(--bg); border: 1px solid var(--border); overflow: hidden;
   display: flex; align-items: center; justify-content: center; font-size: var(--fs-4xl);
 }
 .cad-prod-linha-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -4521,7 +4531,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 
 .cad-stepper {
   display: flex; align-items: center; margin-top: 6px;
-  background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--r-full); overflow: hidden;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-full); overflow: hidden;
 }
 .cad-stepper-btn {
   width: 44px; height: 44px; border: none; background: transparent;
@@ -4549,7 +4559,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-valor-input-wrap {
   display: flex; align-items: baseline; justify-content: center; gap: 8px;
   background: var(--surface); border: 2px solid var(--border2); border-radius: var(--r-lg);
-  padding: 14px 18px; box-shadow: var(--shadow);
+  padding: 14px 18px; 
 }
 .cad-valor-prefixo { font-size: var(--fs-2xl); font-weight: 800; color: var(--muted); }
 .cad-valor-input {
@@ -4557,7 +4567,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   font-family: var(--mono); font-size: var(--fs-6xl); font-weight: 800; color: var(--brown); flex: 1; min-width: 0;
 }
 .cad-nota-input {
-  padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm);
   font-size: var(--fs-md); color: var(--text); background: var(--surface); outline: none; font-family: var(--font);
 }
 .cad-link-detalhar {
@@ -4588,7 +4598,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-date-field {
   display: flex; align-items: center; gap: 8px; position: relative;
   padding: 12px 14px; border-radius: var(--r-sm); cursor: pointer;
-  border: 1.5px solid var(--border); font-size: var(--fs-md); font-weight: 700;
+  border: 1px solid var(--border); font-size: var(--fs-md); font-weight: 700;
   transition: border-color var(--t), background var(--t);
 }
 .cad-date-field--filled { background: var(--cream); border-color: var(--brown-light); color: var(--brown); }
@@ -4747,7 +4757,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-loja-header {
   display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 48px;
   background: var(--surface); border-radius: var(--r-sm); border-left: 3px solid var(--brown);
-  box-shadow: var(--shadow); cursor: pointer; user-select: none; z-index: 2;
+   cursor: pointer; user-select: none; z-index: 2;
 }
 .cad-loja-header:active { opacity: .8; }
 .cad-loja-ico     { color: var(--brown); flex-shrink: 0; }
@@ -4766,7 +4776,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 }
 .cad-grupo-clientes--indent { margin-left: 10px; padding-left: 8px; }
 .cad-grupo-clientes.colapsado { max-height: 0 !important; opacity: 0; padding-top: 0; padding-bottom: 0; }
-.cad-cli-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); overflow: hidden; box-shadow: var(--shadow); }
+.cad-cli-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden;  }
 .cad-cli-card.atrasado { border-color: var(--red-border); background: var(--red-bg); }
 .cad-cli-header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 60px; cursor: pointer; user-select: none; }
 .cad-cli-header:active { background: var(--cream); }
@@ -4877,7 +4887,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 }
 .cad-input-emoji {
   width: 44px; height: 44px; text-align: center; font-size: var(--fs-3xl);
-  border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  border: 1px solid var(--border); border-radius: var(--r-sm);
   padding: 4px; background: var(--surface); box-sizing: border-box; flex-shrink: 0;
 }
 
@@ -4930,7 +4940,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-taxas-row { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
 .cad-taxa-item {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 14px; background: var(--cream); border: 1.5px solid var(--border);
+  padding: 12px 14px; background: var(--cream); border: 1px solid var(--border);
   border-radius: var(--r-sm); min-height: 52px;
 }
 .cad-taxa-label { font-size: var(--fs-md); font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
@@ -4984,7 +4994,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-btn-fechar { width: 32px; height: 32px; border: none; background: var(--border); border-radius: 50%; font-size: var(--fs-md); cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .cad-form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
 .cad-form-label { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
-.cad-form-input { padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--r-sm); font-size: var(--fs-xl); color: var(--text); background: var(--surface); outline: none; font-family: var(--font); }
+.cad-form-input { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm); font-size: var(--fs-xl); color: var(--text); background: var(--surface); outline: none; font-family: var(--font); }
 .cad-form-input:focus { border-color: var(--brown-light); }
 .cad-form-input--erro, .cad-form-input--erro:focus { border-color: var(--red); }
 .cad-form-aviso {
@@ -5009,7 +5019,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-quitar-aviso { font-size: var(--fs-sm); color: var(--red); margin-top: 8px; line-height: 1.4; }
 .cad-quitar-nota { font-size: var(--fs-sm); color: var(--muted); margin-top: 8px; line-height: 1.45; }
 
-.cad-btn-cancel   { flex: 1; padding: 12px; border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); font-family: var(--font); font-size: var(--fs-md); font-weight: 700; cursor: pointer; }
+.cad-btn-cancel   { flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); font-family: var(--font); font-size: var(--fs-md); font-weight: 700; cursor: pointer; }
 .cad-btn-confirm  { flex: 1; padding: 12px; border: none; border-radius: var(--r-md); background: var(--brown); color: var(--surface); font-family: var(--font); font-size: var(--fs-md); font-weight: 700; cursor: pointer; }
 .cad-btn-confirm.danger { background: var(--red); }
 .cad-btn-confirm:disabled { opacity: .4; cursor: default; }
@@ -5071,7 +5081,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   background: linear-gradient(180deg, var(--cream) 0%, var(--surface) 100%);
   border: 2px solid var(--border2);
   border-radius: var(--r-md); padding: 8px 16px 7px;
-  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 3px;
+   display: flex; flex-direction: column; gap: 3px;
   margin-bottom: 10px;
 }
 .calc-input-label { font-size: var(--fs-sm); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; text-align: center; }
@@ -5086,9 +5096,9 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 
 .calc-results { display: flex; flex-direction: column; gap: 7px; }
 .calc-result-card {
-  background: var(--surface); border: 1.5px solid var(--border);
+  background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--r-md); padding: 9px 12px;
-  box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 10px;
+   display: flex; align-items: center; gap: 10px;
 }
 .calc-result-card.debito  { border-left: 3px solid var(--blue); }
 .calc-result-card.credito { border-left: 3px solid var(--green); }
@@ -5185,7 +5195,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 /* ── Modal de detalhe do fiado (somente leitura) ── */
 .cad-det-itens { margin-bottom: 14px; }
 .cad-det-lista {
-  border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  border: 1px solid var(--border); border-radius: var(--r-sm);
   overflow: hidden; background: var(--surface);
 }
 .cad-det-item {
@@ -5266,14 +5276,14 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-form-label-aux { font-weight: 600; color: var(--muted); }
 .cad-funcao-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .cad-funcao-chip {
-  padding: 8px 14px; border-radius: var(--r-full); border: 1.5px solid var(--border);
+  padding: 8px 14px; border-radius: var(--r-full); border: 1px solid var(--border);
   background: var(--surface); color: var(--text); font-family: var(--font); font-size: var(--fs-md); font-weight: 700; cursor: pointer;
 }
 .cad-funcao-chip.ativo { background: var(--brown); border-color: var(--brown); color: var(--surface); }
 .cad-funcao-chip--nova { border-style: dashed; color: var(--brown); }
 .cad-funcao-chip:active { transform: scale(0.96); }
 .cad-btn-agenda {
-  width: 48px; border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  width: 48px; border: 1px solid var(--border); border-radius: var(--r-sm);
   background: var(--surface); color: var(--brown); font-size: var(--fs-2xl);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
@@ -5303,7 +5313,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-nv-precos-btn {
   margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
   min-height: 32px; padding: 0 12px; border-radius: var(--r-full);
-  background: var(--surface); border: 1.5px solid var(--border);
+  background: var(--surface); border: 1px solid var(--border);
   color: var(--brown-mid); font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; cursor: pointer;
 }
 .cad-nv-precos-btn:active { transform: scale(.96); }
@@ -5332,8 +5342,8 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-nv-data {
   position: relative; display: flex; align-items: center; gap: 12px;
   min-height: 56px; padding: 0 16px; cursor: pointer;
-  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md);
-  color: var(--brown-dark); box-shadow: var(--shadow);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+  color: var(--brown-dark); 
 }
 .cad-nv-data > i:first-child { color: var(--brown-mid); font-size: var(--fs-2xl); width: 20px; text-align: center; }
 .cad-nv-data--ok { background: var(--cream); border-color: var(--brown-light); }
@@ -5351,8 +5361,8 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-nv-cats { display: flex; flex-direction: column; gap: 10px; }
 .cad-nv-cat {
   display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px;
-  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md);
-  box-shadow: var(--shadow); transition: border-color var(--t), background var(--t);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+   transition: border-color var(--t), background var(--t);
 }
 .cad-nv-cat.ativo { border-color: var(--green); background: var(--green-bg); }
 .cad-nv-cat-emoji {
@@ -5377,7 +5387,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 
 
 /* Perfil da cliente na Nova Venda */
-.cad-nv-perfil { margin-bottom: 14px; padding: 10px 12px; border-radius: var(--r-md); border: 1.5px solid var(--border); background: var(--surface); box-shadow: var(--shadow); border-left-width: 5px; }
+.cad-nv-perfil { margin-bottom: 14px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface);  border-left-width: 5px; }
 .cad-nv-perfil.st-bom { border-left-color: var(--green); background: var(--green-bg); }
 .cad-nv-perfil.st-atencao { border-left-color: var(--orange); background: var(--orange-bg); }
 .cad-nv-perfil.st-problema { border-left-color: var(--red); background: var(--red-soft); }
@@ -5399,8 +5409,8 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 
 /* Cartão de categoria (modo resumido): padrão + variantes + rodapé num bloco só */
 .cad-nv-card {
-  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md);
-  box-shadow: var(--shadow); padding: 12px 12px 8px 14px; transition: border-color var(--t), background var(--t);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+   padding: 12px 12px 8px 14px; transition: border-color var(--t), background var(--t);
 }
 .cad-nv-card.ativo { border-color: var(--green); background: var(--green-bg); }
 .cad-nv-card.ativo .cad-nv-cat-emoji { background: var(--surface); }
@@ -5435,7 +5445,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-nv-outro-btn:active { opacity: .6; }
 .cad-nv-outro-painel {
   margin: -2px 0 4px 22px; padding: 12px; background: var(--cream);
-  border: 1.5px solid var(--border); border-radius: var(--r-md);
+  border: 1px solid var(--border); border-radius: var(--r-md);
   display: flex; flex-direction: column; gap: 8px;
 }
 .cad-nv-outro-sub { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
@@ -5443,7 +5453,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-nv-outro-linha .cad-nv-preco-campo { width: 140px; background: var(--surface); }
 .cad-nv-outro-add { flex: 1; margin: 0; }
 .cad-nv-outro-select {
-  flex: 1; min-width: 0; height: 46px; padding: 0 10px; border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  flex: 1; min-width: 0; height: 46px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm);
   background: var(--surface); font-family: var(--font); font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark);
 }
 .cad-nv-outro-guardar { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--brown-mid); }
@@ -5469,7 +5479,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-nv-preco-nome { flex: 1; font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); }
 .cad-nv-preco-campo {
   display: flex; align-items: center; gap: 6px; width: 130px; padding: 0 12px; height: 46px;
-  background: var(--cream); border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  background: var(--cream); border: 1px solid var(--border); border-radius: var(--r-sm);
   color: var(--brown-mid); font-weight: 800; font-size: var(--fs-md);
 }
 .cad-nv-preco-campo:focus-within { border-color: var(--brown); }
@@ -5492,7 +5502,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 
 .cad-nv-recibo {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
-  box-shadow: var(--shadow); padding: 6px 16px 14px;
+   padding: 6px 16px 14px;
 }
 .cad-nv-recibo-linha { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--border); }
 .cad-nv-recibo-emoji { font-size: var(--fs-5xl); width: 32px; text-align: center; }
@@ -5534,7 +5544,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
   background: var(--cream); border-radius: var(--r-sm); opacity: .9;
 }
 .cad-arq-btn {
-  flex-shrink: 0; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  flex-shrink: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-sm);
   background: var(--surface); color: var(--text); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
 }
 .cad-arq-rodape { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0 20px; }
@@ -5733,7 +5743,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-enviar {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; width: 100%; min-height: 92px; padding: 12px;
   border: 1px solid var(--border); border-radius: var(--r-lg); cursor: pointer; text-align: left; font-family: var(--font);
-  background: var(--surface); box-shadow: var(--shadow-sm);
+  background: var(--surface); 
   transition: transform .1s ease;
 }
 .cd-enviar:active { transform: scale(.985); }
@@ -5744,7 +5754,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-enviar-txt small { font-size: var(--fs-xs); font-weight: 700; line-height: 1.25; color: var(--green); }
 
 /* Cobrar com Pix: card compacto, QR e texto lado a lado */
-.cd-pix { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.cd-pix { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  overflow: hidden; }
 .cd-pix-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 0 12px 0 14px; background: var(--ink); }
 .cd-pix-titulo { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-lg); font-weight: 800; color: var(--surface); white-space: nowrap; }
 .cd-pix-titulo i { color: var(--gold-light); }
@@ -5755,7 +5765,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-pix-input { width: 9ch; max-width: 100%; border: none; outline: none; background: transparent; padding: 0; text-align: center; font-family: var(--mono); font-size: var(--fs-4xl) !important; line-height: 1.15; font-weight: 800; color: var(--ink); caret-color: var(--accent); }
 .cd-pix-input::placeholder { color: rgba(62,31,27,.28); }
 .cd-pix-corpo { display: flex; align-items: center; gap: 14px; padding: 12px 14px; }
-.cd-pix-qr-wrap { position: relative; flex-shrink: 0; display: block; width: 124px; height: 124px; padding: 6px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--t), box-shadow var(--t), transform var(--t); }
+.cd-pix-qr-wrap { position: relative; flex-shrink: 0; display: block; width: 124px; height: 124px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--t), box-shadow var(--t), transform var(--t); }
 .cd-pix-qr-wrap:active { transform: scale(.97); }
 .cd-pix-qr-wrap:disabled { cursor: default; }
 .cd-pix-qr-wrap:focus-visible { outline: 3px solid rgba(158,59,85,.45); outline-offset: 3px; }
@@ -5819,8 +5829,8 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-tela--resumo { position: relative; }
 .cad-voltar-topo {
   position: absolute; right: 16px; bottom: max(20px, env(safe-area-inset-bottom));
-  width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--border);
-  background: var(--surface); color: var(--brown-dark); box-shadow: var(--shadow);
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--surface); color: var(--brown-dark); 
   display: flex; align-items: center; justify-content: center; font-size: var(--fs-xl); cursor: pointer; z-index: 5;
 }
 .cad-voltar-topo:active { background: var(--cream-deep); }
@@ -5831,45 +5841,46 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 /* KPIs */
 .vc-kpis { margin-bottom: 12px; }
 .vc-kpi {
-  padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--border);
-  border-radius: var(--r-md); box-shadow: var(--shadow);
+  padding: 12px 14px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); 
 }
-.vc-kpi--main { padding: 10px 12px; background: linear-gradient(135deg, var(--brown-dark), var(--brown)); border-color: transparent; color: var(--surface); }
+.vc-kpi--main { padding: 12px 14px; }
 .vc-kpi-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.vc-kpi-rot { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: rgba(255, 255, 255, .7); }
-.vc-kpi-val { margin-top: 1px; font-family: var(--mono); font-size: var(--fs-5xl); line-height: 1.1; font-weight: 800; color: var(--surface); }
+.vc-kpi-rot { font-size: var(--fs-2xs); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--text-faint); }
+.vc-kpi-val { margin-top: 1px; font: 400 var(--fs-5xl)/1.1 var(--font-display); font-synthesis: none; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vc-kpi-pilulas { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
 .vc-kpi-pilula {
   display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: var(--r-full);
-  background: rgba(255, 255, 255, .14); font-size: var(--fs-sm); font-weight: 600; color: rgba(255, 255, 255, .85); white-space: nowrap;
+  background: var(--cream); font-size: var(--fs-sm); font-weight: 700; color: var(--muted); white-space: nowrap;
 }
 .vc-kpi-pilula i { font-size: var(--fs-sm); opacity: .75; }
-.vc-kpi-pilula b { font-family: var(--mono); font-weight: 800; color: var(--surface); }
+.vc-kpi-pilula b { font-weight: 800; color: var(--ink); }
 
 /* Vencido / Vence hoje: dois blocos lado a lado, com cor só quando há algo a cobrar */
 .vc-kpi-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.vc-kpi-sub-item { padding: 6px 10px; border-radius: var(--r-sm); background: rgba(255, 255, 255, .1); min-width: 0; }
-.vc-kpi-sub-rot { display: flex; align-items: center; gap: 5px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: rgba(255, 255, 255, .7); }
+.vc-kpi-sub-item { padding: 8px 10px; border-radius: var(--r-md); background: var(--cream); min-width: 0; }
+.vc-kpi-sub-rot { display: flex; align-items: center; gap: 5px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); white-space: nowrap; }
 .vc-kpi-sub-rot i { font-size: var(--fs-sm); }
 .vc-kpi-sub-linha { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; margin-top: 1px; }
-.vc-kpi-sub-linha b { font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--surface); }
-.vc-kpi-sub-linha small { font-size: var(--fs-sm); font-weight: 600; color: rgba(255, 255, 255, .75); }
-.vc-kpi-sub-item--vencido.ativo { background: var(--red); }
-.vc-kpi-sub-item--hoje.ativo { background: var(--orange); }
-.vc-kpi-sub-item.ativo .vc-kpi-sub-rot, .vc-kpi-sub-item.ativo .vc-kpi-sub-linha small { color: rgba(255, 255, 255, .92); }
+.vc-kpi-sub-linha b { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: nowrap; }
+.vc-kpi-sub-linha small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.vc-kpi-sub-item--vencido.ativo { background: var(--red-bg); }
+.vc-kpi-sub-item--hoje.ativo { background: var(--amber-bg); }
+.vc-kpi-sub-item--vencido.ativo .vc-kpi-sub-rot { color: var(--red); }
+.vc-kpi-sub-item--hoje.ativo .vc-kpi-sub-rot { color: var(--amber-ink); }
 
 /* Abas e busca */
-.vc-abas { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; background: var(--cream-deep); border-radius: var(--r-md); }
+.vc-abas { display: flex; gap: 4px; padding: 3px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-full); }
 .vc-aba {
   flex: 1; min-height: 40px; border: 0; border-radius: var(--r-sm); cursor: pointer; background: transparent;
   font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; color: var(--brown-mid); transition: all var(--t);
 }
-.vc-aba.sel { background: var(--surface); color: var(--brown-dark); box-shadow: var(--shadow); }
+.vc-aba.sel { background: var(--ink); color: var(--surface); }
 .vc-busca {
   display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; margin-bottom: 14px;
-  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); color: var(--muted);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-full); color: var(--muted);
 }
-.vc-busca:focus-within { border-color: var(--brown); }
+.vc-busca:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .vc-busca input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-family: var(--font); font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
 /* Esconde o "x" nativo do input type=search (já existe o nosso botão de limpar) */
 .vc-busca input { -webkit-appearance: none; appearance: none; }
@@ -5883,7 +5894,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .vc-barra .vc-busca { flex: 1; min-width: 0; margin-bottom: 0; }
 .vc-filtro-btn {
   position: relative; flex-shrink: 0; width: 46px; height: 46px; display: grid; place-items: center; cursor: pointer;
-  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); color: var(--brown-mid); font-size: var(--fs-xl);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--brown-mid); font-size: var(--fs-xl);
   transition: background var(--t), border-color var(--t), color var(--t), transform .1s;
 }
 .vc-filtro-btn:active { transform: scale(.94); }
@@ -5901,7 +5912,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 }
 .vc-painel.aberto { grid-template-rows: 1fr; opacity: 1; visibility: visible; margin-bottom: 12px; transition-delay: 0s; }
 .vc-painel-inner { overflow: hidden; min-height: 0; }
-.vc-painel-card { padding: 10px 12px 12px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.vc-painel-card { padding: 10px 12px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .vc-painel-rot { margin: 0 2px 8px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .vc-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--cream-deep); border-radius: var(--r-md); }
 /* Celulares estreitos (ex.: Galaxy A15/A22): com 4 opções, 2 por linha — o texto não é cortado. */
@@ -5913,7 +5924,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
   padding: 0 8px; border: 0; border-radius: var(--r-sm); cursor: pointer; background: transparent;
   font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; color: var(--brown-mid); transition: all var(--t);
 }
-.vc-seg-btn.sel { background: var(--surface); color: var(--brown-dark); box-shadow: var(--shadow); }
+.vc-seg-btn.sel { background: var(--surface); color: var(--brown-dark);  }
 /* O rótulo quebra em 2 linhas se precisar, em vez de ser cortado com "…". */
 .vc-seg-nome { min-width: 0; text-align: center; line-height: 1.15; overflow-wrap: break-word; }
 .vc-seg-n {
@@ -5938,7 +5949,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .vc-lista { display: flex; flex-direction: column; gap: 12px; }
 .vc-linha {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
-  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); 
   font-family: var(--font); transition: transform .1s, border-color var(--t);
 }
 .vc-linha:active { transform: scale(.985); border-color: var(--brown-light); }
@@ -5968,7 +5979,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-excl-resumo b { font-size: var(--fs-lg); font-weight: 800; color: var(--text); }
 .cad-corr-opt {
   display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 8px; padding: 12px 14px; text-align: left; cursor: pointer;
-  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); font-family: var(--font); color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font-family: var(--font); color: var(--text);
 }
 .cad-corr-opt:active { border-color: var(--brown-light); background: var(--cream); }
 .cad-corr-opt > i { width: 22px; text-align: center; font-size: var(--fs-2xl); color: var(--brown-mid); flex-shrink: 0; }
@@ -5982,5 +5993,10 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-pix-recebe i { margin-right: 5px; }
 .cad-pix-pagou { width: 100%; margin-top: 12px; justify-content: center; min-height: 46px; font-size: var(--fs-lg); }
 .cad-pix-aviso { margin: 8px 0 0; text-align: center; font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; color: var(--muted); }
+
+.cd-pix-abrir { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; font: inherit; cursor: pointer; min-height: 42px; }
+.cd-pix-seta { font-size: var(--fs-xs); opacity: .8; }
+.cad-det-pagtos-abrir { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; padding: 4px 0; }
+.cad-det-pagtos-abrir span { flex: 1; }
 </style>
 ]

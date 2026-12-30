@@ -2,9 +2,6 @@
   <ImportadorBase
     bankKey="pagbank"
     bankLabel="PagBank"
-    heroIcon="fa-file-csv"
-    heroTitle="Importar extrato do PagBank"
-    heroDesc="Selecione a conta, depois o CSV. Duplicidades são ignoradas automaticamente."
     :contas="contasPagbank"
     v-model:contaId="contaSelecionadaId"
     :loading="importando"
@@ -13,25 +10,7 @@
     @file-change="onFileChange"
     @desfazer="onDesfazer"
   >
-    <template #hint>
-      <div class="hint-box">
-        <i class="fas fa-circle-info"></i>
-        <span>O extrato inteiro é importado e classificado para separar vendas, despesas, moradia e uso pessoal.</span>
-      </div>
-    </template>
 
-    <template #extra>
-      <section class="stats-grid">
-        <article class="stat-card">
-          <span class="stat-label">Lançamentos</span>
-          <strong class="stat-value">{{ s.financeiro.length }}</strong>
-        </article>
-        <article class="stat-card highlight">
-          <span class="stat-label">Receita MEI em {{ anoAtual }}</span>
-          <strong class="stat-value c-green">{{ R$(s.totalRecebidoAnoAtual) }}</strong>
-        </article>
-      </section>
-    </template>
 
   </ImportadorBase>
 </template>
@@ -50,7 +29,6 @@ const importando = ref(false)
 const arquivoNome = ref('')
 const resultadoImportacao = ref(null)
 const contaSelecionadaId = ref('')
-const anoAtual = new Date().getFullYear()
 
 const contasPagbank = computed(() => s.getContasFinanceirasPorBanco('pagbank'))
 
@@ -142,40 +120,3 @@ async function onDesfazer() {
 }
 </script>
 
-<style scoped>
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-bottom: 4px;
-}
-
-.stat-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 14px 12px;
-}
-
-.stat-card.highlight {
-  background: var(--green-bg);
-  border-color: var(--green-dim);
-}
-
-.stat-label {
-  display: block;
-  font-size: var(--fs-sm);
-  font-weight: 800;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: .5px;
-  margin-bottom: 4px;
-}
-
-.stat-value {
-  font-family: var(--mono);
-  font-size: var(--fs-xl);
-  color: var(--brown);
-}
-
-</style>

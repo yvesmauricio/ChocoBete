@@ -1,6 +1,6 @@
 <template>
   <div class="pd-root">
-    <TelaHeader titulo="Produções" icone="fas fa-industry">
+    <TelaHeader titulo="Produções" icone="fas fa-industry" contexto="Cozinha" subtitulo="Lotes agendados e histórico">
       <template #acoes>
         <!-- Nova produção avulsa (pronta-entrega / Dia a Dia): abre a tela Produzir -->
         <button type="button" class="pd-avulsa" aria-label="Nova produção avulsa" @click="s.setTab('cozinha')">
@@ -25,7 +25,7 @@
 
       <!-- Faixa única de destaque: só quando há 2 ou mais lotes no dia -->
       <button v-if="!verFeitos && lotesHoje.length >= 2" type="button" class="pd-dia-banner" @click="abrirResumoHoje">
-        <span><b>Hoje tem {{ lotesHoje.length }} lotes</b><small>Ver tudo junto para derreter e pesar</small></span>
+        <span><b>Lotes de hoje</b><small>Ver tudo junto para derreter e pesar</small></span>
         <i class="fas fa-chevron-right" aria-hidden="true"></i>
       </button>
 

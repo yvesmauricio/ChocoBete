@@ -37,7 +37,7 @@ watch(() => props.modelValue, v => {
 <style scoped>
 .rc {
   display: flex; gap: 8px; align-items: center;
-  padding: 8px 24px 8px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  padding: 8px 24px 0 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
   scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-x: contain;
   /* Esmaece a borda direita para sugerir que há mais chips */
   -webkit-mask-image: linear-gradient(to right, var(--black) calc(100% - 20px), transparent);

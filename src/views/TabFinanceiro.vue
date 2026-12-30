@@ -4,7 +4,10 @@
     <!-- ── Cabeçalho ───────────────────────────────────── -->
     <div class="tab-hdr">
       <div class="tab-hdr-top">
-        <h2 class="tab-title"><i class="fas fa-money-check-dollar"></i> Financeiro</h2>
+        <div>
+          <p class="tela-eyebrow">Gestão</p>
+          <h2 class="tab-title"><i class="fas fa-money-check-dollar"></i> Financeiro</h2>
+        </div>
         <!-- ── Seletor de grupo (estilo seletor, igual ao Painel) ── -->
         <div ref="grupoStripEl" class="seg-control">
           <button v-for="g in grupos" :key="g.id" class="seg-btn"
@@ -34,7 +37,6 @@
 
         <header class="im-cab">
           <h3 class="im-titulo">Importar extrato</h3>
-          <p class="im-desc">O app só enxerga o que foi importado. Veja abaixo o que está em dia e o que precisa de um extrato novo.</p>
         </header>
 
         <div v-if="!temAlgumBancoConfigurado" class="im-card im-vazio">
@@ -58,7 +60,6 @@
                   <span class="ib-topo"><strong>{{ b.nome }}</strong><span class="ib-selo" :class="'e-' + b.estado">{{ b.selo }}</span></span>
                   <span v-if="b.total" class="ib-linha">Último lançamento em {{ b.ultimaBr }} · {{ b.total }} {{ b.total === 1 ? 'lançamento' : 'lançamentos' }}</span>
                   <span v-else class="ib-linha">Nada importado ainda. Envie o extrato em {{ b.formato }}.</span>
-                  <span v-if="b.total" class="ib-linha ib-periodo">{{ b.periodo }}</span>
                   <span v-if="b.dica" class="ib-dica"><i class="fas fa-lightbulb"></i> {{ b.dica }}</span>
                 </span>
                 <i v-if="situacaoBancos.length > 1" class="fas ib-radio" :class="bancoImport === b.id ? 'fa-circle-dot' : 'fa-circle'"></i>
@@ -84,7 +85,7 @@
               <span v-if="situacaoBancos.length > 1" class="im-passo">2</span>
               <h4>{{ bancoImport === 'itau' ? 'Envie o PDF do Itaú' : bancoImport === 'bb' ? 'Envie o CSV do Banco do Brasil' : 'Envie o CSV do PagBank' }}</h4>
             </div>
-            <p v-if="bancoSelecionadoInfo?.total" class="ib-obs">Pode baixar o período inteiro ou só a partir de {{ bancoSelecionadoInfo.ultimaBr }}: lançamentos repetidos são ignorados.</p>
+            <p class="ib-obs">Repetidos são ignorados automaticamente.</p>
             <div class="im-card im-card--painel">
               <div class="importador-panel">
                 <ImportadorExtrato v-if="bancoImport === 'pagbank'" @editar-lancamento="abrirModalEdicao" />
@@ -363,24 +364,12 @@
               <b class="c-green">{{ Rs(resumo.receitas_mei) }}</b>
             </div>
             <div class="rs-linha">
-              <div class="rs-linha-txt"><span><i class="rs-ponto vermelho"></i> Despesas do negócio</span></div>
+              <div class="rs-linha-txt"><span><i class="rs-ponto vermelho"></i> Despesas do negócio</span><small v-if="uso">{{ uso.op }}% do que entrou</small></div>
               <b class="c-red">{{ Rs(resumo.saidas_operacionais) }}</b>
             </div>
             <div class="rs-linha">
-              <div class="rs-linha-txt"><span><i class="rs-ponto vermelho"></i> Despesas pessoais</span></div>
+              <div class="rs-linha-txt"><span><i class="rs-ponto vermelho"></i> Despesas pessoais</span><small v-if="uso">{{ uso.pes }}% do que entrou</small><small v-if="uso?.deficit" class="rs-deficit">Gastou mais do que entrou</small></div>
               <b class="c-red">{{ Rs(resumo.saidas_pessoais) }}</b>
-            </div>
-
-            <div v-if="uso" class="rs-uso">
-              <div class="rs-uso-barra" role="img" :aria-label="`Despesas do negócio ${uso.op}%, pessoais ${uso.pes}%, sobra ${uso.sobra}%`">
-                <span class="u-op" :style="{ width: uso.op + '%' }"></span><span class="u-pes" :style="{ width: uso.pes + '%' }"></span><span v-if="uso.sobra > 0" class="u-sobra" :style="{ width: uso.sobra + '%' }"></span>
-              </div>
-              <div class="rs-uso-leg">
-                <span><i class="u-op"></i> Negócio {{ uso.op }}%</span>
-                <span><i class="u-pes"></i> Pessoal {{ uso.pes }}%</span>
-                <span v-if="uso.sobra > 0"><i class="u-sobra"></i> Sobrou {{ uso.sobra }}%</span>
-                <span v-if="uso.deficit" class="deficit">Gastou mais do que entrou</span>
-              </div>
             </div>
 
             <button type="button" class="rs-toggle" :aria-expanded="!!detalhesMensalAbertos[chaveDetalhe]" @click="toggleDetalhesMensal(chaveDetalhe)">
@@ -1801,13 +1790,12 @@ const BANCOS_IMPORT = [
 ]
 const ISO_OK = /^\d{4}-\d{2}-\d{2}$/
 const brDe = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
-const ymCurto = (ym) => `${NOMES_MES[Number(ym.slice(5, 7)) - 1].slice(0, 3)}/${ym.slice(2, 4)}`
 const diasDesde = (iso) => Math.max(0, Math.round((Date.parse(`${hoje()}T12:00:00Z`) - Date.parse(`${iso}T12:00:00Z`)) / 86400000))
 const situacaoBancos = computed(() => BANCOS_IMPORT.filter(b => b.tem.value).map(b => {
   const itens = s.financeiro.filter(i => (i.banco || 'pagbank') === b.id)
   const datas = itens.map(i => String(i.data || '').slice(0, 10)).filter(d => ISO_OK.test(d)).sort()
   const base = { id: b.id, nome: b.nome, formato: b.formato, icone: b.icone, total: itens.length }
-  if (!datas.length) return { ...base, estado: 'vazio', selo: 'Sem dados', ultimaBr: '', periodo: '', dica: '' }
+  if (!datas.length) return { ...base, estado: 'vazio', selo: 'Sem dados', ultimaBr: '', dica: '' }
   const primeira = datas[0], ultima = datas[datas.length - 1], dias = diasDesde(ultima)
   // meses do meio do período sem nenhum lançamento (pode ser normal, mas vale conferir)
   const comLanc = new Set(datas.map(d => d.slice(0, 7)))
@@ -1821,14 +1809,11 @@ const situacaoBancos = computed(() => BANCOS_IMPORT.filter(b => b.tem.value).map
     if (++m > 12) { m = 1; a++ }
   }
   const estado = dias <= 7 ? 'em-dia' : dias <= 30 ? 'atencao' : 'defasado'
-  let periodo = `${ymCurto(primeira)} a ${ymCurto(ultima)}`
-  if (faltam.length) periodo += ` · sem lançamentos em ${faltam.slice(0, 3).map(ymCurto).join(', ')}${faltam.length > 3 ? ` +${faltam.length - 3}` : ''}`
   let dica = ''
   if (dias > 7) dica = `Baixe o extrato a partir de ${brDe(ultima)}.`
   else if (faltam.length) dica = 'Há meses sem lançamentos no meio do período. Se faltou importar, envie o extrato desses meses.'
-  return { ...base, estado, selo: estado === 'em-dia' ? 'Em dia' : `Há ${dias} dias`, ultimaBr: brDe(ultima), periodo, dica }
+  return { ...base, estado, selo: estado === 'em-dia' ? 'Em dia' : `Há ${dias} dias`, ultimaBr: brDe(ultima), dica }
 }))
-const bancoSelecionadoInfo = computed(() => situacaoBancos.value.find(b => b.id === bancoImport.value) || null)
 // Lançamentos sem categoria (contam como despesa do negócio até serem classificados)
 const pendClassificar = computed(() => {
   let qtd = 0, valor = 0
@@ -2166,7 +2151,7 @@ onMounted(() => s.carregarFinanceiro())
 
 /* ── Aba Relatórios ─────────────────────────────────────── */
 .rel-tipo-nav { display: flex; gap: 8px; padding: 0; }
-.rel-tipo-btn { flex: 1; min-height: 52px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: var(--r-lg); background: var(--surface); color: var(--brown-mid); font-size: var(--fs-md); font-weight: 800; line-height: 1.25; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all var(--t); }
+.rel-tipo-btn { flex: 1; min-height: 52px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); color: var(--brown-mid); font-size: var(--fs-md); font-weight: 800; line-height: 1.25; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all var(--t); }
 .rel-tipo-btn.active {
   background: var(--brown);
   color: var(--surface);
@@ -2364,7 +2349,7 @@ onMounted(() => s.carregarFinanceiro())
   border-left: 5px solid var(--brown-light);
   border-radius: var(--r-md);
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  
   align-items: center;
 }
 .lc-q-linha.hdr {
@@ -2750,15 +2735,14 @@ onMounted(() => s.carregarFinanceiro())
 
 
 /* ══ Financeiro › Importar (classes im-*) ══ */
-.im-pagina { gap: 20px; }
+.im-pagina { gap: 14px; }
 .im-cab { padding: 0 2px; }
 .im-titulo { margin: 0; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.2; color: var(--brown-dark); }
-.im-desc { margin: 4px 0 0; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
 .im-bloco { display: flex; flex-direction: column; gap: 10px; }
 .im-passo-cab { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
 .im-passo-cab h4 { margin: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--brown-dark); }
 .im-passo { width: 26px; height: 26px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--brown); color: var(--surface); font-size: var(--fs-sm); font-weight: 800; }
-.im-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.im-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  overflow: hidden; }
 .im-card--painel .importador-panel { margin: 0; border-top: none; background: var(--surface); }
 .im-card--risco { border-color: var(--red-dim); background: #fffafa; }
 
@@ -2815,7 +2799,7 @@ onMounted(() => s.carregarFinanceiro())
 .an-titulo { margin: 0; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.2; color: var(--brown-dark); }
 .an-desc { margin: 4px 0 0; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
 .an-anos { display: flex; gap: 8px; flex-wrap: wrap; }
-.an-ano { min-width: 76px; min-height: 46px; padding: 0 20px; border: 1.5px solid var(--border); border-radius: var(--r-full); background: var(--surface); color: var(--brown-mid); font-size: var(--fs-lg); font-weight: 800; cursor: pointer; transition: all var(--t); }
+.an-ano { min-width: 76px; min-height: 46px; padding: 0 20px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); color: var(--brown-mid); font-size: var(--fs-lg); font-weight: 800; cursor: pointer; transition: all var(--t); }
 .an-ano.active { background: var(--brown); border-color: var(--brown); color: var(--surface); }
 .an-ano:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 .an-hero { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 20px 16px; border-radius: var(--r-lg); text-align: center; }
@@ -2827,7 +2811,7 @@ onMounted(() => s.carregarFinanceiro())
 .an-bloco { display: flex; flex-direction: column; gap: 10px; }
 .an-bloco-cab { padding: 0 2px; }
 .an-bloco-titulo { margin: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--brown-dark); }
-.an-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.an-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  overflow: hidden; }
 .an-card--pad { padding: 16px; }
 .an-linha { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--border); }
 .an-linha:first-child { border-top: none; }
@@ -2867,7 +2851,7 @@ onMounted(() => s.carregarFinanceiro())
 .rl-titulo { margin: 0; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.2; color: var(--brown-dark); }
 .rl-desc { margin: 4px 0 0; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
 .report-config-grid .input { min-height: 48px; font-size: var(--fs-xl); }
-.rl-switch-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-sm); font-size: var(--fs-lg); font-weight: 700; color: var(--brown-dark); cursor: pointer; }
+.rl-switch-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); font-size: var(--fs-lg); font-weight: 700; color: var(--brown-dark); cursor: pointer; }
 .rl-switch { -webkit-appearance: none; appearance: none; position: relative; flex-shrink: 0; margin: 0; width: 50px; height: 30px; border-radius: var(--r-full); background: var(--border2); cursor: pointer; transition: background var(--t); }
 .rl-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform var(--t); }
 .rl-switch:checked { background: var(--green); }
@@ -2908,7 +2892,7 @@ onMounted(() => s.carregarFinanceiro())
 }
 
 /* ───────── Movimentações ───────── */
-.mv-resumo { margin: 12px 12px 0; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); overflow: hidden; }
+.mv-resumo { margin: 12px 12px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  overflow: hidden; }
 .mv-mes { display: flex; align-items: center; padding: 4px 6px; border-bottom: 1px solid var(--border); }
 .mv-mes-btn { flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--brown-mid); font-size: var(--fs-md); cursor: pointer; }
 .mv-mes-btn:active:not(:disabled) { background: var(--cream-deep); }
@@ -2930,10 +2914,10 @@ onMounted(() => s.carregarFinanceiro())
 .mv-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .mv-busca { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; margin: 0; }
 .mv-busca > i { position: absolute; left: 13px; font-size: var(--fs-md); color: var(--muted); pointer-events: none; }
-.mv-busca input { width: 100%; height: 44px; padding: 0 40px 0 38px; border: 1.5px solid var(--border); border-radius: var(--r-full); background: var(--bg); font-family: var(--font); font-size: var(--fs-xl); color: var(--brown-dark); outline: none; }
+.mv-busca input { width: 100%; height: 44px; padding: 0 40px 0 38px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg); font-family: var(--font); font-size: var(--fs-xl); color: var(--brown-dark); outline: none; }
 .mv-busca input:focus { border-color: var(--brown); background: var(--surface); }
 .mv-busca-x { position: absolute; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: var(--fs-sm); cursor: pointer; }
-.mv-btn-filtros { position: relative; flex-shrink: 0; height: 44px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--border); border-radius: var(--r-full); background: var(--bg); color: var(--brown-mid); font-family: var(--font); font-size: var(--fs-md); font-weight: 800; cursor: pointer; }
+.mv-btn-filtros { position: relative; flex-shrink: 0; height: 44px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg); color: var(--brown-mid); font-family: var(--font); font-size: var(--fs-md); font-weight: 800; cursor: pointer; }
 .mv-btn-filtros.ativo { border-color: var(--brown); background: var(--gold-bg); color: var(--brown-dark); }
 .mv-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-sm); background: var(--brown); color: var(--surface); font-size: var(--fs-2xs); display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 360px) { .mv-btn-filtros span:not(.mv-badge) { display: none; } .mv-btn-filtros { padding: 0 12px; } }
@@ -2953,7 +2937,7 @@ onMounted(() => s.carregarFinanceiro())
 .mv-sec--lista .mv-sec-tit { padding: 0 16px; }
 .mv-sec-tit { margin-bottom: 10px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .mv-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
-.mv-chip { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--border); border-radius: var(--r-full); background: var(--surface); font-family: var(--font); font-size: var(--fs-md); font-weight: 700; color: var(--brown-mid); cursor: pointer; }
+.mv-chip { min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); font-family: var(--font); font-size: var(--fs-md); font-weight: 700; color: var(--brown-mid); cursor: pointer; }
 .mv-chip.ativo { background: var(--brown); border-color: var(--brown); color: var(--surface); }
 .mv-cats { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .mv-foot-ver { flex: 1; }
@@ -2966,7 +2950,7 @@ onMounted(() => s.carregarFinanceiro())
 .rs-seg-btn { min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--r-full); background: transparent; font-family: var(--font); font-size: var(--fs-md); font-weight: 700; color: var(--muted); cursor: pointer; transition: background var(--t), color var(--t); }
 .rs-seg--mini .rs-seg-btn { min-height: 34px; font-size: var(--fs-sm); }
 .rs-seg-btn.ativo { background: var(--surface); color: var(--brown-dark); box-shadow: 0 1px 3px rgba(95,45,47,.12); }
-.rs-nav { display: flex; align-items: center; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); padding: 4px 6px; }
+.rs-nav { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  padding: 4px 6px; }
 .rs-nav-btn { flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--brown-mid); font-size: var(--fs-md); cursor: pointer; }
 .rs-nav-btn:active:not(:disabled) { background: var(--cream-deep); }
 .rs-nav-btn:disabled { opacity: .25; cursor: default; }
@@ -2977,7 +2961,7 @@ onMounted(() => s.carregarFinanceiro())
 .rs-vazio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--r-md); font-size: var(--fs-md); }
 .rs-vazio i { font-size: var(--fs-6xl); color: var(--gold-dark); } .rs-vazio b { color: var(--brown-dark); font-size: var(--fs-lg); }
 
-.rs-hero { padding: 16px; border-radius: var(--r-md); color: var(--surface); box-shadow: var(--shadow); background: linear-gradient(135deg, var(--green), #2f6b3e); }
+.rs-hero { padding: 16px; border-radius: var(--r-md); color: var(--surface);  background: linear-gradient(135deg, var(--green), #2f6b3e); }
 .rs-hero.neg { background: linear-gradient(135deg, #b23b2e, var(--red)); }
 .rs-hero-rot { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.8); }
 .rs-hero-val { margin-top: 2px; font-family: var(--mono); font-size: var(--fs-7xl); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -2985,22 +2969,15 @@ onMounted(() => s.carregarFinanceiro())
 .rs-var.neutro { font-weight: 600; background: rgba(0,0,0,.14); }
 .rs-conta { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.4; color: rgba(255,255,255,.78); }
 
-.rs-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); padding: 4px 14px 6px; }
+.rs-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  padding: 4px 14px 6px; }
 .rs-linha { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
 .rs-linha-txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-lg); font-weight: 700; color: var(--brown-dark); }
 .rs-linha-txt small { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); line-height: 1.35; }
 .rs-linha b { flex-shrink: 0; font-family: var(--mono); font-size: var(--fs-xl); font-variant-numeric: tabular-nums; }
 .rs-ponto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
 .rs-ponto.verde { background: var(--green); } .rs-ponto.vermelho { background: var(--red); }
+.rs-linha-txt small.rs-deficit { color: var(--red); font-weight: 800; }
 
-.rs-uso { padding: 12px 0 4px; }
-.rs-uso-barra { display: flex; height: 10px; border-radius: var(--r-full); overflow: hidden; background: var(--cream-deep); }
-.rs-uso-barra span { display: block; height: 100%; }
-.u-op { background: var(--brown); } .u-pes { background: var(--orange); } .u-sobra { background: var(--green); }
-.rs-uso-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: var(--fs-sm); color: var(--muted); }
-.rs-uso-leg span { display: inline-flex; align-items: center; gap: 5px; }
-.rs-uso-leg i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.rs-uso-leg .deficit { color: var(--red); font-weight: 800; }
 
 .rs-toggle { width: 100%; min-height: 44px; margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-top: 1px solid var(--border); background: none; font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; color: var(--brown); cursor: pointer; }
 .rs-toggle i { font-size: var(--fs-sm); }
@@ -3017,7 +2994,7 @@ onMounted(() => s.carregarFinanceiro())
 .rs-bloco-cab .rs-bloco-tit { margin-bottom: 0; }
 .rs-nada { padding: 16px; text-align: center; font-size: var(--fs-md); color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--r-md); }
 
-.rs-grafico-box { padding: 10px 10px 8px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.rs-grafico-box { padding: 10px 10px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .rs-grafico { display: block; width: 100%; height: auto; font-family: var(--font); }
 .rs-grafico .max { font-size: var(--fs-sm); fill: var(--muted); font-family: var(--mono); }
 .rs-grafico .base { stroke: var(--border); stroke-width: 1; }
@@ -3032,7 +3009,7 @@ onMounted(() => s.carregarFinanceiro())
 .rs-leg i { width: 9px; height: 9px; border-radius: var(--r-xs); display: inline-block; }
 .rs-leg .dica { margin-left: auto; font-style: italic; }
 .rs-meses { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
-.rs-mes { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'nome sobra' 'rec desp'; gap: 2px 10px; width: 100%; padding: 10px 12px; text-align: left; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); font-family: var(--font); cursor: pointer; }
+.rs-mes { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'nome sobra' 'rec desp'; gap: 2px 10px; width: 100%; padding: 10px 12px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font-family: var(--font); cursor: pointer; }
 .rs-mes:active { background: var(--cream); }
 .rs-mes-nome { grid-area: nome; font-weight: 800; font-size: var(--fs-lg); color: var(--brown-dark); }
 .rs-mes-sobra { grid-area: sobra; text-align: right; font-family: var(--mono); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
@@ -3040,7 +3017,7 @@ onMounted(() => s.carregarFinanceiro())
 .rs-mes-desp { grid-area: desp; text-align: right; font-size: var(--fs-sm); color: var(--red); font-family: var(--mono); }
 
 .rs-cats { display: flex; flex-direction: column; gap: 6px; }
-.rs-cat { display: grid; grid-template-columns: 1fr auto 14px; grid-template-areas: 'info valor chev' 'barra barra barra'; align-items: center; gap: 6px 10px; width: 100%; padding: 11px 12px 10px; text-align: left; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); font-family: var(--font); cursor: pointer; }
+.rs-cat { display: grid; grid-template-columns: 1fr auto 14px; grid-template-areas: 'info valor chev' 'barra barra barra'; align-items: center; gap: 6px 10px; width: 100%; padding: 11px 12px 10px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font-family: var(--font); cursor: pointer; }
 .rs-cat:active { background: var(--cream); }
 .rs-cat-info { grid-area: info; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rs-cat-nome { font-weight: 800; font-size: var(--fs-md); color: var(--brown-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3056,7 +3033,7 @@ onMounted(() => s.carregarFinanceiro())
 
 .rs-bancos { display: grid; grid-template-columns: 1fr; gap: 8px; }
 @media (min-width: 420px) { .rs-bancos { grid-template-columns: 1fr 1fr; } }
-.rs-banco { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; text-align: left; background: var(--surface); border: 1.5px solid var(--border); border-left-width: 4px; border-radius: var(--r-md); font-family: var(--font); cursor: pointer; }
+.rs-banco { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--r-md); font-family: var(--font); cursor: pointer; }
 .rs-banco:active { background: var(--cream); }
 .rs-banco.b-pagbank { border-left-color: var(--green); } .rs-banco.b-itau { border-left-color: var(--orange); } .rs-banco.b-bb { border-left-color: var(--blue); }
 .rs-banco-nome { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
@@ -3066,7 +3043,7 @@ onMounted(() => s.carregarFinanceiro())
 
 /* ───────── Importar: situação dos bancos ───────── */
 .ib-lista { display: flex; flex-direction: column; gap: 8px; }
-.ib-banco { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; background: var(--surface); border: 1.5px solid var(--border); border-left-width: 4px; border-radius: var(--r-md); box-shadow: var(--shadow); font-family: var(--font); cursor: pointer; }
+.ib-banco { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--r-md);  font-family: var(--font); cursor: pointer; }
 .ib-banco.e-em-dia { border-left-color: var(--green); } .ib-banco.e-atencao { border-left-color: var(--orange); } .ib-banco.e-defasado { border-left-color: var(--red); }
 .ib-banco.active { border-top-color: var(--brown); border-right-color: var(--brown); border-bottom-color: var(--brown); background: var(--cream); }
 .ib-ico { flex-shrink: 0; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--cream-deep); color: var(--brown-mid); font-size: var(--fs-2xl); }
@@ -3089,14 +3066,14 @@ onMounted(() => s.carregarFinanceiro())
 
 /* ───────── Meta de Retirada ───────── */
 .mt-pagina { gap: 14px; }
-.mt-nav { display: flex; align-items: center; padding: 4px 6px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.mt-nav { display: flex; align-items: center; padding: 4px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .mt-nav-btn { flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--brown-mid); font-size: var(--fs-md); cursor: pointer; }
 .mt-nav-btn:active:not(:disabled) { background: var(--cream-deep); } .mt-nav-btn:disabled { opacity: .25; cursor: default; }
 .mt-nav-centro { position: relative; flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-xl); font-weight: 800; color: var(--brown-dark); }
 .mt-nav-caret { font-size: var(--fs-sm); color: var(--muted); }
 .mt-nav-centro select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: var(--fs-xl); }
 
-.mt-hero { padding: 16px; border-radius: var(--r-md); color: var(--surface); box-shadow: var(--shadow); background: linear-gradient(135deg, var(--brown-dark), var(--brown)); }
+.mt-hero { padding: 16px; border-radius: var(--r-md); color: var(--surface);  background: linear-gradient(135deg, var(--brown-dark), var(--brown)); }
 .mt-hero.s-ok { background: linear-gradient(135deg, var(--green), #2f6b3e); }
 .mt-hero.s-baixo { background: linear-gradient(135deg, #b23b2e, var(--red)); }
 .mt-hero-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -3111,7 +3088,7 @@ onMounted(() => s.carregarFinanceiro())
 .mt-andamento { margin-top: 10px; padding: 6px 10px; border-radius: var(--r-sm); background: rgba(0,0,0,.16); font-size: var(--fs-sm); }
 .mt-andamento i { margin-right: 5px; }
 
-.mt-duo { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.mt-duo { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .mt-duo > div { display: flex; flex-direction: column; gap: 2px; padding: 11px 14px; min-width: 0; }
 .mt-duo > div + div { border-left: 1px solid var(--border); }
 .mt-duo span { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
@@ -3120,7 +3097,7 @@ onMounted(() => s.carregarFinanceiro())
 .mt-classif > i { flex-shrink: 0; color: var(--orange); font-size: var(--fs-2xl); }
 .mt-classif > span { flex: 1; min-width: 0; }
 
-.mt-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); overflow: hidden; }
+.mt-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  overflow: hidden; }
 .mt-toggle { width: 100%; min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: none; font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; color: var(--brown); cursor: pointer; }
 .mt-toggle i:first-child, .mt-toggle span i { margin-right: 6px; color: var(--gold-dark); } .mt-toggle > i { font-size: var(--fs-sm); color: var(--muted); }
 .mt-conta { padding: 0 14px 12px; border-top: 1px solid var(--border); }
@@ -3131,7 +3108,7 @@ onMounted(() => s.carregarFinanceiro())
 .mt-nota { margin: 6px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
 
 .mt-bloco-tit { padding: 0 2px; margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
-.mt-grafico-box { padding: 10px 10px 8px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.mt-grafico-box { padding: 10px 10px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .mt-grafico { display: block; width: 100%; height: auto; font-family: var(--font); }
 .mt-grafico .max { font-size: var(--fs-sm); fill: var(--muted); font-family: var(--mono); }
 .mt-grafico .base { stroke: var(--border); stroke-width: 1; }
@@ -3147,7 +3124,7 @@ onMounted(() => s.carregarFinanceiro())
 .mt-leg i.tracinho { width: 12px; height: 2px; border-radius: var(--r-xs); background: var(--brown-dark); }
 .mt-hist { margin: 8px 2px 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--brown-dark); }
 
-.mt-config { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); padding: 2px 14px 4px; }
+.mt-config { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  padding: 2px 14px 4px; }
 .mt-cfg-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
 .mt-cfg-linha > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mt-cfg-linha span { font-size: var(--fs-lg); font-weight: 700; color: var(--brown-dark); } .mt-cfg-linha small { font-size: var(--fs-sm); color: var(--muted); line-height: 1.35; }
@@ -3158,9 +3135,17 @@ onMounted(() => s.carregarFinanceiro())
 .mt-campo { display: flex; flex-direction: column; gap: 6px; }
 .mt-campo label { font-size: var(--fs-md); font-weight: 700; color: var(--brown-dark); } .mt-campo label em { font-style: normal; font-weight: 500; color: var(--muted); }
 .mt-campo small { font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
-.mt-input { display: flex; align-items: stretch; border: 1.5px solid var(--border); border-radius: var(--r-sm); overflow: hidden; background: var(--surface); }
+.mt-input { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; background: var(--surface); }
 .mt-input:focus-within { border-color: var(--brown-mid); box-shadow: 0 0 0 3px rgba(138,72,76,.12); }
 .mt-input span { display: flex; align-items: center; padding: 0 12px; background: var(--bg); border-right: 1px solid var(--border); font-weight: 800; color: var(--muted); }
 .mt-input input { flex: 1; min-width: 0; height: 48px; padding: 0 12px; border: 0; outline: 0; background: transparent; font-family: var(--mono); font-size: var(--fs-xl); font-weight: 800; color: var(--brown-dark); }
 .mt-foot-salvar { flex: 1; }
+
+/* Cabeçalho em 360px: título em cima, seletor em largura total embaixo */
+/* clip (não hidden): hidden cria contêiner de rolagem próprio e trava a rolagem da aba no celular */
+.tab-financeiro { overflow-x: clip; }
+.tab-hdr-top { flex-direction: column; align-items: stretch; gap: 10px; }
+.tab-hdr-top .seg-control { width: 100%; }
+.tab-hdr-top .seg-btn { flex: 1; min-width: 0; white-space: nowrap; }
+.aba-nav { max-width: calc(100% + 32px); }
 </style>

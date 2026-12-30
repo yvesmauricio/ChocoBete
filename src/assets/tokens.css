@@ -1,5 +1,7 @@
 /* ================================================================
-   ChocoBete — TOKENS (fonte única de verdade visual)
+   ChocoBete — TOKENS · estilo "Atelier SaaS"
+   SaaS limpo (80% neutro quente) + chocolate (15%) + framboesa (5%).
+   Desenhado para 360px (Galaxy A22/A14): toque ≥48px, texto ≥13px.
    ----------------------------------------------------------------
    Regra da casa: componente NÃO inventa cor, tamanho de fonte nem
    raio. Se o valor não está aqui, ou ele entra aqui com nome e
@@ -10,34 +12,35 @@
 
 :root {
   /* ── Superfícies e bordas ─────────────────────────────────── */
-  --bg:          #fbf5f3;  /* fundo geral do app */
-  --paper:       #faf7f5;  /* fundo das telas revisadas (Painel/Receitas/Produção) */
+  --bg:          #faf6f2;  /* fundo geral do app */
+  --paper:       #faf6f2;  /* fundo das telas revisadas (Painel/Receitas/Produção) */
   --surface:     #ffffff;  /* cartões, folhas, campos */
-  --cream:       #fdf7f4;  /* superfície quente suave (header, botões secundários) */
-  --cream-deep:  #f6e8e6;  /* superfície quente marcada */
-  --border:      #eedfdc;  /* borda padrão */
-  --border2:     #e0c9c6;  /* borda forte / divisores marcados */
+  --cream:       #f7efe9;  /* superfície quente suave (header, botões secundários) */
+  --cream-deep:  #f1e3da;  /* superfície quente marcada */
+  --border:      #eee0da;  /* borda padrão */
+  --border2:     #e2ccc4;  /* borda forte / divisores marcados */
   --rose-border: #e8c3cc;  /* borda rosada (chips e cartões de destaque) */
   --gray-border: #e5e7eb;
   --gray-bg:     #f3f4f6;  /* borda neutra (swipe, listas) */
   --black:       #000000;  /* só estado selecionado de chip/filtro */
 
   /* ── Marca ────────────────────────────────────────────────── */
-  --brown:       #5f2d2f;  /* ação primária clássica, títulos */
+  --brown:       #5c2e2e;  /* ação primária clássica, títulos */
   --brown-mid:   #8a484c;  /* texto/ícone secundário quente */
   --brown-light: #d99aa6;  /* detalhes rosados */
-  --brown-dark:  #3f1c1e;  /* texto forte clássico */
-  --ink:         #3e1f1b;  /* texto forte das telas revisadas */
+  --brown-dark:  #2e1b16;  /* texto forte clássico */
+  --ink:         #2e1b16;  /* texto forte das telas revisadas */
   --accent:      #9e3b55;  /* ação principal e destaque das telas revisadas */
   --accent-soft: #f5e6ea;  /* fundo suave do accent */
   --gold:        #d46484;  /* destaque rosado (apesar do nome, é rosa) */
   --gold-bg:     #fdeef2;
   --gold-light:  #f4a9bd;
   --gold-dark:   #a83e5e;
+  --caramel:     #c07a3e;  /* caramelo: gráfico e destaque quente, uso raro */
 
   /* ── Texto ────────────────────────────────────────────────── */
-  --text:        #2b1516;
-  --muted:       #7d5f60;  /* contraste ≥ 4,5:1 sobre o papel */
+  --text:        #2e1b16;
+  --muted:       #7a5c55;  /* contraste ≥ 4,5:1 sobre o papel */
   --ink-soft:    #7a5558;  /* texto secundário: contraste ≥ 5,9:1 */
   --text-faint:  #9a7c7e;  /* só placeholders/dicas; ≥ 3,6:1 */
   --gray:        #6b7280;  /* texto neutro frio (uso raro, preferir --muted) */
@@ -96,6 +99,7 @@
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
+  --margem-tela: 16px; /* respiro simétrico das listas: cima, lados e baixo iguais */
   --sp-5: 20px;
   --sp-6: 24px;
   --sp-8: 32px;
@@ -110,9 +114,9 @@
   --r-full: 999px;
 
   /* ── Sombras, movimento, camadas ──────────────────────────── */
-  --shadow:    0 1px 3px rgba(95,45,47,.06), 0 4px 14px rgba(95,45,47,.07);
-  --shadow-md: 0 4px 20px rgba(95,45,47,.13);
-  --shadow-sm: 0 1px 3px rgba(95,45,47,.08);
+  --shadow:    0 1px 2px rgba(46,27,22,.05);
+  --shadow-md: 0 8px 24px rgba(46,27,22,.12);
+  --shadow-sm: 0 1px 2px rgba(46,27,22,.06);
   --t:         .16s ease;
   --t-spring:  cubic-bezier(.34,1.56,.64,1);
   --z-sticky:   50;

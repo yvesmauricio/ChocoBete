@@ -6,7 +6,7 @@
           <button class="modal-back" @click="emit('close')">
             <i class="fas fa-arrow-left"></i>
           </button>
-          <span class="modal-title"><slot name="title">{{ title }}</slot></span>
+          <span class="modal-title"><small v-if="eyebrow" class="modal-eyebrow">{{ eyebrow }}</small><slot name="title">{{ title }}</slot></span>
           <div class="modal-hdr-end"><slot name="acao" /></div>
         </div>
         <div class="modal-body"><slot /></div>
@@ -17,7 +17,7 @@
 </template>
 
 <script setup>
-defineProps({ title: String, persistent: Boolean })
+defineProps({ title: String, eyebrow: String, persistent: Boolean })
 const emit = defineEmits(['close'])
 </script>
 
@@ -42,7 +42,7 @@ const emit = defineEmits(['close'])
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background: var(--paper);
   animation: modalSlideIn .2s cubic-bezier(.34,1.56,.64,1);
 }
 @keyframes modalSlideIn {
@@ -54,22 +54,20 @@ const emit = defineEmits(['close'])
 .modal-hdr {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 12px 0 8px;
+  gap: 12px;
+  padding: 10px 16px 4px;
   padding-top: max(0px, env(safe-area-inset-top));
   min-height: calc(60px + max(0px, env(safe-area-inset-top)));
-  background: var(--surface);
+  background: var(--paper);
   flex-shrink: 0;
-  border-bottom: 1px solid var(--border);
-  box-shadow: 0 2px 8px rgba(95,45,47,.05);
 }
 
 .modal-back {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: transparent;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--brown-dark);
   font-size: var(--fs-xl);
   display: flex;
@@ -85,11 +83,23 @@ const emit = defineEmits(['close'])
 }
 .modal-back:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 1px; }
 
+.modal-eyebrow {
+  display: block;
+  font-size: var(--fs-2xs);
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* Mesmo título das telas (.tab-title): fonte de título, 1.5rem */
 .modal-title {
   flex: 1;
   min-width: 0;
-  font: 400 var(--fs-5xl)/1.1 var(--font-display);
+  font: 400 var(--fs-5xl)/1.15 var(--font-display);
   letter-spacing: -.01em;
   font-synthesis: none;
   color: var(--brown-dark);
@@ -113,17 +123,17 @@ const emit = defineEmits(['close'])
   padding: 0;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  background: var(--bg);
+  background: var(--paper);
 }
 
 /* ── Footer — barra de ação fixa ── */
 .modal-foot {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 12px 16px 18px;
   padding-bottom: max(16px, calc(12px + env(safe-area-inset-bottom)));
-  background: var(--surface);
+  background: var(--paper);
   border-top: 1px solid var(--border);
   flex-shrink: 0;
 }

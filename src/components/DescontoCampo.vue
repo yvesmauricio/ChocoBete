@@ -69,8 +69,8 @@ function onValor(e) {
 }
 .dsc-add:active { transform: scale(.98); }
 .dsc-card {
-  padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--border);
-  border-radius: var(--r-md); box-shadow: var(--shadow);
+  padding: 12px 14px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); 
 }
 .dsc-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .dsc-titulo { font-size: var(--fs-sm); font-weight: 800; color: var(--brown-mid); display: flex; gap: 6px; align-items: center; }
@@ -81,7 +81,7 @@ function onValor(e) {
 .dsc-linha { display: flex; flex-direction: column; gap: 8px; }
 .dsc-valor {
   display: flex; align-items: center; gap: 8px; padding: 0 14px; min-height: 48px;
-  border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface);
 }
 .dsc-valor span { font-weight: 800; color: var(--red); font-family: var(--mono); }
 .dsc-valor input {
@@ -89,7 +89,7 @@ function onValor(e) {
   font-size: var(--fs-2xl); font-weight: 800; font-family: var(--mono); color: var(--brown-dark);
 }
 .dsc-motivo {
-  padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm);
   font-size: var(--fs-md); color: var(--text); background: var(--surface); outline: none; font-family: var(--font);
 }
 </style>

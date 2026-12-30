@@ -1,24 +1,23 @@
 <template>
   <div class="tab-painel">
 
-    <PainelCabecalho :titulo="aba === 'lista' ? 'Compras' : 'Painel'" :voltar="aba === 'lista'" @voltar="aba = 'painel'" />
+    <PainelCabecalho v-if="aba === 'lista'" titulo="Compras" voltar @voltar="aba = 'painel'" />
 
     <!-- ABA PAINEL -->
     <div v-if="aba === 'painel'" class="painel-content">
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
       <div v-else class="pn-corpo">
-        <!-- 1. O que pede ação agora (some quando não há pendência) -->
+        <!-- 1. Saudação, números do dia, próximas entregas e ação principal -->
+        <PainelDia :modulos="props.modulos" @abrir-compras="abrirLista" />
+
+        <!-- 2. O que pede ação agora (some quando não há pendência) -->
         <PainelAtencao :modulos="props.modulos" />
 
-        <!-- 2. Atalho para marcar o que há para vender hoje -->
+        <!-- 3. Atalho para marcar o que há para vender hoje -->
         <CartaoHoje v-if="props.modulos.includes('cardapio')" @abrir="abrirHoje" />
 
-        <!-- Link do cardápio digital: copiar, enviar ou abrir -->
+        <!-- 4. Link do cardápio digital: copiar, enviar ou abrir -->
         <PainelLinkCardapio v-if="props.modulos.includes('cardapio')" />
-
-        <!-- 3. Pedidos em aberto e atalho para a lista de compras -->
-        <PainelResumo :modulos="props.modulos" @abrir-compras="abrirLista" />
-
       </div>
     </div>
 
@@ -240,7 +239,7 @@ import { useSwipe } from '../composables/useSwipe.js'
 import ModalCompra from '../components/ModalCompra.vue'
 import PainelCabecalho from '../components/painel/PainelCabecalho.vue'
 import PainelAtencao from '../components/painel/PainelAtencao.vue'
-import PainelResumo from '../components/painel/PainelResumo.vue'
+import PainelDia from '../components/painel/PainelDia.vue'
 import PainelLinkCardapio from '../components/painel/PainelLinkCardapio.vue'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import CartaoHoje from '../components/CartaoHoje.vue'
@@ -670,13 +669,13 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
   display: flex; flex-direction: column; min-height: 100%; background: var(--paper);
 }
 /* Título de seção dos blocos do Painel (os blocos são componentes filhos, por isso :deep) */
-.tab-painel :deep(.pn-secao) { margin: 0; font: 400 var(--fs-2xl)/1.2 var(--font-display); color: var(--ink); font-synthesis: none; }
+.tab-painel :deep(.pn-secao) { margin: 0; font-size: var(--fs-md); font-weight: 800; color: var(--ink); }
 
 /* Título da tela: padrão único em main.css (.tab-title). */
 
 /* ════════════ Painel › Resumo ════════════ */
 .painel-content { padding: 0 0 110px; display: flex; flex-direction: column; }
-.pn-corpo { display: flex; flex-direction: column; gap: 16px; padding: 12px 16px 0; }
+.pn-corpo { display: flex; flex-direction: column; gap: 14px; padding: 10px 16px 0; }
 
 /* ════════════ Painel › Compras ════════════ */
 .lista-wrap { padding: 14px 16px 110px; display: flex; flex-direction: column; gap: 12px; }

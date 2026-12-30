@@ -1,6 +1,6 @@
 <template>
   <div class="tab-inteligencia">
-    <TelaHeader titulo="Inteligência" icone="fas fa-brain" voltar>
+    <TelaHeader titulo="Inteligência" icone="fas fa-brain" contexto="Gestão" subtitulo="Números do negócio e preço certo" voltar>
       <!-- ── Seções da aba (mesmo padrão de navegação do Financeiro) ── -->
       <div ref="abaStripEl" class="aba-nav">
         <button v-for="a in ABAS" :key="a.id" type="button" class="aba-btn"

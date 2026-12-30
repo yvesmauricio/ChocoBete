@@ -79,3 +79,53 @@ ligar no CI junto com lint/testes/build.
   globais únicos; 38 regras mortas saíram do `main.css`.
 - Restam ~120 cores de uso único (gráficos, categorias, impressão de
   etiquetas) — são exceção consciente, não padrão para copiar.
+
+## Estilo "Atelier SaaS" (29/12/2026)
+
+SaaS limpo com alma de confeitaria, desenhado para 360px (Galaxy A22/A14):
+
+- **80/15/5 de cor**: 80% neutro quente (`--bg` papel, `--surface`,
+  `--border`), 15% chocolate (`--brown` ação principal, `--ink` texto
+  forte), 5% framboesa (`--accent`: salvar, alerta, aba ativa).
+  `--caramel` só para gráfico/destaque quente.
+- **Hierarquia sempre igual**: rótulo `--fs-xs` caixa-alta → título
+  serifado (`--font-display`) → seção → texto `--fs-md`/`--fs-lg` →
+  secundário `--fs-sm` em `--muted`. Valor à direita, número tabular.
+- **Plano, sem sombra pesada**: cartão branco, borda fina, raio
+  `--r-lg`; campo raio `--r-md`, altura 50px; toque mínimo 48px.
+- **Sem quebra de linha desnecessária**: título com `text-wrap: balance`,
+  texto com `text-wrap: pretty`, botão/selo/valor numa linha só
+  (reticências se não couber), campo curto dois por linha (`.grid-2`).
+
+### Ficha de cadastro: leitura primeiro
+
+Cadastro existente **abre em modo leitura** — tocar num campo não edita
+nada. O padrão (Receitas, Insumos, Clientes e item do Cardápio):
+
+```html
+<div v-if="editando && form.uuid" class="banner-edicao">…</div>
+<fieldset class="ficha-campos" :disabled="!editando">
+  <div :class="{ 'modo-leitura': !editando }"> …campos… </div>
+</fieldset>
+<!-- rodapé: leitura = Fechar/Editar · edição = Cancelar/Salvar -->
+```
+
+Cadastro novo abre já editando. Cancelar a edição restaura a foto do
+formulário tirada na abertura e volta para leitura; excluir só aparece
+em modo edição. No item do Cardápio (salva sozinho a cada mudança) a
+faixa avisa isso, e o rodapé vira Fechar/Editar → Concluído.
+
+### Composição em todas as telas
+
+- **Cabeçalho**: contexto pequeno em caixa-alta framboesa (`contexto` do
+  `TelaHeader`, ex.: Cadastros, Cozinha, Gestão, Vender) → título serifado
+  → resumo numa linha com número real (ex.: "48 receitas", "3 lotes a
+  produzir"). Ícone do título em framboesa, pequeno.
+- **Lista**: um cartão branco com linhas densas de ~62–68px, divisória
+  fina, nome e detalhe em uma linha cada (reticências), valor à direita
+  com número tabular. Foto/ícone em bloco de 40–48px.
+- **KPI**: cartão branco, rótulo pequeno em caixa-alta, número serifado;
+  alerta em fundo suave (vermelho/âmbar claro), nunca bloco saturado.
+  Sem gradiente marrom e sem sombra em cartão — sombra só em flutuante.
+- **Busca** em pílula branca com foco framboesa; **abas** internas em
+  texto com traço framboesa; **segmentado** em pílula com ativo cacau.

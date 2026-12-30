@@ -1,7 +1,7 @@
 <template>
   <div class="cl">
     <TelaHeader
-      icone="fas fa-address-book" voltar
+      icone="fas fa-address-book" contexto="Cadastros" voltar
       :titulo="somenteLeitura ? 'Clientes de pedidos' : 'Clientes'"
       :subtitulo="pl(lista.length, 'cliente', 'clientes')"
       :ao-voltar="(somenteLeitura || embutido) ? () => emit('voltar') : null">
@@ -193,8 +193,10 @@
     </BaseModal>
 
     <!-- ══ Cadastro: novo cliente / editar ══ -->
-    <BaseModal v-if="form" :title="form.novo ? 'Novo cliente' : 'Editar cliente'" @close="fechaForm">
-      <form class="cf" @submit.prevent="salvar">
+    <BaseModal v-if="form" :title="form.novo ? 'Novo cliente' : editando ? 'Editar cliente' : 'Cliente'" @close="fechaForm">
+      <div v-if="editando && !form.novo" class="banner-edicao"><i class="fas fa-pen" aria-hidden="true"></i> Você está editando — nada salva até tocar em Salvar.</div>
+      <form class="cf" :class="{ 'modo-leitura': !editando }" @submit.prevent="salvar">
+        <fieldset class="ficha-campos" :disabled="!editando">
         <label class="cf-campo">
           <span>Nome</span>
           <input v-model="form.nome" class="cf-nome" autocomplete="off" placeholder="Como a pessoa se chama" :aria-invalid="nomeFaltando && nomeTocado" @blur="nomeTocado = true">
@@ -217,10 +219,17 @@
           <span>Observações</span>
           <textarea v-model="form.obs" rows="3" placeholder="Preferências, aniversário, alergias…"></textarea>
         </label>
+        </fieldset>
       </form>
       <template #foot>
-        <button type="button" class="cl-btn cl-btn--g" @click="fechaForm">Cancelar</button>
-        <button type="button" class="cl-btn cl-btn--g cl-btn--pri" :disabled="nomeFaltando" @click="salvar">Salvar cliente</button>
+        <template v-if="!editando">
+          <button type="button" class="cl-btn cl-btn--g" @click="fechaForm">Fechar</button>
+          <button type="button" class="cl-btn cl-btn--g cl-btn--pri" @click="editando = true"><i class="fas fa-pen" aria-hidden="true"></i> Editar</button>
+        </template>
+        <template v-else>
+          <button type="button" class="cl-btn cl-btn--g" @click="cancelarEdicao">Cancelar</button>
+          <button type="button" class="cl-btn cl-btn--g cl-btn--pri" :disabled="nomeFaltando" @click="salvar">Salvar cliente</button>
+        </template>
       </template>
     </BaseModal>
   </div>
@@ -318,13 +327,23 @@ async function mesclar(manter, outro) {
 }
 
 // ── Cadastro: novo cliente ou edição (mesmo formulário) ──
-const fechaForm = () => { form.value = null }
+const fechaForm = () => { form.value = null; editando.value = false }
+// Cadastro existente abre em leitura; só o botão Editar libera os campos
+const editando = ref(false)
+let formInicial = null
+function cancelarEdicao() {
+  if (form.value?.novo) return fechaForm()
+  if (formInicial) form.value = { ...formInicial }
+  editando.value = false
+}
 useVoltarAndroid(computed(() => !!form.value), fechaForm)
 function abrirForm(c, sugestao = '') {
   nomeTocado.value = false
-  if (c) { form.value = { ...paraSalvar(c), novo: false }; return }
+  if (c) { form.value = { ...paraSalvar(c), novo: false }; formInicial = { ...form.value }; editando.value = false; return }
   const digitos = sugestao.replace(/\D/g, '')
   form.value = { uuid: crypto.randomUUID(), nome: digitos.length >= 8 ? '' : sugestao, telefone: digitos.length >= 8 ? sugestao : '', endereco: '', obs: '', chaves: [], novo: true }
+  formInicial = null
+  editando.value = true
 }
 const nomeTocado = ref(false)
 const nomeFaltando = computed(() => !!form.value && !form.value.nome.trim())
@@ -443,7 +462,7 @@ watch([() => s.tab, () => s.dadosVersao], () => {
    sem cards: cada cliente é uma linha com monograma, e o status vai em chips. */
 .cl { padding: 0 16px 110px; display: flex; flex-direction: column; gap: 14px; }
 .cl > .tab-hdr { margin: 0 -16px; }
-.cl-novo { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: var(--r-full); background: var(--accent); color: var(--surface); font: 800 var(--fs-md) var(--font); cursor: pointer; box-shadow: 0 2px 8px rgba(63,28,30,.22); }
+.cl-novo { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: var(--r-full); background: var(--accent); color: var(--surface); font: 800 var(--fs-md) var(--font); cursor: pointer; }
 .cl-novo i { color: var(--surface); }
 .cl-novo:active { transform: scale(.97); }
 .cl-novo--vazio { margin-top: 10px; }
@@ -451,24 +470,24 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-seg { display: grid; grid-template-columns: repeat(3, 1fr); }
 .cl-seg .seg-btn { width: 100%; justify-content: center; min-width: 0; white-space: nowrap; }
 .cl-seg-n { margin-left: 3px; font-weight: 600; opacity: .75; font-variant-numeric: tabular-nums; }
-.cl-busca { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: var(--r-md); border: 1px solid var(--border2); background: var(--surface); color: var(--muted); }
-.cl-busca:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,100,132,.18); }
+.cl-busca { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+.cl-busca:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .cl-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 600 var(--fs-lg) var(--font); color: var(--brown-dark); }
 .cl-vazio { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px 2px; color: var(--muted); font-size: var(--fs-md); line-height: 1.5; }
 .cl-vazio strong { font: 400 var(--fs-3xl)/1.25 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
 
-.cl-grupo { display: flex; flex-direction: column; }
-.cl-letra { margin: 10px 0 2px; padding-bottom: 6px; border-bottom: 1px solid var(--border2); font: 400 var(--fs-3xl)/1 var(--font-display); color: var(--gold-dark); font-synthesis: none; }
+.cl-grupo { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 4px 14px 2px; }
+.cl-letra { margin: 10px 0 0; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .cl-linha { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
 .cl-grupo .cl-linha:last-child { border-bottom: 0; }
-.cl-abrir { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border: 0; background: transparent; text-align: left; cursor: pointer; font-family: var(--font); }
+.cl-abrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 9px 0; border: 0; background: transparent; text-align: left; cursor: pointer; font-family: var(--font); }
 .cl-abrir:active { background: var(--cream-deep); }
 .cl-abrir:focus-visible, .cl-zap:focus-visible, .cl-novo:focus-visible, .cl-btn:focus-visible { outline: 3px solid rgba(138,72,76,.45); outline-offset: 2px; }
-.cl-av { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font: 400 var(--fs-xl) var(--font-display); font-synthesis: none; }
+.cl-av { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); font: 400 var(--fs-xl) var(--font-display); font-synthesis: none; }
 .cl-av--g { width: 56px; height: 56px; font-size: var(--fs-3xl); }
 .cl-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.cl-nome { font-size: var(--fs-xl); font-weight: 800; color: var(--brown-dark); overflow-wrap: anywhere; }
-.cl-meta { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: var(--fs-sm); color: var(--muted); }
+.cl-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-meta { display: flex; flex-wrap: nowrap; gap: 0 10px; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; }
 .cl-meta span:nth-child(2) { font-weight: 700; color: var(--brown-mid); font-variant-numeric: tabular-nums; }
 .cl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .cl-chip { padding: 3px 10px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; background: var(--cream-deep); color: var(--brown-mid); }
@@ -476,7 +495,7 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-chip--atraso { background: var(--red-soft); color: var(--red); }
 .cl-chip--fiado { background: var(--orange-bg); color: var(--orange); }
 .cl-chip--repetido { background: var(--cream-deep); color: var(--brown-dark); box-shadow: inset 0 0 0 1px var(--border2); }
-.cl-zap { flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #e7f6ed; color: var(--green); font-size: var(--fs-3xl); text-decoration: none; }
+.cl-zap { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-md); background: #e7f6ed; color: var(--green); font-size: var(--fs-3xl); text-decoration: none; }
 .cl-zap:active { background: #cfeedb; }
 
 /* Botões compartilhados (ficha e formulário) */
@@ -484,14 +503,14 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: var(--r-full); border: 1px solid var(--border2); background: var(--surface); color: var(--brown-dark); font: 700 var(--fs-md) var(--font); text-decoration: none; cursor: pointer; }
 .cl-btn--zap { background: #e7f6ed; border-color: #b7e2c6; color: var(--green); }
 .cl-btn--g { flex: 1; min-height: 48px; }
-.cl-btn--pri { background: var(--brown); border-color: var(--brown); color: var(--surface); }
+.cl-btn--pri { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .cl-btn--ped { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .cl-btn:disabled { opacity: .45; cursor: not-allowed; }
 .cl-repetido { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--gold-bg); border: 1px solid var(--gold-light); color: var(--brown-dark); font-size: var(--fs-md); font-weight: 600; }
 .cl-repetido i { color: var(--gold-dark); margin-right: 4px; }
 
 /* Acordeões (pedidos, produtos, histórico) */
-.cl-painel { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--brown-dark); overflow: hidden; }
+.cl-painel { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); color: var(--brown-dark); overflow: hidden; }
 .cl-painel > summary { min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; font-family: var(--font); }
 .cl-painel > summary::-webkit-details-marker { display: none; }
 .cl-painel > summary::after { content: ''; width: 8px; height: 8px; flex-shrink: 0; margin: 0 4px 3px auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform var(--t); }
@@ -571,11 +590,12 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .fc-tag.fiado { background: var(--orange-bg); color: var(--orange); }
 
 /* Cadastro */
-.cf { padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 20px; }
+.cf { margin: 12px 16px 16px; padding: 14px; display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
 .cf-campo { display: flex; flex-direction: column; gap: 6px; }
-.cf-campo > span { font-size: var(--fs-sm); font-weight: 800; color: var(--brown-mid); }
-.cf-campo input, .cf-campo textarea { width: 100%; min-height: 50px; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--border2); background: var(--surface); font: 600 var(--fs-xl) var(--font); color: var(--brown-dark); resize: vertical; }
-.cf-campo input:focus, .cf-campo textarea:focus { outline: 0; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,100,132,.2); }
+.cf-campo > span { font-size: var(--fs-xs); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.cf-campo input, .cf-campo textarea { width: 100%; min-height: 50px; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface); font: 600 var(--fs-lg) var(--font); color: var(--ink); resize: vertical; }
+.modo-leitura .cf-campo input, .modo-leitura .cf-campo textarea { min-height: 0; padding: 1px 0; border-color: transparent; font-weight: 700; }
+.cf-campo input:focus, .cf-campo textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .cf-campo .cf-nome { font: 400 var(--fs-3xl) var(--font-display); font-synthesis: none; }
 .cf-campo input[aria-invalid="true"] { border-color: var(--red); }
 .cf-campo small { font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }

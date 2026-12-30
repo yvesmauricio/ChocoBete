@@ -57,7 +57,7 @@ const emit = defineEmits(['abrir'])
 <style scoped>
 .pc { display: flex; flex-direction: column; gap: 8px; min-width: 0;
   padding: 12px 14px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
-  box-shadow: var(--shadow-sm); cursor: pointer; text-align: left;
+   cursor: pointer; text-align: left;
   transition: transform .1s, border-color var(--t);
 }
 .pc:active { transform: scale(.985); border-color: var(--brown-light); }

@@ -51,7 +51,7 @@ const variantClass = computed(() => ({
   border: 1px solid var(--border);
   border-left: 5px solid transparent;
   border-radius: var(--r-md);
-  box-shadow: var(--shadow-sm);
+  
   transition: background var(--t), border-left-color var(--t);
 }
 

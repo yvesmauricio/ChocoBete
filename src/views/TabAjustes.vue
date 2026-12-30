@@ -1,7 +1,7 @@
 <template>
   <div class="tab-ajustes">
     <!-- ── Cabeçalho ───────────────────────────────────── -->
-    <TelaHeader titulo="Ajustes" icone="fas fa-sliders" voltar>
+    <TelaHeader titulo="Ajustes" icone="fas fa-sliders" contexto="Gestão" subtitulo="Marca, pedidos, financeiro e backup" voltar>
       <!-- ── Navegação por Setores (Menus) ── -->
       <div ref="abaStripEl" class="aba-nav">
         <button v-for="m in menus" :key="m.id" class="aba-btn"
@@ -549,6 +549,16 @@
             </template>
           </article>
 
+          <!-- Outras formas: recolhidas, o Drive é o principal -->
+          <details class="aj-card aj-colapso">
+            <summary class="aj-row">
+              <div class="aj-tile"><i class="fas fa-box-archive"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Outras formas de backup</div>
+                <div class="aj-row-sub">Arquivo no aparelho, pasta automática e cópias de segurança</div>
+              </div>
+            </summary>
+            <div class="aj-outras">
           <!-- Arquivo no aparelho -->
           <article class="aj-card">
             <div class="aj-row">
@@ -627,6 +637,8 @@
                   <button class="btn btn-secondary btn-sm aj-btn-icone" title="Descartar esta cópia" aria-label="Descartar esta cópia" @click="s.descartarSnapshotSeguranca(snap.id)"><i class="fas fa-trash"></i></button>
                 </span>
               </div>
+            </div>
+          </details>
             </div>
           </details>
         </div>
@@ -1452,7 +1464,7 @@ async function zerarDados() {
 .aj-grupo-desc { margin: 2px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
 
 /* Cartão */
-.aj-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.aj-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  overflow: hidden; }
 .aj-card--aviso { border-color: var(--orange-dim); background: var(--orange-bg); }
 .aj-card--risco { border-color: var(--red-dim); background: #fffafa; }
 
@@ -1477,7 +1489,7 @@ async function zerarDados() {
 .aj-contagem { align-self: center; min-width: 24px; padding: 2px 8px; border-radius: var(--r-full); background: var(--cream); color: var(--brown-mid); font-size: var(--fs-sm); font-weight: 800; text-align: center; }
 
 /* Resumo do backup */
-.aj-resumo { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); }
+.aj-resumo { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface);  }
 .aj-resumo-icone { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--cream); color: var(--muted); font-size: var(--fs-3xl); }
 .aj-resumo-titulo { font-size: var(--fs-xl); font-weight: 800; line-height: 1.3; color: var(--brown-dark); }
 .aj-resumo--off { background: var(--gold-bg); border-color: var(--orange-dim); }
@@ -1512,6 +1524,8 @@ async function zerarDados() {
 
 /* Cartão inteiro recolhível (cabeçalho = linha padrão) */
 .aj-colapso > summary { list-style: none; cursor: pointer; }
+.aj-outras { display: flex; flex-direction: column; gap: 12px; padding: 12px; background: var(--bg); }
+
 .aj-colapso > summary::-webkit-details-marker { display: none; }
 
 /* Seta de abrir/fechar, feita em CSS (não depende de fonte de ícones) */
@@ -1633,7 +1647,7 @@ async function zerarDados() {
 .aj-logo--vazio { color: var(--gold-dark); font-size: var(--fs-5xl); }
 
 /* Campo com prefixo (R$) igual aos demais campos */
-.input-with-prefix { border: 1.5px solid var(--border); border-radius: var(--r-sm); }
+.input-with-prefix { border: 1px solid var(--border); border-radius: var(--r-sm); }
 .input-with-prefix:focus-within { border-color: var(--brown-mid); box-shadow: 0 0 0 3px rgba(138,72,76, .12); }
 .input-with-prefix .input { height: 48px; min-height: 48px; box-shadow: none !important; }
 .input-prefix { padding: 0 14px; font-size: var(--fs-md); }

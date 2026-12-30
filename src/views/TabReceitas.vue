@@ -18,7 +18,7 @@
     <div class="tab-hdr rec-hdr">
       <ReceitasTitulo
         :analise-carregada="analiseCarregada"
-        :qtd-alertas="alertasAnalise.length"
+        :qtd-alertas="alertasAnalise.length" :subtitulo="listaFiltrada.length + (listaFiltrada.length === 1 ? ' receita' : ' receitas')"
         @abrir-analise="rodarAnaliseReceitas"
         @abrir-menu="abrirModal('menu-receitas')"
       />
@@ -46,7 +46,7 @@
       </Transition>
     </div>
 
-    <section class="tab-content">
+    <section class="tab-content lista-cartao">
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
 
       <template v-else-if="listaFiltrada.length">
@@ -83,12 +83,14 @@
           </template>
           <template #sub>
             <span class="rec-sub-num">Custo R$ {{ R$(infoLinha(r).custo) }}</span>
-            <span class="rec-sub-num">Venda R$ {{ R$(infoLinha(r).venda) }}</span>
           </template>
 
           <!-- Colunas da tabela (desktop) -->
           <template #right>
-            <span class="rec-margem" :class="'margem-txt--' + infoLinha(r).nivel" :aria-label="'Margem ' + (infoLinha(r).semPreco ? 'sem preço' : infoLinha(r).pct.toFixed(0) + '%')">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' }}</span>
+            <span class="rec-direita">
+              <span class="rec-venda">R$ {{ R$(infoLinha(r).venda) }}</span>
+              <span class="rec-margem" :class="'margem-txt--' + infoLinha(r).nivel" :aria-label="'Margem ' + (infoLinha(r).semPreco ? 'sem preço' : infoLinha(r).pct.toFixed(0) + '%')">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' }}</span>
+            </span>
             <div class="row-cols row-cols--receitas">
               <span class="rc rc-num">R$ {{ R$(infoLinha(r).custo) }}</span>
               <span class="rc rc-num">R$ {{ R$(infoLinha(r).venda) }}</span>
@@ -142,9 +144,9 @@
     </section>
 
     <!-- ─── Modal Receita ──────────────────────────────────────── -->
-    <BaseModal v-if="modal === 'receita'" :title="form.uuid ? 'Editar Receita' : 'Nova Receita'" @close="fecharReceita">
+    <BaseModal v-if="modal === 'receita'" :title="form.uuid ? (form.nome || 'Receita') : 'Nova receita'" :eyebrow="!form.uuid ? 'Receitas · Nova receita' : (editando ? 'Receitas · Editando receita' : 'Receitas · Receita')" @close="fecharReceita">
       <template #title>
-        {{ form.uuid ? 'Editar Receita' : 'Nova Receita' }}
+        {{ form.uuid ? (form.nome || 'Receita') : 'Nova receita' }}
         <span v-if="foiAlterado" class="badge badge-orange rec-nao-salvo" role="status">Não salvo</span>
       </template>
       <template v-if="form.uuid" #acao>
@@ -160,6 +162,9 @@
         </dl>
         <ReceitaAbas :model-value="abaForm" :abas="ABAS_RECEITA" :alertas="abasComAlerta" @update:model-value="trocarAba" />
       </div>
+      <div v-if="editando && form.uuid" class="banner-edicao"><i class="fas fa-pen" aria-hidden="true"></i> Você está editando — nada salva até tocar em Salvar.</div>
+      <fieldset class="ficha-campos" :disabled="!editando">
+      <div :class="{ 'modo-leitura': !editando }">
 
       <!-- ═══════════ Aba 1 · Básico: o que é e o tamanho padrão ═══════════ -->
       <div v-show="abaForm === 'basico'" id="rec-pane-basico" class="rec-pane" role="tabpanel">
@@ -180,7 +185,7 @@
           <button v-if="form.foto" type="button" class="btn btn-ghost btn-sm" @click="form.foto = ''">Remover</button>
         </div>
 
-        <div class="fg">
+        <div class="fg fg-nome">
           <label class="label label-req" for="rec-nome">Nome da receita</label>
           <input id="rec-nome" v-model="form.nome" class="input" :class="{ 'input-erro': erroNome, 'input-tremer': tremer }" :aria-invalid="erroNome" :aria-describedby="erroNome ? 'rec-nome-erro' : undefined" placeholder="Ex: Trufa Tradicional" autocomplete="off" @input="limparErro" @animationend="tremer = false" />
           <p v-if="erroNome" id="rec-nome-erro" class="erro-campo" role="alert">Informe o nome da receita</p>
@@ -266,13 +271,13 @@
           </div>
         </div>
         <div class="fg">
-          <label class="label" for="rec-peso">Peso de cada unidade <span class="label-opt">(g)</span></label>
+          <label class="label" for="rec-peso">Peso de cada unidade (g)</label>
           <input id="rec-peso" v-model.number="form.peso_unitario" @change="form.peso_unitario && (form.peso_unitario = arredondar(form.peso_unitario))" class="input" type="number" inputmode="decimal" placeholder="Ex: 30" />
         </div>
 
         <!-- Forma: define peso e formato da peça -->
-        <div v-if="formas.length" class="fg">
-          <span class="label"><i class="fas fa-shapes"></i> Forma <span class="label-opt">(opcional)</span></span>
+        <div v-if="formas.length && (editando || formaSelecionada)" class="fg fg-forma">
+          <span class="label">Forma <span class="label-opt">(opcional)</span></span>
           <div v-if="formaSelecionada" class="forma-linha">
             <button v-if="formaSelecionada.foto" type="button" class="forma-foto-btn" aria-label="Ampliar foto da forma" @click.stop="fotoAmpliada = { src: formaSelecionada.foto, alt: 'Foto da forma ' + formaSelecionada.nome }">
               <img :src="formaSelecionada.foto" :alt="'Foto da forma ' + formaSelecionada.nome" />
@@ -285,7 +290,7 @@
           <div v-if="formaSelecionada && formaAmpliada" class="forma-aberta">
             <p class="hint">{{ resumoDoItem(formaSelecionada) }}<br v-if="formaSelecionada.obs" />{{ formaSelecionada.obs }}</p>
           </div>
-          <select v-if="!formaSelecionada || formaAmpliada" v-model="form.forma_id" class="input" aria-label="Forma usada">
+          <select v-if="!formaSelecionada || formaAmpliada" v-model="form.forma_id" class="input forma-select" aria-label="Forma usada">
             <option value="">{{ formaSelecionada ? 'Nenhuma' : 'Escolher a forma desta receita' }}</option>
             <option v-for="f in formas" :key="f.id" :value="f.id">{{ f.codigo ? f.codigo + ' · ' : '' }}{{ f.nome }}</option>
           </select>
@@ -470,26 +475,8 @@
           </div>
         </div>
 
-        <!-- Resumo por lote e por unidade -->
+        <!-- Por unidade à vista; por lote + markup atrás de "Ver conta completa" -->
         <div v-if="s.getCustoTotal(form) > 0" class="profit-panel">
-          <div class="profit-grupo">Por lote <small>(rende {{ form.rendimento || 1 }} {{ form.unidade_rendimento }})</small></div>
-          <div class="profit-row">
-            <span class="profit-label">Ingredientes</span>
-            <span class="profit-val cost">R$ {{ R$(s.getCustoTotal(form) - custoMaoDeObraTotal) }}</span>
-          </div>
-          <div class="profit-row" v-if="custoMaoDeObraTotal > 0">
-            <span class="profit-label">Mão de obra fixa</span>
-            <span class="profit-val">R$ {{ R$(custoMaoDeObraTotal) }}</span>
-          </div>
-          <div class="profit-row" v-if="custoMaoDeObraTotal > 0">
-            <span class="profit-label">Custo total do lote</span>
-            <span class="profit-val" style="color: var(--text)">R$ {{ R$(s.getCustoTotal(form)) }}</span>
-          </div>
-          <div v-if="totalIngredientesG > 0" class="profit-row">
-            <span class="profit-label">Peso dos ingredientes</span>
-            <span class="profit-val">{{ totalIngredientesG.toFixed(0) }} g</span>
-          </div>
-          <div class="profit-divider"></div>
           <div class="profit-grupo">Por unidade</div>
           <div class="profit-row">
             <span class="profit-label">Ingredientes / {{ form.unidade_rendimento }}</span>
@@ -508,11 +495,31 @@
               <span class="profit-label">Margem <small>(sobre a venda)</small></span>
               <span class="profit-val" :class="'margem-txt--' + nivelForm">{{ lucro.percentual.toFixed(0) }}% · {{ MARGEM_NIVEIS[nivelForm]?.rotulo }}</span>
             </div>
+          </template>
+          <details class="profit-conta">
+            <summary>Ver conta completa</summary>
+            <div class="profit-grupo">Por lote <small>(rende {{ form.rendimento || 1 }} {{ form.unidade_rendimento }})</small></div>
             <div class="profit-row">
+              <span class="profit-label">Ingredientes</span>
+              <span class="profit-val cost">R$ {{ R$(s.getCustoTotal(form) - custoMaoDeObraTotal) }}</span>
+            </div>
+            <div class="profit-row" v-if="custoMaoDeObraTotal > 0">
+              <span class="profit-label">Mão de obra fixa</span>
+              <span class="profit-val">R$ {{ R$(custoMaoDeObraTotal) }}</span>
+            </div>
+            <div class="profit-row" v-if="custoMaoDeObraTotal > 0">
+              <span class="profit-label">Custo total do lote</span>
+              <span class="profit-val" style="color: var(--text)">R$ {{ R$(s.getCustoTotal(form)) }}</span>
+            </div>
+            <div v-if="totalIngredientesG > 0" class="profit-row">
+              <span class="profit-label">Peso dos ingredientes</span>
+              <span class="profit-val">{{ totalIngredientesG.toFixed(0) }} g</span>
+            </div>
+            <div v-if="form.preco_sugerido" class="profit-row">
               <span class="profit-label">Markup <small>(sobre o custo)</small></span>
               <span class="profit-val">{{ markupReal.toFixed(1).replace('.', ',') }}x</span>
             </div>
-          </template>
+          </details>
         </div>
       </div>
 
@@ -569,17 +576,25 @@
           </span>
         </label>
       </div>
+      </div>
+      </fieldset>
 
       <template #foot>
         <button v-if="form.uuid" class="btn btn-secondary btn-icon-only" @click="compartilharReceita(form)" title="Compartilhar">
           <i class="fas fa-share-nodes"></i>
         </button>
         <div class="spacer"></div>
-        <button class="btn btn-secondary" @click="fecharReceita">Cancelar</button>
-        <button class="btn btn-primary" :disabled="saving" @click="salvar">
-          <i v-if="saving" class="fas fa-spinner fa-spin"></i>
-          <span v-else>{{ form.uuid ? 'Salvar' : 'Criar' }}</span>
-        </button>
+        <template v-if="!editando">
+          <button class="btn btn-secondary" @click="fecharReceita">Fechar</button>
+          <button class="btn btn-accent" @click="editando = true"><i class="fas fa-pen" aria-hidden="true"></i> Editar</button>
+        </template>
+        <template v-else>
+          <button class="btn btn-secondary" @click="cancelarEdicao">Cancelar</button>
+          <button class="btn btn-primary" :disabled="saving" @click="salvar">
+            <i v-if="saving" class="fas fa-spinner fa-spin"></i>
+            <span v-else>{{ form.uuid ? 'Salvar' : 'Criar' }}</span>
+          </button>
+        </template>
       </template>
     </BaseModal>
 
@@ -2021,7 +2036,7 @@ async function preencherValidades() {
 
 // ── Alterações não salvas e nome obrigatório ────────────────
 const {
-  foiAlterado, marcarInicial, fecharProtegido: fecharReceita, guarda,
+  foiAlterado, marcarInicial, podeDescartar, fecharProtegido: fecharReceita, guarda,
   erro: erroNome, tremer, limparErro, avisarCampo,
 } = useFormProtegido({
   aberto: () => modal.value === 'receita',
@@ -2037,8 +2052,21 @@ const {
   },
 })
 
+const editando = ref(false)
+let formInicial = null
 function abrirReceita() {
+  // Receita existente abre em leitura; nova/cópia já abre editando
+  editando.value = !form.uuid
+  formInicial = JSON.parse(JSON.stringify(form))
   abrirModal('receita', guarda)
+  marcarInicial()
+}
+async function cancelarEdicao() {
+  if (!form.uuid) return fecharReceita()
+  if (!(await podeDescartar())) return
+  Object.assign(form, getEmptyForm(), formInicial ? JSON.parse(JSON.stringify(formInicial)) : {})
+  menuFoto.value = false
+  editando.value = false
   marcarInicial()
 }
 
@@ -2097,7 +2125,6 @@ async function excluirDireto(r) {
 </script>
 
 <style scoped>
-.tab-content { padding-top: 12px; }
 
 .rec-fab-publicar {
   position: fixed; right: 16px; bottom: 142px; z-index: var(--z-fab);
@@ -2147,6 +2174,13 @@ async function excluirDireto(r) {
 .profit-grupo { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
 .profit-grupo small { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .profit-label small { color: var(--muted); font-weight: 600; }
+.profit-conta { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 4px; }
+.profit-conta > summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: var(--fs-sm); font-weight: 800; color: var(--brown); }
+.profit-conta > summary::-webkit-details-marker { display: none; }
+.profit-conta > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform var(--t); }
+.profit-conta[open] > summary::after { transform: rotate(-135deg); }
+.profit-conta .profit-grupo { margin-top: 6px; }
+
 
 /* Badge "Festa" no título da receita, dentro da lista */
 .recipe-tamanho-badge {
@@ -2550,16 +2584,16 @@ async function excluirDireto(r) {
 .forma-detalhe { font-size: var(--fs-sm); color: var(--muted); }
 
 /* ── Formulário em abas ── */
-.rec-fixo { position: sticky; top: 0; z-index: 5; box-shadow: 0 2px 8px rgba(62, 31, 27, .06); }
+.rec-fixo { position: sticky; top: 0; z-index: 5; padding: 12px 16px 0; background: var(--paper); }
 .rec-resumo {
-  display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 8px;
-  background: var(--accent-soft); text-align: center;
+  display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 10px; padding: 10px 8px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); text-align: center;
 }
-.rec-resumo dt { font-size: var(--fs-sm); color: var(--muted); }
-.rec-resumo dd { margin: 0; font-size: var(--fs-lg); font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rec-resumo dt { font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); white-space: nowrap; }
+.rec-resumo dd { margin: 2px 0 0; font-size: var(--fs-resumo); font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.rec-pane { padding: 16px 16px 24px; background: var(--paper); }
-.rec-pane .fg { margin-bottom: 14px; }
+.rec-pane { margin: 12px 16px 16px; padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.rec-pane .fg { margin-bottom: 12px; }
 .rec-pane .fg:last-child { margin-bottom: 0; }
 
 /* Rótulo + ⓘ na mesma linha */
@@ -2646,17 +2680,17 @@ async function excluirDireto(r) {
 .forma-foto-fechar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--brown-mid); box-shadow: var(--shadow-sm); font-size: var(--fs-xl); cursor: pointer; }
 .menu-linha { width: 100%; border-width: 0 0 1px; text-align: left; font: inherit; }
 /* Nome da receita inteiro na lista */
-:deep(.row-name) { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+:deep(.row-name) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Lista compacta: foto 56px, margem em coluna própria e nada partido no meio */
 .tab-content :deep(.row-icon-wrap),
 .tab-content :deep(.receita-mini-preview),
-.tab-content :deep(.recipe-icon) { width: 56px; height: 56px; padding: 0; border-radius: var(--r-md); }
-.tab-content :deep(.row-name) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
+.tab-content :deep(.recipe-icon) { width: 48px; height: 48px; padding: 0; border-radius: var(--r-md); }
+.tab-content :deep(.row-name) { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tab-content :deep(.row-sub) { column-gap: 12px; row-gap: 0; }
 .tab-content :deep(.row-sub > *) { white-space: nowrap; }
 .rec-margem { display: inline-block; min-width: 44px; text-align: right; white-space: nowrap; font-size: var(--fs-xl); font-weight: 800; }
 /* Altura igual nos cartões, mesmo quando Venda desce de linha */
-.tab-content :deep(.list-row) { min-height: 6.25rem; }
+.tab-content :deep(.list-row) { min-height: 68px; }
 /* Rendimento com − e + (o campo continua aceitando digitação) */
 .rec-fisico { grid-template-columns: 118px minmax(0, 1fr); gap: 8px; }
 .rec-passo { display: flex; align-items: stretch; border: 1px solid var(--border2); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
@@ -2675,5 +2709,49 @@ async function excluirDireto(r) {
 }
 .rec-chips::-webkit-scrollbar { display: none; }
 .rec-chips > * { flex-shrink: 0; white-space: nowrap; }
+.modo-leitura .fg-nome { display: none; }
+.modo-leitura .rec-topo { margin-bottom: 10px; }
+.modo-leitura .rec-foto { width: 52px; height: 52px; }
+.modo-leitura .rec-pane .fg { margin-bottom: 12px; }
+.modo-leitura .rec-passo { border-color: transparent; background: transparent; }
+.modo-leitura .rec-passo button { display: none; }
+.modo-leitura .rec-passo .input { text-align: left; padding-inline: 0; font-weight: 700; }
+.modo-leitura .rec-unidades { display: block; }
+.modo-leitura .forma-select { display: none; }
 .rec-nao-salvo { display: table; margin-top: 2px; font-family: var(--font); line-height: 1.3; }
+
+/* Leitura da aba Básico: ficha com tudo alinhado à esquerda,
+   rótulo pequeno em cima e valor forte logo abaixo, na mesma coluna */
+.modo-leitura #rec-pane-basico { padding: 16px; text-align: left; }
+.modo-leitura #rec-pane-basico .rec-topo { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.modo-leitura #rec-pane-basico .rec-foto { width: 56px; height: 56px; border-radius: var(--r-md); }
+.modo-leitura #rec-pane-basico .rec-nome strong { font-size: var(--fs-2xl); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modo-leitura #rec-pane-basico .fg-nome { display: none; }
+.modo-leitura #rec-pane-basico .fg { margin: 0 0 14px; text-align: left; }
+.modo-leitura #rec-pane-basico .fg:last-child { margin-bottom: 2px; }
+.modo-leitura #rec-pane-basico .label { display: block; margin: 0 0 3px; color: var(--text-faint); text-align: left; }
+.modo-leitura #rec-pane-basico .lbl { display: block; }
+.modo-leitura #rec-pane-basico .option-card.active,
+.modo-leitura #rec-pane-basico .chip.active,
+.modo-leitura #rec-pane-basico .unit-pill.active { text-align: left; white-space: nowrap; }
+.modo-leitura #rec-pane-basico .option-card.active .option-ico { display: none; }
+.modo-leitura #rec-pane-basico .option-card.active .option-label { white-space: nowrap; }
+.modo-leitura #rec-pane-basico .rec-fisico { display: block; }
+.modo-leitura #rec-pane-basico .rec-passo .input,
+.modo-leitura #rec-pane-basico #rec-peso { width: auto; padding-inline: 0; text-align: left; font-size: var(--fs-lg); font-weight: 700; color: var(--ink); }
+.modo-leitura #rec-pane-basico :deep(.aj) { display: none; }
+
+.modo-leitura #rec-pane-basico .unit-pill.active { padding: 0; }
+.modo-leitura #rec-pane-basico .forma-linha { padding: 0; border: 0; background: transparent; }
+.modo-leitura #rec-pane-basico .forma-linha img { width: 44px; height: 44px; border-radius: var(--r-md); }
+.modo-leitura #rec-pane-basico .forma-linha-info > i { display: none; }
+.modo-leitura #rec-pane-basico .forma-linha-info strong { font-size: var(--fs-lg); color: var(--ink); white-space: nowrap; }
+
+.modo-leitura #rec-pane-basico .rec-unidades { display: block; text-align: left; }
+.modo-leitura #rec-pane-basico .unit-pill.active { display: block; width: auto; padding: 0; text-align: left; }
+
+/* Venda à direita, margem embaixo: nada corta na linha */
+.rec-direita { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.rec-venda { white-space: nowrap; font-size: var(--fs-lg); font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rec-direita .rec-margem { min-width: 0; font-size: var(--fs-sm); }
 </style>

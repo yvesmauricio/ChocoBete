@@ -1,7 +1,11 @@
 <template>
   <div class="rt">
     <div class="rt-esq">
-      <h2 class="tab-title rt-titulo">Receitas</h2>
+      <div class="rt-txt">
+        <p class="tela-eyebrow">Cadastros</p>
+        <h2 class="tab-title rt-titulo">Receitas</h2>
+        <p v-if="subtitulo" class="tela-sub">{{ subtitulo }}</p>
+      </div>
       <button
         v-if="analiseCarregada"
         type="button"
@@ -26,6 +30,7 @@ import { computed } from 'vue'
 const props = defineProps({
   analiseCarregada: { type: Boolean, default: false },
   qtdAlertas:       { type: Number,  default: 0 },
+  subtitulo:        { type: String,  default: '' },
 })
 const emit = defineEmits(['abrir-analise', 'abrir-menu'])
 
@@ -33,7 +38,7 @@ const rotuloAlertas = computed(() => `${props.qtdAlertas} ${props.qtdAlertas ===
 </script>
 
 <style scoped>
-.rt { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 4px 0 16px; }
+.rt { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 0 0 2px; }
 .rt-esq { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .rt-titulo { flex-shrink: 0; }
 

@@ -50,7 +50,7 @@ const qtd = (r) => Number(props.qtds[r._textoSabor] || 0)
 .sl-folha { flex-shrink: 0; padding: 1px 8px; border-radius: var(--r-full); background: var(--accent-soft); border: 1px solid var(--rose-border); color: var(--accent); font-size: var(--fs-2xs); font-weight: 700; }
 .sl-row--ativo .sl-folha { background: var(--surface); }
 .sl-ctrl { display: flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 2px; border-radius: var(--r-xl); background: var(--bg); border: 1px solid var(--border); }
-.sl-btn { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); font-size: var(--fs-3xl); font-weight: 700; box-shadow: var(--shadow-sm); cursor: pointer; }
+.sl-btn { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); font-size: var(--fs-3xl); font-weight: 700;  cursor: pointer; }
 .sl-btn:disabled { opacity: .35; cursor: default; }
 .sl-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .sl-input { width: 40px; border: 0; background: transparent; text-align: center; font-family: var(--mono); font-weight: 800; font-size: var(--fs-xl); color: var(--ink); padding: 0; appearance: none; -moz-appearance: textfield; }

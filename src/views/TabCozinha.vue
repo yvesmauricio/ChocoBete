@@ -2,7 +2,11 @@
   <div class="tab-cozinha">
     <div class="tab-hdr">
       <div class="tab-hdr-top">
-        <h2 class="tab-title"><i class="fas fa-utensils"></i> Produzir</h2>
+        <div>
+          <p class="tela-eyebrow">Cozinha</p>
+          <h2 class="tab-title"><i class="fas fa-utensils"></i> Produzir</h2>
+          <p class="tela-sub">{{ s.cozinhaLote.length ? s.cozinhaLote.length + (s.cozinhaLote.length === 1 ? ' item no lote' : ' itens no lote') : 'Toque numa receita para montar o lote' }}</p>
+        </div>
         <div class="tab-actions">
           <button class="btn-icon filtro-toggle-btn" :class="{ active: buscaAberta || busca }" title="Buscar receita" @click="alternarBusca">
             <i class="fas fa-search"></i>
@@ -142,13 +146,14 @@
         <div class="sheet-card mt-16">
           <div class="sheet-body">
             <div class="pz-head">
-              <div class="pz-titulo">
+              <button type="button" class="pz-titulo pz-titulo--abrir" :aria-expanded="totalPesarAberto" @click="totalPesarAberto = !totalPesarAberto">
                 <span class="pz-titulo-ico"><i class="fas fa-scale-balanced"></i></span>
-                <div>
+                <span class="pz-titulo-txt">
                   <h3>Total para pesar</h3>
-                  <p>{{ resumoPainel }}</p>
-                </div>
-              </div>
+                  <p>{{ resumoPainel }} · {{ ingredientesParaPesar.length }} {{ ingredientesParaPesar.length === 1 ? 'ingrediente' : 'ingredientes' }}</p>
+                </span>
+                <i class="fas pz-seta" :class="totalPesarAberto ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+              </button>
               <button type="button" class="pz-expandir" @click="painelPesagemAberto = true">
                 <i class="fas fa-expand"></i> Tela cheia
               </button>
@@ -162,7 +167,7 @@
               <div class="pz-bar"><span :style="{ width: pesadosPct + '%' }"></span></div>
             </div>
 
-            <div class="pz-lista">
+            <div v-if="totalPesarAberto" class="pz-lista">
               <div
                 v-for="ing in ingredientesParaPesar"
                 :key="ing.id"
@@ -715,6 +720,7 @@ const ingredientesAgrupados = computed(() => {
 const ingredientesParaPesar = computed(() => ordenarParaPesagem(ingredientesAgrupados.value))
 
 const painelPesagemAberto = ref(false)
+const totalPesarAberto = ref(false)
 
 // Progresso da pesagem (barra na lista) e receitas mostradas no painel
 const pesadosCount = computed(() => ingredientesParaPesar.value.filter(i => s.cozinhaChecklist[i.id]).length)
@@ -901,7 +907,7 @@ watch(catAtiva, () => {
 
 .qa-card { --tint:var(--gold-bg); --cor:var(--gold-dark);
   position:relative; display:flex; flex-direction:column; gap:8px; padding:10px;
-  background:var(--surface); border:1.5px solid var(--border); border-radius:var(--r-md); box-shadow:var(--shadow-sm);
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg);
   cursor:pointer; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
   transition:border-color var(--t), background var(--t), transform var(--t); }
 .qa-card:active { transform:scale(.98); }
@@ -1026,6 +1032,10 @@ watch(catAtiva, () => {
   font-family: var(--mono); color: var(--blue);
   flex-shrink: 0;
 }
+
+.pz-titulo--abrir { display: flex; align-items: center; gap: 10px; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; padding: 0; min-height: 48px; }
+.pz-titulo-txt { flex: 1; min-width: 0; }
+.pz-seta { color: var(--muted); font-size: var(--fs-sm); }
 </style>
 
 <style scoped>

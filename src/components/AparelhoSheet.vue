@@ -145,7 +145,7 @@ const ultimaSync = computed(() => {
 .ap-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--cream-deep); color: var(--brown-mid); font-size: var(--fs-lg); cursor: pointer; }
 .ap-corpo { overflow-y: auto; padding: 4px 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 
-.ap-card { padding: 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.ap-card { padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .ap-card-tit { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--brown-mid); }
 .ap-status { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px; border-radius: var(--r-sm); background: var(--cream); color: var(--brown-dark); }
 .ap-status > i { font-size: var(--fs-4xl); }
@@ -162,7 +162,7 @@ const ultimaSync = computed(() => {
 
 .ap-btn {
   display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px;
-  border-radius: var(--r-md); cursor: pointer; border: 1.5px solid var(--border); background: var(--surface); color: var(--brown-dark);
+  border-radius: var(--r-md); cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--brown-dark);
   font-family: var(--font); font-size: var(--fs-lg); font-weight: 800; transition: transform .1s, opacity var(--t);
 }
 .ap-btn:active { transform: scale(.98); }

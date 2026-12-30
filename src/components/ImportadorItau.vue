@@ -2,9 +2,6 @@
   <ImportadorBase
     bankKey="itau"
     bankLabel="Itaú"
-    heroIcon="fa-file-pdf"
-    heroTitle="Importar extrato do Itaú"
-    heroDesc="Selecione a conta, depois o PDF do extrato conta corrente. Duplicidades são ignoradas automaticamente."
     accept=".pdf,application/pdf"
     acceptLabel="PDF"
     :contas="contasItau"
@@ -15,12 +12,6 @@
     @file-change="onFileChange"
     @desfazer="onDesfazer"
   >
-    <template #hint>
-      <div class="hint-box">
-        <i class="fas fa-circle-info"></i>
-        <span>Gere o PDF no app Itaú. Movimentos são classificados automaticamente.</span>
-      </div>
-    </template>
   </ImportadorBase>
 </template>
 

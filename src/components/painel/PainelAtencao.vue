@@ -39,7 +39,7 @@ function abrir(p) {
 
 .at-linha {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px 10px 10px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-sm);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
   text-align: left; font-family: var(--font); cursor: pointer;
   transition: background var(--t), transform var(--t);
 }
@@ -48,8 +48,8 @@ function abrir(p) {
 
 .at-ico { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); font-size: var(--fs-lg); }
 .at-ico--atraso { background: var(--red-bg); color: var(--red); }
-.at-ico--producao { background: #EFE3DF; color: var(--brown); }
-.at-ico--estoque { background: #FDEBD3; color: var(--orange); }                    /* âmbar */
+.at-ico--producao { background: var(--cream-deep); color: var(--brown); }
+.at-ico--estoque { background: var(--amber-bg); color: var(--orange); }                    /* âmbar */
 .at-ico--receita { background: var(--accent-soft); color: var(--accent); }   /* vinho */
 
 .at-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

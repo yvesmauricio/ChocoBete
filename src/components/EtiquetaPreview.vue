@@ -45,7 +45,7 @@ const descricao = computed(() => `Pré-visualização de etiquetas: ${props.sabo
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   padding: 10px 8px;
-  box-shadow: var(--shadow-sm);
+  
   line-height: 0;
 }
 .etq-prev :deep(svg) { display: block; width: 100%; height: auto; }

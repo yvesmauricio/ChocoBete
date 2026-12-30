@@ -1,23 +1,5 @@
 <template>
   <div class="importador-wrap">
-    <section class="hero-card" :class="bankKey">
-      <div class="hero-icon">
-        <template v-if="heroIcon">
-          <img 
-            v-if="heroIcon.includes('.') || heroIcon.startsWith('/')" 
-            :src="heroIcon" 
-            class="hero-img" 
-            alt="Logo" 
-          />
-          <i v-else class="fas" :class="heroIcon"></i>
-        </template>
-      </div>
-      <div class="hero-body">
-        <h3>{{ heroTitle }}</h3>
-        <p>{{ heroDesc }}</p>
-      </div>
-    </section>
-
     <section class="sheet-card">
       <div class="sheet-body">
         <div class="fg">
@@ -53,12 +35,6 @@
           <i class="fas fa-chevron-right upload-chevron"></i>
         </label>
 
-        <slot name="hint">
-          <div class="hint-box">
-            <i class="fas fa-circle-info"></i>
-            <span>O extrato é importado e classificado automaticamente.</span>
-          </div>
-        </slot>
       </div>
     </section>
 
@@ -82,13 +58,7 @@
             </div>
           </div>
 
-          <div class="section-head-alt">
-            <h4>Resumo detalhado</h4>
-          </div>
-
         <div class="result-grid">
-          <div class="result-item"><span>Lidas</span><strong>{{ resultado.recebidos }}</strong></div>
-          <div class="result-item"><span>Válidas</span><strong>{{ resultado.validos }}</strong></div>
           <div class="result-item"><span>Duplicadas</span><strong>{{ resultado.duplicados }}</strong></div>
           <div class="result-item"><span>Importados</span><strong class="c-green">{{ resultado.importadosCount }}</strong></div>
           <div class="result-item"><span>Receitas</span><strong class="c-green">{{ R$(resultado.receitasImportadas || 0) }}</strong></div>
@@ -112,9 +82,6 @@ import { R$ } from '../utils.js'
 defineProps({
   bankKey: String,
   bankLabel: String,
-  heroTitle: String,
-  heroDesc: String,
-  heroIcon: String,
   accept: { type: String, default: '.csv' },
   acceptLabel: { type: String, default: 'CSV' },
   contas: Array,
@@ -128,19 +95,8 @@ defineEmits(['file-change', 'update:contaId', 'desfazer'])
 </script>
 
 <style scoped>
-.importador-wrap { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-.hero-card { background: var(--surface); border: 1px solid var(--border); display: flex; gap: 12px; padding: 16px; border-radius: var(--r-lg); }
-.hero-card.itau { background: linear-gradient(145deg, var(--blue-bg), var(--surface)); }
-.hero-card.pagbank { background: linear-gradient(145deg, var(--gold-bg), var(--surface)); }
-.hero-card.bb { background: linear-gradient(145deg, #fff7cc, var(--surface)); }
-.hero-icon { width: 48px; height: 48px; border-radius: var(--r-md); background: rgba(43,21,22, 0.08); display: flex; align-items: center; justify-content: center; font-size: var(--fs-3xl); flex-shrink: 0; }
-.itau .hero-icon { color: var(--blue); background: rgba(29, 78, 216, 0.12); }
-.pagbank .hero-icon { color: var(--gold-dark); background: rgba(212,100,132, 0.16); }
-.bb .hero-icon { background: rgba(243, 188, 0, 0.2); color: var(--blue); }
-.hero-body h3 { font-size: var(--fs-xl); margin-bottom: 4px; }
-.hero-img { width: 32px; height: 32px; object-fit: contain; }
-.hero-body p { font-size: var(--fs-sm); color: var(--muted); line-height: 1.55; }
-.upload-card { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px dashed var(--border2); border-radius: var(--r-md); background: var(--cream); position: relative; cursor: pointer; }
+.importador-wrap { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.itau .pagbank .bb .upload-card { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px dashed var(--border2); border-radius: var(--r-md); background: var(--cream); position: relative; cursor: pointer; }
 .upload-icon { width: 42px; height: 42px; border-radius: var(--r-md); background: var(--surface); color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .itau .upload-icon { color: var(--blue); }
 .bb .upload-icon { background: #eaf1ff; color: var(--blue); }
@@ -150,7 +106,6 @@ defineEmits(['file-change', 'update:contaId', 'desfazer'])
 .file-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .upload-card.disabled { opacity: .55; cursor: not-allowed; }
 .upload-card.disabled .file-input { cursor: not-allowed; }
-:deep(.hint-box) { margin-top: 12px; display: flex; gap: 8px; align-items: flex-start; color: var(--muted); font-size: var(--fs-sm); }
 .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .result-item { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px; }
 .result-item span { display: block; font-size: var(--fs-sm); font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
@@ -167,8 +122,6 @@ defineEmits(['file-change', 'update:contaId', 'desfazer'])
 .success-text h4 { margin: 0; font-size: var(--fs-xl); color: var(--green); font-weight: 800; }
 .success-text p { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--muted); line-height: 1.4; }
 
-.section-head-alt { margin-bottom: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
-.section-head-alt h4 { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 0; }
 
 .btn-desfazer {
   width: 100%;

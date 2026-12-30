@@ -1,6 +1,10 @@
 <template>
   <div class="et">
-    <h2 class="tab-title et-titulo">Estoque</h2>
+    <div class="et-txt">
+      <p class="tela-eyebrow">Insumos e embalagens</p>
+      <h2 class="tab-title et-titulo">Estoque</h2>
+      <p v-if="subtitulo" class="tela-sub">{{ subtitulo }}</p>
+    </div>
     <button
       v-if="carregado"
       type="button"
@@ -22,6 +26,7 @@ import { computed } from 'vue'
 const props = defineProps({
   carregado: { type: Boolean, default: false },
   qtdRepor:  { type: Number,  default: 0 },
+  subtitulo: { type: String,  default: '' },
 })
 const emit = defineEmits(['ver-repor'])
 
@@ -29,7 +34,8 @@ const rotulo = computed(() => `${props.qtdRepor} para repor`)
 </script>
 
 <style scoped>
-.et { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; min-width: 0; }
+.et { display: flex; align-items: flex-start; gap: 10px; padding: 0 0 2px; min-width: 0; }
+.et-txt { min-width: 0; }
 .et-titulo { flex-shrink: 0; }
 
 /* Mesmo selo discreto do título de Receitas: alvo de toque maior que o desenho */

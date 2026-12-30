@@ -1,6 +1,6 @@
 <template>
   <div class="tab-briefing view-maximized">
-    <TelaHeader titulo="Pedido do Dia" icone="fas fa-clipboard-list" voltar>
+    <TelaHeader titulo="Pedido do Dia" icone="fas fa-clipboard-list" contexto="Produção" voltar>
       <template v-if="lote.length" #acoes>
         <button class="btn-icon" @click="limpar" title="Limpar tudo" aria-label="Limpar tudo">
           <i class="fas fa-trash-alt"></i>
@@ -438,7 +438,7 @@ onUnmounted(() => {
 
 /* ── Grid de receitas ── */
 .receitas-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px,1fr)); gap:8px; padding:14px 0; }
-.rb-btn { position:relative; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md); padding:12px 8px 10px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; touch-action:none; user-select:none; -webkit-touch-callout:none; box-shadow:var(--shadow-sm); }
+.rb-btn { position:relative; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md); padding:12px 8px 10px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; touch-action:none; user-select:none; -webkit-touch-callout:none;  }
 .rb-btn:active { transform:scale(.96); background:var(--gold-bg); }
 .rb-btn--ativo  { border-color:var(--gold-dark); background:var(--gold-bg); }
 .rb-nome { font-size:var(--fs-sm); font-weight:700; color:var(--brown); text-align:center; line-height:1.2; }
@@ -456,7 +456,7 @@ onUnmounted(() => {
 .pedido-nome { display:block; font-size:var(--fs-md); font-weight:700; color:var(--brown); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .pedido-sub  { font-size: var(--fs-sm); color:var(--muted); }
 .qty-ctrl { display:flex; align-items:center; gap:10px; background:var(--bg); border:1px solid var(--border); border-radius:var(--r-xl); padding:3px; flex-shrink:0; }
-.btn-q { width:30px; height:30px; border:none; background:var(--surface); border-radius:50%; font-size:var(--fs-2xl); font-weight:700; color:var(--gold-dark); box-shadow:var(--shadow-sm); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.btn-q { width:30px; height:30px; border:none; background:var(--surface); border-radius:50%; font-size:var(--fs-2xl); font-weight:700; color:var(--gold-dark);  cursor:pointer; display:flex; align-items:center; justify-content:center; }
 .qty-val { font-family:var(--mono); font-weight:800; font-size:var(--fs-lg); min-width:22px; text-align:center; color:var(--brown-dark); }
 
 /* ── Insumos consolidados ── */

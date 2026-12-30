@@ -203,17 +203,23 @@ watch(() => s.solicitacaoPublicacaoCardapio, (solicitacao) => {
   if (solicitacao && perfilInfo.value?.tipo === 'admin') abasVisitadas.cardapio = true
 })
 
-// Rolagem: todas as telas dividem o mesmo <main>. Ao sair, guarda onde a pessoa estava;
-// ao voltar (seta ou barra de baixo) devolve a posição; ao ABRIR uma tela nova, começa no topo.
+// Rolagem: todas as telas dividem o mesmo <main>. Trocar de aba sempre
+// volta ao início da tela (pedido do Yves, vale pro app inteiro).
 const mainEl = ref(null)
-const rolagemPorAba = {}
-watch(abaVisivel, (nova, velha) => {
-  const el = mainEl.value
-  if (!el) return
-  if (velha) rolagemPorAba[velha] = el.scrollTop
-  const alvo = s.navDir === 'avancar' ? 0 : (rolagemPorAba[nova] || 0)
-  nextTick(() => { el.scrollTop = alvo })
-})
+function voltarAoInicio() {
+  nextTick(() => {
+    if (mainEl.value) mainEl.value.scrollTop = 0
+    document.querySelectorAll('.modal-body, .vc-corpo, .tp-corpo').forEach(el => { el.scrollTop = 0 })
+  })
+}
+watch(abaVisivel, voltarAoInicio)
+// Abas internas (Financeiro, Vendas, Pedidos, receita etc.): qualquer
+// toque numa aba volta a rolagem ao início depois da troca.
+function aoTocarAba(e) {
+  if (e.target.closest('.aba-btn, .vc-aba, .seg-btn, [role="tab"]')) voltarAoInicio()
+}
+onMounted(() => document.addEventListener('click', aoTocarAba, true))
+onUnmounted(() => document.removeEventListener('click', aoTocarAba, true))
 
 async function onSelecionarPerfil(p) {
   // Para a Bete: antes de abrir, traz o que outro aparelho tiver salvo no

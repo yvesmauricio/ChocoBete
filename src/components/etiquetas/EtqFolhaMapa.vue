@@ -85,7 +85,7 @@ const limitar = (v) => Math.min(props.porFolha, Math.max(1, Number.parseInt(v, 1
 
 .fm-inicio { flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-xl); background: var(--accent-soft); }
 .fm-inicio-rot { padding: 0 4px 0 8px; font-size: var(--fs-xs); font-weight: 800; color: var(--ink); }
-.fm-mais-menos { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); font-size: var(--fs-2xl); font-weight: 700; box-shadow: var(--shadow-sm); cursor: pointer; }
+.fm-mais-menos { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); font-size: var(--fs-2xl); font-weight: 700;  cursor: pointer; }
 .fm-mais-menos:disabled { opacity: .35; cursor: default; }
 .fm-mais-menos:focus-visible, .fm-limpar:focus-visible, .fm-nav-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .fm-inicio-num { width: 34px; border: 0; background: transparent; text-align: center; font-family: var(--mono); font-weight: 800; font-size: var(--fs-lg); color: var(--ink); padding: 0; appearance: none; -moz-appearance: textfield; }

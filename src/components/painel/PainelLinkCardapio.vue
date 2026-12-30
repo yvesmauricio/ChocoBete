@@ -6,15 +6,13 @@
         <strong id="lk-tit">Meu cardápio digital</strong>
         <small class="lk-url">{{ urlCurta }}</small>
       </div>
+      <button type="button" class="lk-editar" @click="editar">Editar</button>
     </div>
     <div class="lk-acoes">
       <button type="button" class="lk-btn lk-principal" @click="enviar"><i class="fas fa-share-nodes" aria-hidden="true"></i> Enviar</button>
       <button type="button" class="lk-btn" @click="copiar"><i class="fas fa-copy" aria-hidden="true"></i> Copiar</button>
       <a class="lk-btn" :href="url" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> Abrir</a>
     </div>
-    <button type="button" class="lk-btn lk-editar" @click="editar">
-      <i class="fas fa-pen-to-square" aria-hidden="true"></i> Editar cardápios
-    </button>
   </section>
 </template>
 
@@ -55,11 +53,11 @@ async function enviar() {
 </script>
 
 <style scoped>
-.lk { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+.lk { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
 .lk-topo { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .lk-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xl); }
 .lk-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.lk-txt strong { font: 400 var(--fs-2xl)/1.2 var(--font-display); color: var(--ink); font-synthesis: none; }
+.lk-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lk-url { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk-acoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .lk-btn {
@@ -73,5 +71,5 @@ async function enviar() {
 .lk-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .lk-principal { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .lk-btn.lk-principal i { color: var(--surface); }
-.lk-editar { width: 100%; border-color: transparent; color: var(--accent); }
+.lk-editar { flex-shrink: 0; border: 0; background: transparent; padding: 8px 2px; font: 800 var(--fs-sm) var(--font); color: var(--accent); cursor: pointer; white-space: nowrap; }
 </style>

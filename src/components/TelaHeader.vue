@@ -5,6 +5,7 @@
         <i class="fas fa-arrow-left" aria-hidden="true"></i>
       </button>
       <div class="tela-tit">
+        <p v-if="contexto" class="tela-eyebrow">{{ contexto }}</p>
         <h2 class="tab-title">
           <i v-if="icone" :class="icone" aria-hidden="true"></i>
           <span class="tela-titulo-txt">{{ titulo }}</span>
@@ -28,6 +29,7 @@ const props = defineProps({
   titulo: { type: String, required: true },
   icone: { type: String, default: '' },
   subtitulo: { type: String, default: '' },
+  contexto: { type: String, default: '' },   // rótulo pequeno acima do título (ex.: "Cadastros")
   voltar: { type: Boolean, default: false },
   aoVoltar: { type: Function, default: null },
 })
@@ -49,10 +51,10 @@ function aoClicarVoltar() {
   display: grid; place-items: center; flex-shrink: 0;
   width: 44px; height: 44px; margin: -4px 0 -4px -8px;
   border: 0; border-radius: 50%; background: transparent;
-  color: var(--brown-dark); font-size: var(--fs-xl); cursor: pointer;
+  color: var(--ink); font-size: var(--fs-xl); cursor: pointer;
   transition: background var(--t), transform var(--t);
 }
-.tela-voltar:active { background: var(--gold-bg); transform: scale(.92); }
-.tela-voltar:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 1px; }
+.tela-voltar:active { background: var(--accent-soft); transform: scale(.92); }
+.tela-voltar:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .tab-actions { flex-shrink: 0; }
 </style>

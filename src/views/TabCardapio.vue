@@ -23,7 +23,7 @@
         </div>
       </div>
     </template>
-    <TelaHeader v-else titulo="Cardápio" icone="fas fa-book-bookmark" voltar />
+    <TelaHeader v-else titulo="Cardápio" icone="fas fa-book-bookmark" contexto="Vender" voltar />
 
     <div class="cad-body cp-body">
 
@@ -253,8 +253,10 @@
         </span>
       </template>
 
+      <div v-if="editandoItem" class="banner-edicao"><i class="fas fa-pen" aria-hidden="true"></i> Você está editando — as mudanças salvam sozinhas.</div>
       <template v-for="r in [itemAberto]" :key="r.uuid">
-        <div class="cx-modal">
+        <fieldset class="ficha-campos" :disabled="!editandoItem">
+        <div class="cx-modal" :class="{ 'modo-leitura': !editandoItem }">
 
           <!-- Prévia fixa no topo: mostra o efeito de cada mudança -->
           <div class="cx-previa cx-previa--fixa" :class="{ 'cx-previa--oculto': estadoItem(r.uuid) === 'oculto' }">
@@ -406,11 +408,14 @@
             </div>
           </details>
         </div>
+        </fieldset>
       </template>
 
       <template #foot>
         <div class="spacer"></div>
-        <button class="btn btn-primary" @click="fecharItem">Concluído</button>
+        <button v-if="!editandoItem" class="btn btn-secondary" @click="fecharItem">Fechar</button>
+        <button v-if="!editandoItem" class="btn btn-accent" @click="editandoItem = true"><i class="fas fa-pen" aria-hidden="true"></i> Editar</button>
+        <button v-else class="btn btn-primary" @click="fecharItem">Concluído</button>
       </template>
     </BaseModal>
 
@@ -952,10 +957,10 @@
                 </div>
               </div>
 
-              <!-- Entrega ou retirada + taxa -->
-              <div class="pd-card">
+              <!-- Entrega: só com endereço (retirada sem conteúdo não vira cartão vazio) -->
+              <div v-if="isEntrega(pedidoDetalhe) && pedidoDetalhe.endereco" class="pd-card">
                 <div class="pd-card-tit"><i class="fas" :class="isEntrega(pedidoDetalhe) ? 'fa-motorcycle' : 'fa-bag-shopping'"></i> {{ isEntrega(pedidoDetalhe) ? 'Entrega' : 'Retirada' }}</div>
-                <div v-if="isEntrega(pedidoDetalhe) && pedidoDetalhe.endereco" class="pd-bloco">
+                <div class="pd-bloco">
                   <small>Endereço</small>
                   <span>{{ pedidoDetalhe.endereco }}</span>
                 </div>
@@ -969,6 +974,7 @@
                   <span class="pd-item-nome">
                     {{ nomeExibicaoItemPedido(item) }}
                     <small v-if="precoUnitItem(item) !== null">{{ R$(precoUnitItem(item)) }} cada</small>
+                    <small v-if="detalheKit(item)" class="pd-item-kit">Trufas {{ R$(detalheKit(item).trufasPorKit) }} + adicional {{ R$(detalheKit(item).adicionalPorKit) }} por kit</small>
                     <small v-if="prontasDoItem(item)" class="pd-item-pronta"><i class="fas fa-box-open"></i> {{ prontasDoItem(item) }} já {{ prontasDoItem(item) === 1 ? 'pronta' : 'prontas' }}, fora da produção</small>
                     <span v-if="componentesKitPedido(item).length" class="pd-item-subitens">
                       <span v-for="(sub, subIdx) in componentesKitPedido(item)" :key="sub.nome + subIdx"><b>{{ sub.qtd }}×</b> {{ sub.nome }}<em v-if="prontasDoComponente(item, subIdx, sub.qtd)" class="pd-item-pronta"> · {{ prontasDoComponente(item, subIdx, sub.qtd) }} já prontas</em></span>
@@ -991,6 +997,39 @@
                 <div class="pd-linha"><span>Taxa de entrega</span><b>{{ R$(pedidoDetalhe.entregaValor) }}</b></div>
                 <div class="pd-linha pd-linha--total"><span>Total</span><b>{{ R$(pedidoDetalhe.total) }}</b></div>
                 <div v-if="pedidoDetalhe.valorPix" class="pd-linha"><span>{{ pedidoDetalhe.cobrarSinal ? 'Sinal pedido no site (Pix)' : 'Pix pedido no site' }}</span><b>{{ R$(pedidoDetalhe.valorPix) }}</b></div>
+              </div>
+
+
+              <!-- Formação de custos: detalhe pra quem vende (Bete) e pro Admin -->
+              <div v-if="formacaoCustos" class="pd-card pd-custos">
+                <button type="button" class="pd-prod-cab" :aria-expanded="custosAbertos" @click="custosAbertos = !custosAbertos">
+                  <i class="fas fa-calculator"></i> <span>Formação de custos</span>
+                  <em>custo {{ R$(formacaoCustos.custoTotal) }} · margem {{ formacaoCustos.margemPct.toFixed(0) }}%</em>
+                  <i class="fas pd-prod-seta" :class="custosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                </button>
+                <div v-if="custosAbertos" class="pd-custos-corpo">
+                  <div v-for="(l, idx) in formacaoCustos.linhas" :key="l.nome + idx" class="pd-linha">
+                    <span>{{ l.qtd }}× {{ l.nome }}<small v-if="l.custoUnit !== null"> · custo {{ R$(l.custoUnit) }} cada</small><small v-else> · sem receita cadastrada</small></span>
+                    <b>{{ l.custo === null ? '—' : R$(l.custo) }}</b>
+                  </div>
+                  <template v-if="formacaoCustos.insumos.length">
+                    <button type="button" class="pd-custos-ver" :aria-expanded="insumosAbertos" @click="insumosAbertos = !insumosAbertos">
+                      {{ insumosAbertos ? 'Esconder insumos consumidos' : 'Ver insumos e embalagens consumidos' }}
+                      <i class="fas" :class="insumosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                    </button>
+                    <template v-if="insumosAbertos">
+                      <div v-for="i in formacaoCustos.insumos" :key="i.id" class="pd-linha pd-linha--insumo">
+                        <span>{{ i.nome }}<small> · {{ fmtQtdCusto(i.total) }} {{ i.unidade }}</small></span>
+                        <b>{{ R$(i.custo) }}</b>
+                      </div>
+                    </template>
+                  </template>
+                  <div v-if="formacaoCustos.maoDeObra > 0.005" class="pd-linha"><span>Mão de obra</span><b>{{ R$(formacaoCustos.maoDeObra) }}</b></div>
+                  <div v-if="formacaoCustos.outros > 0.005" class="pd-linha"><span>Sub-receitas e outros custos</span><b>{{ R$(formacaoCustos.outros) }}</b></div>
+                  <div class="pd-linha pd-linha--total"><span>Custo total da encomenda</span><b>{{ R$(formacaoCustos.custoTotal) }}</b></div>
+                  <div class="pd-linha"><span>Lucro bruto</span><b class="pd-verde">{{ R$(formacaoCustos.lucro) }} · {{ formacaoCustos.margemPct.toFixed(0) }}%</b></div>
+                  <p class="pd-vazio pd-prod-nota">Custos calculados com os preços atuais dos insumos e das receitas. A taxa de entrega não entra na margem.</p>
+                </div>
               </div>
 
               <!-- Entrega junto: acréscimos do mesmo cliente saem numa entrega só -->
@@ -2067,7 +2106,7 @@ function notaPronto(p) {
 
 // A folha lê o pedido da lista (não uma cópia): marcar entregue/agendar atualiza na hora; se for removido, fecha sozinha.
 const pedidoDetalhe = computed(() => pedidosSalvos.value.find(p => p.uuid === pedidoDetalheUuid.value) || null)
-function abrirPedidoDetalhe(p) { editandoPedido.value = false; pedidoDetalheUuid.value = p.uuid }
+function abrirPedidoDetalhe(p) { editandoPedido.value = false; custosAbertos.value = false; insumosAbertos.value = false; pedidoDetalheUuid.value = p.uuid }
 function fecharPedidoDetalhe() { pedidoDetalheUuid.value = null; cancelarEdicaoAgendamento(); cancelarEdicaoEntrega() }
 // "Voltar" do Android fecha só a folha de detalhes e deixa a lista de Pedidos aberta.
 useVoltarAndroid(computed(() => !!pedidoDetalhe.value), fecharPedidoDetalhe)
@@ -2116,6 +2155,69 @@ const isEntrega = (p) => p.recebimento === 'entrega' || Number(p.entregaValor) >
 const subtotalItem = (i) => i.subtotal != null ? Number(i.subtotal) : (Number(i.preco) || 0) * (Number(i.qtd) || 0)
 const precoUnitItem = (i) => i.preco != null ? Number(i.preco) : (Number(i.qtd) > 0 && i.subtotal != null ? Number(i.subtotal) / Number(i.qtd) : null)
 const subtotalPedido = (p) => p.itensTotal != null ? Number(p.itensTotal) : (p.itens || []).reduce((t, i) => t + subtotalItem(i), 0)
+
+// ── Formação de custos da encomenda (detalhe visível também no perfil vendedor) ──
+const custosAbertos = ref(false)
+const insumosAbertos = ref(false)
+const fmtQtdCusto = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+
+// Quebra do preço do kit: quanto foi cobrado pelas trufas (preço de venda de
+// cada sabor) e quanto é o adicional (caixa, laço, montagem), por kit e no total.
+function detalheKit(item) {
+  const comps = componentesKitPedido(item)
+  if (!comps.length) return null
+  let trufas = 0, achou = false
+  for (const c of comps) {
+    const r = acharReceita(c, s.receitas || [])
+    if (r) { trufas += (Number(r.preco_sugerido) || 0) * (Number(c.qtd) || 0); achou = true }
+  }
+  if (!achou) return null
+  const qtdKits = Number(item.qtd) || 1
+  const adicional = subtotalItem(item) - trufas
+  return { trufas, adicional, trufasPorKit: trufas / qtdKits, adicionalPorKit: adicional / qtdKits }
+}
+
+const formacaoCustos = computed(() => {
+  const ped = pedidoDetalhe.value
+  if (!ped?.itens?.length) return null
+  const linhas = [], mapaInsumos = {}
+  let custoTotal = 0, maoDeObra = 0
+  const somarReceita = (r, qtd) => {
+    if (!r || !(qtd > 0)) return null
+    const custo = s.getCustoProducaoReceita(r, qtd)
+    custoTotal += custo
+    maoDeObra += s.getCustoMaoDeObra(r) * (qtd / (Number(r.rendimento) || 1))
+    s.expandirIngredientes(r.ingredientes || [], qtd / (Number(r.rendimento) || 1), mapaInsumos)
+    return custo
+  }
+  for (const item of ped.itens) {
+    const comps = componentesKitPedido(item)
+    if (comps.length) {
+      let custoKit = 0, achou = false
+      for (const c of comps) {
+        const custo = somarReceita(acharReceita(c, s.receitas || []), c.qtd)
+        if (custo !== null) { custoKit += custo; achou = true }
+      }
+      linhas.push({ nome: nomeExibicaoItemPedido(item), qtd: item.qtd, custo: achou ? custoKit : null, custoUnit: achou && item.qtd ? custoKit / item.qtd : null })
+    } else {
+      const custo = somarReceita(acharReceita(item, s.receitas || []), Number(item.qtd) || 0)
+      linhas.push({ nome: nomeExibicaoItemPedido(item), qtd: item.qtd, custo, custoUnit: custo !== null && item.qtd ? custo / item.qtd : null })
+    }
+  }
+  const insumos = Object.values(mapaInsumos).map(i => {
+    const prod = (s.produtos || []).find(x => x.uuid === i.id)
+    return { ...i, custo: s.getPrecoUnitarioInsumo(prod) * i.total }
+  }).filter(i => i.custo > 0.0005).sort((a, b) => b.custo - a.custo)
+  const custoInsumos = insumos.reduce((t, i) => t + i.custo, 0)
+  const venda = subtotalPedido(ped)
+  const lucro = venda - custoTotal
+  return {
+    linhas, insumos, maoDeObra, custoTotal, venda, lucro,
+    outros: custoTotal - custoInsumos - maoDeObra,
+    margemPct: venda > 0 ? (lucro / venda) * 100 : 0
+  }
+})
+
 function qtdTotalItens(p) { const n = (p.itens || []).reduce((t, i) => t + (Number(i.qtd) || 0), 0); return n + (n === 1 ? ' item' : ' itens') }
 function formatarDataHoraISO(iso) {
   const d = new Date(iso)
@@ -2519,7 +2621,8 @@ function alterarOrigemDescricao(uuid, formato, origem) {
 }
 
 // Edição do item em modal: `expandido` guarda o uuid do item aberto (null = fechado)
-function abrirItem(uuid) { expandido.value = uuid }
+const editandoItem = ref(false)
+function abrirItem(uuid) { editandoItem.value = false; expandido.value = uuid }
 const itemAberto = computed(() => {
   if (!expandido.value) return null
   for (const g of todosGrupos.value) {
@@ -3370,7 +3473,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cad-search-bar { padding: 0 0 2px; display: flex; align-items: center; gap: 8px; }
 .cad-search-wrap {
   display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
-  background: var(--surface); border: 1.5px solid var(--border);
+  background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--r-full); padding: 0 14px; height: 44px;
   color: var(--muted);
 }
@@ -3388,7 +3491,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cp-hoje { padding: 16px 16px 24px; }
 .cp-hoje-dica { margin: 0 4px 16px; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
 .cp-hoje-aviso { display: flex; flex-direction: column; gap: 6px; margin: 0 4px 16px; font-size: var(--fs-md); font-weight: 700; color: var(--brown); }
-.cp-hoje-grupo { margin-bottom: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
+.cp-hoje-grupo { margin-bottom: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  overflow: hidden; }
 .cp-hoje-cab { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; background: var(--cream); border-bottom: 1px solid var(--border); }
 .cp-hoje-cab h3 { margin: 0; font-size: var(--fs-xl); color: var(--brown); }
 .cp-hoje-cab span { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -3812,7 +3915,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cp-pedido-agenda-campo--hora { flex: 1; }
 .cp-pedido-agenda-campo em { font-weight: 500; font-style: normal; opacity: .75; }
 .cp-pedido-agenda-input {
-  width: 100%; padding: 9px 10px; border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--r-sm);
   font-size: var(--fs-md); font-family: var(--font); color: var(--text); background: var(--surface);
 }
 .cp-pedido-agenda-input:focus { outline: none; border-color: var(--blue); }
@@ -3846,7 +3949,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-balcao-seta { font-size: var(--fs-sm); opacity: .65; }
 
 /* Cartões */
-.cx-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-sm); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.cx-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl);  padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .cx-card-cab { display: flex; align-items: center; gap: 12px; }
 .cx-tile { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--cream); color: var(--brown-mid); font-size: var(--fs-xl); }
 .cx-tile--ouro { background: var(--gold-bg); color: var(--gold-dark); }
@@ -3891,7 +3994,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-capa-foto button { position: absolute; top: 2px; right: 2px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--brown-dark); cursor: pointer; }
 .cx-atalhos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 /* Atalhos em "ladrilho": ícone no topo, texto curto embaixo — os 4 cabem numa linha só, mesmo em telas de 360px */
-.cx-atalho { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 66px; min-width: 0; padding: 10px 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); color: var(--brown-dark); font-family: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; transition: transform .12s, background var(--t); }
+.cx-atalho { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 66px; min-width: 0; padding: 10px 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  color: var(--brown-dark); font-family: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; transition: transform .12s, background var(--t); }
 .cx-atalho:active { background: var(--cream); transform: scale(.96); }
 .cx-atalho:disabled { opacity: .55; }
 .cx-atalho span { max-width: 100%; font-size: var(--fs-sm); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3936,7 +4039,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-saiba--dentro { border-radius: 0; border-top: 1px solid var(--border); }
 
 /* Edição do item */
-.cp-item { border-radius: var(--r-lg); margin-bottom: 10px; box-shadow: var(--shadow-sm); }
+.cp-item { border-radius: var(--r-lg); margin-bottom: 10px;  }
 .cp-item-topo { gap: 10px; padding: 12px; }
 .cp-item-avatar { width: 54px; height: 54px; border-radius: var(--r-md); overflow: visible; font-size: var(--fs-5xl); }
 .cp-item-avatar img { border-radius: var(--r-md); }
@@ -4126,7 +4229,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .pd-hero-txt b { font-size: var(--fs-3xl); font-weight: 900; color: var(--brown-dark); line-height: 1.2; overflow-wrap: anywhere; }
 .pd-hero-txt span { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .pd-chip--grande { padding: 5px 12px; font-size: var(--fs-sm); align-self: flex-start; }
-.pd-card { padding: 14px 16px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); }
+.pd-card { padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
 .pd-card-tit { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--brown-mid); }
 .pd-card-tit em { margin-left: auto; font-style: normal; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .pd-contato { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -4196,7 +4299,15 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .pd-acoes-linha--perigo { margin-top: 4px; }
 
 /* ── Modal de edição do item ── */
-.cx-modal { --cx-ctl: 12px; --cx-card: 16px; --cx-apoio: #6b5a48; display: flex; flex-direction: column; gap: 12px; padding: 0 12px 16px; }
+.modo-leitura .cx-estado-btn:not(.on), .modo-leitura .cx-origem-btn:not(.on),
+.modo-leitura .cx-emojis, .modo-leitura .cx-mini-btn, .modo-leitura .cx-icon-btn,
+.modo-leitura .cp-copiar-btn, .modo-leitura .cp-ia-btn, .modo-leitura .cp-hist-preco-btn { display: none; }
+.modo-leitura .cx-estado { display: block; border: 0; background: transparent; padding: 0; }
+.modo-leitura .cx-estado::before { display: none; }
+.modo-leitura .cx-estado-btn.on { flex-direction: row; justify-content: flex-start; min-height: 0; padding: 1px 0; font-size: var(--fs-lg); color: var(--ink); }
+.modo-leitura .cx-chip:not(.on) { display: none; }
+.modo-leitura .cx-chip.on { background: transparent; border-color: transparent; padding: 1px 0; min-height: 0; }
+.cx-modal { --cx-ctl: 12px; --cx-card: 16px; --cx-apoio: #6b5a48; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
 .cx-previa--fixa { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 8px; }
 .cx-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--cx-card); background: var(--surface); }
 .cx-card-tit { display: flex; align-items: center; gap: 7px; margin: 0; font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); }
@@ -4206,4 +4317,13 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-origem-btn.on { background: var(--brown-dark); color: var(--cream); }
 .cx-avancado { margin-top: 4px; }
 .cx-avancado > summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 700; color: var(--cx-apoio); min-height: 36px; display: flex; align-items: center; }
+
+.pd-custos-corpo { margin-top: 6px; }
+.pd-custos-sub { margin: 12px 0 2px; font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.pd-linha--insumo { font-size: var(--fs-sm); padding: 7px 0; }
+.pd-custos .pd-linha small { font-weight: 600; color: var(--muted); }
+
+.pd-item-kit { color: var(--accent) !important; font-weight: 700 !important; }
+
+.pd-custos-ver { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; padding: 0; background: none; border: 0; font: inherit; font-size: var(--fs-sm); font-weight: 800; color: var(--accent); cursor: pointer; }
 </style>

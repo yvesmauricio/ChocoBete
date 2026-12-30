@@ -249,14 +249,14 @@ function voltar() {
 
 /* Lista */
 .em-lista { display: flex; flex-direction: column; gap: 10px; }
-.em-card { border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden; transition: border-color var(--t), background var(--t); }
+.em-card { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden; transition: border-color var(--t), background var(--t); }
 .em-card.is-ativa { border-color: var(--brown); background: var(--gold-bg); }
 .em-card-main {
   width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px;
   border: none; background: transparent; text-align: left; cursor: pointer; min-height: 64px;
 }
 .em-mini { width: 44px; flex-shrink: 0; line-height: 0; }
-.em-mini :deep(svg) { display: block; width: 100%; height: auto; box-shadow: var(--shadow-sm); }
+.em-mini :deep(svg) { display: block; width: 100%; height: auto;  }
 .em-card-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .em-card-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .em-card-desc { font-size: var(--fs-xs); color: var(--muted); }
@@ -275,7 +275,7 @@ function voltar() {
   display: flex; align-items: center; gap: 14px;
 }
 .em-folha { width: 84px; flex-shrink: 0; line-height: 0; }
-.em-folha :deep(svg) { display: block; width: 100%; height: auto; box-shadow: var(--shadow-sm); }
+.em-folha :deep(svg) { display: block; width: 100%; height: auto;  }
 .em-folha--vazia {
   aspect-ratio: 210 / 297; display: flex; align-items: center; justify-content: center;
   background: var(--surface); border: 1px dashed var(--border2); color: var(--muted); font-size: var(--fs-3xl);

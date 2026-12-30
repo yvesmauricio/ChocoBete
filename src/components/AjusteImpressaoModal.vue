@@ -212,7 +212,7 @@ async function usarPadrao() {
 .ai-aviso--erro { background: var(--red-bg); color: var(--red); }
 .ai-aviso--erro i { color: var(--red); }
 
-.ai-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.ai-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  overflow: hidden; }
 
 .ai-opcao { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; min-height: 68px; border: none; border-top: 1px solid var(--border); background: transparent; text-align: left; cursor: pointer; }
 .ai-opcao:first-child { border-top: none; }

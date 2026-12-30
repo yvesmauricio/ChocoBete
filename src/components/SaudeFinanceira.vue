@@ -225,7 +225,7 @@ function marcarFora(ym, fora) {
 .sf-mudo { font-size: var(--fs-sm); color: var(--muted); }
 .neg { color: var(--red); } .ok { color: var(--green); } .mudo { color: var(--muted); }
 
-.sf-kpi { padding: 14px; border-radius: var(--r-md); color: var(--surface); background: linear-gradient(135deg, var(--brown-dark), var(--brown)); box-shadow: var(--shadow); }
+.sf-kpi { padding: 14px; border-radius: var(--r-md); color: var(--surface); background: linear-gradient(135deg, var(--brown-dark), var(--brown));  }
 .sf-kpi-rot { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.7); }
 .sf-kpi-val { margin-top: 2px; font-family: var(--mono); font-size: var(--fs-6xl); font-weight: 800; line-height: 1.1; }
 .sf-kpi-val.neg { color: var(--orange-soft); }
@@ -238,11 +238,11 @@ function marcarFora(ym, fora) {
 .sf-duo.menor > div { background: rgba(255,255,255,.06); }
 .sf-duo.menor b { font-size: var(--fs-sm); font-weight: 700; }
 .sf-duo.grande { margin-top: 10px; } 
-.sf-bloco .sf-duo.grande > div { background: var(--surface); border: 1.5px solid var(--border); }
+.sf-bloco .sf-duo.grande > div { background: var(--surface); border: 1px solid var(--border); }
 .sf-bloco .sf-duo.grande span { color: var(--muted); } .sf-bloco .sf-duo.grande b { color: var(--brown-dark); }
 .sf-bloco .sf-duo.grande b.neg { color: var(--red); }
 
-.sf-retirada { margin-top: 10px; padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.sf-retirada { margin-top: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .sf-retirada-linha { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-md); font-weight: 700; color: var(--brown-dark); }
 .sf-retirada-linha i { color: var(--gold-dark); margin-right: 6px; }
 .sf-retirada-linha b { font-family: var(--mono); font-size: var(--fs-xl); color: var(--green); }
@@ -253,7 +253,7 @@ function marcarFora(ym, fora) {
 .sf-receber { margin-top: 10px; padding: 9px 12px; border-radius: var(--r-sm); background: var(--cream); font-size: var(--fs-sm); color: var(--brown-dark); line-height: 1.45; }
 .sf-receber i { color: var(--gold-dark); margin-right: 4px; }
 
-.sf-das { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); border: 1.5px solid var(--border); border-left-width: 4px; background: var(--surface); box-shadow: var(--shadow); }
+.sf-das { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--border); border-left-width: 4px; background: var(--surface);  }
 .sf-das > i { font-size: var(--fs-3xl); }
 .sf-das b { display: block; font-size: var(--fs-lg); color: var(--brown-dark); }
 .sf-das small { font-size: var(--fs-sm); color: var(--muted); }
@@ -267,7 +267,7 @@ function marcarFora(ym, fora) {
 .sf-hist-pill i { font-size: var(--fs-sm); }
 
 .sf-lista { display: flex; flex-direction: column; gap: 8px; }
-.sf-fixo { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); }
+.sf-fixo { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
 .sf-fixo-info { flex: 1; min-width: 0; }
 .sf-fixo-nome { font-weight: 800; font-size: var(--fs-md); color: var(--brown-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sf-fixo-sub { font-size: var(--fs-sm); color: var(--muted); }
@@ -277,7 +277,7 @@ function marcarFora(ym, fora) {
 .sf-total { margin-top: 8px; padding: 10px 12px; display: flex; justify-content: space-between; border-top: 1px dashed var(--border); font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); }
 .sf-total b { font-family: var(--mono); }
 
-.sf-real { padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.sf-real { padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .sf-real-linha { display: flex; justify-content: space-between; gap: 10px; font-size: var(--fs-sm); color: var(--brown-dark); padding: 2px 0; }
 .sf-real-linha b { font-family: var(--mono); white-space: nowrap; }
 .sf-leitura { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); font-size: var(--fs-sm); line-height: 1.5; background: var(--cream); color: var(--brown-dark); }
@@ -288,7 +288,7 @@ function marcarFora(ym, fora) {
 
 .sf-das-aviso { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--orange-bg); font-size: var(--fs-sm); line-height: 1.45; color: var(--brown-dark); }
 .sf-das-aviso i { color: var(--orange); margin-right: 5px; }
-.sf-das-lista { margin-top: 10px; display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.sf-das-lista { margin-top: 10px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
 .sf-das-linha { display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); border-left: 4px solid var(--border); font-size: var(--fs-sm); }
 .sf-das-linha:last-child { border-bottom: 0; }
 .sf-das-linha.e-pago { border-left-color: var(--green); } .sf-das-linha.e-fora { border-left-color: var(--gold-dark); }
@@ -296,13 +296,13 @@ function marcarFora(ym, fora) {
 .sf-das-mes { font-weight: 800; color: var(--brown-dark); }
 .sf-das-info { color: var(--muted); line-height: 1.35; }
 .sf-das-linha.e-atrasado .sf-das-info { color: var(--red); font-weight: 700; }
-.sf-das-acao { padding: 5px 10px; border: 1.5px solid var(--border); border-radius: var(--r-full); background: var(--bg); font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; color: var(--brown); cursor: pointer; white-space: nowrap; }
+.sf-das-acao { padding: 5px 10px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg); font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; color: var(--brown); cursor: pointer; white-space: nowrap; }
 .sf-sub { margin: 14px 2px 6px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .sf-das-pags { display: flex; flex-direction: column; gap: 8px; }
-.sf-das-pag { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); }
+.sf-das-pag { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
 .sf-das-pag.duvida { border-color: var(--orange); }
 .sf-das-pag-info b { display: block; font-family: var(--mono); font-size: var(--fs-lg); color: var(--brown-dark); }
 .sf-das-pag-info small { font-size: var(--fs-sm); color: var(--muted); } .sf-das-pag-info .conf { color: var(--orange); font-weight: 800; }
 .sf-das-sel { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; color: var(--muted); }
-.sf-das-sel select { min-width: 150px; height: 38px; padding: 0 8px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--bg); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; color: var(--brown-dark); text-transform: none; }
+.sf-das-sel select { min-width: 150px; height: 38px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; color: var(--brown-dark); text-transform: none; }
 </style>

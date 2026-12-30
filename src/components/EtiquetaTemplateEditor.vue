@@ -517,7 +517,7 @@ async function sair() {
 .te { padding: 0 16px 24px; }
 .te-topo { position: sticky; top: 0; z-index: 3; margin: 0 -16px 12px; padding: 12px 16px 8px; background: var(--bg); border-bottom: 1px solid var(--border); }
 .te-canvas-wrap { background: repeating-conic-gradient(#f3ede4 0% 25%, #faf6ef 0% 50%) 0 0 / 14px 14px; border-radius: var(--r-md); padding: 10px; display: flex; justify-content: center; }
-.te-canvas { position: relative; width: 100%; max-width: 420px; max-height: 38vh; margin: 0 auto; box-shadow: var(--shadow-sm); line-height: 0; }
+.te-canvas { position: relative; width: 100%; max-width: 420px; max-height: 38vh; margin: 0 auto;  line-height: 0; }
 .te-svg { position: absolute; inset: 0; }
 .te-svg :deep(svg) { display: block; width: 100%; height: 100%; }
 .te-ov { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -544,7 +544,7 @@ async function sair() {
 .te-chip.is-sel { background: var(--gold-bg); border-color: var(--gold-dark); color: var(--gold-dark); }
 .te-chip.is-off { opacity: .5; }
 
-.te-props { border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: 12px; margin-bottom: 16px; }
+.te-props { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: 12px; margin-bottom: 16px; }
 .te-props-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .te-props-tit { font-size: var(--fs-md); color: var(--brown-dark); display: inline-flex; gap: 6px; align-items: center; }
 .te-acoes { display: flex; gap: 4px; }
