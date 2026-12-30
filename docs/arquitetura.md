@@ -1,0 +1,145 @@
+# Arquitetura do ChocoBete
+
+Mapa do sistema para quem for mexer nele (pessoa ou IA) sem quebrar o
+que já funciona. Detalhes de operação em `docs/operacao.md`, regras de
+negócio em `docs/regras-de-negocio.md`, visual em `docs/design-system.md`.
+
+## Visão geral
+
+```
+┌─────────────────────────────┐        ┌──────────────────────────────┐
+│ App (PWA Vue)               │        │ Cloudflare Pages             │
+│ · Dexie/IndexedDB (local)   │◄──────►│ · Functions (functions/)     │
+│ · backup/sync Google Drive  │  token │ · D1: cardápios, itens,      │
+│ · perfis Admin / Vendedor   │        │   pedidos (preço no servidor)│
+└─────────────────────────────┘        │ · R2: fotos (binding FOTOS)  │
+                                       └──────────────┬───────────────┘
+┌─────────────────────────────┐                       │
+│ Cliente (link do cardápio)  │◄──────────────────────┘
+│ · casca fina + assets +     │   pedido validado no servidor
+│   fotos por URL (cache)     │
+└─────────────────────────────┘
+```
+
+- **App**: PWA em Vue 3 + Vite + Pinia, pensado para celular (~360px,
+  Samsung A22/A14). Funciona offline; os dados moram no aparelho.
+- **Dados locais**: Dexie sobre IndexedDB (`src/db.js`). Backup e
+  sincronização entre aparelhos via Google Drive
+  (`src/services/googleDriveBackup.js`), com versões/snapshots.
+- **Servidor**: Cloudflare Pages Functions (`functions/`) + D1 (banco) +
+  R2 (fotos). Só existe para o cardápio público e os pedidos do site —
+  a gestão em si não depende dele.
+- **Cardápio público**: páginas geradas pelo app
+  (`gerarHtmlPedidoInterativo` em `src/composables/useCardapio.js`) e
+  publicadas no D1 ou, sem token, via commit no GitHub.
+
+## Perfis
+
+O aparelho diz quem é, e só abre o módulo dele (`src/App.vue`,
+`src/store/aparelho.js`):
+
+- **Admin** (Yves): gestão completa — Painel, Pedidos, Produção,
+  Estoque, Receitas, Clientes, Cardápio, Financeiro, Caderneta,
+  Etiquetas, Ajustes, Inteligência. Desbloqueio com PIN (hash PBKDF2).
+- **Vendedor** (Bete): aparelho vendedor abre a **Caderneta** (fiado,
+  cobranças, Pix) e enxerga as **encomendas** pelo Cardápio, incluindo
+  a formação de custos de cada encomenda. No aparelho Admin, o perfil
+  Bete é só consulta (Vendas somente leitura). Existe "modo Admin
+  temporário" com PIN.
+
+## Servidor (functions/)
+
+| Rota | Quem chama | Para quê |
+|---|---|---|
+| `GET /pedido`, `/pedido-diaadia`, `/pedido-festa` | Cliente | Serve o HTML publicado no D1 (ou o arquivo estático, se nunca publicou) |
+| `POST /api/pedido` | Cliente | Recebe o pedido; preço recalculado no servidor a partir da tabela `itens` |
+| `PUT/DELETE /api/admin/cardapio/:id` | App (token) | Publica/despublica cardápio (HTML + config + itens com preço) |
+| `GET /api/admin/pedidos`, `/api/admin/pedidos/:uuid` | App (token) | Busca pedidos do site e atualiza status |
+| `PUT/GET/DELETE /api/admin/fotos/:uuid` | App (token) | Fotos de insumos no R2 (internas) |
+| `GET/PUT /api/admin/capa` | App (token) | Fotos dos cartões da tela inicial `/pedido` |
+| `PUT /api/admin/foto-publica/:hash` | App (token) | Sobe foto pública do cardápio pro R2 (chave = hash do conteúdo) |
+| `GET/HEAD /api/foto-publica/:hash` | Cliente | Serve a foto pública com cache de 1 ano |
+
+Proteções do servidor (`functions/_lib/`): token admin com comparação
+em tempo constante e mínimo de 32 caracteres; preço decidido no
+servidor em centavos inteiros (o navegador nunca manda preço); pedido
+com uuid gerado na página, reenviar não duplica; limite por IP com hash
+(não guarda o IP); validação de imagem por magic bytes e tamanho;
+cabeçalhos de segurança em `public/_headers`.
+
+## Cardápio público: casca fina + assets + R2
+
+A página que o cliente abre tem três camadas:
+
+1. **Casca** (HTML com dados: itens, preços, Pix) — muda a cada
+   publicação, servida `no-cache`.
+2. **CSS/JS compartilhados** — fonte única em
+   `src/assets/cardapio-publico.css|js`, copiados para
+   `public/cardapio-publico-v1.css|js` pelo script
+   `scripts/gerar-assets-cardapio.mjs` (roda no `prebuild`/`predev`).
+   Nome versionado + cache de 1 ano. Ao mudar o asset, subir a versão
+   nos três lugares (script, gerador, `_headers`) — documentado no script.
+   O tema visual (`public/tema-atelier.css`) revalida a cada visita.
+3. **Fotos por URL** — ao publicar no servidor, as imagens embutidas
+   (logo, banners, itens, kits) são extraídas, identificadas por hash e
+   subidas ao R2 só se ainda não existirem
+   (`src/services/fotosCardapioR2.js`). Falhou o upload, aquela imagem
+   continua embutida em base64: nunca publica sem imagem.
+
+**Balcão/offline e arquivo compartilhado** geram a página
+autossuficiente (CSS, JS, tema, QR e imagens embutidos), sem depender
+de rede. É o mesmo gerador, sem o parâmetro `assetsExternos`.
+
+## Estrutura de pastas
+
+```
+src/
+  App.vue            shell, perfis, navegação, rolagem
+  main.js            entrada; captura global de erros
+  db.js              Dexie/IndexedDB, config, segredos fora do backup
+  store.js           estado global (Pinia) e regras compartilhadas
+  store/             custos, aparelho/PIN, perfis, backup, financeiro
+  views/             telas (Tab*.vue)
+  components/        componentes por área (painel, pedidos, receitas…)
+  composables/       useCardapio (gerador da página pública), formulários…
+  modules/           regras puras (kits, validade, itens de pedido…)
+  services/          publicação D1/GitHub, Drive, Pix, fotos R2, erros…
+  assets/            tokens.css, main.css, cardapio-publico.css|js
+functions/           API do servidor (Pages Functions)
+migrations/          estrutura do D1, em ordem
+public/              páginas públicas, tema, _headers, privacidade.html
+scripts/             check-estilo, gerar assets do cardápio, ícones
+tests/               testes das regras (node --test)
+docs/                esta documentação
+```
+
+## Arquivos grandes conhecidos
+
+Medição de 2026-12-30 (linhas). Não quebram nada hoje; o custo é
+manutenção. Refatorar um por vez, com testes + build + conferência
+visual entre etapas — nunca vários de uma vez.
+
+| Arquivo | Linhas |
+|---|---|
+| `src/views/TabCaderneta.vue` | 6.001 |
+| `src/views/TabCardapio.vue` | 4.345 |
+| `src/views/TabFinanceiro.vue` | 3.150 |
+| `src/views/TabReceitas.vue` | 2.756 |
+| `src/store.js` | 2.277 |
+| `src/composables/useCardapio.js` | 1.700 (era 3.836 antes da extração dos assets) |
+| `src/views/TabAjustes.vue` | 1.659 |
+| `src/views/TabInsumos.vue` | 1.317 |
+
+## Decisões que não devem ser revertidas sem pensar
+
+- Cadastro existente abre em **modo leitura**; edição só após tocar em
+  Editar (proteção contra edição acidental). Novo abre editando.
+- Ficha em leitura: rótulo e valor alinhados à esquerda, na mesma
+  coluna; sem controles de edição visíveis.
+- Trocar de aba sempre volta a tela ao início.
+- Listas em cartão com margem simétrica de 16px e respiro interno;
+  nome de insumo/receita em até duas linhas, sem cortar com reticências.
+- Informação importante sem exagero: essencial visível, detalhe
+  recolhido sob demanda, sem duplicar o mesmo número na tela.
+- Sem código morto: ESLint e `check:estilo` rodam no CI
+  (`.github/workflows/ci.yml`: lint → estilo → testes → build).

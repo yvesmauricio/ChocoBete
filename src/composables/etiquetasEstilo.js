@@ -31,15 +31,6 @@ export const LIMITES = Object.freeze({
   desloc: { min: -2, max: 2, passo: 0.25 }
 })
 
-export const CORES = Object.freeze([
-  { hex: '#523023', nome: 'Marrom' },
-  { hex: '#000000', nome: 'Preto' },
-  { hex: '#7a1f3d', nome: 'Vinho' },
-  { hex: '#2f5d3a', nome: 'Verde' },
-  { hex: '#1f3a5f', nome: 'Azul' },
-  { hex: '#666666', nome: 'Cinza' }
-])
-
 export const ALINHAMENTOS = Object.freeze([
   { id: 'left', icone: 'fas fa-align-left', nome: 'Esquerda' },
   { id: 'center', icone: 'fas fa-align-center', nome: 'Centro' },

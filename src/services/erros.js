@@ -16,6 +16,10 @@ export function lerErros() {
   try { return JSON.parse(localStorage.getItem(CHAVE) || '[]') } catch { return [] }
 }
 
+export function limparErros() {
+  try { localStorage.removeItem(CHAVE) } catch { /* sem localStorage, sem drama */ }
+}
+
 export function iniciarCapturaErros() {
   window.addEventListener('error', (e) => registrarErro('erro', e.message || e.error?.message))
   window.addEventListener('unhandledrejection', (e) => registrarErro('promessa', e.reason?.message || e.reason))

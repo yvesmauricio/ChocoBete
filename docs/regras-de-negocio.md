@@ -1,0 +1,114 @@
+# Regras de negócio do ChocoBete
+
+As regras que não podem mudar sem querer. Se uma alteração de código
+contradiz este documento, ou a alteração está errada ou este documento
+precisa ser atualizado na mesma entrega.
+
+## Preço e pedido do site
+
+- **O preço que vale é o do servidor.** Ao publicar, o app grava os
+  itens com preço em **centavos inteiros** na tabela `itens` do D1.
+  Quando o cliente monta o pedido, o servidor recalcula tudo a partir
+  dessa tabela — o navegador nunca manda preço. Dinheiro no servidor é
+  sempre INTEGER em centavos, nunca float.
+- **Item de pedido guarda nome e preço da época.** Mudar o cardápio não
+  reescreve o histórico de pedidos já feitos.
+- **Reenviar não duplica**: o pedido nasce com uuid gerado na página;
+  o mesmo uuid enviado de novo é o mesmo pedido.
+- Sinal (Pix agora) e taxa de entrega vêm da configuração publicada do
+  cardápio, também decididos no servidor.
+- Existem dois cardápios, **Dia a dia** e **Festa**, publicados juntos;
+  o link do cliente é um só (`/pedido`) e ele escolhe. Cardápio sem
+  item ativo não é publicado (não apaga o que está no ar).
+
+## Custo é informação interna
+
+- **Custo, margem, lucro e a quebra do kit nunca aparecem para o
+  cliente**: nem na mensagem de WhatsApp, nem no comprovante em imagem,
+  nem no cardápio público, nem em etiqueta/recibo. Essas saídas mostram
+  só valores de venda. (O cardápio público usa lucro só internamente,
+  para ordenar destaques — o cliente não vê número nenhum.)
+- Quem vê custo: o Admin em tudo, e a **Bete (perfil vendedor)** na
+  **formação de custos da encomenda**, dentro do detalhe do pedido:
+  custo por item, insumos e embalagens consumidos (sob um segundo
+  toque), mão de obra, custo total, lucro bruto e margem. Os custos
+  usam preços atuais de insumos/receitas; taxa de entrega fica fora da
+  margem.
+- Cálculo de custo (`src/store/custos.js`): ingrediente de sub-receita
+  entra proporcional ao rendimento; mão de obra fixa entra por lote;
+  custo de produção escala pela quantidade pedida.
+
+## Kits: trufas + adicional
+
+- Ao criar um kit montável, lança-se um **valor adicional genérico**
+  (embalagem, laço, montagem) somado ao preço dos sabores no modo
+  "soma". É um atalho deliberado, mesmo existindo a aba detalhada.
+- No detalhe da encomenda aparece a quebra: **quanto é das trufas e
+  quanto é o adicional, por kit** (ex.: 2 trufas de R$ 7,00 + R$ 5,00
+  de adicional). O adicional é a diferença para o subtotal gravado no
+  pedido, então encomenda antiga mostra o que foi cobrado nela; a
+  parte das trufas usa o preço atual de cada sabor (se o sabor for
+  reajustado, a quebra de encomendas antigas recalcula — gravar a
+  quebra na hora da venda é melhoria pendente, aguardando decisão).
+- A quebra aparece **só** no cartão Itens do detalhe, sem duplicar na
+  formação de custos — e nunca para o cliente.
+
+## Caderneta e fiado
+
+- A Caderneta é a tela da Bete: fiados em aberto, vencidos, cobranças,
+  lançamento de fiado e cobrança com Pix (QR recolhido por padrão,
+  expande ao tocar).
+- No detalhe do fiado, pagamentos e estornos ficam recolhidos atrás de
+  uma linha-resumo ("Recebido R$ X em N pagamentos"); estornar continua
+  possível ao expandir.
+- Saldo a receber e vencidos alimentam o Painel do Admin (KPI "A
+  receber") e a consulta de Vendas — sem mostrar blocos zerados.
+
+## Estoque e validade
+
+- Edição de estoque é **digitação direta** no campo: sem botões de
+  valores rápidos e sem steppers −/+ (decisão do Yves). O stepper −/+
+  do **rendimento da receita** foi mantido por decisão expressa.
+- Adicionar e editar item usam **o mesmo formulário**; as únicas
+  diferenças são as necessárias de item já salvo (abre em leitura,
+  Excluir, Ajustar estoque).
+- Na lista de estoque do celular não há botão de ação roubando espaço:
+  nome em até duas linhas, preço sempre visível, quantidade em vermelho
+  quando precisa repor, e validade próxima/vencida vira uma
+  **exclamação clicável** que abre a ficha com o alerta de validade.
+  Repor continua pelo toque longo e pela ficha.
+- "Ajustar estoque" corrige saldo sem lançar compra nem mexer no
+  financeiro; compra de verdade entra pelo cadastro do item.
+
+## Produção
+
+- Produções mostra lotes a produzir (contagem só na aba, sem repetir o
+  número em banner e subtítulo) e histórico.
+- Na Cozinha, "Total para pesar" abre fechado, com resumo e progresso
+  visíveis; o detalhe de pesagem é sob demanda.
+
+## Perfis, PIN e segredos
+
+- **PIN do Admin**: 4 a 6 dígitos, guardado só como hash **PBKDF2**
+  com sal (150 mil iterações) — nunca o número. Hash antigo (SHA-256)
+  migra automaticamente no primeiro desbloqueio correto. Cinco erros
+  seguidos travam por 30 segundos.
+- **Segredos fora do backup**: token do servidor (`ADMIN_TOKEN`),
+  token do GitHub e perfil do aparelho ficam só no aparelho onde foram
+  digitados — nunca vão para backup nem sincronização
+  (`src/db.js`). Restaurar backup em outro aparelho exige digitar os
+  tokens de novo.
+- Erros do app são registrados só no aparelho (últimos 20, em
+  `localStorage`); nada sai sozinho.
+- Dados do pedido público (nome, telefone, endereço) e direitos do
+  cliente estão descritos em `public/privacidade.html` (LGPD).
+
+## Apresentação (regras do Yves)
+
+- Celular primeiro (~360px): hierarquia clara, estilo SaaS moderno com
+  identidade de chocolate/bolos, sem quebra de linha sem necessidade,
+  sem nome/tag cortado com reticências.
+- Essencial visível, detalhe recolhido, sem duplicação de número na
+  mesma tela.
+- Lista de clientes sem foto do WhatsApp, sem foto manual e sem
+  importação em lote da agenda (decisão expressa).

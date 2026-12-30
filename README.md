@@ -20,3 +20,16 @@ npm run check:estilo  # trava do design system (tokens)
 - Backend Cloudflare Pages Functions + D1/R2 para pedidos do site (`functions/`, `migrations/`).
 - Estilo "Atelier SaaS": tokens em `src/assets/tokens.css`, guia em `docs/design-system.md`.
 - Perfis: Admin (gestão completa) e Vendedor/Bete (Caderneta + encomendas).
+
+## Documentação
+
+- [`docs/operacao.md`](docs/operacao.md) — publicar, token, Cloudflare
+  Access, R2, D1 e conserto dos problemas conhecidos. **Leia antes de
+  publicar código novo ou trocar chaves.**
+- [`docs/arquitetura.md`](docs/arquitetura.md) — mapa do sistema,
+  rotas do servidor, estrutura de pastas e arquivos grandes.
+- [`docs/regras-de-negocio.md`](docs/regras-de-negocio.md) — regras que
+  não podem mudar sem querer (preço no servidor, custo interno, kits,
+  fiado, segredos).
+- [`docs/design-system.md`](docs/design-system.md) — tokens e padrão visual.
+- [`CHANGELOG.md`](CHANGELOG.md) — o que mudou em cada entrega.

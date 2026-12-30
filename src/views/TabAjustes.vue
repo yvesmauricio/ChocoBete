@@ -641,6 +641,31 @@
           </details>
             </div>
           </details>
+
+          <!-- Erros capturados neste aparelho (diagnóstico local) -->
+          <details class="aj-card aj-colapso" @toggle="e => { if (e.target.open) recarregarErros() }">
+            <summary class="aj-row">
+              <div class="aj-tile"><i class="fas fa-bug"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Erros recentes neste aparelho</div>
+                <div class="aj-row-sub">{{ errosRecentes.length ? `${errosRecentes.length} registro(s), só neste aparelho` : 'Nenhum erro registrado' }}</div>
+              </div>
+              <span v-if="errosRecentes.length" class="aj-contagem">{{ errosRecentes.length }}</span>
+            </summary>
+            <div class="aj-item-corpo aj-item-corpo--solto">
+              <p v-if="!errosRecentes.length">Nenhum erro por aqui. Se algo quebrar neste aparelho, o registro aparece nesta lista.</p>
+              <template v-else>
+                <div v-for="(erro, i) in errosRecentes" :key="i" class="aj-erro">
+                  <span class="aj-erro-quando">{{ dataHoraBR(erro.quando) }} · {{ erro.origem }}</span>
+                  <span class="aj-erro-msg">{{ erro.mensagem }}</span>
+                </div>
+                <div class="aj-acoes">
+                  <button class="btn btn-secondary" @click="copiarErros"><i class="fas fa-copy"></i> Copiar relatório</button>
+                  <button class="btn btn-secondary" @click="apagarErros"><i class="fas fa-trash"></i> Limpar</button>
+                </div>
+              </template>
+            </div>
+          </details>
         </div>
 
         <p class="aj-rodape">
@@ -921,6 +946,7 @@ import {
 import { carregarConfigPublicacao, salvarConfigPublicacao } from '../services/githubPublish.js'
 import { carregarConfigD1, salvarConfigD1, testarConexaoD1, despublicarCardapioD1, d1Configurado } from '../services/d1Publish.js'
 import { versaoInstalada, dataBuild, descreverFalhaVersao } from '../services/versaoApp.js'
+import { lerErros, limparErros } from '../services/erros.js'
 import { novaVersao, buscarAtualizacaoAgora, aplicarAtualizacao, forcarAtualizacaoCompleta } from '../services/atualizacaoApp.js'
 import { statusBackupLocal, escolherPastaBackupLocal, reautorizarPastaBackupLocal, desconectarPastaBackupLocal } from '../services/localBackup.js'
 import BaseModal from '../components/BaseModal.vue'
@@ -932,6 +958,26 @@ import { lerMetodo, lerCalibracao, carregarPrefsEtiquetas, calibracaoAtiva } fro
 
 const s = useStore()
 const confirmar = useAppConfirm()
+
+// ── Erros capturados neste aparelho ──
+const errosRecentes = ref(lerErros())
+function recarregarErros() { errosRecentes.value = lerErros() }
+async function copiarErros() {
+  const relatorio = errosRecentes.value
+    .map(e => `${dataHoraBR(e.quando)} · ${e.origem} · ${e.mensagem}`)
+    .join('\n')
+  try {
+    await navigator.clipboard.writeText(relatorio)
+    s.notify('Relatório de erros copiado.')
+  } catch {
+    s.notify('Não consegui copiar neste aparelho.')
+  }
+}
+function apagarErros() {
+  limparErros()
+  errosRecentes.value = []
+  s.notify('Erros apagados deste aparelho.')
+}
 const modoLancamentoCaderneta = ref('categorias')
 getModoLancamentoCaderneta().then(modo => { modoLancamentoCaderneta.value = modo })
 async function alterarModoLancamentoCaderneta(modo) {
@@ -1544,6 +1590,9 @@ async function zerarDados() {
 .aj-versao-txt small { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
 .aj-versao-acoes { display: flex; gap: 6px; flex-shrink: 0; }
 .aj-versao .btn-sm { min-height: 38px; }
+.aj-erro { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg); }
+.aj-erro-quando { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.aj-erro-msg { font-size: var(--fs-md); color: var(--brown-dark); overflow-wrap: anywhere; }
 
 /* Opções de escolha única (radio) */
 .aj-opcao {

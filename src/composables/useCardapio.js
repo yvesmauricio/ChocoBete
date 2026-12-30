@@ -1386,6 +1386,7 @@ ${TEMA_ATELIER_CSS}</style>`}
   ${kitsHtml}
   ${gruposHtml}
   ${politicaHtml}
+  ${!modoBalcao ? '<footer style="padding:18px 14px 110px;text-align:center"><a href="/privacidade.html" style="color:#8a6d63;font-size:13px;text-decoration:underline">Privacidade</a></footer>' : ''}
 
   <div class="ip-barra"${modoBalcao ? ' style="display:none;"' : ''}>
     ${!modoBalcao ? `<div id="ip-meu" class="ip-meu">
