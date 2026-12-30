@@ -22,13 +22,12 @@ import { normalizarInstagram } from '../services/contatoService.js'
 // aberto direto do celular, sem internet), então a lib vai embutida no
 // arquivo em vez de carregada de um CDN.
 import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
-// Tema visual dos cardápios de pedido: arquivo ÚNICO em public/tema-atelier.css. Aqui ele é embutido
-// (HTML autossuficiente p/ prévia/compartilhar); no ar, a Function também injeta um <link> pro
-// arquivo vivo, então ajuste de visual só precisa de deploy — sem republicar no D1.
-import TEMA_ATELIER_CSS from '../../public/tema-atelier.css?raw'
-// CSS/JS compartilhados das páginas públicas: fonte única em src/assets/.
-// Publicado no servidor/GitHub, a página referencia /cardapio-publico-v6.css|js
-// (cache longo); balcão/arquivo embute o mesmo conteúdo (autossuficiente).
+// Estilo do cardápio público: arquivo ÚNICO e consolidado em
+// src/assets/cardapio-publico.css (layout clássico + cores/fontes do sistema,
+// sem camada de tema por cima). Publicado no servidor/GitHub, a página
+// referencia /cardapio-publico-v7.css|js (cache longo); balcão/arquivo embute
+// o mesmo conteúdo (autossuficiente). public/tema-atelier.css só existe pra
+// página antiga já publicada (asset v6 ou anterior) e é gerado deste CSS.
 import CARDAPIO_PUBLICO_CSS from '../assets/cardapio-publico.css?raw'
 import CARDAPIO_PUBLICO_JS from '../assets/cardapio-publico.js?raw'
 // Logo padrão da ChocoBete como data URI (?inline), versão maior (600 px,
@@ -895,7 +894,9 @@ async function getHtml2Canvas() {
 // de fontes usada em todas as outras telas — Plus Jakarta Sans pro corpo,
 // Caveat (manuscrita) pros títulos/destaques — em vez das serifadas
 // Playfair Display / Cormorant Garamond que só o cardápio usava antes.
-const GOOGLE_FONTS_URL = GOOGLE_FONTS_URL_CARDAPIO
+// Página de pedido usa só Young Serif + Plus Jakarta Sans (o resto da URL
+// acima é do cardápio impresso/PDF, que tem identidade própria).
+const GOOGLE_FONTS_URL = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Young+Serif&display=swap'
 
 // O CSS_CARDAPIO carrega essas fontes via @import — funciona bem na tela
 // cheia/PDF (que tem tempo de sobra pra carregar antes da pessoa olhar), mas
@@ -1169,47 +1170,6 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   const catsDosKits = new Set((kits || []).filter(k => k.ativo !== false).flatMap(k => k.categorias || []))
   const capaDosKits = capaKits || (itensKits || itensGlobais).find(i => i.foto && catsDosKits.has(i.categoria))?.foto || ''
   const kitsHtml = !kitsAtivos.length ? '' : `
-  <style>
-    /* Cada formato de kit usa as MESMAS classes dos itens das categorias (.ip-item): mesma fonte, tamanhos e cores */
-    .kit-itens { padding: 2px 0 6px; }
-    .kit-linha .ip-item-avatar { width: 64px; height: 64px; font-size: 23px; }
-    .kit-linha .ip-item-corpo { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
-    .kit-linha .ip-item-info { flex: 1; min-width: 0; }
-    .kit-linha .kit-acao { display: flex; flex-shrink: 0; align-items: center; gap: 10px; }
-    .kit-linha .ip-item-preco { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; white-space: nowrap; text-align: right; }
-    .kit-linha .kit-apartir { margin: 0; }
-    .kit-linha .ip-qtd { align-self: auto; }
-    .kit-apartir { display: block; width: fit-content; margin: 0 0 3px auto; padding: 2px 8px; border-radius: 999px; background: #f4a9bd; color: #5f2d2f; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.5; }
-    .kit-montar { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1.5px solid var(--terracota); background: var(--terracota); color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 700; line-height: 1; flex-shrink: 0; touch-action: manipulation; cursor: pointer; }
-    .kit-montar:active { background: #3f1c1e; }
-    .kit-add { margin: 8px 16px 10px; padding: 10px 12px; border-radius: 12px; background: var(--creme-fundo); border: 1px solid #f8eeec; font-family: 'Plus Jakarta Sans', sans-serif; }
-    .kit-add-linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 11.5pt; color: var(--marrom); }
-    .kit-add-desc { font-size: 10pt; font-weight: 500; color: var(--terracota-desc); margin-top: 3px; line-height: 1.4; }
-    .kit-add-nome { flex: 1; min-width: 0; }
-    .kit-add-total { white-space: nowrap; }
-    .kit-add-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-    .kit-add-pe .kit-q { gap: 4px; }
-    .kit-add-pe .kit-q button { width: 36px; height: 36px; }
-    .kit-add-cada { font-size: 10pt; color: var(--terracota-desc); white-space: nowrap; }
-    .kit-add-pe .kit-rm { margin-left: auto; min-height: 36px; padding: 0; }
-    .kit-rm { border: none; background: none; color: #b3261e; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 10pt; cursor: pointer; }
-    .kit-ov { position: fixed; inset: 0; z-index: 9999; display: none; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.5); }
-    .kit-card { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: #fff; border-radius: 22px 22px 0 0; padding: 16px; box-sizing: border-box; }
-    .kit-card { font-family: 'Plus Jakarta Sans', sans-serif; }
-    .kit-card h3 { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13pt; font-weight: 800; color: var(--marrom); }
-    .kit-prog { margin: 4px 0 8px; font-weight: 800; font-size: 10.5pt; color: var(--terracota-escuro); }
-    .kit-lista { overflow-y: auto; flex: 1; }
-    .kit-op { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 0; border-bottom: 1px solid #f8eeec; color: var(--marrom); font-weight: 700; font-size: 11.5pt; }
-    .kit-q { display: flex; align-items: center; gap: 10px; }
-    .kit-q button { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--terracota-claro); background: transparent; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 700; line-height: 1; color: var(--terracota); cursor: pointer; touch-action: manipulation; }
-    .kit-q button:active { background: var(--creme-fundo); }
-    .kit-q span { min-width: 22px; text-align: center; font-weight: 800; font-size: 16px; }
-    .kit-rod { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
-    .kit-rod strong { font-size: 13pt; font-weight: 800; color: var(--terracota-escuro); }
-    .kit-ok { flex: 1; padding: 13px; border: none; border-radius: 999px; background: var(--terracota); color: #fff; font-weight: 700; font-size: 11pt; font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
-    .kit-ok:disabled { opacity: .4; }
-    .kit-cancel { padding: 13px 16px; border: 1.5px solid var(--borda); border-radius: 999px; background: #fff; color: var(--marrom); font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
-  </style>
   <!-- Mesmo visual e comportamento das categorias: banner com imagem de fundo que abre/fecha a lista -->
   <div class="categoria-bloco kit-bloco" id="kit-sec">
     <button type="button" class="categoria-titulo com-capa" onclick="toggleKits()">
@@ -1363,16 +1323,15 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
      media="print" faz o navegador não esperar por este <link> pra pintar
      a tela; assim que carrega, o onload troca pra media="all" e a fonte
      "encaixa" por cima do texto que já apareceu com a fonte de reserva
-     (Plus Jakarta Sans/Caveat têm fallback genérico no CSS abaixo). Se a
+     (Plus Jakarta Sans/Young Serif têm fallback genérico no CSS abaixo). Se a
      rede falhar, o cardápio simplesmente fica com a fonte de reserva —
      nunca mais em branco esperando. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 ${assetsExternos
-  ? '<link rel="stylesheet" href="/cardapio-publico-v6.css"><link rel="stylesheet" href="/tema-atelier.css">'
-  : `<style>${CARDAPIO_PUBLICO_CSS}
-${TEMA_ATELIER_CSS}</style>`}
+  ? '<link rel="stylesheet" href="/cardapio-publico-v7.css">'
+  : `<style>${CARDAPIO_PUBLICO_CSS}</style>`}
 </head>
 <body${modoBalcao ? '' : ' class="ip-online"'}>
   ${!modoBalcao ? `
@@ -1385,13 +1344,13 @@ ${TEMA_ATELIER_CSS}</style>`}
   </header>
 ` : ''}
 
-  ${!modoBalcao && cardapioId === 'diaadia' && config.aviso_pedidos?.trim() ? `<div style="margin:12px 14px 0;padding:11px 14px;border-radius:14px;background:#fdeef2;color:#5f2d2f;font-weight:700;font-size:15px;text-align:center"><i class="ic ic-clock" aria-hidden="true"></i>${escHtml(config.aviso_pedidos.trim())}</div>` : ''}
+  ${!modoBalcao && cardapioId === 'diaadia' && config.aviso_pedidos?.trim() ? `<div class="ip-aviso-topo"><i class="ic ic-clock" aria-hidden="true"></i>${escHtml(config.aviso_pedidos.trim())}</div>` : ''}
   ${chipsNavHtml}
   ${avisoSemNumero}
   ${kitsHtml}
   ${gruposHtml}
   ${politicaHtml}
-  ${!modoBalcao ? '<footer style="padding:18px 14px 110px;text-align:center"><a href="/privacidade.html" style="color:#8a6d63;font-size:13px;text-decoration:underline">Privacidade</a></footer>' : ''}
+  ${!modoBalcao ? '<footer class="ip-rodape-priv"><a href="/privacidade.html">Privacidade</a></footer>' : ''}
 
   <div class="ip-barra"${modoBalcao ? ' style="display:none;"' : ''}>
     ${!modoBalcao ? `<div id="ip-meu" class="ip-meu">
@@ -1683,7 +1642,7 @@ ${TEMA_ATELIER_CSS}</style>`}
     var BARRA_PROGRESSO_MINIMO = ${JSON.stringify(config?.barra_progresso_minimo === true)};
   </script>
 ${modoBalcao ? `<script>${QRCODE_LIB_JS}</script>` : ''}
-${assetsExternos ? '<script src="/cardapio-publico-v6.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
+${assetsExternos ? '<script src="/cardapio-publico-v7.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
 </body>
 </html>`
 }

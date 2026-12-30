@@ -6,6 +6,22 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Capa /pedido na pele do sistema**: a página inicial do cliente
+  manteve o layout e o logotipo, mas trocou o rosa e as fontes antigas
+  pelas cores e fontes do sistema (Young Serif + Plus Jakarta Sans),
+  ganhou o link **Privacidade** no rodapé e ficou leve: logotipo e
+  miniaturas viraram arquivos com cache em vez de imagens embutidas
+  (427 KB → 9 KB de página). Publicar o código já vale; não precisa
+  republicar os cardápios.
+
+- **Estilo dos cardápios consolidado**: o visual do cardápio do cliente
+  virou **um arquivo só** (layout clássico + cores e fontes do sistema),
+  sem camada de tema por cima, sem cor/fonte antiga e sem regra morta.
+  O visual não mudou. Asset público subiu pra **v7** (anteriores
+  mantidos): publicar o código e **republicar os cardápios**. Página
+  antiga já publicada continua com a cara atual pelo tema de
+  compatibilidade, sem precisar republicar.
+
 - **Fontes do Monte seu kit proporcionais**: nome do formato, janela
   de sabores e preço do kit voltaram pra escala do resto do cardápio
   (estavam enormes); títulos de categoria, chips e janelas também

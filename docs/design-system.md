@@ -10,7 +10,7 @@ do resto do sistema — sem copiar hex de outra tela.
 | `src/assets/tokens.css` | **Fonte única** de cor, fonte, tamanho, espaçamento, raio, sombra, movimento e camadas (variáveis `--*`). |
 | `src/assets/main.css` | Base, shell e componentes globais reusados: `.btn`, `.chip`, `.input`, `.badge`, `.list-row`, `.app-empty`, `.cad-empty`, `.c-green`… |
 | `<style scoped>` da tela/componente | Só o que é exclusivo daquela tela, sempre usando tokens. |
-| `public/tema-atelier.css` | Tema do cardápio do cliente (documento standalone, fora deste sistema). |
+| `src/assets/cardapio-publico.css` | Estilo **único** do cardápio do cliente (standalone): layout clássico + tokens espelhando `tokens.css`. `public/tema-atelier.css` é gerado dele (+ `cardapio-legado.css`) só pra página antiga já publicada — não editar. |
 
 ## Regras
 
