@@ -1,0 +1,246 @@
+// API de pedidos (functions/api/pedido.js + admin) com D1 falso em memória.
+// O mock entende só as consultas que o código realmente faz — se o SQL mudar,
+// o teste quebra alto em vez de fingir que passou.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { onRequestPost } from '../functions/api/pedido.js'
+import { onRequestGet as adminPedidos } from '../functions/api/admin/pedidos.js'
+import { calcularPedido } from '../functions/_lib/preco.js'
+import { tokenValido } from '../functions/_lib/util.js'
+
+const TOKEN = 't'.repeat(40)
+
+function criarD1Falso() {
+  const estado = {
+    cardapios: new Map([['diaadia', {
+      id: 'diaadia',
+      config: JSON.stringify({
+        taxa_entrega_centavos: 800, sinal_ativo: true, sinal_percentual: 50,
+        pix: { chave: 'loja@exemplo.com', nome: 'ChocoBete', cidade: 'São Paulo' },
+      }),
+    }]]),
+    itens: [
+      { cardapio_id: 'diaadia', uuid: 'trufa-cafe', nome: 'Trufa de café', categoria: 'Trufas', preco_centavos: 700, ativo: 1, apagado_em: null },
+      { cardapio_id: 'diaadia', uuid: 'bolo-cenoura', nome: 'Bolo de cenoura', categoria: 'Bolos', preco_centavos: 4500, ativo: 1, apagado_em: null },
+      { cardapio_id: 'diaadia', uuid: 'item-apagado', nome: 'Fora de linha', categoria: 'Bolos', preco_centavos: 100, ativo: 0, apagado_em: null },
+    ],
+    pedidos: [],
+    pedido_itens: [],
+  }
+
+  function executar(sql, params) {
+    const s = sql.replace(/\s+/g, ' ').trim()
+    if (s.startsWith('SELECT config FROM cardapios')) {
+      const c = estado.cardapios.get(params[0])
+      return { first: c ? { config: c.config } : null }
+    }
+    if (s.startsWith('SELECT subtotal_centavos') && s.includes('FROM pedidos WHERE uuid')) {
+      return { first: estado.pedidos.find(p => p.uuid === params[0]) ?? null }
+    }
+    if (s.startsWith('SELECT COUNT(*) n FROM pedidos WHERE ip_hash')) {
+      return { first: { n: estado.pedidos.filter(p => p.ip_hash === params[0] && p.criado_em > params[1]).length } }
+    }
+    if (s.startsWith('SELECT COUNT(*) n FROM pedidos WHERE origem')) {
+      return { first: { n: estado.pedidos.filter(p => p.origem === 'site' && p.criado_em > params[0]).length } }
+    }
+    if (s.startsWith('SELECT uuid, nome, categoria, preco_centavos FROM itens')) {
+      return { results: estado.itens.filter(i => i.cardapio_id === params[0] && i.ativo === 1 && i.apagado_em == null) }
+    }
+    if (s.startsWith('INSERT OR IGNORE INTO pedidos')) {
+      const [uuid, cardapio_id, origem, cliente_nome, cliente_telefone, recebimento,
+        subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos, ip_hash, dados, criado_em, atualizado_em] = params
+      if (!estado.pedidos.some(p => p.uuid === uuid)) {
+        estado.pedidos.push({ uuid, cardapio_id, origem, cliente_nome, cliente_telefone, recebimento,
+          subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos, ip_hash, dados, criado_em, atualizado_em, apagado_em: null, status: 'pendente' })
+      }
+      return {}
+    }
+    if (s.startsWith('INSERT OR IGNORE INTO pedido_itens')) {
+      const [pedido_uuid, item_uuid, nome, categoria, preco_centavos, qtd] = params
+      if (!estado.pedido_itens.some(i => i.pedido_uuid === pedido_uuid && i.item_uuid === item_uuid)) {
+        estado.pedido_itens.push({ pedido_uuid, item_uuid, nome, categoria, preco_centavos, qtd })
+      }
+      return {}
+    }
+    if (s.startsWith('DELETE FROM')) return {}
+    if (s.includes('FROM pedidos WHERE atualizado_em >')) {
+      return { results: estado.pedidos.filter(p => p.atualizado_em > params[0]) }
+    }
+    if (s.includes('FROM pedido_itens WHERE pedido_uuid IN')) {
+      return { results: estado.pedido_itens.filter(i => params.includes(i.pedido_uuid)) }
+    }
+    throw new Error(`D1 falso não conhece este SQL: ${s}`)
+  }
+
+  const DB = {
+    prepare(sql) {
+      let params = []
+      const stmt = {
+        sql,
+        bind(...p) { params = p; return stmt },
+        async first() { return executar(sql, params).first ?? null },
+        async all() { return { results: executar(sql, params).results ?? [] } },
+        _rodar() { return executar(sql, params) },
+      }
+      return stmt
+    },
+    async batch(stmts) { return stmts.map(st => st._rodar()) },
+  }
+  return { DB, estado }
+}
+
+function pedidoRequest(corpo, headers = {}) {
+  return new Request('https://loja.exemplo/api/pedido', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'https://loja.exemplo', 'cf-connecting-ip': '203.0.113.7', ...headers },
+    body: JSON.stringify(corpo),
+  })
+}
+
+const corpoBase = (extra = {}) => ({
+  cardapio_id: 'diaadia',
+  pedido_id: 'pedido-uuid-0001',
+  cliente_nome: 'Maria',
+  cliente_telefone: '11999998888',
+  recebimento: 'retirada',
+  itens: [{ uuid: 'trufa-cafe', qtd: 2 }],
+  ...extra,
+})
+
+test('preço é do servidor: cliente mandando preço/total adulterado não muda a conta', async () => {
+  const { DB, estado } = criarD1Falso()
+  const env = { DB, ADMIN_TOKEN: TOKEN }
+  // Cliente tenta pagar 1 centavo: preço no item e total_visto batendo com a fraude
+  const r = await onRequestPost({ request: pedidoRequest(corpoBase({
+    itens: [{ uuid: 'trufa-cafe', qtd: 2, preco_centavos: 1, preco: 0.01 }],
+    total_visto: 2,
+  })), env })
+  assert.equal(r.status, 409) // total do servidor (1400) ≠ visto (2): nada gravado
+  assert.equal(estado.pedidos.length, 0)
+
+  const r2 = await onRequestPost({ request: pedidoRequest(corpoBase({
+    itens: [{ uuid: 'trufa-cafe', qtd: 2, preco_centavos: 1 }],
+  })), env })
+  const corpo = await r2.json()
+  assert.equal(r2.status, 200)
+  assert.equal(corpo.subtotal, 1400) // 2 × 700 centavos do D1
+  assert.equal(corpo.total, 1400)
+  assert.equal(corpo.sinal, 700) // 50%
+  assert.equal(estado.pedido_itens[0].preco_centavos, 700)
+})
+
+test('entrega soma taxa em centavos e endereço força entrega (sem escapar da taxa)', async () => {
+  const { DB, estado } = criarD1Falso()
+  const env = { DB, ADMIN_TOKEN: TOKEN }
+  const r = await onRequestPost({ request: pedidoRequest(corpoBase({
+    recebimento: 'retirada', endereco: 'Rua A, 123', // declarou retirada mas mandou endereço
+    itens: [{ uuid: 'bolo-cenoura', qtd: 1 }],
+  })), env })
+  const corpo = await r.json()
+  assert.equal(corpo.subtotal, 4500)
+  assert.equal(corpo.taxa, 800)
+  assert.equal(corpo.total, 5300)
+  assert.equal(estado.pedidos[0].recebimento, 'entrega')
+  // Entrega sem endereço é recusada
+  const r2 = await onRequestPost({ request: pedidoRequest(corpoBase({
+    pedido_id: 'pedido-uuid-0002', recebimento: 'entrega',
+  })), env })
+  assert.equal(r2.status, 422)
+})
+
+test('mesmo pedido_id reenviado não duplica e devolve o mesmo total', async () => {
+  const { DB, estado } = criarD1Falso()
+  const env = { DB, ADMIN_TOKEN: TOKEN }
+  const r1 = await onRequestPost({ request: pedidoRequest(corpoBase()), env })
+  const r2 = await onRequestPost({ request: pedidoRequest(corpoBase()), env })
+  assert.equal(r1.status, 200)
+  const c2 = await r2.json()
+  assert.equal(c2.repetido, true)
+  assert.equal(c2.total, 1400)
+  assert.equal(estado.pedidos.length, 1)
+  assert.equal(estado.pedido_itens.length, 1)
+})
+
+test('item inexistente/inativo, quantidade inválida e item repetido são recusados', async () => {
+  const { DB, estado } = criarD1Falso()
+  const env = { DB, ADMIN_TOKEN: TOKEN }
+  const casos = [
+    [{ uuid: 'nao-existe', qtd: 1 }],
+    [{ uuid: 'item-apagado', qtd: 1 }],
+    [{ uuid: 'trufa-cafe', qtd: 0 }],
+    [{ uuid: 'trufa-cafe', qtd: -1 }],
+    [{ uuid: 'trufa-cafe', qtd: 1.5 }],
+    [{ uuid: 'trufa-cafe', qtd: 501 }],
+    [{ uuid: 'trufa-cafe', qtd: 1 }, { uuid: 'trufa-cafe', qtd: 1 }],
+    [],
+  ]
+  for (const [i, itens] of casos.entries()) {
+    const r = await onRequestPost({ request: pedidoRequest(corpoBase({ pedido_id: `pedido-invalido-${i}`, itens })), env })
+    assert.equal(r.status, 422, `caso ${i} deveria ser 422`)
+  }
+  assert.equal(estado.pedidos.length, 0, 'pedido inválido foi gravado')
+})
+
+test('validações de entrada: cardápio, uuid, origem e JSON', async () => {
+  const { DB } = criarD1Falso()
+  const env = { DB, ADMIN_TOKEN: TOKEN }
+  assert.equal((await onRequestPost({ request: pedidoRequest(corpoBase({ cardapio_id: 'outro' })), env })).status, 400)
+  assert.equal((await onRequestPost({ request: pedidoRequest(corpoBase({ pedido_id: 'x' })), env })).status, 400)
+  assert.equal((await onRequestPost({ request: pedidoRequest(corpoBase(), { origin: 'https://site-malicioso.exemplo' }), env })).status, 403)
+  const quebrado = new Request('https://loja.exemplo/api/pedido', { method: 'POST', body: '{não é json' })
+  assert.equal((await onRequestPost({ request: quebrado, env })).status, 400)
+})
+
+test('rate limit por IP: 7º pedido em 10 min é 429 (reenvio não conta)', async () => {
+  const { DB, estado } = criarD1Falso()
+  const env = { DB, ADMIN_TOKEN: TOKEN }
+  for (let i = 0; i < 6; i++) {
+    const r = await onRequestPost({ request: pedidoRequest(corpoBase({ pedido_id: `pedido-spam-000${i}` })), env })
+    assert.equal(r.status, 200, `pedido ${i + 1} deveria passar`)
+  }
+  const r7 = await onRequestPost({ request: pedidoRequest(corpoBase({ pedido_id: 'pedido-spam-0006' })), env })
+  assert.equal(r7.status, 429)
+  assert.equal(estado.pedidos.length, 6)
+  // Reenvio de um já gravado continua respondendo (não é spam)
+  const reenvio = await onRequestPost({ request: pedidoRequest(corpoBase({ pedido_id: 'pedido-spam-0000' })), env })
+  assert.equal(reenvio.status, 200)
+})
+
+test('admin sem token ou com token errado é 401; com o certo, lista', async () => {
+  const { DB } = criarD1Falso()
+  const env = { DB, ADMIN_TOKEN: TOKEN }
+  await onRequestPost({ request: pedidoRequest(corpoBase()), env })
+
+  const sem = await adminPedidos({ request: new Request('https://loja.exemplo/api/admin/pedidos'), env })
+  assert.equal(sem.status, 401)
+  const errado = await adminPedidos({ request: new Request('https://loja.exemplo/api/admin/pedidos', {
+    headers: { authorization: `Bearer ${'x'.repeat(40)}` },
+  }), env })
+  assert.equal(errado.status, 401)
+  const certo = await adminPedidos({ request: new Request('https://loja.exemplo/api/admin/pedidos', {
+    headers: { authorization: `Bearer ${TOKEN}` },
+  }), env })
+  assert.equal(certo.status, 200)
+  const corpo = await certo.json()
+  assert.equal(corpo.pedidos.length, 1)
+  assert.equal(corpo.itens[0].preco_centavos, 700)
+})
+
+test('tokenValido recusa configuração fraca (token do servidor curto)', () => {
+  const req = (t) => new Request('https://loja.exemplo/', { headers: { authorization: `Bearer ${t}` } })
+  assert.equal(tokenValido(req('curto'), { ADMIN_TOKEN: 'curto' }), false)
+  assert.equal(tokenValido(req(TOKEN), { ADMIN_TOKEN: TOKEN }), true)
+  assert.equal(tokenValido(req(TOKEN + 'x'), { ADMIN_TOKEN: TOKEN }), false)
+  assert.equal(tokenValido(req(''), { ADMIN_TOKEN: TOKEN }), false)
+})
+
+test('calcularPedido: mínimo por categoria e festa sem taxa', () => {
+  const itens = [{ uuid: 'a', nome: 'A', categoria: 'Trufas', preco_centavos: 700 }]
+  const config = { minimos: { Trufas: { unidades: 4 } }, taxa_entrega_centavos: 800 }
+  const pouco = calcularPedido({ itens, linhas: [{ uuid: 'a', qtd: 2 }], config, recebimento: 'entrega', cardapioId: 'diaadia' })
+  assert.equal(pouco.ok, false)
+  const festa = calcularPedido({ itens, linhas: [{ uuid: 'a', qtd: 4 }], config, recebimento: 'entrega', cardapioId: 'festa' })
+  assert.equal(festa.ok, true)
+  assert.equal(festa.taxa, 0) // festa: taxa a combinar, nunca fixa
+  assert.equal(festa.total, 2800)
+})

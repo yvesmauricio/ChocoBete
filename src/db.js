@@ -500,7 +500,17 @@ function linhasComUid(tabela, rows) {
 export const TABELAS_CADERNETA = ['cad_lojas', 'cad_clientes', 'cad_fiados']
 const ehConfigDaCaderneta = (chave) => typeof chave === 'string' && chave.startsWith('cad_')
 
+/** Um backup reconhecível: objeto com pelo menos uma tabela conhecida como array.
+ *  Sem isso, um JSON qualquer (arquivo errado/corrompido) apagaria tudo em silêncio. */
+export function backupValido(dados) {
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return false
+  return db.tables.some(table => Array.isArray(dados[table.name]))
+}
+
 export async function importarDados(backup, { guarda, manterCaderneta = false } = {}) {
+  // Trava na porta de entrada (antes, só as telas validavam): arquivo inválido
+  // é recusado sem tocar em nenhum dado.
+  if (!backupValido(backup)) throw new Error('BACKUP_INVALIDO')
   return db.transaction('rw', db.tables, async () => {
     if (guarda) {
       const atual = await lerTudoAgora()

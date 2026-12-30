@@ -1,6 +1,6 @@
 // Backup e restauração (arquivo local, Google Drive, pasta local) e recuperação inicial.
 import { ref } from 'vue'
-import { db, configSet, exportarDados, importarDados } from '../db.js'
+import { configSet, exportarDados, importarDados, backupValido } from '../db.js'
 import { dataHoraBR } from '../utils.js'
 import { conectarGoogleDriveBackup, desconectarGoogleDriveBackup, salvarBackupNoDrive, restaurarBackupDoDriveComInfo, listarHistoricoDrive, getInfoBackupDrive, getContaGoogle, restaurarVersaoHistoricoDrive } from '../services/googleDriveBackup.js'
 import { suportaBackupLocalAutomatico, recuperarEscolhendoPastaBackupLocal } from '../services/localBackup.js'
@@ -35,9 +35,7 @@ export function criarBackup(ctx) {
   // outro app, corrompido) apague os dados em silêncio. Basta que pelo
   // menos uma tabela conhecida do banco apareça como array no arquivo.
   function validarBackupValido(dados) {
-    if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return false
-    const nomesTabelas = db.tables.map(t => t.name)
-    return nomesTabelas.some(nome => Array.isArray(dados[nome]))
+    return backupValido(dados)
   }
 
   async function backupGeral() {

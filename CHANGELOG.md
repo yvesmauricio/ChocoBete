@@ -6,6 +6,12 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Testes de backup e da API de pedidos**: 17 testes novos (35 no total)
+  cobrindo ida-e-volta do backup, segredos fora do arquivo, recusa de
+  arquivo inválido sem apagar dados, preço decidido no servidor,
+  idempotência, limite por IP e token do admin. A restauração ganhou uma
+  trava na entrada: arquivo que não parece backup é recusado antes de
+  tocar em qualquer dado.
 - **Privacidade no cardápio + tela de erros**: rodapé discreto
   "Privacidade" nas páginas públicas online (balcão/offline sem link,
   para não apontar para fora do aparelho); Ajustes ganhou o cartão
