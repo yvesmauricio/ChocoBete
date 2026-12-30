@@ -1,6 +1,6 @@
 /* JS compartilhado das páginas públicas de pedido (diaadia/festa).
    Fonte única: o gerador embute isto no modo balcão/arquivo e referencia
-   /cardapio-publico-v3.js nas páginas publicadas. Os dados (ITENS, NUMERO,
+   /cardapio-publico-v6.js nas páginas publicadas. Os dados (ITENS, NUMERO,
    CHAVE_PIX etc.) vêm de um <script> inline curto antes deste arquivo.
    Não editar a cópia em public/. */
     var qtds = ITENS.map(function () { return 0 });
@@ -46,8 +46,6 @@
       });
       var falta = f.capacidade - n;
       document.getElementById('kit-prog').textContent = n + ' de ' + f.capacidade + (falta > 0 ? ' — faltam ' + falta : ' — caixa completa ✓');
-      var kitFill = document.getElementById('kit-prog-fill');
-      if (kitFill) kitFill.style.width = (f.capacidade > 0 ? Math.min(100, n / f.capacidade * 100) : 0) + '%';
       document.getElementById('kit-preco').textContent = fmtBRL(kitPreco(f, kitAtual.q));
       document.getElementById('kit-ok').disabled = falta !== 0;
     }
@@ -194,7 +192,7 @@
       } else { mostrarToast(url); }
     }
 
-    // ── "Leve junto": UMA sugestão, só na revisão do pedido que ainda não estão no pedido (mais pedidos e categorias novas primeiro) ──
+    // ── "Leve junto para adoçar": 2–3 sugestões que ainda não estão no pedido (mais pedidos e categorias novas primeiro) ──
     function sugestoesLeveJunto(max) {
       var catsNoPedido = {}, i;
       for (i = 0; i < ITENS.length; i++) if (qtds[i] > 0) catsNoPedido[ITENS[i].categoria] = 1;
@@ -207,10 +205,10 @@
       return cand.slice(0, max);
     }
     function montarLeveJunto(aposAdicionar) {
-      var ids = sugestoesLeveJunto(1);
+      var ids = sugestoesLeveJunto(3);
       if (!ids.length) return null;
       var box = document.createElement('div'); box.className = 'ip-leve';
-      var tit = document.createElement('div'); tit.className = 'ip-leve-tit'; tit.textContent = 'Leve junto?';
+      var tit = document.createElement('div'); tit.className = 'ip-leve-tit'; tit.textContent = 'Leve junto para adoçar';
       var faixa = document.createElement('div'); faixa.className = 'ip-leve-faixa';
       ids.forEach(function (k) {
         var card = document.createElement('div'); card.className = 'ip-leve-card';
@@ -379,9 +377,12 @@
         }
       }
     }
-    // Todas as categorias ficam abertas (lista corrida); as pílulas do topo
-    // só marcam onde a pessoa está e rolam até a seção ao tocar.
+    // Acordeão: abre só a categoria escolhida e recolhe as outras.
     function abrirSomenteCategoria(idx) {
+      var blocos = document.querySelectorAll('.categoria-bloco[id^="ip-cat-"]');
+      for (var i = 0; i < blocos.length; i++) blocos[i].classList.toggle('aberta', i === idx);
+      var kitBloco = document.getElementById('kit-sec');
+      if (kitBloco) kitBloco.classList.remove('aberta');
       var chips = document.querySelectorAll('.ip-cat-chip');
       chips.forEach(function (chip, i) { chip.classList.toggle('ativo', i === idx); });
     }
@@ -393,35 +394,24 @@
       var y = bloco.getBoundingClientRect().top + window.pageYOffset - offset;
       window.scrollTo({ top: y, behavior: 'smooth' });
     }
-    function toggleCategoria(idx) { irParaCategoria(idx); }
+    function toggleCategoria(idx) {
+      var bloco = document.getElementById('ip-cat-' + idx);
+      if (!bloco) return;
+      if (bloco.classList.contains('aberta')) { bloco.classList.remove('aberta'); return; }
+      abrirSomenteCategoria(idx);
+      rolarAteCategoria(idx);   // as outras encolheram: leva a escolhida pro topo
+    }
     // "Monte seu kit" abre/fecha como as categorias (e recolhe as outras ao abrir)
     function toggleKits() {
       var bloco = document.getElementById('kit-sec');
       if (!bloco) return;
+      if (bloco.classList.contains('aberta')) { bloco.classList.remove('aberta'); return; }
+      abrirSomenteCategoria(-1);
+      bloco.classList.add('aberta');
       var navEl = document.getElementById('ip-cat-nav');
       var offset = navEl ? navEl.offsetHeight + 8 : 8;
       window.scrollTo({ top: bloco.getBoundingClientRect().top + window.pageYOffset - offset, behavior: 'smooth' });
     }
-    // Scrollspy: a pílula ativa acompanha a seção visível ao rolar.
-    (function () {
-      var blocos = document.querySelectorAll('.categoria-bloco[id^="ip-cat-"]');
-      if (!blocos.length || !document.getElementById('ip-cat-nav')) return;
-      var ticking = false;
-      function marcar() {
-        ticking = false;
-        var navEl = document.getElementById('ip-cat-nav');
-        var limite = (navEl ? navEl.offsetHeight : 0) + 24;
-        var atual = 0;
-        for (var i = 0; i < blocos.length; i++) {
-          if (blocos[i].getBoundingClientRect().top <= limite) atual = i;
-        }
-        abrirSomenteCategoria(atual);
-      }
-      window.addEventListener('scroll', function () {
-        if (!ticking) { ticking = true; window.requestAnimationFrame(marcar); }
-      }, { passive: true });
-      marcar();
-    })();
     function irParaCategoria(idx) {
       abrirSomenteCategoria(idx);
       rolarAteCategoria(idx);
@@ -455,7 +445,6 @@
         inp.parentNode.classList.toggle('tem-qtd', qtds[i] > 0 || document.activeElement === inp);
       }
     }
-
     // Barra de progresso pro mínimo — só quando a loja liga em Cardápios >
     // Exibição (BARRA_PROGRESSO_MINIMO). Frase de ajuda + sugestão concreta
     // e barata da própria categoria; sem ela, vale o aviso de sempre.
@@ -568,6 +557,7 @@
         lista.appendChild(linha);
       });
       if (!tem) lista.hidden = true;
+      if (tem && !lista.hidden) { var leveBox = montarLeveJunto(null); if (leveBox) lista.appendChild(leveBox); }
       chips.style.display = lista.hidden ? 'flex' : 'none';
       document.getElementById('ip-meu-acao').innerHTML = lista.hidden ? 'Alterar<i class="ic ic-chevron ic-up ic-fim" aria-hidden="true"></i>' : 'Fechar<i class="ic ic-chevron ic-fim" aria-hidden="true"></i>';
       document.getElementById('ip-meu-topo').setAttribute('aria-expanded', String(!lista.hidden));

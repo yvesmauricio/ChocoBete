@@ -66,3 +66,21 @@
 
 /cardapio-publico-v3.js
   Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v4.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v4.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v5.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v5.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v6.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v6.js
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,6 +1,6 @@
 /* CSS compartilhado das páginas públicas de pedido (diaadia/festa).
    Fonte única: o gerador embute isto no modo balcão/arquivo e referencia
-   /cardapio-publico-v3.css nas páginas publicadas. Não editar a cópia em public/. */
+   /cardapio-publico-v6.css nas páginas publicadas. Não editar a cópia em public/. */
   :root {
     /* Unificado com as variáveis do design system do app (main.css) — mesmos
        tons de marrom/dourado usados em todas as outras telas. --terracota é
@@ -8,25 +8,25 @@
        principal do app, ex. "Enviar cardápio"); --terracota-escuro é o
        acento pra texto (preço, legendas) — mais marrom que dourado, pra não
        pesar a tela inteira pro amarelo. */
-    --terracota: #5f2d2f;
-    --terracota-escuro: #5f2d2f;
+    --terracota: #5c2e2e;
+    --terracota-escuro: #5c2e2e;
     --terracota-claro: #e39bad;
     --terracota-desc: #6b6068;
-    --creme: #fdf7f4;
-    --creme-fundo: #fdeef2;
+    --creme: #faf6f2;
+    --creme-fundo: #f5e6ea;
     --marrom: #3a2a2e;
     --marrom-suave: #2a1c20;
-    --marrom-medio: #5f2d2f;
+    --marrom-medio: #5c2e2e;
     --borda: #f3dde1;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { background: #fdf7f4; color: var(--marrom); font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
+  html, body { background: #faf6f2; color: var(--marrom); font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
   body { padding-bottom: 140px; }
   /* ── Capa: faixa de chocolate com a marca centralizada, filete dourado embaixo ── */
   .ip-capa { 
     display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; text-align: left;
     padding: max(20px, env(safe-area-inset-top)) 20px 22px;
-    background: radial-gradient(120% 170% at 0% 0%, #7d3f42 0%, #5f2d2f 55%, #3f1c1e 100%);
+    background: radial-gradient(120% 170% at 0% 0%, #7a5c55 0%, #5c2e2e 55%, #2e1b16 100%);
     border-bottom: none; border-radius: 0 0 28px 28px; box-shadow: 0 10px 28px rgba(63,28,30,.20);
    }
   .ip-capa .selo { width: 60px; height: 60px; flex-shrink: 0; border-radius: 50%; border: 2px solid rgba(244,169,189,.85); display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(255,255,255,.08); overflow: hidden; }
@@ -34,9 +34,9 @@
   /* Ornamento (linha com losango no meio). Com o nome visível ele vem do .marca::after (tema);
      com o nome oculto (logo que já traz o nome) o .marca some, então o ornamento é um elemento próprio. */
   .ip-capa-orn { width: 120px; height: 10px; margin: 6px auto 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 5H46M74 5H120' stroke='%23f4a9bd' stroke-width='1'/%3E%3Cpath d='M60 .5L64.5 5 60 9.5 55.5 5z' fill='%23f4a9bd'/%3E%3C/svg%3E") center / 120px 10px no-repeat; }
-  .ip-capa .marca { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 21px; line-height: 1.15; color: #fff; text-transform: uppercase; letter-spacing: .05em; overflow-wrap: anywhere; }
+  .ip-capa .marca { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 21px; line-height: 1.15; color: #fff; text-transform: uppercase; letter-spacing: .05em; overflow-wrap: normal; word-break: normal; }
   .ip-capa-insta { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; font-size: 12.5px; font-weight: 700; text-decoration: none; letter-spacing: normal; }
-  .ip-capa .subtitulo { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 11px; color: #f4a9bd; text-transform: uppercase; letter-spacing: .16em; margin-top: 5px; line-height: 1.4; }
+  .ip-capa .subtitulo { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 11px; color: #e8c39a; text-transform: uppercase; letter-spacing: .16em; margin-top: 5px; line-height: 1.4; }
 
   /* ── Seção da categoria: banner com a imagem + título por cima, e os itens
      logo abaixo no mesmo cartão (estrutura de cardápio digital). O banner é o
@@ -48,12 +48,12 @@
   .ip-cat-nav + .categoria-bloco, .ip-capa + .categoria-bloco { margin-top: 16px; }
   .categoria-titulo { 
     position: relative; display: flex; align-items: flex-end; width: 100%; min-height: 84px; padding: 0; border: none; cursor: pointer;
-    text-align: left; background: #5f2d2f; overflow: hidden; color: #fff;
+    text-align: left; background: #5c2e2e; overflow: hidden; color: #fff;
    }
   .categoria-capa-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .categoria-capa-fundo { 
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 64px;
-    background: linear-gradient(135deg, #7d3f42 0%, #5f2d2f 60%, #3f1c1e 100%);
+    background: linear-gradient(135deg, #7a5c55 0%, #5c2e2e 60%, #2e1b16 100%);
     font-size: 44px; opacity: .95;
    }
   .categoria-capa-fundo span { opacity: .28; filter: grayscale(.2); }
@@ -72,8 +72,8 @@
     background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32); border-radius: 999px; padding: 2px 10px; flex-shrink: 0;
    }
   .categoria-selecionados { 
-    display: none; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 12px; color: #5f2d2f;
-    background: #f4a9bd; border-radius: 999px; padding: 2px 10px; flex-shrink: 0;
+    display: none; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 12px; color: #5c2e2e;
+    background: #e8c39a; border-radius: 999px; padding: 2px 10px; flex-shrink: 0;
    }
   .categoria-chevron { 
     position: absolute; right: 14px; top: 50%; margin-top: -16px; width: 32px; height: 32px; border-radius: 50%;
@@ -116,12 +116,12 @@
     padding: 1px 9px; vertical-align: middle; margin-left: 4px;
   }
   .item-selo-destaque {
-    background: linear-gradient(135deg, #f4a9bd, #d46484); color: #fff; border: none;
+    background: linear-gradient(135deg, #e8c39a, #9e3b55); color: #fff; border: none;
     box-shadow: 0 1px 3px rgba(168,62,94,.35);
   }
   .item-selo-encomenda { background: #fdf0d5; color: #8a5a00; border: 1px solid #e8c179; }
   .categoria-titulo .categoria-selo-minimo { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); color: #fff; font-size: 12px; padding: 2px 10px; }
-  .categoria-titulo .categoria-preco-unico { background: #f4a9bd; border: none; color: #5f2d2f; font-size: 12px; font-weight: 800; padding: 2px 10px; }
+  .categoria-titulo .categoria-preco-unico { background: #e8c39a; border: none; color: #5c2e2e; font-size: 12px; font-weight: 800; padding: 2px 10px; }
 
   /* ── Item: card branco sobre o fundo creme. Avatar fica no topo, alinhado
      com a primeira linha do corpo. Dentro do corpo: nome sozinho (livre pra
@@ -163,7 +163,7 @@
    }
   .ip-qtd-btn:active { background: var(--creme-fundo); }
   .ip-qtd-btn:last-child { background: var(--terracota); border-color: var(--terracota); color: #fff; }
-  .ip-qtd-btn:last-child:active { background: #3f1c1e; }
+  .ip-qtd-btn:last-child:active { background: #2e1b16; }
   /* Campo de quantidade: input de verdade (não span) — toca e já pode
      digitar o número direto, sem precisar ficar batendo no + várias vezes.
      -moz-appearance/-webkit-appearance somem com as setinhas nativas de
@@ -196,7 +196,7 @@
   .ip-item--compacto .ip-item-corpo { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: stretch; gap: 8px; }
   .ip-item--compacto .ip-item-info { flex: 1; min-width: 0; }
   .ip-item--compacto .ip-item-linha1 { align-items: flex-start; gap: 8px; }
-  .ip-item--compacto .ip-item-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 12pt; font-weight: 700; line-height: 1.3; }
+  .ip-item--compacto .ip-item-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: normal; word-break: normal; font-size: 12pt; font-weight: 700; line-height: 1.3; }
   .ip-item--compacto .ip-item-pontos { display: none; }
   .ip-item--compacto.tem-desc .ip-item-info { cursor: pointer; }
   .ip-item--compacto.tem-desc .ip-item-nome::before { content: '▾ '; font-size: 10px; color: var(--terracota-claro); }
@@ -207,16 +207,16 @@
   .ip-item--compacto .ip-item-encomenda { font-weight: 500; }
   .ip-item--compacto .item-selo-destaque {
     background: none; box-shadow: none; border: none; padding: 0; margin-left: 5px;
-    color: #d46484; font-size: 12pt; line-height: 1;
+    color: #9e3b55; font-size: 12pt; line-height: 1;
   }
   .ip-item--compacto .ip-item-desc {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-    margin-top: 4px; color: var(--terracota-desc); font-size: 9.5pt; line-height: 1.4; white-space: normal; overflow-wrap: anywhere;
+    margin-top: 4px; color: var(--terracota-desc); font-size: 9.5pt; line-height: 1.4; white-space: normal; overflow-wrap: normal; word-break: normal;
   }
   .ip-item--compacto.desc-aberta .ip-item-desc { display: block; overflow: visible; }
 
   .ip-politica { margin: 8px 14px 0; border: 1px solid var(--borda); border-radius: 20px; padding: 16px; background: #fff; box-shadow: 0 6px 20px rgba(95,45,47,.06); }
-  .ip-politica--alerta { border-color: #c0463a; background: #fbe7e3; }
+  .ip-politica--alerta { border-color: #c0463a; background: #f7efe9; }
   .ip-politica-titulo { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 14px; color: var(--terracota-escuro); text-transform: none; letter-spacing: 0; margin-bottom: 8px; }
   .ip-politica--alerta .ip-politica-titulo { color: #a5372c; }
   .ip-politica-linha { font-size: 10.5pt; color: var(--marrom-medio); line-height: 1.55; margin-top: 6px; }
@@ -229,7 +229,7 @@
     padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
    }
   .ip-barra-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .ip-aviso-minimo { font-size: 12.5px; line-height: 1.4; color: #a5372c; background: #fbe7e3; border: 1px solid #eab7ac; border-radius: 12px; padding: 8px 12px; }
+  .ip-aviso-minimo { font-size: 12.5px; line-height: 1.4; color: #a5372c; background: #f7efe9; border: 1px solid #e2ccc4; border-radius: 12px; padding: 8px 12px; }
   .ip-aviso-minimo b { color: #8f2c22; }
   .ip-barra-info { font-size: 13.5px; font-weight: 600; color: var(--marrom-medio); line-height: 1.25; }
   .ip-barra-info strong { display: block; font-size: 20px; color: var(--terracota-escuro); font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; }
@@ -242,10 +242,10 @@
   }
   .ip-modal-card { 
     width: 100%; max-width: 480px; max-height: 86vh; overflow-y: auto;
-    background: #fffbfa; border: 1px solid var(--borda); border-bottom: none;
+    background: #ffffff; border: 1px solid var(--borda); border-bottom: none;
     border-radius: 26px 26px 0 0; padding: 14px 18px calc(18px + env(safe-area-inset-bottom));
    }
-  .ip-modal-card::before { content: ''; display: block; width: 44px; height: 4px; border-radius: 2px; background: #eedfdc; margin: 0 auto 16px; }
+  .ip-modal-card::before { content: ''; display: block; width: 44px; height: 4px; border-radius: 2px; background: #eee0da; margin: 0 auto 16px; }
   .ip-modal-titulo { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 21px; line-height: 1.2; color: var(--marrom-suave); text-align: center; margin-bottom: 16px; }
 
   /* ── Lightbox da foto do item: toque no avatar (marcado com o selo ⤢)
@@ -260,7 +260,7 @@
     background: var(--creme); border-radius: 16px; overflow-x: hidden;
   }
   .ip-foto-imagem { position: relative; }
-  .ip-foto-emoji { align-items: center; justify-content: center; aspect-ratio: 16 / 10; font-size: 96px; line-height: 1; background: linear-gradient(145deg, #fdeef2 0%, #fbdbe3 100%); }
+  .ip-foto-emoji { align-items: center; justify-content: center; aspect-ratio: 16 / 10; font-size: 96px; line-height: 1; background: linear-gradient(145deg, #f5e6ea 0%, #f5e6ea 100%); }
   .ip-foto-card img { width: 100%; aspect-ratio: 1 / 1; max-height: 58vh; max-height: 58dvh; object-fit: cover; display: block; }
   .ip-foto-fechar {
     position: absolute; top: 10px; right: 10px; z-index: 1; width: 32px; height: 32px;
@@ -268,13 +268,13 @@
     display: flex; align-items: center; justify-content: center;
   }
   .ip-foto-legenda { padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); text-align: center; }
-  .ip-foto-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14pt; line-height: 1.3; color: var(--marrom); overflow-wrap: anywhere; }
-  .ip-foto-desc { margin-top: 6px; font-size: 11pt; line-height: 1.45; color: var(--marrom-medio); white-space: normal; overflow-wrap: anywhere; }
+  .ip-foto-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14pt; line-height: 1.3; color: var(--marrom); overflow-wrap: normal; word-break: normal; }
+  .ip-foto-desc { margin-top: 6px; font-size: 11pt; line-height: 1.45; color: var(--marrom-medio); white-space: normal; overflow-wrap: normal; word-break: normal; }
   .ip-foto-preco { font-weight: 800; font-size: 12pt; color: var(--terracota-escuro); margin-top: 4px; }
   .ip-foto-tags { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
   .ip-foto-tag { display: none; border: 1px solid rgba(255,255,255,.82); border-radius: 999px; padding: 6px 10px; background: rgba(255,251,250,.94); box-shadow: 0 2px 8px rgba(48,22,23,.18); backdrop-filter: blur(6px); color: var(--marrom); font-size: 10.5pt; line-height: 1; font-weight: 700; }
   .ip-foto-tag--peso { color: var(--marrom); }
-  .ip-foto-tag--destaque { background: rgba(251,219,227,.96); color: #8c2f4c; }
+  .ip-foto-tag--destaque { background: rgba(251,219,227,.96); color: #9e3b55; }
   .ip-foto-tag--encomenda { background: rgba(253,240,213,.96); color: #8a5a00; }
   .ip-modal-itens { border-top: 1px solid var(--borda); }
   .ip-modal-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14.5px; color: var(--marrom); padding: 9px 0; border-bottom: 1px dashed var(--borda); }
@@ -359,8 +359,8 @@
   .ip-opcao-desc { font-size: 13px; color: var(--terracota-desc); }
 
   .ip-endereco-form { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
-  .ip-endereco-erro { font-size: 12.5px; color: #a5372c; background: #fbe7e3; border: 1px solid #eab7ac; border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
-  .ip-modal-cliente-campo input.ip-input-erro { border-color: #c0463a; background: #fbe7e3; }
+  .ip-endereco-erro { font-size: 12.5px; color: #a5372c; background: #f7efe9; border: 1px solid #e2ccc4; border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+  .ip-modal-cliente-campo input.ip-input-erro { border-color: #c0463a; background: #f7efe9; }
 
   .ip-modal-total--sub { margin-top: 6px; padding-top: 0; border-top: none; }
   .ip-modal-total--sub span { font-size: 13px; }
@@ -384,12 +384,12 @@
   .ip-modal-pagamento-posterior-sub { font-size: 12.5px; color: var(--terracota-desc); }
 
 
-  /* O visual Atelier vem depois, de /tema-atelier.css (embutido no balcão). */
+  ${TEMA_ATELIER_CSS}
   html body .categoria-bloco.aberta .categoria-itens.ip-grade { display: grid !important; }
   html body .categoria-bloco:not(.aberta) .categoria-itens.ip-grade { display: none !important; }
   html body .categoria-itens.ip-grade {
     grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px !important; align-items: stretch;
-    background: #fffaf8;
+    background: #faf6f2;
   }
   @media (min-width: 640px) { html body .categoria-itens.ip-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 16px !important; } }
   @media (min-width: 1000px) { html body .categoria-itens.ip-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -413,7 +413,7 @@
     position: relative; display: flex !important; align-items: center; justify-content: center; flex-shrink: 0;
     width: 100% !important; height: auto !important; aspect-ratio: 1 / 1; margin: 0; padding: 0; border: 0;
     border-radius: 0 !important; overflow: hidden; font-size: 54px; line-height: 1;
-    background: linear-gradient(145deg, #fdeef2 0%, #fbdbe3 100%);
+    background: linear-gradient(145deg, #f5e6ea 0%, #f5e6ea 100%);
   }
   html body .ip-grade .ip-item-avatar img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover; border-radius: 0 !important; display: block; }
   html body .ip-grade .ip-item-semfoto { opacity: .9; }
@@ -432,7 +432,7 @@
   html body .ip-grade .ip-item-linha1 { display: block !important; }
   html body .ip-grade .ip-item-pontos { display: none !important; }
   html body .ip-grade .ip-item .ip-item-nome {
-    display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+    display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: normal; word-break: normal;
     min-height: 2.6em; margin: 0; font: 700 14.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif !important; color: var(--marrom) !important;
   }
   html body .ip-grade .ip-item-nome::before { content: none !important; }
@@ -440,7 +440,7 @@
   html body .ip-grade .ip-item-meta { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 6px 0 0 !important; font: 600 11.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif !important; color: var(--terracota-desc) !important; }
   html body .ip-grade .ip-item-meta .item-selo-destaque {
     position: absolute !important; top: 8px; left: 8px; z-index: 2; margin: 0 !important; padding: 3px 9px !important;
-    border-radius: 999px; background: #d46484 !important; color: #fff !important; font: 800 11px/1.3 'Plus Jakarta Sans', system-ui, sans-serif !important; box-shadow: 0 1px 4px rgba(63,28,30,.3) !important;
+    border-radius: 999px; background: #9e3b55 !important; color: #fff !important; font: 800 11px/1.3 'Plus Jakarta Sans', system-ui, sans-serif !important; box-shadow: 0 1px 4px rgba(63,28,30,.3) !important;
   }
   html body .ip-grade--sem-foto .ip-item-meta .item-selo-destaque { position: static !important; box-shadow: none !important; }
   html body .ip-grade .ip-item-info-btn {
@@ -458,39 +458,39 @@
   html body .ip-grade .ip-qtd.tem-qtd .ip-qtd-btn { width: 42px !important; height: 42px !important; border-radius: 12px !important; }
   html body .ip-grade .ip-qtd.tem-qtd .ip-qtd-valor { flex: 1; width: auto !important; min-width: 0; height: 42px !important; font-size: 16px; }
   html body .ip-item .ip-item-sub {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
-    flex-basis: 100%; margin: 3px 0 0; font: 500 12.5px/1.35 'Plus Jakarta Sans', system-ui, sans-serif; color: #7a5557;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: normal; word-break: normal;
+    flex-basis: 100%; margin: 3px 0 0; font: 500 12.5px/1.35 'Plus Jakarta Sans', system-ui, sans-serif; color: #7a5c55;
   }
   html body .ip-grade .ip-item:has(.ip-qtd.tem-qtd) {
-    background: #fff !important; border: 1.5px solid #3E1F1B !important; box-shadow: 0 4px 14px rgba(62,31,27,.14) !important;
+    background: #fff !important; border: 1.5px solid #2e1b16 !important; box-shadow: 0 4px 14px rgba(62,31,27,.14) !important;
   }
   html body .ip-cat-chip[data-n]::after {
     content: "• " attr(data-n); min-width: 0; margin-left: 6px; padding: 0; border-radius: 0; background: none; color: inherit; font-size: inherit; font-weight: 800;
   }
   .ip-foto-compra {
     position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px;
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #fffbfa; border-top: 1px solid #eedfdc; box-shadow: 0 -6px 16px rgba(62,31,27,.08);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #ffffff; border-top: 1px solid #eee0da; box-shadow: 0 -6px 16px rgba(62,31,27,.08);
   }
-  .ip-foto-qtd { display: flex; align-items: center; flex-shrink: 0; border: 1.5px solid #3E1F1B; border-radius: 999px; overflow: hidden; background: #fff; }
-  .ip-foto-qtd button { width: 44px; height: 48px; border: 0; background: transparent; color: #3E1F1B; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; }
-  .ip-foto-qtd span { min-width: 26px; text-align: center; font: 800 17px 'Plus Jakarta Sans', system-ui, sans-serif; color: #3E1F1B; }
-  .ip-foto-add { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 0; border-radius: 999px; background: #3E1F1B; color: #fff; font: 800 16px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+  .ip-foto-qtd { display: flex; align-items: center; flex-shrink: 0; border: 1.5px solid #2e1b16; border-radius: 999px; overflow: hidden; background: #fff; }
+  .ip-foto-qtd button { width: 44px; height: 48px; border: 0; background: transparent; color: #2e1b16; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; }
+  .ip-foto-qtd span { min-width: 26px; text-align: center; font: 800 17px 'Plus Jakarta Sans', system-ui, sans-serif; color: #2e1b16; }
+  .ip-foto-add { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 0; border-radius: 999px; background: #2e1b16; color: #fff; font: 800 16px 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
   .ip-foto-add:active { transform: scale(.98); }
   .ip-toast {
     position: fixed; left: 50%; bottom: calc(120px + env(safe-area-inset-bottom)); z-index: 400; max-width: 88vw; padding: 11px 18px; border-radius: 999px;
-    background: #3E1F1B; color: #fff; font: 700 15px 'Plus Jakarta Sans', system-ui, sans-serif; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.3);
+    background: #2e1b16; color: #fff; font: 700 15px 'Plus Jakarta Sans', system-ui, sans-serif; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.3);
     opacity: 0; transform: translate(-50%, 12px); pointer-events: none; transition: opacity .2s ease, transform .2s ease;
   }
   .ip-toast.on { opacity: 1; transform: translate(-50%, 0); }
   html body .ip-topo {
     display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 6px 12px 6px 6px; padding-top: max(6px, env(safe-area-inset-top));
-    background: #FAF7F5; border-bottom: 1px solid #f3c9d5;
+    background: #FAF7F5; border-bottom: 1px solid #f5e6ea;
   }
-  html body .ip-topo-voltar { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px 0 8px; color: #3E1F1B; font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+  html body .ip-topo-voltar { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px 0 8px; color: #2e1b16; font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
   html body .ip-topo-titulo { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  html body .ip-topo-marca { font: italic 700 20px 'Cormorant Garamond', Georgia, serif; color: #3E1F1B; }
+  html body .ip-topo-marca { font: 400 20px 'Young Serif', Georgia, serif; color: #2e1b16; }
   html body .ip-topo-sub { font: 600 12.5px 'Plus Jakarta Sans', system-ui, sans-serif; color: #9E3B55; }
-  html body .ip-topo-share { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid #f3c9d5; border-radius: 50%; background: #fff; color: #9E3B55; cursor: pointer; }
+  html body .ip-topo-share { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid #f5e6ea; border-radius: 50%; background: #fff; color: #9E3B55; cursor: pointer; }
   html body .ip-topo + .ip-cat-nav, html body .ip-topo + .categoria-bloco { margin-top: 0; }
 
   html body .ip-meu-tranq { margin: 0 0 6px; text-align: center; font: 600 12.5px/1.35 'Plus Jakarta Sans', system-ui, sans-serif; color: #f3dcdf; opacity: .92; }
@@ -498,8 +498,8 @@
   html body .ip-meu-linha button { width: 44px; height: 44px; font-size: 24px; }
   html body .ip-meu-linha b { min-width: 28px; font-size: 16px; }
 
-  .ip-leve { margin-top: 14px; --lv-tit: #9E3B55; --lv-txt: #3E1F1B; --lv-preco: #9E3B55; --lv-card: #fff; --lv-borda: #eedfdc; --lv-btn-bg: #F5E6EA; --lv-btn-txt: #9E3B55; }
-  .ip-meu-lista .ip-leve { --lv-tit: #f4a9bd; --lv-txt: #fdeef2; --lv-preco: #f4a9bd; --lv-card: rgba(255,255,255,.08); --lv-borda: rgba(244,169,189,.4); --lv-btn-bg: #f4a9bd; --lv-btn-txt: #3f1c1e; }
+  .ip-leve { margin-top: 14px; --lv-tit: #9E3B55; --lv-txt: #2e1b16; --lv-preco: #9E3B55; --lv-card: #fff; --lv-borda: #eee0da; --lv-btn-bg: #F5E6EA; --lv-btn-txt: #9E3B55; }
+  .ip-meu-lista .ip-leve { --lv-tit: #e8c39a; --lv-txt: #f5e6ea; --lv-preco: #e8c39a; --lv-card: rgba(255,255,255,.08); --lv-borda: rgba(244,169,189,.4); --lv-btn-bg: #e8c39a; --lv-btn-txt: #2e1b16; }
   .ip-leve-tit { margin-bottom: 8px; font: 800 14px 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--lv-tit); }
   .ip-leve-faixa { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
   .ip-leve-card { flex: 0 0 150px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--lv-borda); border-radius: 14px; background: var(--lv-card); }
@@ -509,54 +509,54 @@
 
   .ip-gaveta input[type="text"], .ip-gaveta input[type="tel"] { font-size: 16px !important; min-height: 50px; }
   .ip-gaveta .ip-modal-cliente-campo span { font-size: 14px; }
-  .ip-ed-lista { border-top: 1px solid #eedfdc; }
-  .ip-ed-linha { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px dashed #eedfdc; }
+  .ip-ed-lista { border-top: 1px solid #eee0da; }
+  .ip-ed-linha { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px dashed #eee0da; }
   .ip-ed-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .ip-ed-nome { font: 700 15.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; color: #3E1F1B; overflow-wrap: anywhere; }
-  .ip-ed-preco { font: 600 13.5px 'Plus Jakarta Sans', system-ui, sans-serif; color: #7a5557; }
-  .ip-ed-linha button { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #3E1F1B; background: #fff; color: #3E1F1B; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; }
-  .ip-ed-linha b { min-width: 26px; text-align: center; font: 800 17px 'Plus Jakarta Sans', system-ui, sans-serif; color: #3E1F1B; }
+  .ip-ed-nome { font: 700 15.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; color: #2e1b16; overflow-wrap: normal; word-break: normal; }
+  .ip-ed-preco { font: 600 13.5px 'Plus Jakarta Sans', system-ui, sans-serif; color: #7a5c55; }
+  .ip-ed-linha button { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #2e1b16; background: #fff; color: #2e1b16; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; }
+  .ip-ed-linha b { min-width: 26px; text-align: center; font: 800 17px 'Plus Jakarta Sans', system-ui, sans-serif; color: #2e1b16; }
   .ip-aviso-whats { margin: 14px 0 12px; padding: 12px 14px; border-radius: 14px; background: #edf8f0; color: #1a5c36; font: 600 15px/1.45 'Plus Jakarta Sans', system-ui, sans-serif; }
   .ip-btn-grande { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 58px; padding: 10px 14px; border: 0; border-radius: 16px; box-sizing: border-box; font: 800 17px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
   .ip-btn-grande:disabled { opacity: .6; }
   .ip-btn-whats { background: #178a45; color: #fff; }
-  .ip-btn-pix { background: #3E1F1B; color: #fff; }
+  .ip-btn-pix { background: #2e1b16; color: #fff; }
   .ip-btn-sec { background: #fff; color: #178a45; border: 2px solid #178a45; }
-  .ip-r-rotulo { margin: 16px 0 6px; font: 800 14px 'Plus Jakarta Sans', system-ui, sans-serif; color: #5f2d2f; }
+  .ip-r-rotulo { margin: 16px 0 6px; font: 800 14px 'Plus Jakarta Sans', system-ui, sans-serif; color: #5c2e2e; }
   html body .ip-r-chip { min-height: 56px; padding: 8px 6px; font-size: 15px; line-height: 1.2; cursor: pointer; }
-  html body .ip-r-chip--ativo { border-color: #3E1F1B; background: #F5E6EA; color: #3E1F1B; box-shadow: 0 0 0 1px #3E1F1B; }
+  html body .ip-r-chip--ativo { border-color: #2e1b16; background: #F5E6EA; color: #2e1b16; box-shadow: 0 0 0 1px #2e1b16; }
   .ip-r-chips--3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   .ip-recibo { width: 100%; margin-top: 12px; padding: 12px 14px; border: 1px dashed #d9bfc4; border-radius: 14px; background: #fff; text-align: left; box-sizing: border-box; }
-  .ip-recibo-linha { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font: 600 15px/1.35 'Plus Jakarta Sans', system-ui, sans-serif; color: #3E1F1B; }
+  .ip-recibo-linha { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font: 600 15px/1.35 'Plus Jakarta Sans', system-ui, sans-serif; color: #2e1b16; }
   .ip-recibo-linha b { white-space: nowrap; }
-  .ip-recibo-total { margin-top: 6px; padding-top: 8px; border-top: 1px solid #eedfdc; font-weight: 800; }
+  .ip-recibo-total { margin-top: 6px; padding-top: 8px; border-top: 1px solid #eee0da; font-weight: 800; }
   .ip-ok-bloco { width: 100%; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
   .ip-ok-nota { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fdf3e0; color: #7a4b00; font: 600 14.5px/1.4 'Plus Jakarta Sans', system-ui, sans-serif; text-align: left; }
   body.ip-online .ip-item--compacto .ip-item-desc { display: none; }
   body.ip-online .ip-item--compacto.desc-aberta .ip-item-desc { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.ip-online .ip-item.tem-desc .ip-item-info { cursor: pointer; }
   .ip-item-mais { margin-left: 6px; font-family: system-ui, sans-serif; font-size: 13px; font-weight: 400; opacity: .55; }
-  body.ip-online .ip-item:has(.ip-qtd.tem-qtd) { background: rgba(244,169,189,.2); box-shadow: inset 4px 0 0 #d46484; }
-  .ip-cat-chip[data-n]::after { content: attr(data-n); display: inline-block; min-width: 19px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: #f4a9bd; color: #3f1c1e; font-size: 11.5px; font-weight: 800; line-height: 19px; text-align: center; }
-  body.ip-online .ip-barra { background: #3f1c1e; }
+  body.ip-online .ip-item:has(.ip-qtd.tem-qtd) { background: rgba(244,169,189,.2); box-shadow: inset 4px 0 0 #9e3b55; }
+  .ip-cat-chip[data-n]::after { content: attr(data-n); display: inline-block; min-width: 19px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: #e8c39a; color: #2e1b16; font-size: 11.5px; font-weight: 800; line-height: 19px; text-align: center; }
+  body.ip-online .ip-barra { background: #2e1b16; }
   body.ip-online .ip-item .ip-item-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
   body.ip-online .ip-item-linha1 { display: contents; }
   body.ip-online .ip-item .ip-item-info .ip-item-nome, body.ip-online .ip-item-desc { flex-basis: 100%; }
   body.ip-online .ip-item-pontos { display: none; }
-  body.ip-online .ip-item .ip-item-nome { font: 700 17.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; color: #3f1c1e; }
-  body.ip-online .ip-item .ip-item-preco { font: 700 16px 'Plus Jakarta Sans', system-ui, sans-serif; color: #8c2f4c; }
-  body.ip-online .ip-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font: 600 13.5px 'Plus Jakarta Sans', system-ui, sans-serif; color: #8a484c; }
-  body.ip-online .ip-item-peso { color: #8a484c; font-weight: 600; letter-spacing: 0; }
-  body.ip-online .ip-item-meta .item-selo-destaque { display: inline-block; margin: 0; padding: 3px 9px; border-radius: 999px; background: #fbdbe3; color: #8c2f4c; border: 0; font: 700 12px/1.4 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+  body.ip-online .ip-item .ip-item-nome { font: 700 17.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; color: #2e1b16; }
+  body.ip-online .ip-item .ip-item-preco { font: 700 16px 'Plus Jakarta Sans', system-ui, sans-serif; color: #9e3b55; }
+  body.ip-online .ip-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font: 600 13.5px 'Plus Jakarta Sans', system-ui, sans-serif; color: #7a5c55; }
+  body.ip-online .ip-item-peso { color: #7a5c55; font-weight: 600; letter-spacing: 0; }
+  body.ip-online .ip-item-meta .item-selo-destaque { display: inline-block; margin: 0; padding: 3px 9px; border-radius: 999px; background: #f5e6ea; color: #9e3b55; border: 0; font: 700 12px/1.4 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
   body.ip-online .ip-item-desc { font: 500 14.5px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; color: #6e4a4c; }
-  .ip-meu-topo { display: flex; justify-content: space-between; width: 100%; min-height: 32px; align-items: center; background: none; border: 0; color: #f4a9bd; font: 800 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+  .ip-meu-topo { display: flex; justify-content: space-between; width: 100%; min-height: 32px; align-items: center; background: none; border: 0; color: #e8c39a; font: 800 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
   .ip-meu-chips { flex-wrap: wrap; gap: 6px; max-height: 66px; overflow-y: auto; margin-bottom: 4px; }
-  .ip-meu-chip { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #fdeef2; font-size: 12.5px; font-weight: 600; }
+  .ip-meu-chip { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #f5e6ea; font-size: 12.5px; font-weight: 600; }
   .ip-meu-lista { max-height: 45vh; overflow-y: auto; }
-  .ip-meu-linha { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.12); color: #fdeef2; font-size: 14px; }
+  .ip-meu-linha { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.12); color: #f5e6ea; font-size: 14px; }
   .ip-meu-nome { flex: 1; min-width: 0; }
   .ip-meu-linha b { min-width: 22px; text-align: center; }
-  .ip-meu-linha button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(244,169,189,.55); background: none; color: #f4a9bd; font-size: 19px; cursor: pointer; }
+  .ip-meu-linha button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(244,169,189,.55); background: none; color: #e8c39a; font-size: 19px; cursor: pointer; }
   .ip-r-item { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--borda); font-size: 14px; color: var(--marrom); }
   .ip-r-item b { font-weight: 700; white-space: nowrap; }
   .ip-r-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }

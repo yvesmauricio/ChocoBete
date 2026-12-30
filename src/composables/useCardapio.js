@@ -27,7 +27,7 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // arquivo vivo, então ajuste de visual só precisa de deploy — sem republicar no D1.
 import TEMA_ATELIER_CSS from '../../public/tema-atelier.css?raw'
 // CSS/JS compartilhados das páginas públicas: fonte única em src/assets/.
-// Publicado no servidor/GitHub, a página referencia /cardapio-publico-v3.css|js
+// Publicado no servidor/GitHub, a página referencia /cardapio-publico-v6.css|js
 // (cache longo); balcão/arquivo embute o mesmo conteúdo (autossuficiente).
 import CARDAPIO_PUBLICO_CSS from '../assets/cardapio-publico.css?raw'
 import CARDAPIO_PUBLICO_JS from '../assets/cardapio-publico.js?raw'
@@ -397,7 +397,7 @@ export function redimensionarImagem(arquivo, { maxLado = 640, qualidade = 0.82, 
 // Caveat (manuscrita) pros títulos/destaques — em vez das serifadas
 // Playfair Display / Cormorant Garamond que o cardápio (tela, PDF e imagem
 // de WhatsApp) usava antes.
-const GOOGLE_FONTS_URL_CARDAPIO = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Gelasio:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
+const GOOGLE_FONTS_URL_CARDAPIO = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Gelasio:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Young+Serif&display=swap'
 
 // ── Cardápio em PDF — 1 folha A4 paisagem (297×210 mm) pra dobrar ao meio: 2 painéis A5, pronto pra imprimir ──
 // Mesma identidade dos cardápios publicados (tema leve): fundo creme, vinho e
@@ -1211,7 +1211,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     .kit-cancel { padding: 13px 16px; border: 1.5px solid var(--borda); border-radius: 999px; background: #fff; color: var(--marrom); font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
   </style>
   <!-- Mesmo visual e comportamento das categorias: banner com imagem de fundo que abre/fecha a lista -->
-  <div class="categoria-bloco kit-bloco aberta" id="kit-sec">
+  <div class="categoria-bloco kit-bloco" id="kit-sec">
     <button type="button" class="categoria-titulo com-capa" onclick="toggleKits()">
       ${capaDosKits
         ? `<img class="categoria-capa-img" src="${capaDosKits}" alt="">`
@@ -1252,7 +1252,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   <div class="kit-ov" id="kit-ov" onclick="if (event.target === this) fecharKit()">
     <div class="kit-card">
       <h3 id="kit-tit"></h3>
-      <div class="kit-prog" id="kit-prog"></div><div class="kit-prog-trilho" aria-hidden="true"><i id="kit-prog-fill"></i></div>
+      <div class="kit-prog" id="kit-prog"></div>
       <div class="kit-lista" id="kit-lista"></div>
       <div class="kit-rod"><strong id="kit-preco"></strong></div>
       <div class="kit-rod"><button type="button" class="kit-cancel" onclick="fecharKit()">Cancelar</button><button type="button" class="kit-ok" id="kit-ok" onclick="kitAdicionar()">Adicionar ao pedido</button></div>
@@ -1279,7 +1279,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     // Imagem do banner: a escolhida pra categoria; senão a foto do primeiro item que tiver foto.
     const capaImg = config?.categorias_img?.[g.categoria] || g.itens.find(it => it.foto)?.foto || ''
     return `
-    <div class="categoria-bloco aberta" id="ip-cat-${catIdx}">
+    <div class="categoria-bloco${catIdx === 0 ? ' aberta' : ''}" id="ip-cat-${catIdx}">
       <button type="button" class="categoria-titulo${capaImg ? ' com-capa' : ''}" onclick="toggleCategoria(${catIdx})">
         ${capaImg
           ? `<img class="categoria-capa-img" src="${capaImg}" alt="">`
@@ -1370,7 +1370,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 ${assetsExternos
-  ? '<link rel="stylesheet" href="/cardapio-publico-v3.css"><link rel="stylesheet" href="/tema-atelier.css">'
+  ? '<link rel="stylesheet" href="/cardapio-publico-v6.css"><link rel="stylesheet" href="/tema-atelier.css">'
   : `<style>${CARDAPIO_PUBLICO_CSS}
 ${TEMA_ATELIER_CSS}</style>`}
 </head>
@@ -1683,7 +1683,7 @@ ${TEMA_ATELIER_CSS}</style>`}
     var BARRA_PROGRESSO_MINIMO = ${JSON.stringify(config?.barra_progresso_minimo === true)};
   </script>
 ${modoBalcao ? `<script>${QRCODE_LIB_JS}</script>` : ''}
-${assetsExternos ? '<script src="/cardapio-publico-v3.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
+${assetsExternos ? '<script src="/cardapio-publico-v6.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
 </body>
 </html>`
 }

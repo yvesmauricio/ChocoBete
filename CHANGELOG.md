@@ -6,6 +6,31 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Fontes do Monte seu kit proporcionais**: nome do formato, janela
+  de sabores e preço do kit voltaram pra escala do resto do cardápio
+  (estavam enormes); títulos de categoria, chips e janelas também
+  enxugaram um degrau. Asset público subiu pra **v6**: publicar o
+  código e **republicar os cardápios**.
+
+- **Cardápio no layout clássico, com a pele do sistema**: voltou a
+  estrutura anterior dos cardápios (grade de itens, categorias em
+  acordeão, **Monte seu kit** como categoria, barra de pedido como
+  era), agora com as **cores e fontes do app** — papel quente,
+  chocolate, framboesa, Young Serif + Plus Jakarta Sans. A opção
+  **Barra de progresso do mínimo** continua em **Cardápios →
+  Exibição**, desligada por padrão. Asset público subiu pra **v5**
+  (anteriores mantidos): publicar o código e **republicar os
+  cardápios**.
+
+- **Cardápio corrigido em lista**: os itens voltaram pra **lista de
+  1 coluna** (cartão largura total, foto à esquerda, nome inteiro em
+  até 2 linhas, selos em linha própria sem cobrir o botão **+**) —
+  a grade de 2 colunas espremia o nome no celular. O **Monte seu
+  kit** virou cartão compacto: os tamanhos são botões-pílula e a
+  montagem acontece na janela. Asset público subiu pra **v4**
+  (anteriores mantidos): publicar o código e **republicar os
+  cardápios**.
+
 - **Cardápio público no padrão do sistema**: o link do cliente agora
   usa o mesmo visual Atelier do app — papel quente, cartões brancos
   de borda fina, foto à esquerda, preço framboesa e botão **+**

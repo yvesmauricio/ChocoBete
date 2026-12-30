@@ -1,5 +1,5 @@
 // Cardápio público novo: barra de progresso do mínimo desligada por
-// padrão, asset v3 e a frase de ajuda quando a loja liga a barra.
+// padrão, asset v6 e a frase de ajuda quando a loja liga a barra.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -12,15 +12,15 @@ test('barra de progresso do mínimo nasce desligada e é configurável', () => {
   assert.match(ler('src/composables/useCardapio.js'), /BARRA_PROGRESSO_MINIMO = \$\{JSON\.stringify\(config\?\.barra_progresso_minimo === true\)\}/)
 })
 
-test('asset público subiu pra v3 mantendo v1/v2 no _headers', () => {
+test('asset público subiu pra v6 mantendo v1-v5 no _headers', () => {
   const headers = ler('public/_headers')
-  for (const v of ['v1', 'v2', 'v3']) {
+  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6']) {
     assert.match(headers, new RegExp(`/cardapio-publico-${v}\\.css`))
     assert.match(headers, new RegExp(`/cardapio-publico-${v}\\.js`))
   }
-  assert.match(ler('scripts/gerar-assets-cardapio.mjs'), /cardapio-publico-v3\.css/)
-  assert.equal(ler('public/cardapio-publico-v3.js'), ler('src/assets/cardapio-publico.js'))
-  assert.equal(ler('public/cardapio-publico-v3.css'), ler('src/assets/cardapio-publico.css'))
+  assert.match(ler('scripts/gerar-assets-cardapio.mjs'), /cardapio-publico-v6\.css/)
+  assert.equal(ler('public/cardapio-publico-v6.js'), ler('src/assets/cardapio-publico.js'))
+  assert.equal(ler('public/cardapio-publico-v6.css'), ler('src/assets/cardapio-publico.css'))
 })
 
 test('progresso ligado: frase de ajuda com sugestão barata; desligado: some', () => {
@@ -58,4 +58,25 @@ test('progresso ligado: frase de ajuda com sugestão barata; desligado: some', (
 
   assert.equal(montar(true)([]), true)
   assert.match(elementos['ip-prog-texto'].textContent, /Pedido mínimo atingido/)
+})
+
+test('layout clássico de volta (grade/acordeão/kits) com pele do sistema', () => {
+  const css = ler('src/assets/cardapio-publico.css')
+  assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
+  assert.match(ler('src/assets/cardapio-publico.js'), /function toggleKits\(\)/)
+  assert.match(ler('src/composables/useCardapio.js'), /kit-linha/)
+  assert.doesNotMatch(ler('src/composables/useCardapio.js'), /kit-formatos/)
+  const tema = ler('public/tema-atelier.css')
+  assert.match(tema, /#faf6f2/)
+  assert.match(tema, /#9e3b55/)
+  assert.match(tema, /'Young Serif'/)
+  assert.doesNotMatch(tema, /Cormorant|#d46484|#f4a9bd/)
+})
+
+test('Monte seu kit na escala do resto do cardápio', () => {
+  const tema = ler('public/tema-atelier.css')
+  assert.match(tema, /\.kit-linha \.ip-item-nome \{[^}]*font-size: 15px/)
+  assert.match(tema, /\.kit-op \{[^}]*font-size: 15px/)
+  assert.match(tema, /\.categoria-titulo-texto \{[^}]*font-size: 26px/)
+  assert.doesNotMatch(tema, /\.kit-rod strong \{[^}]*font-size: 26px/)
 })
