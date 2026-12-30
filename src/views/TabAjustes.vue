@@ -1,7 +1,7 @@
 <template>
   <div class="tab-ajustes">
     <!-- ── Cabeçalho ───────────────────────────────────── -->
-    <TelaHeader titulo="Ajustes" icone="fas fa-sliders" contexto="Gestão" subtitulo="Marca, pedidos, financeiro e backup" voltar>
+    <TelaHeader titulo="Ajustes" voltar>
       <!-- ── Navegação por Setores (Menus) ── -->
       <div ref="abaStripEl" class="aba-nav">
         <button v-for="m in menus" :key="m.id" class="aba-btn"
@@ -995,14 +995,14 @@ async function aoSalvarPin() {
   criandoPin.value = false
   pinExiste.value = await temPin()
   s.notify('PIN salvo')
-  s.agendarSync() // o PIN vale em todos os aparelhos: vai junto com o backup
+  s.syncImediato() // o PIN vale em todos os aparelhos: sobe já, não espera o próximo sync
 }
 async function tirarPin() {
   const ok = await confirmar.ask('Sem PIN, qualquer pessoa consegue abrir a área do Admin num aparelho Vendedor. Remover mesmo assim?', { title: 'Remover o PIN?', confirmLabel: 'Remover', type: 'warning' })
   if (!ok) return
   await removerPin()
   pinExiste.value = false
-  s.agendarSync()
+  s.syncImediato()
   s.notify('PIN removido')
 }
 const company = reactive({ ...s.company })

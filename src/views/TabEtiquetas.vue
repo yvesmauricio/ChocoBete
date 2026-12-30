@@ -4,7 +4,7 @@
     <!-- Topo próprio: voltar + "Etiquetas" + folha em uso, e os 4 passos numa linha -->
     <EtqTopo
       :passos="passos" :passo-atual="passoAtual" :passo-maximo="passoMaximoAlcancado" :folha-cheia="folhaCheiaSelecionada"
-      :folha-nome="modelo.nome" :folha-miniatura="miniaturaFolha" :subtitulo="tituloPasso"
+      :folha-nome="modelo.nome" :folha-miniatura="miniaturaFolha"
       @ir="irParaPasso" @trocar-folha="abrirModal('folha')"
     />
 
@@ -398,14 +398,6 @@ const PASSO_POSICAO = 3
 const PASSO_FINAL = 4
 const passoAtual = ref(1)
 const passoMaximoAlcancado = ref(1)
-
-// Frase curta sob o título: diz o que fazer neste passo
-const tituloPasso = computed(() => {
-  if (passoAtual.value === 1) return 'Escolha o que imprimir e o modelo da etiqueta'
-  if (passoAtual.value === 2) return uso.value === 'marca' ? 'Escolha quantas etiquetas imprimir' : `Escolha ${uso.value === 'armazenamento' ? 'os insumos' : 'os sabores'} e as quantidades`
-  if (passoAtual.value === PASSO_POSICAO) return 'Escolha onde imprimir na folha'
-  return 'Confira e imprima'
-})
 
 function irParaPasso(n) {
   if (folhaCheiaSelecionada.value && n === PASSO_POSICAO) return
@@ -857,12 +849,12 @@ async function gerarEtiquetasAvulsas(formato) {
 
 /* ── Passo 2: busca ── */
 .etq-busca { position: relative; display: flex; align-items: center; margin-bottom: 10px; }
-.etq-busca i { position: absolute; left: 13px; color: var(--muted); font-size: var(--fs-sm); pointer-events: none; }
+.etq-busca i { position: absolute; left: 14px; color: var(--muted); font-size: var(--fs-md); pointer-events: none; }
 .etq-busca-input {
-  width: 100%; height: 40px; padding: 0 12px 0 34px; border: 1.5px solid var(--border); border-radius: var(--r-xl);
+  width: 100%; height: 44px; padding: 0 14px 0 38px; border: 1px solid var(--border); border-radius: var(--r-full);
   background: var(--surface); color: var(--text); font-size: var(--fs-md); outline: none;
 }
-.etq-busca-input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(62,31,27,.08); }
+.etq-busca-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 /* ── Passo 3: Sequencial | Manual ── */
 .etq-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; margin-bottom: 8px; border-radius: var(--r-md); background: var(--accent-soft); }

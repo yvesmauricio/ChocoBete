@@ -1,12 +1,7 @@
 <template>
   <div class="pd-root">
-    <TelaHeader titulo="Produções" icone="fas fa-industry" contexto="Cozinha" subtitulo="Lotes agendados e histórico">
-      <template #acoes>
-        <!-- Nova produção avulsa (pronta-entrega / Dia a Dia): abre a tela Produzir -->
-        <button type="button" class="pd-avulsa" aria-label="Nova produção avulsa" @click="s.setTab('cozinha')">
-          <i class="fas fa-plus" aria-hidden="true"></i> Avulsa
-        </button>
-      </template>
+    <!-- Nova produção avulsa virou FAB (+) global, fora do cabeçalho -->
+    <TelaHeader titulo="Produções">
       <div class="pd-abas" role="group" aria-label="Mostrar produções">
         <button type="button" class="pd-aba" :class="{ 'pd-aba--on': !verFeitos }" :aria-pressed="!verFeitos" @click="mostrarAba('pendentes')">A produzir ({{ gruposAgendados.length }})</button>
         <button type="button" class="pd-aba" :class="{ 'pd-aba--on': verFeitos }" :aria-pressed="verFeitos" @click="mostrarAba('historico')">Já produzidos</button>
@@ -206,7 +201,7 @@
 <script setup>
 import TelaHeader from '../components/TelaHeader.vue'
 import '../assets/checklist.css'
-import { ref, computed, reactive, onMounted, watch } from 'vue'
+import { ref, computed, reactive, onMounted, watch, inject } from 'vue'
 import { useStore } from '../store.js';
 import { dataHoraBR, fmtQtd as fmtQ, getNowLocal, textoEtiquetaReceita, limparApenasSabor } from '../utils.js'; // Corrected import
 import BaseModal from '../components/BaseModal.vue'
@@ -271,10 +266,24 @@ watch(() => s.tab, (_nova, anterior) => {
   s.producaoVisao = 'pendentes'
 })
 
+// ── FAB: nova produção avulsa (pronta-entrega / Dia a Dia) ──
+// Mesmo FAB global de Receitas/Estoque; some durante a seleção de lotes,
+// quando a barra de soma ocupa o rodapé.
+const registerFab = inject('registerFab', null)
+const unregisterFab = inject('unregisterFab', null)
+const _fabConfig = { icon: 'fas fa-plus', label: 'Nova produção avulsa', action: () => s.setTab('cozinha') }
+function sincronizarFab() {
+  if (s.tab === 'producao' && !selecionando.value) registerFab?.(_fabConfig, 'producao')
+  else unregisterFab?.('producao')
+}
+onMounted(sincronizarFab)
+watch(() => s.tab, sincronizarFab)
+
 // ── Seleção de produções para somar (Dia de produção) ──
 // Escolhe lotes "A produzir" de qualquer data e abre o Dia de produção só com eles:
 // insumos para pesar e receitas para montar já vêm somados.
 const selecionando = ref(false)
+watch(selecionando, sincronizarFab)
 const idsSelecionados = ref([])
 const gruposSelecionaveis = computed(() => gruposAgendados.value.filter(g => !travado(g)))
 const selecionadosGrupos = computed(() => gruposSelecionaveis.value.filter(g => idsSelecionados.value.includes(g.id)))
@@ -968,6 +977,8 @@ onMounted(() => {
 
 .pd-root {
   max-width: 100%; overflow-x: hidden;
+  /* respiro pro FAB (+) não cobrir o último card nem a barra de seleção */
+  padding-bottom: calc(var(--fab-size) + 28px);
 }
 
 .pd-abas { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg); }
@@ -980,10 +991,6 @@ onMounted(() => {
 .pd-feitos-head { padding: 0 0 8px 16px; }
 .pd-feito-ok { flex-shrink: 0; color: var(--green); }
 
-/* Botão "+ Avulsa" do cabeçalho */
-.pd-avulsa { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-full); background: var(--accent); color: var(--surface); font: 800 var(--fs-md) var(--font); white-space: nowrap; cursor: pointer; }
-.pd-avulsa i { font-size: var(--fs-xs); }
-.pd-avulsa:active { transform: scale(.97); }
 
 .pd-section-title { margin: 22px 16px 12px; color: var(--ink); font: 400 var(--fs-4xl) var(--font-display); font-synthesis: none; }
 .pd-produzir-head { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-right: 16px; }
@@ -1081,7 +1088,7 @@ onMounted(() => {
 
 
 /* ── Foco visível e movimento reduzido ── */
-.pd-dia-banner:focus-visible, .pd-feito-toggle:focus-visible, .pd-avulsa:focus-visible, .pd-rodape-btn:focus-visible, .pd-detalhe-acoes .btn:focus-visible, .pd-mais-item:focus-visible,
+.pd-dia-banner:focus-visible, .pd-feito-toggle:focus-visible, .pd-rodape-btn:focus-visible, .pd-detalhe-acoes .btn:focus-visible, .pd-mais-item:focus-visible,
 .pd-card-actions .btn:focus-visible, .pd-ver-mais:focus-visible, .item-edit-ok:focus-visible {
   outline: 3px solid var(--gold-dark); outline-offset: 2px;
 }

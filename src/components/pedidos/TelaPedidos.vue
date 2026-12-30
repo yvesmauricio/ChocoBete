@@ -2,7 +2,7 @@
   <!-- Pedidos no celular: ocupa a tela inteira ACIMA da barra de baixo, que continua visível. -->
   <Teleport to="body">
     <section class="tp" :style="{ top: topo + 'px', bottom: altura + 'px' }" :aria-label="title">
-      <TelaHeader :titulo="title" contexto="Vender" icone="fas fa-clipboard-list"><template #acoes><slot name="acao" /></template></TelaHeader>
+      <TelaHeader :titulo="title" sem-acoes-globais><template #acoes><slot name="acao" /></template></TelaHeader>
       <div class="tp-corpo"><slot /></div>
     </section>
   </Teleport>

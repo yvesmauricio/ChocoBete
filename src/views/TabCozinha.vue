@@ -1,27 +1,16 @@
 <template>
   <div class="tab-cozinha">
-    <div class="tab-hdr">
-      <div class="tab-hdr-top">
-        <div>
-          <p class="tela-eyebrow">Cozinha</p>
-          <h2 class="tab-title"><i class="fas fa-utensils"></i> Produzir</h2>
-          <p class="tela-sub">{{ s.cozinhaLote.length ? s.cozinhaLote.length + (s.cozinhaLote.length === 1 ? ' item no lote' : ' itens no lote') : 'Toque numa receita para montar o lote' }}</p>
-        </div>
-        <div class="tab-actions">
-          <button class="btn-icon filtro-toggle-btn" :class="{ active: buscaAberta || busca }" title="Buscar receita" @click="alternarBusca">
-            <i class="fas fa-search"></i>
+    <TelaHeader titulo="Produzir">
+      <!-- Só busca + menu no cabeçalho: pesagem/produções/limpar lote
+           vivem no menu ⋯, senão o título cortava em 360px. -->
+      <template #acoes>
+          <button type="button" class="btn-icon filtro-toggle-btn" :class="{ active: buscaAberta || busca }" title="Buscar receita" aria-label="Buscar receita" @click="alternarBusca">
+            <i class="fas fa-search" aria-hidden="true"></i>
           </button>
-          <button v-if="ingredientesAgrupados.length" class="btn-icon" title="Painel de pesagem" @click="painelPesagemAberto = true">
-            <i class="fas fa-scale-balanced"></i>
+          <button type="button" class="btn-icon" title="Mais ações" aria-label="Mais ações da cozinha" @click="menuCabecalho = true">
+            <i class="fas fa-ellipsis-vertical" aria-hidden="true"></i>
           </button>
-          <button class="btn-icon" @click="s.setTab('producao')" title="Produções" aria-label="Ver produções">
-            <i class="fas fa-clock-rotate-left"></i>
-          </button>
-          <button v-if="s.cozinhaLote.length && !s.loteOriginalEmEdicao" class="btn-icon" @click="limparLote" title="Limpar Lote">
-            <i class="fas fa-trash-alt"></i>
-          </button>
-        </div>
-      </div>
+      </template>
 
       <div v-if="buscaAberta" class="search-wrap cz-busca">
         <i class="fas fa-search search-icon"></i>
@@ -39,7 +28,7 @@
           @click="catAtiva = c; busca = ''"
         >{{ c === 'No lote' ? `No lote (${s.cozinhaLote.length})` : c }}</button>
       </div>
-    </div>
+    </TelaHeader>
     <div v-if="s.loteOriginalEmEdicao" class="edit-mode-notice">
       <i class="fas fa-wrench"></i>
       <span>Você está corrigindo um lote de <strong>{{ dataHoraBR(s.loteOriginalEmEdicao) }}</strong></span>
@@ -245,6 +234,14 @@
   >{{ fb.text }}</div>
 </Teleport>
 
+<MenuAcoes
+  :aberto="menuCabecalho"
+  titulo="Produzir"
+  :acoes="acoesCabecalho"
+  @fechar="menuCabecalho = false"
+  @escolher="escolherAcaoCabecalho"
+/>
+
 <!-- ── Painel de pesagem — somente leitura (componente compartilhado com Produções) ── -->
 <PainelPesagem
   :aberto="painelPesagemAberto"
@@ -276,7 +273,9 @@ import { ref, computed, watch, nextTick, onMounted, inject } from 'vue'
 import { carregarCatalogo } from '../modules/catalogoFormas.js'
 import { useStore } from '../store.js'
 import SubComposicao from '../components/SubComposicao.vue'
+import TelaHeader from '../components/TelaHeader.vue'
 import PainelPesagem from '../components/PainelPesagem.vue'
+import MenuAcoes from '../components/MenuAcoes.vue'
 import { ordenarParaPesagem } from '../modules/ordemPesagem.js'
 import { infoDoLote } from '../modules/loteInfo.js'
 import { fmtQtd as fmtQ, getNowLocal, normalizar, dataHoraBR } from '../utils.js' // Corrected import
@@ -289,6 +288,22 @@ import { conferirEstoqueProducao, textoAvisoEstoque } from '../modules/estoquePr
 
 const s = useStore()
 const confirm = useConfirm()
+
+// Menu ⋯ do cabeçalho (ações que não cabem na linha do título em 360px)
+const menuCabecalho = ref(false)
+const acoesCabecalho = computed(() => [
+  ...(ingredientesAgrupados.value.length
+    ? [{ id: 'pesagem', rotulo: 'Painel de pesagem', icone: 'fas fa-scale-balanced' }] : []),
+  { id: 'producoes', rotulo: 'Ver produções', icone: 'fas fa-clock-rotate-left' },
+  ...(s.cozinhaLote.length && !s.loteOriginalEmEdicao
+    ? [{ id: 'limpar', rotulo: 'Limpar lote', icone: 'fas fa-trash-alt', perigo: true }] : []),
+])
+function escolherAcaoCabecalho(id) {
+  menuCabecalho.value = false
+  if (id === 'pesagem') painelPesagemAberto.value = true
+  else if (id === 'producoes') s.setTab('producao')
+  else if (id === 'limpar') limparLote()
+}
 
 // Descrição e valor da encomenda do lote que está sendo montado (rascunho fica no aparelho)
 const CHAVE_INFO = 'cozinha_info_lote'
@@ -1002,7 +1017,7 @@ watch(catAtiva, () => {
 .qa-fine:active { background:var(--red-bg); color:var(--red); border-color:var(--red-dim); }
 .qa-vazio { grid-column:1 / -1; text-align:center; padding:28px 12px; font-size:var(--fs-md); color:var(--muted); }
 
-.cz-busca { margin:4px 0 8px; }
+.cz-busca { margin:0 0 8px; }
 
 /* ── Plano / itens do lote ── */
 .plan-group    { margin-bottom:8px; border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; background:var(--surface); }
@@ -1132,4 +1147,6 @@ watch(catAtiva, () => {
 .cz-nomes-rapidos { display:flex; flex-wrap:wrap; gap:7px; margin-top:8px; }
 .cz-nomes-rapidos button { min-height:40px; padding:0 13px; border:1px solid #d9c3c0; border-radius:var(--r-full); background:var(--surface); color:var(--brown); font:inherit; font-size:var(--fs-md); cursor:pointer; }
 .cz-nomes-rapidos button:focus-visible { outline:3px solid rgba(164,62,94,.4); outline-offset:2px; }
+/* resumo quebra em vez de cortar (regra do cabeçalho em 360px) */
+.tab-cozinha .tab-actions .btn-icon { min-width: 38px; min-height: 38px; padding: 8px; }
 </style>

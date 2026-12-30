@@ -1,6 +1,6 @@
 <template>
   <div class="tab-briefing view-maximized">
-    <TelaHeader titulo="Pedido do Dia" icone="fas fa-clipboard-list" contexto="Produção" voltar>
+    <TelaHeader titulo="Pedido do Dia" voltar>
       <template v-if="lote.length" #acoes>
         <button class="btn-icon" @click="limpar" title="Limpar tudo" aria-label="Limpar tudo">
           <i class="fas fa-trash-alt"></i>
@@ -424,13 +424,14 @@ onUnmounted(() => {
 .tab-briefing > .tab-hdr { flex-shrink:0; padding-top:max(12px,env(safe-area-inset-top)); }
 
 /* ── Busca ── */
-.search-bar { display:flex; align-items:center; gap:8px; padding:10px 16px 8px; background:var(--surface); border-bottom:1px solid var(--border); flex-shrink:0; }
+.search-bar { display:flex; align-items:center; gap:8px; min-height:44px; margin:2px 16px 8px; padding:0 14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-full); color:var(--muted); flex-shrink:0; transition:border-color var(--t), box-shadow var(--t); }
+.search-bar:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
 .search-icon { color:var(--muted); font-size:var(--fs-md); }
-.search-input { flex:1; border:none; background:transparent; font-size:var(--fs-lg); color:var(--brown-dark); outline:none; }
-.search-input::placeholder { color:var(--muted); }
+.search-input { flex:1; min-width:0; border:none; background:transparent; color:var(--text); outline:none; }
+.search-input::placeholder { color:var(--text-faint); }
 
 /* ── Chips ── */
-.chips-bar { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:8px 16px 10px; background:var(--surface); border-bottom:1px solid var(--border); flex-shrink:0; }
+.chips-bar { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:2px 16px 10px; flex-shrink:0; }
 .chips-bar::-webkit-scrollbar { display:none; }
 
 /* ── Body ── */

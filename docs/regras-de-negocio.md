@@ -149,7 +149,12 @@ precisa ser atualizado na mesma entrega.
   — decisão confirmada por Yves em 2026-12-30. Se ainda não existe
   PIN, ele pode ser criado no próprio aparelho Vendedor (Área do
   Admin › Definir PIN agora), sem trocar o tipo do aparelho; com PIN
-  existente, trocar continua exigindo o PIN atual/Admin.
+  existente, trocar continua exigindo o PIN atual/Admin. Criar, trocar
+  ou remover o PIN grava um carimbo (`atualizadoEm`) e sobe na hora pro
+  Drive; no merge do sync o PIN é atômico e **nunca regride**: sem base
+  de merge ou com os dois lados alterados, vale o registro inteiro com
+  o carimbo mais novo (a remoção é uma lápide com carimbo), nunca a
+  cópia antiga do outro aparelho nem sal/hash misturados.
 - **Segredos fora do backup**: token do servidor (`ADMIN_TOKEN`),
   token do GitHub e perfil do aparelho ficam só no aparelho onde foram
   digitados — nunca vão para backup nem sincronização

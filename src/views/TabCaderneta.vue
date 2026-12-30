@@ -6,18 +6,16 @@
 
       <!-- Cabeçalho: saudação + pílula do perfil, data e botões fáceis de tocar -->
       <header class="cd-hdr">
+        <CabecalhoLogo />
         <div class="cd-hdr-txt">
-          <div class="cd-saud-linha">
-            <h2 class="cd-saud">{{ saudacao }}</h2>
-            <span class="cd-modo">Modo Vendas</span>
-          </div>
+          <h2 class="cd-saud">{{ saudacao }}</h2>
           <p class="cd-data">{{ dataBR }}</p>
         </div>
         <div class="cd-hdr-btns">
-          <!-- Sync com o Google Drive: nuvem verde = salvo, amarela = salvando/pendente,
-               vermelha = falhou (toque para tentar de novo) -->
+          <!-- Sync discreto: só aparece pendente/salvando (âmbar) ou erro
+               (vermelho, toque para tentar de novo). Salvo, some. -->
           <button
-            v-if="s.googleDriveConfigured && syncEstado !== 'idle'"
+            v-if="s.googleDriveConfigured && syncEstado !== 'ok'"
             class="cd-icbtn cd-sync"
             :class="`cd-sync--${syncEstado}`"
             :disabled="!syncClicavel"
@@ -191,7 +189,7 @@
               <i class="fas fa-arrow-left"></i>
             </button>
             <div>
-              <h2 class="cad-hdr-titulo"><i class="fas fa-store"></i> Lojas</h2>
+              <h2 class="cad-hdr-titulo">Lojas</h2>
               <p class="cad-hdr-date">Escolha onde a venda foi realizada</p>
             </div>
           </div>
@@ -257,7 +255,7 @@
               <i class="fas fa-arrow-left"></i>
             </button>
             <div>
-              <h2 class="cad-hdr-titulo"><i class="fas fa-user-friends"></i> {{ lojaAtual?.nome }}</h2>
+              <h2 class="cad-hdr-titulo">{{ lojaAtual?.nome }}</h2>
               <p class="cad-hdr-date">{{ localBairro(lojaAtual) || 'Lista de clientes da Loja selecionada' }}</p>
             </div>
           </div>
@@ -324,7 +322,7 @@
               <i class="fas fa-arrow-left"></i>
             </button>
             <div>
-              <h2 class="cad-hdr-titulo"><i class="fas fa-cart-plus"></i> Nova Venda</h2>
+              <h2 class="cad-hdr-titulo">Nova Venda</h2>
               <p class="cad-hdr-date">{{ clienteAtual?.nome }}<template v-if="clienteAtual?.funcao"> ({{ clienteAtual.funcao }})</template> · {{ lojaAtual?.nome || '—' }}</p>
             </div>
           </div>
@@ -667,7 +665,7 @@
             <button class="cad-hdr-icon-btn" @click="irPara('dashboard')" title="Voltar">
               <i class="fas fa-arrow-left"></i>
             </button>
-            <h2 class="cad-hdr-titulo"><i class="fas" :class="modoResumo === 'historico' ? 'fa-clock-rotate-left' : 'fa-list-check'"></i> {{ modoResumo === 'historico' ? 'Histórico' : 'Cobranças' }}</h2>
+            <h2 class="cad-hdr-titulo">{{ modoResumo === 'historico' ? 'Histórico' : 'Cobranças' }}</h2>
           </div>
         </div>
 
@@ -1748,6 +1746,7 @@
 <script setup>
 import { ref, computed, reactive, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import CadernetaSwipeItem from '../components/CadernetaSwipeItem.vue'
+import CabecalhoLogo from '../components/CabecalhoLogo.vue'
 import DescontoCampo from '../components/DescontoCampo.vue'
 import TabCardapio from './TabCardapio.vue'
 import CartaoHoje from '../components/CartaoHoje.vue'
@@ -2041,9 +2040,9 @@ const mostrarArquivadas = ref(false)
 const confirmar = useConfirm()
 const syncEstado = computed(() => {
   if (s.syncStatus === 'error' || s.syncStatus === 'conflict') return 'error'
-  if (s.syncStatus === 'syncing' || s.hasLocalChanges) return 'syncing'
-  if (s.syncStatus === 'ok') return 'ok'
-  return 'idle'
+  if (s.syncStatus === 'syncing') return 'syncing'
+  if (s.hasLocalChanges) return 'pendente'
+  return 'ok' // sincronizado: nada a mostrar
 })
 const temAlteracoesPendentes = computed(() => s.hasLocalChanges && s.syncStatus !== 'syncing')
 const syncClicavel = computed(() => s.syncStatus === 'error' || s.syncStatus === 'conflict' || temAlteracoesPendentes.value)
@@ -2052,15 +2051,9 @@ const syncTitulo = computed(() => {
   if (s.syncStatus === 'error') return 'Falha ao salvar no Drive — toque para tentar de novo'
   if (s.syncStatus === 'syncing') return 'Salvando no Drive…'
   if (s.hasLocalChanges) return 'Há alterações que ainda não foram enviadas ao Drive — toque para enviar agora'
-  if (s.syncStatus === 'ok') return 'Salvo no Drive'
   return ''
 })
-const syncIcone = computed(() => ({
-  syncing: 'fa-cloud-arrow-up fa-beat-fade',
-  ok: 'fa-cloud-arrow-up',
-  error: 'fa-triangle-exclamation',
-  idle: 'fa-cloud-arrow-up',
-}[syncEstado.value]))
+const syncIcone = computed(() => (syncEstado.value === 'error' ? 'fa-triangle-exclamation' : 'fa-cloud-arrow-up'))
 
 async function onClickSync() {
   if (!syncClicavel.value) return
@@ -4311,13 +4304,12 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-hdr-titulo-group { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .cad-hdr-titulo-group .cad-hdr-icon-btn { flex-shrink: 0; }
 .cad-hdr-titulo-group > div { min-width: 0; }
-.cad-hdr-titulo-group .cad-hdr-titulo { font-size: var(--fs-4xl); white-space: normal; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+.cad-hdr-titulo-group .cad-hdr-titulo { white-space: normal; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 .cad-hdr-titulo-group .cad-hdr-date { font-size: var(--fs-sm); text-transform: none; white-space: normal; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 .cad-hdr-titulo {
-  font-family: var(--font-hand); font-size: var(--fs-5xl); font-weight: 800; color: var(--brown-dark);
+  font-size: var(--fs-4xl); font-weight: 800; letter-spacing: -.02em; color: var(--ink);
   margin: 0; display: flex; align-items: center; gap: 8px;
 }
-.cad-hdr-titulo i { font-size: var(--fs-2xl); color: var(--gold-dark); }
 .cad-hdr-date { font-size: var(--fs-sm); color: var(--muted); font-weight: 700; margin: 3px 0 0; text-transform: capitalize; }
 .cad-hdr-icons { display: flex; gap: 6px; flex-shrink: 0; }
 .cad-hdr-icon-btn {
@@ -4483,8 +4475,9 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   display: flex; align-items: center; gap: 8px;
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--r-full); padding: 0 14px; height: 44px;
-  color: var(--muted);
+  color: var(--muted); transition: border-color var(--t), box-shadow var(--t);
 }
+.cad-search-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .cad-search-input {
   flex: 1; border: none; background: transparent; font-size: var(--fs-lg);
   color: var(--text); outline: none; font-family: var(--font);
@@ -5312,22 +5305,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 
 .cad-resumo-lista { flex: 1; overflow-y: auto; padding: 4px 14px 80px; display: flex; flex-direction: column; gap: 14px; }
 
-/* ── Estilos de Cabeçalho (Padronização com perfil Yves) ── */
-.tab-hdr { 
-  padding: 14px 16px 12px; background: var(--surface); border-bottom: 1px solid var(--border); 
-  box-shadow: 0 2px 8px rgba(95,45,47,.06);
-  position: sticky; top: 0; z-index: 50;
-}
-.tab-hdr-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-
-.tab-title {
-  font-size: var(--fs-xl); font-weight: 900;
-  color: var(--brown-dark); display: flex; align-items: center; gap: 7px;
-  margin: 0; line-height: 1.2;
-}
-.tab-title i { color: var(--brown-mid); font-size: var(--fs-md); }
-.tab-subtitle { font-size: var(--fs-sm); color: var(--muted); margin: 0; font-weight: 600; }
-
 .cad-input-with-btn { display: flex; gap: 8px; align-items: stretch; }
 
 /* Função da cliente: etiqueta ao lado do nome (listas) e seletor no cadastro */
@@ -5768,20 +5745,22 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-tela { background: var(--paper); }
 
 /* Cabeçalho */
-.cd-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px 8px; background: var(--surface); flex-shrink: 0; }
+.cd-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 16px 8px; background: var(--surface); flex-shrink: 0; }
 .cd-hdr-txt { min-width: 0; flex: 1; }
-.cd-saud-linha { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cd-saud { margin: 0; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.15; color: var(--ink); white-space: nowrap; }
-.cd-modo { min-width: 0; padding: 3px 9px; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cd-data { margin: 2px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.cd-data { margin: 2px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; }
 .cd-data::first-letter { text-transform: uppercase; }
 .cd-hdr-btns { display: flex; gap: 8px; flex-shrink: 0; }
 .cd-icbtn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: none; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xl); cursor: pointer; padding: 0; transition: background var(--t); }
 .cd-icbtn:active { background: #EBD3DA; }
 .cd-icbtn:focus-visible, .cd-atalho:focus-visible, .cd-acao:focus-visible, .cd-aviso:focus-visible, .cd-pix-definir:focus-visible, .cd-pix-copiar:focus-visible { outline: 3px solid rgba(158,59,85,.45); outline-offset: 2px; }
-.cd-sync--ok { color: var(--green); background: var(--green-bg); }
-.cd-sync--syncing { background: var(--gold-bg); color: var(--gold-dark); }
-.cd-sync--error { background: var(--red); color: var(--surface); }
+.cd-sync { background: transparent; }
+.cd-sync--pendente { color: var(--amber-ink); }
+.cd-sync--syncing { background: transparent; color: var(--amber-ink); }
+.cd-sync--syncing i { animation: cd-sync-pulsa 1s ease-in-out infinite; }
+.cd-sync--error { background: transparent; color: var(--red); }
+@keyframes cd-sync-pulsa { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .cd-sync--syncing i { animation: none; } }
 .cd-sync:disabled { opacity: .9; cursor: default; }
 .cd-sync:not(:disabled) { cursor: pointer; }
 

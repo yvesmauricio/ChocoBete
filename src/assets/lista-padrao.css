@@ -39,7 +39,7 @@
 }
 .vc-aba.sel { background: var(--ink); color: var(--surface); }
 .vc-busca {
-  display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; margin-bottom: 12px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-full); color: var(--muted);
 }
 .vc-busca:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -49,7 +49,7 @@
 .vc-barra { display: flex; gap: 8px; margin-bottom: 12px; }
 .vc-barra .vc-busca { flex: 1; min-width: 0; margin-bottom: 0; }
 .vc-filtro-btn {
-  position: relative; flex-shrink: 0; width: 46px; height: 46px; display: grid; place-items: center; cursor: pointer;
+  position: relative; flex-shrink: 0; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-full); color: var(--accent); font-size: var(--fs-xl);
   transition: background var(--t), border-color var(--t), color var(--t), transform .1s;
 }

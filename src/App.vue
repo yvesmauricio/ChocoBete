@@ -12,10 +12,11 @@
 
     <!-- ══ MODO ADMIN ═══════════════════════════════════════════ -->
     <template v-if="perfilInfo?.tipo === 'admin'">
-      <!-- Etiquetas tem a sua própria barra de topo (voltar, título, folha e passos) -->
-      <AppHeader v-if="abaVisivel !== 'etiquetas'" />
-
-      <main ref="mainEl" class="main" :data-nav="s.navDir">
+      <!-- Cabeçalho SaaS limpo: cada tela traz só título (+ voltar nas
+           secundárias) e sync discreto (TelaHeader/CabecalhoAcoes).
+           Logo/empresa só no Painel. Ao rolar, .main--rolando encolhe
+           o cabeçalho fixo e mostra a divisória (main.css). -->
+      <main ref="mainEl" class="main" :data-nav="s.navDir" @scroll.passive="aoRolarMain">
         <TabReceitas     v-if="abasVisitadas.receitas" v-show="abaVisivel === 'receitas'" />
         <TabProducao     v-if="abasVisitadas.producao" v-show="abaVisivel === 'producao'" />
         <TabPainel       v-if="abasVisitadas.painel" v-show="abaVisivel === 'painel'" :modulos="perfilInfo.modulos" />
@@ -43,6 +44,7 @@
           v-if="fabConfig"
           class="fab" :class="`fab--${s.tab}`"
           :title="fabConfig.label"
+          :aria-label="fabConfig.label"
           @click="fabConfig.action()"
         >
           <i :class="fabConfig.icon"></i>
@@ -50,9 +52,8 @@
       </Transition>
 
 
-      <!-- O indicador de sync do perfil Admin agora é um botão no próprio
-           AppHeader (mesmo tamanho do botão "trocar perfil"), não mais
-           uma bolinha discreta — ver AppHeader.vue. -->
+      <!-- Sync do Admin vive no cabeçalho de cada tela (CabecalhoAcoes);
+           perfil é atalho do Painel, fora do cabeçalho. -->
     </template>
 
     <!-- ══ MODO BETE (Caderneta) ═══════════════════════════════ -->
@@ -124,7 +125,6 @@ import { ABAS_PAINEL } from './modules/navegacao.js'
 import { tentarReconectarSilenciosamente, iniciarRenovacaoPorToque } from './services/googleDriveBackup.js'
 import { iniciarMonitorPedidosSite } from './services/pedidosSite.js'
 import { sincronizarProducaoAgendada } from './services/producaoAgendada.js'
-import AppHeader      from './components/AppHeader.vue'
 import AppNav         from './components/AppNav.vue'
 import ConfirmDialog  from './components/ConfirmDialog.vue'
 import AtualizacaoBanner from './components/AtualizacaoBanner.vue'
@@ -206,9 +206,17 @@ watch(() => s.solicitacaoPublicacaoCardapio, (solicitacao) => {
 // Rolagem: todas as telas dividem o mesmo <main>. Trocar de aba sempre
 // volta ao início da tela (pedido do Yves, vale pro app inteiro).
 const mainEl = ref(null)
+// Cabeçalho encolhe ao rolar: classe direto no <main> (sem re-render),
+// com histerese (liga >24px, desliga <4px) pra não piscar no limiar.
+function aoRolarMain() {
+  const el = mainEl.value
+  if (!el) return
+  if (el.scrollTop > 24) el.classList.add('main--rolando')
+  else if (el.scrollTop < 4) el.classList.remove('main--rolando')
+}
 function voltarAoInicio() {
   nextTick(() => {
-    if (mainEl.value) mainEl.value.scrollTop = 0
+    if (mainEl.value) { mainEl.value.scrollTop = 0; mainEl.value.classList.remove('main--rolando') }
     document.querySelectorAll('.modal-body, .vc-corpo, .tp-corpo').forEach(el => { el.scrollTop = 0 })
   })
 }
@@ -298,21 +306,24 @@ watch(() => aparelho.value?.papel, (novo, antigo) => {
   entrarConformeAparelho()
 })
 
-// Atalho do cabeçalho do Admin (AppHeader). Aparelho Admin: abre as vendas em
-// somente consulta. Vendedor no modo Admin temporário: sai e volta para as vendas.
-const atalhoHeader = computed(() => {
+// Atalho de perfil do PAINEL (fora dos cabeçalhos, onde cortava título/resumo).
+// Aparelho Admin: abre as vendas em somente consulta. Vendedor no modo Admin
+// temporário: "Sair do Admin" no mesmo cartão do Painel — nunca fica preso,
+// o Painel é a tela inicial do Admin.
+const atalhoPerfil = computed(() => {
   if (!aparelho.value || perfil.value !== 'ym') return null
   if (aparelho.value.papel === 'vendedor') {
-    return { label: 'Sair do Admin', icone: 'fa-arrow-right-from-bracket', titulo: 'Sair do modo Admin e voltar para as vendas', acao: voltarParaVendas }
+    return { label: 'Sair do Admin', descricao: 'Voltar para as vendas', icone: 'fa-arrow-right-from-bracket', acao: voltarParaVendas }
   }
+  const nome = s.perfis.bete.nome || 'Bete'
   return {
-    label: s.perfis.bete.nome || 'Vendas',
+    label: `Vendas da ${nome}`,
+    descricao: 'Lojas, clientes e cobranças · somente consulta',
     icone: 'fa-book-open',
-    titulo: 'Ver lojas, clientes e cobranças (somente consulta)',
     acao: abrirVendasConsulta
   }
 })
-provide('atalhoHeader', atalhoHeader)
+provide('atalhoPerfil', atalhoPerfil)
 
 // ── Sync ─────────────────────────────────────────────────
 // Nota: para a Bete, o sync já dispara em cada alteração real de dados
@@ -428,7 +439,7 @@ onUnmounted(() => {
    
    Zona superior (topo, fora do conteúdo):
      Toast           → topo-centro, z mais alto, some sozinho
-     Sync            → dentro do AppHeader (não flutua)
+     Sync            → no cabeçalho de cada tela (não flutua)
 
    Zona inferior (acima da nav = bottom: 64px + gap):
      FAB             → canto direito  (bottom: 80px, right: 16px)

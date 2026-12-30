@@ -25,7 +25,7 @@ const emit = defineEmits(['update:modelValue'])
 </script>
 
 <style scoped>
-.rtab { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--border); }
+.rtab { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 -16px; border-bottom: 1px solid var(--border); }
 .rtab-btn {
   position: relative; min-height: 40px; padding: 0 4px; border: 0; background: transparent;
   color: var(--muted); font: inherit; font-size: var(--fs-md); font-weight: 700; white-space: nowrap; cursor: pointer;

@@ -1,24 +1,22 @@
 <template>
   <div class="cl">
     <TelaHeader
-      icone="fas fa-address-book" contexto="Cadastros" voltar
+      voltar
       :titulo="somenteLeitura ? 'Clientes de pedidos' : 'Clientes'"
-      :subtitulo="pl(lista.length, 'cliente', 'clientes')"
-      :ao-voltar="(somenteLeitura || embutido) ? () => emit('voltar') : null">
-      <template v-if="!somenteLeitura" #acoes>
-        <button type="button" class="cl-novo" @click="abrirForm(null)"><i class="fas fa-plus"></i> Novo cliente</button>
-      </template>
-    </TelaHeader>
+      :ao-voltar="(somenteLeitura || embutido) ? () => emit('voltar') : null"
+      :sem-acoes-globais="somenteLeitura || embutido" />
 
     <div class="cl-filtros">
+      <!-- Busca é a segunda linha padrão (logo abaixo do título);
+           o segmentado de filtro vem depois, como nas outras listas. -->
+      <label class="cl-busca busca-padrao">
+        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+        <input v-model="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar cliente">
+      </label>
       <div v-if="!somenteLeitura" class="seg-control cl-seg" role="tablist">
         <button v-for="f in FILTROS" :key="f.id" type="button" role="tab" :aria-selected="filtro === f.id"
           class="seg-btn" :class="{ active: filtro === f.id }" @click="filtro = f.id">{{ f.nome }} <span class="cl-seg-n">({{ contagem[f.id] }})</span></button>
       </div>
-      <label class="cl-busca">
-        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-        <input v-model="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar cliente">
-      </label>
     </div>
 
     <div v-if="!lista.length" class="cl-vazio">
@@ -238,7 +236,7 @@
 
 <script setup>
 import TelaHeader from '../components/TelaHeader.vue'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, inject, onMounted } from 'vue'
 import BaseModal from '../components/BaseModal.vue'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import { criarCustoDoItem } from '../modules/guiaNegocio.js'
@@ -347,6 +345,21 @@ function abrirForm(c, sugestao = '') {
   formInicial = null
   editando.value = true
 }
+// ── FAB: novo cliente ───────────────────────────────────────
+// Mesmo FAB global de Receitas/Estoque/Produções, só na tela principal
+// de Clientes do Admin: embutido na Caderneta e somente leitura não
+// registram (nem desregistram o FAB de outra tela).
+const registerFab = inject('registerFab', null)
+const unregisterFab = inject('unregisterFab', null)
+const _fabConfig = { icon: 'fas fa-plus', label: 'Novo cliente', action: () => abrirForm(null) }
+function sincronizarFab() {
+  if (props.somenteLeitura || props.embutido) return
+  if (s.tab === 'clientes') registerFab?.(_fabConfig, 'clientes')
+  else unregisterFab?.('clientes')
+}
+onMounted(sincronizarFab)
+watch(() => s.tab, sincronizarFab)
+
 const nomeTocado = ref(false)
 const nomeFaltando = computed(() => !!form.value && !form.value.nome.trim())
 // Outro cadastro com o mesmo telefone (evita criar cliente repetido)
@@ -461,7 +474,8 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 <style scoped>
 /* Clientes: caderneta de endereços. Título em fonte de título (peso único), lista agrupada por letra,
    sem cards: cada cliente é uma linha com monograma, e o status vai em chips. */
-.cl { padding: 0 16px 110px; display: flex; flex-direction: column; gap: 14px; }
+/* respiro inferior pro FAB (+) não cobrir o último item da lista */
+.cl { padding: 0 16px calc(var(--fab-size) + 54px); display: flex; flex-direction: column; gap: 14px; }
 .cl > .tab-hdr { margin: 0 -16px; }
 .cl-novo { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: var(--r-full); background: var(--accent); color: var(--surface); font: 800 var(--fs-md) var(--font); cursor: pointer; }
 .cl-novo i { color: var(--surface); }
@@ -471,9 +485,6 @@ watch([() => s.tab, () => s.dadosVersao], () => {
 .cl-seg { display: grid; grid-template-columns: repeat(3, 1fr); }
 .cl-seg .seg-btn { width: 100%; justify-content: center; min-width: 0; white-space: nowrap; }
 .cl-seg-n { margin-left: 3px; font-weight: 600; opacity: .75; font-variant-numeric: tabular-nums; }
-.cl-busca { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
-.cl-busca:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.cl-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 600 var(--fs-lg) var(--font); color: var(--brown-dark); }
 .cl-vazio { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px 2px; color: var(--muted); font-size: var(--fs-md); line-height: 1.5; }
 .cl-vazio strong { font: 400 var(--fs-3xl)/1.25 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
 

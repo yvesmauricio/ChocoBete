@@ -11,6 +11,7 @@
         <span class="et-folha-nome">{{ folhaNome }}</span>
         <i class="fas fa-repeat" aria-hidden="true"></i>
       </button>
+      <CabecalhoAcoes />
     </div>
 
     <!-- Linha 2: os 4 passos numa faixa só -->
@@ -28,12 +29,12 @@
       </template>
     </nav>
 
-    <p v-if="subtitulo" class="et-sub">{{ subtitulo }}</p>
   </div>
 </template>
 
 <script setup>
 import { useStore } from '../../store.js'
+import CabecalhoAcoes from '../CabecalhoAcoes.vue'
 
 defineProps({
   passos: { type: Array, required: true },          // [{ id, label }]
@@ -42,7 +43,6 @@ defineProps({
   folhaCheia: { type: Boolean, default: false },    // folha inteira escolhida: o passo Posição não existe
   folhaNome: { type: String, default: '' },
   folhaMiniatura: { type: String, default: '' },    // SVG da folha
-  subtitulo: { type: String, default: '' },
 })
 const emit = defineEmits(['ir', 'trocar-folha'])
 const s = useStore()
@@ -51,17 +51,21 @@ const s = useStore()
 <style scoped>
 .et-topo {
   position: sticky; top: 0; z-index: 20;
-  padding: max(6px, env(safe-area-inset-top)) 12px 6px;
-  background: var(--paper); border-bottom: 1px solid var(--border);
+  padding: max(14px, env(safe-area-inset-top)) 16px 6px;
+  background: var(--bg); border-bottom: 1px solid transparent;
+  transition: padding .18s ease, border-color .18s ease;
 }
 .et-linha1 { display: flex; align-items: center; gap: 4px; min-height: 44px; }
 .et-voltar {
-  display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin-left: -8px;
+  display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin-left: -10px;
   border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: var(--fs-xl); cursor: pointer;
 }
 .et-voltar:active { background: var(--accent-soft); }
 .et-voltar:focus-visible, .et-folha:focus-visible, .et-passo:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-.et-titulo { flex-shrink: 0; margin: 0; font-size: var(--fs-2xl); font-weight: 800; color: var(--ink); white-space: nowrap; }
+.et-titulo { flex-shrink: 0; margin: 0; font-size: var(--fs-4xl); font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; transition: font-size .18s ease; }
+:global(.main--rolando) .et-topo { padding-top: max(9px, env(safe-area-inset-top)); border-bottom-color: var(--border); }
+:global(.main--rolando) .et-titulo { font-size: var(--fs-3xl); }
+@media (prefers-reduced-motion: reduce) { .et-topo, .et-titulo { transition: none; } }
 
 /* Pílula da folha: o nome quebra de linha em vez de ser cortado */
 .et-folha {
@@ -85,5 +89,4 @@ const s = useStore()
 .et-passo:disabled { cursor: default; opacity: .55; }
 .et-passo.is-feito { color: var(--accent); }
 .et-passo.is-ativo { background: var(--ink); color: var(--surface); opacity: 1; }
-.et-sub { margin: 4px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 </style>

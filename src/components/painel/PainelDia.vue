@@ -3,7 +3,16 @@
        próximas entregas e a ação principal ao alcance do polegar. -->
   <section class="dia" aria-label="Resumo do dia">
     <div class="dia-topo">
-      <p class="dia-data">{{ dataLonga }}</p>
+      <!-- Cabeçalho único: logo + nome da empresa (só no Painel) à esquerda,
+           sync à direita, saudação logo abaixo. Perfil é atalho abaixo. -->
+      <div class="dia-marca">
+        <CabecalhoLogo />
+        <div class="dia-marca-txt">
+          <p class="dia-empresa">{{ s.company.nome || 'Minha confeitaria' }}</p>
+          <p class="dia-data">{{ dataLonga }}</p>
+        </div>
+        <CabecalhoAcoes class="dia-acoes-globais" />
+      </div>
       <h2 class="dia-saudacao">{{ saudacao }}</h2>
       <p class="dia-sub">{{ subtitulo }}</p>
     </div>
@@ -48,12 +57,25 @@
         <i class="fas fa-cart-shopping" aria-hidden="true"></i> Compras
       </button>
     </div>
+
+    <!-- Perfil fora do cabeçalho: Vendas da Bete (consulta) no aparelho
+         Admin; "Sair do Admin" no modo temporário do aparelho vendedor. -->
+    <button v-if="atalhoPerfil" type="button" class="dia-perfil" @click="atalhoPerfil.acao()">
+      <span class="dia-perfil-ico"><i class="fas" :class="atalhoPerfil.icone" aria-hidden="true"></i></span>
+      <span class="dia-perfil-txt">
+        <strong>{{ atalhoPerfil.label }}</strong>
+        <small>{{ atalhoPerfil.descricao }}</small>
+      </span>
+      <i class="fas fa-chevron-right dia-perfil-seta" aria-hidden="true"></i>
+    </button>
   </section>
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted, onActivated, onUnmounted } from 'vue'
+import { computed, inject, ref, watch, onMounted, onActivated, onUnmounted } from 'vue'
 import { useStore } from '../../store.js'
+import CabecalhoAcoes from '../CabecalhoAcoes.vue'
+import CabecalhoLogo from '../CabecalhoLogo.vue'
 import { db, listarPedidosCardapio } from '../../db.js'
 import { getNowLocal } from '../../utils.js'
 import { itemVisivel } from '../../modules/navegacao.js'
@@ -64,6 +86,7 @@ import { ehVencido } from '../../modules/fiadoRegras.js'
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
 const emit = defineEmits(['abrir-compras'])
 const s = useStore()
+const atalhoPerfil = inject('atalhoPerfil', null)
 const verPedidos = computed(() => itemVisivel('pedidos', props.modulos))
 const verCompras = computed(() => itemVisivel('insumos', props.modulos))
 const verFiado = computed(() => itemVisivel('clientes', props.modulos))
@@ -141,6 +164,10 @@ const selo = (p) => atrasado(p) ? 'atrasado' : p.agendadoPara === hoje.value ? '
 <style scoped>
 .dia { display: flex; flex-direction: column; gap: 12px; }
 .dia-topo { padding-top: 6px; }
+.dia-marca { display: flex; align-items: center; gap: 10px; }
+.dia-marca-txt { flex: 1; min-width: 0; }
+.dia-empresa { margin: 0; font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dia-acoes-globais { margin-left: auto; }
 .dia-data { margin: 0; font-size: var(--fs-xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
 .dia-saudacao { margin: 2px 0 0; font: 400 var(--fs-6xl)/1.1 var(--font-display); color: var(--ink); font-synthesis: none; }
 .dia-sub { margin: 3px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -179,6 +206,19 @@ const selo = (p) => atrasado(p) ? 'atrasado' : p.agendadoPara === hoje.value ? '
 .dia-val small.alerta { color: var(--red); }
 
 .dia-acoes { display: flex; gap: 8px; }
+.dia-perfil {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px;
+  padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-lg);
+  background: var(--surface); text-align: left; font-family: var(--font); cursor: pointer;
+  transition: background var(--t), transform var(--t);
+}
+.dia-perfil:active { background: var(--cream); transform: scale(.99); }
+.dia-perfil:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.dia-perfil-ico { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-lg); }
+.dia-perfil-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dia-perfil-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); }
+.dia-perfil-txt small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.dia-perfil-seta { flex-shrink: 0; color: var(--muted); font-size: var(--fs-sm); }
 .dia-cta { flex: 2; }
 .dia-compras { flex: 1; }
 </style>

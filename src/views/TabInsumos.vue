@@ -1,10 +1,9 @@
 <template>
   <div class="tab-insumos">
-    <div class="tab-hdr est-hdr">
-      <EstoqueTitulo :carregado="!s.loading" :qtd-repor="qtdRepor" :subtitulo="listaFiltrada.length + (listaFiltrada.length === 1 ? ' item' : ' itens')" @ver-repor="filtro = 'acabando'" />
+    <TelaHeader titulo="Estoque">
       <EstoqueBusca v-model="busca" />
       <EstoqueChips :itens="chipsFiltro" :model-value="filtro" @alternar="alternarFiltro" />
-    </div>
+    </TelaHeader>
 
     <section class="tab-content lista-cartao">
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
@@ -567,7 +566,7 @@ import { useStore } from '../store.js'
 import { R$, normalizar, maskMoney, parseMoney, fmtQtd as fmtQ, precoBaseHistorico, fmtPrecoBase, arredondar, casasEstoque } from '../utils.js'
 import BaseModal from '../components/BaseModal.vue'
 import AppListRow from '../components/AppListRow.vue'
-import EstoqueTitulo from '../components/estoque/EstoqueTitulo.vue'
+import TelaHeader from '../components/TelaHeader.vue'
 import EstoqueBusca from '../components/estoque/EstoqueBusca.vue'
 import EstoqueChips from '../components/estoque/EstoqueChips.vue'
 import CampoAjuda from '../components/receitas/CampoAjuda.vue'
@@ -666,7 +665,6 @@ const listaFiltrada = computed(() => {
   return porBusca.value.filter(ok).slice().sort((a, b) => a.nome.localeCompare(b.nome))
 })
 
-const qtdRepor = computed(() => s.produtos.filter(precisaRepor).length)
 const filtrosAtivos = computed(() => !!busca.value.trim() || filtro.value !== 'todos')
 
 function alternarFiltro(valor) { filtro.value = filtro.value === valor ? 'todos' : valor }
@@ -1144,12 +1142,6 @@ async function confirmarAjuste() {
 .foto-campo-previa { width: 96px; height: 96px; border-radius: var(--r-md); overflow: hidden; flex-shrink: 0; background: var(--gold-bg); border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: var(--fs-5xl); }
 .foto-campo-previa img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .foto-campo-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-
-/* ── Cabeçalho da lista (tokens do ChocoBete, mesmos de Receitas) ── */
-.est-hdr {
-  padding: 4px 0 0;
-  background: var(--paper);
-}
 
 /* Atalho "+ Repor" */
 .est-repor {

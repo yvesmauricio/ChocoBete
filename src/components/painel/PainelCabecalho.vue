@@ -6,12 +6,14 @@
       </button>
       <h2 class="tab-title pc-titulo" :class="{ 'pc-oculto': !voltar }">{{ titulo }}</h2>
       <time class="pc-data" :datetime="iso">{{ dataCurta }}</time>
+      <CabecalhoAcoes />
     </div>
   </header>
 </template>
 
 <script setup>
 import { computed, ref, onMounted, onActivated } from 'vue'
+import CabecalhoAcoes from '../CabecalhoAcoes.vue'
 
 defineProps({
   titulo: { type: String, default: 'Painel' },
@@ -39,10 +41,10 @@ const iso = computed(() => {
 </script>
 
 <style scoped>
-.pc { background: var(--paper); padding: 10px 16px 0; border: 0; box-shadow: none; }
+.pc { padding-bottom: 0; }
 .pc-linha { display: flex; align-items: center; gap: 8px; min-height: 24px; }
 .pc-voltar ~ .pc-data { margin-left: auto; }
-.pc-titulo { flex: 1; min-width: 0; font-size: var(--fs-6xl); color: var(--ink); }
+.pc-titulo { flex: 1; min-width: 0; }
 .pc-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .pc-data { flex-shrink: 0; font-size: var(--fs-md); font-weight: 600; color: var(--muted); white-space: nowrap; }
 

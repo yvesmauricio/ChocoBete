@@ -4,34 +4,38 @@
       <button v-if="voltar" type="button" class="tela-voltar" title="Voltar" aria-label="Voltar" @click="aoClicarVoltar">
         <i class="fas fa-arrow-left" aria-hidden="true"></i>
       </button>
-      <div class="tela-tit">
-        <p v-if="contexto" class="tela-eyebrow">{{ contexto }}</p>
-        <h2 class="tab-title">
-          <i v-if="icone" :class="icone" aria-hidden="true"></i>
-          <span class="tela-titulo-txt">{{ titulo }}</span>
-        </h2>
-        <p v-if="subtitulo" class="tela-sub">{{ subtitulo }}</p>
-      </div>
+      <h2 class="tab-title tela-titulo-txt">{{ titulo }}</h2>
       <div v-if="$slots.acoes" class="tab-actions"><slot name="acoes" /></div>
+      <CabecalhoAcoes v-if="!semAcoesGlobais" />
     </div>
     <slot />
   </div>
 </template>
 
 <script setup>
-// Cabeçalho único das telas do Admin.
-//   voltar    → mostra a seta (use em toda tela secundária; as 5 da barra de baixo ficam sem)
-//   aoVoltar  → ação própria; sem ela, desfaz um passo do histórico de navegação (ou vai ao Painel)
-//   slot acoes → botões à direita;  slot padrão → faixa extra abaixo do título (abas, busca…)
+// Cabeçalho SaaS limpo das telas de trabalho:
+//   esquerda → voltar nas telas secundárias; nas principais, nada —
+//              o título começa na margem de 16px, alinhado ao conteúdo.
+//              Logo/nome da empresa só no Painel (marca na entrada).
+//   centro   → só o título, sans 22px semibold (.tab-title em main.css):
+//              sem contexto/eyebrow, sem ícone ao lado, sem subtítulo.
+//   direita  → no máximo ação essencial da tela (slot acoes) + sync
+//              discreto (CabecalhoAcoes, só quando há pendência/erro);
+//              perfil NÃO entra aqui (é atalho do Painel).
+//   voltar   → mostra a seta (tela secundária; as da barra de baixo ficam sem)
+//   aoVoltar → ação própria; sem ela, desfaz um passo do histórico (ou vai ao Painel)
+//   semAcoesGlobais → telas embutidas/overlay (ex.: Clientes na Caderneta,
+//                     Pedidos em tela cheia) não repetem o sync
+//   slot padrão → segunda linha do cabeçalho (busca padrão, abas, chips…)
+// Ao rolar, o cabeçalho fixo encolhe e ganha divisória (.main--rolando).
 import { useStore } from '../store.js'
+import CabecalhoAcoes from './CabecalhoAcoes.vue'
 
 const props = defineProps({
   titulo: { type: String, required: true },
-  icone: { type: String, default: '' },
-  subtitulo: { type: String, default: '' },
-  contexto: { type: String, default: '' },   // rótulo pequeno acima do título (ex.: "Cadastros")
   voltar: { type: Boolean, default: false },
   aoVoltar: { type: Function, default: null },
+  semAcoesGlobais: { type: Boolean, default: false },
 })
 const s = useStore()
 
@@ -43,13 +47,10 @@ function aoClicarVoltar() {
 
 <style scoped>
 .tela-hdr--solo .tab-hdr-top { margin-bottom: 0; }
-.tela-tit { flex: 1; min-width: 0; }
-.tela-tit .tab-title { min-width: 0; }
-.tela-titulo-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tela-sub { margin: 3px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.tela-titulo-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tela-voltar {
   display: grid; place-items: center; flex-shrink: 0;
-  width: 44px; height: 44px; margin: -4px 0 -4px -8px;
+  width: 44px; height: 44px; margin: -4px 0 -4px -10px;
   border: 0; border-radius: 50%; background: transparent;
   color: var(--ink); font-size: var(--fs-xl); cursor: pointer;
   transition: background var(--t), transform var(--t);

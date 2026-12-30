@@ -28,30 +28,8 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 /* Computador e tablet: a coluna fica na largura do Samsung Galaxy A22 (384 px). No celular o app preenche a tela. */
 @media(min-width:600px){.shell,.tp{max-width:384px !important}}
 
-/* ── Header ── */
-.hdr{background:var(--cream);border-bottom:1px solid var(--border);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));min-height:60px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:var(--z-header);}
-.hdr-logo{display:flex;align-items:center;gap:10px;min-width:0}
-.hdr-logo-icon{width:44px;height:44px;background:transparent;border:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:var(--fs-3xl);flex-shrink:0;overflow:hidden}
-.hdr-logo-icon img{width:100%;height:100%;object-fit:contain}
-.hdr-text{min-width:0}
-.hdr-name{color:var(--brown);font-size:var(--fs-xl);font-weight:800;letter-spacing:-.2px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hdr-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.hdr-actions{display:flex;gap:6px}
-.hdr-btn{background:var(--surface);border:1px solid var(--border);color:var(--brown);border-radius:var(--r-sm);width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:var(--fs-lg);transition:background var(--t),transform var(--t)}
-.hdr-btn:active{background:var(--gold-bg);transform:scale(.93)}
-/* ADICIONADO: estado active do botão de ajustes no header */
-.hdr-btn.active{background:var(--gold);color:var(--brown-dark);border-color:var(--gold-light)}
-/* Atalho com texto (Vendas / Sair do Admin): largura pelo conteúdo, mesma altura dos outros botões */
-.hdr-btn-atalho{width:auto;padding:0 13px;gap:8px;font-size:var(--fs-sm);font-weight:800;white-space:nowrap}
-.hdr-btn-atalho i{font-size:var(--fs-md)}
-/* Botão de sync no cabeçalho do Admin — mesmo tamanho do "trocar perfil",
-   mas com cor de aviso quando há algo pendente/errado, pra ser difícil
-   de ignorar (era uma bolinha discreta antes; deixava passar batido). */
-.hdr-btn-sync--syncing{background:var(--gold);color:var(--brown-dark);border-color:var(--gold-light)}
-.hdr-btn-sync--error{background:var(--red);color:var(--surface);border-color:var(--red)}
-.hdr-btn-sync--ok{background:var(--surface);color:var(--green);border-color:var(--border)}
-.hdr-btn-sync:not(:disabled){cursor:pointer}
-.hdr-btn-sync:disabled{opacity:.85}
+/* Cabeçalho SaaS limpo: ver TelaHeader/CabecalhoAcoes. Marca (logo+empresa)
+   só no Painel e na entrada da Bete; tela de trabalho é só título. */
 
 /* ── Bottom Nav ── */
 .nav{display:flex;background:var(--surface);border-top:1px solid var(--border);padding:2px 2px max(14px,env(safe-area-inset-bottom));flex-shrink:0;z-index:var(--z-header);}
@@ -102,11 +80,16 @@ html:root .nav-btn span{overflow:visible;text-overflow:clip}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ── Tab header ── */
-.tab-hdr{background:var(--bg);padding:14px 16px 10px;position:sticky;top:0;z-index:var(--z-sticky)}
-.tab-hdr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-.tab-title{font:400 var(--fs-5xl)/1.1 var(--font-display);letter-spacing:-.01em;font-synthesis:none;margin:0;display:flex;align-items:center;gap:10px;color:var(--brown-dark)}
-.tab-title i{color:var(--brown-mid);font-size:var(--fs-xl)}
-.tab-subtitle{font-size: var(--fs-sm);color:var(--muted);margin-bottom:12px}
+/* Cabeçalho de trabalho: título sans 22px semibold na margem de 16px,
+   sem logo, sem contexto/eyebrow e sem ícone ao lado do título.
+   Ao rolar (.main--rolando, classe posta pelo App.vue no <main>), o
+   cabeçalho fixo encolhe um pouco e ganha divisória suave. */
+.tab-hdr{background:var(--bg);padding:max(14px,env(safe-area-inset-top)) 16px 10px;position:sticky;top:0;z-index:var(--z-sticky);border-bottom:1px solid transparent;transition:padding .18s ease,border-color .18s ease}
+.tab-hdr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;min-height:40px}
+.tab-title{font:800 var(--fs-4xl)/1.15 var(--font);letter-spacing:-.02em;margin:0;color:var(--ink);transition:font-size .18s ease}
+:root .main--rolando .tab-hdr{padding-top:max(9px,env(safe-area-inset-top));padding-bottom:7px;border-bottom-color:var(--border)}
+:root .main--rolando .tab-title{font-size:var(--fs-3xl)}
+@media (prefers-reduced-motion: reduce){.tab-hdr,.tab-title{transition:none}}
 
 /* ── Seletor estilo pílula (segmented control) — usado ao lado do título em
    Painel, Financeiro e Cardápio para trocar entre visões/cardápios ── */
@@ -143,8 +126,15 @@ p,.hint{text-wrap:pretty}
 .tab-actions{display:flex;align-items:center;gap:6px}
 
 /* ── Search ── */
+/* Busca padrão das listas: segunda linha do cabeçalho, pílula branca de
+   44px, lupa à esquerda, foco framboesa — igual em toda tela de lista.
+   .search-wrap/.search-input é a forma com input-pílula; .busca-padrao é
+   a forma com caixa flex (ícone + input + ação opcional dentro). */
 .search-wrap{position:relative;margin-bottom:10px}
-.search-input{width:100%;padding:11px 14px 11px 38px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--text);transition:border-color var(--t),box-shadow var(--t);font-size:var(--fs-md);min-height:48px}
+.search-input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--text);transition:border-color var(--t),box-shadow var(--t);font-size:var(--fs-md);min-height:44px}
+.busca-padrao{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--muted);transition:border-color var(--t),box-shadow var(--t)}
+.busca-padrao:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.busca-padrao input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text)}
 .search-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:var(--fs-md);pointer-events:none}
 
@@ -961,8 +951,7 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 :root:root .rec-resumo { background: var(--surface); border-bottom: 1px solid var(--border); }
 
 /* ── Fundo com ondas e barra de menu (mockup) ── */
-:root:root .hdr { border: 0; box-shadow: none; background: var(--bg); }
-:root:root .tab-hdr { background: var(--bg); border: 0; box-shadow: none; }
+:root:root .tab-hdr { background: var(--bg); box-shadow: none; }
 :root:root .nav { position: relative; overflow: visible; border: 0; border-radius: var(--r-xl) var(--r-xl) 0 0; background: #fff6f5; box-shadow: 0 -4px 18px rgba(123,36,54,.10); }
 :root:root .nav-btn { color: #4a1c26; }
 :root:root .nav-btn i { font-size: var(--fs-4xl); color: #4a1c26; }
@@ -983,15 +972,11 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 
 /* ================================================================
    ATELIER SaaS COMPLETO — composição do protótipo em todas as telas
-   Cabeçalho: contexto pequeno → título serifado → resumo numa linha.
+   Cabeçalho SaaS limpo (regra no topo deste arquivo, .tab-hdr):
+   título sans sem logo/contexto/ícone; serifada só Painel e fichas.
    Lista: um cartão branco, linhas densas com divisória, valor à direita.
    Cartão plano de borda fina; sombra só em elemento flutuante.
 ================================================================ */
-:root:root .tab-hdr { padding: 16px 16px 10px; }
-:root:root .tab-title { font-size: var(--fs-6xl); color: var(--ink); gap: 8px; }
-:root:root .tab-title i { color: var(--accent); font-size: var(--fs-lg); }
-:root:root .tab-subtitle, :root:root .tela-sub { margin-top: 3px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tela-eyebrow { margin: 0 0 1px; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
 
 /* Lista densa do protótipo: nome 1 linha, detalhe 1 linha, valor à direita */
 :root:root .list-row { min-height: 62px; padding: 9px 14px; gap: 11px; }

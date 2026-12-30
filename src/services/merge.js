@@ -154,6 +154,22 @@ function mesclarValor(b, l, r, ctx) {
   return ctx.preferirLocal ? l : r
 }
 
+// PIN do Admin: nunca mesclar campo a campo (sal de um lado + hash do outro
+// = PIN que não confere com número nenhum) e nunca regredir. Se só um lado
+// mudou em relação à base, vale esse lado. Se os dois mudaram — ou não há
+// base, ex.: reconectou o Drive — vale o registro INTEIRO com o carimbo
+// `atualizadoEm` mais novo (criação/troca/remoção gravam o carimbo; registro
+// antigo sem carimbo vale 0). Empate sem carimbos: o desempate genérico.
+function mesclarPin(b, l, r, ctx) {
+  if (igual(l, r)) return l
+  if (igual(b, l)) return r
+  if (igual(b, r)) return l
+  const carimbo = (x) => (ehObj(x) && Number.isFinite(Number(x.atualizadoEm)) ? Number(x.atualizadoEm) : 0)
+  if (carimbo(l) !== carimbo(r)) return carimbo(l) > carimbo(r) ? l : r
+  ctx.conflitos++
+  return ctx.preferirLocal ? l : r
+}
+
 // ── normalização (trabalha em "espaço de uid") ──────────────────────────
 function uidDe(tabela, r) {
   if (TABELAS_UUID.includes(tabela)) return r.uuid
@@ -252,10 +268,13 @@ export function mesclar({ base, local, remote, preferirLocal = false }) {
     }
   }
 
-  // 3) config: valor por chave, mesmo merge
+  // 3) config: valor por chave, mesmo merge — exceto o PIN do Admin, que é
+  // um registro atômico com carimbo próprio (ver mesclarPin).
   const cfg = new Map()
   for (const chave of [...new Set([...B.config.keys(), ...L.config.keys(), ...R.config.keys()])].sort()) {
-    const m = mesclarValor(B.config.get(chave), L.config.get(chave), R.config.get(chave), ctx)
+    const m = chave === 'admin_pin'
+      ? mesclarPin(B.config.get(chave), L.config.get(chave), R.config.get(chave), ctx)
+      : mesclarValor(B.config.get(chave), L.config.get(chave), R.config.get(chave), ctx)
     if (m !== undefined) cfg.set(chave, m)
   }
 

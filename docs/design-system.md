@@ -88,9 +88,11 @@ SaaS limpo com alma de confeitaria, desenhado para 360px (Galaxy A22/A14):
   `--border`), 15% chocolate (`--brown` ação principal, `--ink` texto
   forte), 5% framboesa (`--accent`: salvar, alerta, aba ativa).
   `--caramel` só para gráfico/destaque quente.
-- **Hierarquia sempre igual**: rótulo `--fs-xs` caixa-alta → título
-  serifado (`--font-display`) → seção → texto `--fs-md`/`--fs-lg` →
-  secundário `--fs-sm` em `--muted`. Valor à direita, número tabular.
+- **Hierarquia sempre igual**: título de tela de trabalho sans
+  `--fs-4xl` (22px) semibold; serifada (`--font-display`) só onde a
+  marca aparece — Painel, fichas/modais e números de KPI. Depois:
+  seção → texto `--fs-md`/`--fs-lg` → secundário `--fs-sm` em
+  `--muted`. Valor à direita, número tabular.
 - **Plano, sem sombra pesada**: cartão branco, borda fina, raio
   `--r-lg`; campo raio `--r-md`, altura 50px; toque mínimo 48px.
 - **Sem quebra de linha desnecessária**: título com `text-wrap: balance`,
@@ -117,15 +119,44 @@ faixa avisa isso, e o rodapé vira Fechar/Editar → Concluído.
 
 ### Composição em todas as telas
 
-- **Cabeçalho**: contexto pequeno em caixa-alta framboesa (`contexto` do
-  `TelaHeader`, ex.: Cadastros, Cozinha, Gestão, Vender) → título serifado
-  → resumo numa linha com número real (ex.: "48 receitas", "3 lotes a
-  produzir"). Ícone do título em framboesa, pequeno.
+- **Cabeçalho SaaS limpo** (`TelaHeader`): tela de trabalho diz o
+  nome uma vez só — **título sans 22px semibold na margem de 16px**,
+  alinhado ao conteúdo. Sem logo, sem contexto/eyebrow ("CADASTROS"),
+  sem ícone ao lado do título e **sem subtítulo nenhum** — nem
+  contagem ("48 receitas"), nem descrição da tela, nem selo/tag de
+  status: número e estado vivem onde se age (filtro com contagem,
+  item de menu, barra do lote). Esquerda: voltar nas telas
+  secundárias; nas principais, nada. Direita: **no máximo uma ação
+  essencial** da tela (só ícone com `aria-label`) **+ sync discreto**
+  (`CabecalhoAcoes`): ícone pequeno sem caixa, âmbar pendente/salvando
+  e vermelho erro/conflito, clicável nesses estados — **sincronizado,
+  some**. **Perfil não entra no cabeçalho**: "Vendas da Bete"
+  (consulta) e "Sair do Admin" são cartão de atalho no Painel.
+  **Marca só na entrada**: logo + nome da empresa + saudação serifada
+  no Painel; logo pequena + saudação na tela inicial da Bete.
+  Fichas/modais mantêm título serifado com o nome do item.
+  Etiquetas mantém os passos (são navegação). Telas
+  embutidas/overlay não repetem o sync (`sem-acoes-globais`).
+  **Ao rolar**, o cabeçalho fixo encolhe (título 22→20px, respiro
+  menor) e ganha divisória suave — classe `.main--rolando` posta
+  pelo `App.vue` no `<main>`, com histerese; trocar de aba volta ao
+  topo e ao tamanho cheio. Em 360px nada corta: título inteiro e
+  ação secundária vai pro menu ⋯.
+- **Criar = FAB**: a ação primária de criar (nova receita, insumo,
+  produção avulsa, pedido, novo cliente) é o botão flutuante `+` global
+  (`registerFab`, tokens `--fab-*`), acima da barra inferior, com
+  `aria-label` completo e respiro inferior na lista pra não cobrir o
+  último item — nunca botão com texto disputando o cabeçalho.
 - **Lista**: um cartão branco com linhas densas de ~62–68px, divisória
   fina, nome e detalhe em uma linha cada (reticências), valor à direita
   com número tabular. Foto/ícone em bloco de 40–48px.
 - **KPI**: cartão branco, rótulo pequeno em caixa-alta, número serifado;
   alerta em fundo suave (vermelho/âmbar claro), nunca bloco saturado.
   Sem gradiente marrom e sem sombra em cartão — sombra só em flutuante.
-- **Busca** em pílula branca com foco framboesa; **abas** internas em
-  texto com traço framboesa; **segmentado** em pílula com ativo cacau.
+- **Busca padrão** é a **segunda linha** de toda tela de lista, logo
+  abaixo do título (filtros/chips/segmentado vêm depois): pílula
+  branca de 44px, lupa à esquerda, foco framboesa com anel suave —
+  `.search-wrap`/`.search-input` ou `.busca-padrao` em `main.css`,
+  mesmo formato e posição em Receitas, Estoque, Clientes, Cozinha,
+  Cardápio, Pedidos, Vendas e Caderneta. **Abas** internas em texto
+  com traço framboesa; **segmentado** em pílula com ativo cacau.

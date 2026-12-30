@@ -56,6 +56,9 @@ ajustes do negócio.
 É o aparelho de quem administra a confeitaria. Ele abre tudo:
 
 - **Painel** — o resumo do dia e a lista de compras;
+  No Painel fica também o atalho **Vendas da Bete**, para consultar
+  lojas, clientes e cobranças sem editar nada (e, no modo Admin
+  temporário do aparelho vendedor, o **Sair do Admin**).
 - **Pedidos** e **Cardápio** — encomendas e o cardápio que o cliente vê;
 - **Receitas** — custo e preço de cada produto;
 - **Estoque** — insumos, quantidades e validade;
@@ -404,6 +407,8 @@ Em **Estoque** ficam ingredientes e embalagens.
 - **Produções** mostra os lotes a produzir, ligados às encomendas e
   ao que você planejar, além do histórico do que já foi produzido.
 - Toque em **Iniciar produção** num lote para abrir a **Cozinha**.
+- Produção avulsa (pronta-entrega): botão flutuante **+** no canto
+  inferior de Produções.
 - Na Cozinha, os ingredientes aparecem por receita, para pesar e
   preparar. **Total para pesar** abre recolhido: toque para ver a
   soma de tudo que vai para a balança.

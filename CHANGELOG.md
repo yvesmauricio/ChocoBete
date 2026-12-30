@@ -6,6 +6,66 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Cabeçalhos no padrão SaaS limpo**: tela de trabalho agora é só o
+  título — sans 22px semibold na margem de 16px, alinhado ao
+  conteúdo. Saíram logo, contexto ("CADASTROS", "GESTÃO"…) e ícone
+  ao lado do título de todas as telas (Receitas, Estoque, Produzir,
+  Financeiro, Clientes, Produções, Ajustes, Inteligência, Cardápio,
+  Pedidos, Etiquetas, Vendas e telas internas da Caderneta). A marca
+  ficou onde ela aparece: logo + nome da empresa + saudação serifada
+  no Painel, logo pequena + saudação na tela inicial da Bete, e
+  título serifado nas fichas. O **sync ficou discreto**: ícone
+  pequeno âmbar quando há alteração pendente/salvando e vermelho em
+  erro/conflito (clicável), e **some quando está tudo sincronizado**
+  — vale pro Admin e pra Bete. Ao **rolar a lista**, o cabeçalho
+  fixo encolhe um pouco e ganha uma divisória suave; trocar de aba
+  volta ao topo. A **busca virou a segunda linha padrão** de toda
+  lista (pílula branca de 44px, foco framboesa, mesmo lugar em
+  Receitas, Estoque, Clientes — onde ela subiu pra cima do filtro —,
+  Cozinha, Cardápio, Pedidos, Vendas e Caderneta).
+
+- **Novo cliente virou botão flutuante**: o "+" saiu do cabeçalho de
+  Clientes e virou o FAB **+** na mesma posição de Receitas, Estoque e
+  Produções. Só aparece na tela principal de Clientes do Admin (não na
+  Caderneta embutida nem em somente leitura); o estado vazio continua
+  com o botão "Novo cliente" com texto.
+
+- **Cabeçalhos padronizados, sem subtítulo nem selo**: toda tela agora
+  tem o mesmo cabeçalho — voltar/logo, contexto pequeno, título e no
+  máximo sync/ação essencial. Saíram as contagens ("48 receitas",
+  "32 itens", "N clientes"), as descrições ("Lotes agendados e
+  histórico", "Marca, pedidos, financeiro e backup") e os selos
+  (repor do Estoque, alertas de Receitas, "Modo Vendas",
+  "Somente leitura"). Nada se perdeu: repor continua no filtro
+  **Acabando** (com contagem), a análise de receitas virou item do
+  menu Ferramentas (com a contagem de alertas) e o lote da Cozinha
+  continua no chip "No lote" e na barra fixa.
+
+- **Cabeçalhos sem corte em 360px**: o botão de perfil saiu dos
+  cabeçalhos (disputava com título, resumo e selos) e virou cartão de
+  atalho no Painel — **Vendas da Bete** no aparelho Admin e **Sair do
+  Admin** no modo temporário. No cabeçalho ficou só o sync. O
+  "+ Avulsa" de Produções virou o botão flutuante **+** (igual ao de
+  Receitas/Estoque). Selos de Receitas/Estoque ganharam linha própria
+  sob o título, a Cozinha agrupou pesagem/produções/limpar lote no
+  menu ⋯, "Novo cliente" virou só ícone no cabeçalho e o selo
+  "Modo Vendas" da vendedora desceu pra linha da data. Resumo de tela
+  agora quebra de linha em vez de cortar com reticências.
+
+- **PIN do Admin não fica mais "inválido" depois de trocar de perfil**:
+  o PIN recém-criado podia ser substituído pela cópia antiga do Drive
+  na sincronização ao entrar como Vendedor. Agora criar/trocar/remover
+  o PIN grava um carimbo, sobe na hora e o sync nunca regride o PIN
+  pra uma versão mais velha.
+
+- **Cabeçalho único no app inteiro**: acabou o cabeçalho duplo (barra de
+  logo + título da janela). Agora é uma linha só: voltar ou logo
+  pequena à esquerda, contexto/título/resumo no centro e ações da tela
+  + sync/perfil à direita. O nome da empresa aparece só no Painel. Na
+  tela da vendedora, logo pequena ao lado da saudação, com sync e
+  engrenagem à direita como já era. O conteúdo sobe cerca de 60px em
+  todas as telas do Admin.
+
 - **Tela da vendedora**: atalho **Montar kit** oculto por enquanto (o
   passo a passo continua em Cardápio → Kits) e o **Pix já abre
   expandido**, com o QR pronto pra escanear mesmo sem valor definido —

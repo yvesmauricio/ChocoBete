@@ -34,16 +34,16 @@ const emit = defineEmits(['update:modelValue', 'abrir-filtros'])
 </script>
 
 <style scoped>
-.rb { padding: 2px 16px 8px; }
+.rb { padding: 0 0 8px; }
 
 /* Campo único: input + botão de filtro dentro da mesma borda */
 .rb-campo {
   position: relative; display: flex; align-items: center;
-  height: 42px; border: 1.5px solid var(--border); border-radius: var(--r-full);
+  height: 44px; border: 1px solid var(--border); border-radius: var(--r-full);
   background: var(--surface);
   transition: border-color var(--t), box-shadow var(--t);
 }
-.rb-campo:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(62, 31, 27, .08); }
+.rb-campo:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 .rb-lupa { position: absolute; left: 14px; color: var(--muted); font-size: var(--fs-md); pointer-events: none; }
 .rb-input {

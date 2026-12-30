@@ -110,7 +110,7 @@ function aoCriarPin() {
   semPin.value = false
   liberado.value = true
   s.notify('PIN salvo')
-  s.agendarSync() // o PIN vale em todos os aparelhos: vai junto com o backup
+  s.syncImediato() // o PIN vale em todos os aparelhos: sobe já, não espera o próximo sync
 }
 
 async function sincronizar() {

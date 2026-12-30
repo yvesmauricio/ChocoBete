@@ -2,14 +2,9 @@
   <div class="tab-financeiro">
 
     <!-- ── Cabeçalho ───────────────────────────────────── -->
-    <div class="tab-hdr">
-      <div class="tab-hdr-top">
-        <div>
-          <p class="tela-eyebrow">Gestão</p>
-          <h2 class="tab-title"><i class="fas fa-money-check-dollar"></i> Financeiro</h2>
-        </div>
+    <TelaHeader titulo="Financeiro">
         <!-- ── Seletor de grupo (estilo seletor, igual ao Painel) ── -->
-        <div ref="grupoStripEl" class="seg-control">
+        <div ref="grupoStripEl" class="seg-control fin-grupo">
           <button v-for="g in grupos" :key="g.id" class="seg-btn"
             :ref="el => setGrupoRef(el, g.id)"
             :class="{ active: grupoAtivo === g.id }"
@@ -17,7 +12,6 @@
             {{ g.label }}
           </button>
         </div>
-      </div>
 
       <!-- ── Navegação de abas ────────────────────────── -->
       <div ref="abaStripEl" class="aba-nav">
@@ -29,7 +23,7 @@
           <i :class="aba.icon"></i> {{ aba.label }}
         </button>
       </div>
-    </div>
+    </TelaHeader>
 
     <!-- ═══ ABA: IMPORTAR ═══ -->
     <template v-if="abaAtiva === 'importar'">
@@ -1092,6 +1086,7 @@
 <script setup>
 import { ref, reactive, computed, nextTick, onMounted, watch } from 'vue'
 import ImportadorExtrato from '../components/ImportadorExtrato.vue'
+import TelaHeader from '../components/TelaHeader.vue'
 import ImportadorItau from '../components/ImportadorItau.vue'
 import ImportadorBancoBrasil from '../components/ImportadorBancoBrasil.vue'
 
@@ -1970,13 +1965,9 @@ onMounted(() => s.carregarFinanceiro())
 .sel-fechar-btn:active { background: rgba(255,255,255,.22); }
 
 /* ── Cabeçalho ─── */
-.tab-hdr { 
-  padding: 14px 16px 0; background: var(--surface); border-bottom: 1px solid var(--border); 
-  flex-shrink: 0; 
-  position: sticky; top: 0; z-index: var(--z-sticky);
-}
-
-.hdr-actions { display: flex; gap: 6px; }
+/* Cabeçalho padrão (main.css); aqui só o respiro de baixo some,
+   porque a navegação de abas é a última faixa do cabeçalho. */
+.tab-financeiro .tab-hdr { padding-bottom: 0; }
 .tab-financeiro .aba-btn { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; }
 
 /* ── Importadores ─── */
@@ -3144,8 +3135,7 @@ onMounted(() => s.carregarFinanceiro())
 /* Cabeçalho em 360px: título em cima, seletor em largura total embaixo */
 /* clip (não hidden): hidden cria contêiner de rolagem próprio e trava a rolagem da aba no celular */
 .tab-financeiro { overflow-x: clip; }
-.tab-hdr-top { flex-direction: column; align-items: stretch; gap: 10px; }
-.tab-hdr-top .seg-control { width: 100%; }
-.tab-hdr-top .seg-btn { flex: 1; min-width: 0; white-space: nowrap; }
+.fin-grupo { width: 100%; }
+.fin-grupo .seg-btn { flex: 1; min-width: 0; white-space: nowrap; }
 .aba-nav { max-width: calc(100% + 32px); }
 </style>

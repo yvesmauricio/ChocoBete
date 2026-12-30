@@ -36,7 +36,7 @@ watch(() => props.modelValue, v => {
 <style scoped>
 .ec {
   display: flex; gap: 8px; align-items: center;
-  padding: 8px 24px 0 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  margin: 0 -16px; padding: 8px 24px 0 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
   scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-x: contain;
   -webkit-mask-image: linear-gradient(to right, var(--black) calc(100% - 20px), transparent);
           mask-image: linear-gradient(to right, var(--black) calc(100% - 20px), transparent);

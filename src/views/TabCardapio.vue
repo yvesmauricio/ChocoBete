@@ -17,13 +17,13 @@
               <i class="fas fa-arrow-left"></i>
             </button>
             <div>
-              <h2 class="cad-hdr-titulo"><i class="fas fa-book-bookmark"></i> Cardápio</h2>
+              <h2 class="cad-hdr-titulo">Cardápio</h2>
             </div>
           </div>
         </div>
       </div>
     </template>
-    <TelaHeader v-else titulo="Cardápio" icone="fas fa-book-bookmark" contexto="Vender" voltar />
+    <TelaHeader v-else titulo="Cardápio" voltar />
 
     <div class="cad-body cp-body">
 
@@ -3569,14 +3569,13 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
   border-bottom: 1.5px dashed var(--border2);
 }
 .cad-hdr-titulo {
-  font-family: var(--font-hand); font-size: var(--fs-5xl); font-weight: 700; color: var(--brown-dark);
+  font-size: var(--fs-4xl); font-weight: 800; letter-spacing: -.02em; color: var(--ink);
   margin: 0; display: flex; align-items: center; gap: 8px;
 }
-.cad-hdr-titulo i { font-size: var(--fs-2xl); color: var(--gold-dark); }
 .cad-hdr-date { font-size: var(--fs-sm); color: var(--muted); font-weight: 700; margin: 3px 0 0; }
 .cad-hdr-titulo-group { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .cad-hdr-titulo-group > div { min-width: 0; }
-.cad-hdr-titulo-group .cad-hdr-titulo { font-size: var(--fs-4xl); white-space: normal; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+.cad-hdr-titulo-group .cad-hdr-titulo { white-space: normal; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 .cad-hdr-titulo-group .cad-hdr-date { text-transform: none; white-space: normal; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 .cad-hdr-icon-btn {
   width: 36px; height: 36px; border-radius: var(--r-sm); border: 1.5px solid var(--border2);
@@ -3630,8 +3629,9 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
   display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--r-full); padding: 0 14px; height: 44px;
-  color: var(--muted);
+  color: var(--muted); transition: border-color var(--t), box-shadow var(--t);
 }
+.cad-search-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .cad-search-input {
   flex: 1; border: none; background: transparent; font-size: var(--fs-lg);
   color: var(--text); outline: none; font-family: var(--font);

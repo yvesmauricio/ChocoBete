@@ -15,13 +15,12 @@
         <span>{{ s.publicacaoCardapioEmAndamento ? 'Publicando…' : 'Publicar' }}</span>
       </button>
     </Teleport>
-    <div class="tab-hdr rec-hdr">
-      <ReceitasTitulo
-        :analise-carregada="analiseCarregada"
-        :qtd-alertas="alertasAnalise.length" :subtitulo="listaFiltrada.length + (listaFiltrada.length === 1 ? ' receita' : ' receitas')"
-        @abrir-analise="rodarAnaliseReceitas"
-        @abrir-menu="abrirModal('menu-receitas')"
-      />
+    <TelaHeader titulo="Receitas">
+      <template #acoes>
+        <button type="button" class="rec-menu" title="Ferramentas" aria-label="Ferramentas" @click="abrirModal('menu-receitas')">
+          <i class="fas fa-ellipsis-vertical" aria-hidden="true"></i>
+        </button>
+      </template>
 
       <ReceitasBusca v-model="busca" :filtros-ativos="filtrosAtivosQtd" @abrir-filtros="abrirModal('filtros-receitas')" />
 
@@ -44,7 +43,7 @@
           </div>
         </div>
       </Transition>
-    </div>
+    </TelaHeader>
 
     <section class="tab-content lista-cartao">
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
@@ -762,6 +761,10 @@
           <span class="recipe-icon badge-gold"><i class="fas fa-shapes"></i></span>
           <span class="row-info"><span class="row-name">Formas e embalagens</span><span class="row-sub">Catálogo com fotos</span></span>
         </button>
+        <button type="button" class="list-row menu-linha" @click="rodarAnaliseReceitas">
+          <span class="recipe-icon badge-gold"><i class="fas fa-triangle-exclamation"></i></span>
+          <span class="row-info"><span class="row-name">Análise de receitas</span><span class="row-sub">{{ analiseCarregada ? (alertasAnalise.length ? alertasAnalise.length + (alertasAnalise.length === 1 ? ' alerta para revisar' : ' alertas para revisar') : 'Sem alertas') : 'Comparar com a categoria' }}</span></span>
+        </button>
         <button type="button" class="list-row menu-linha" @click="abrirModal('relatorio')">
           <span class="recipe-icon badge-gold"><i class="fas fa-file-lines"></i></span>
           <span class="row-info"><span class="row-name">Relatório</span><span class="row-sub">PDF ou Markdown</span></span>
@@ -984,7 +987,7 @@ import CatalogoFormasModal from '../components/CatalogoFormasModal.vue'
 import { carregarCatalogo, resumoDoItem } from '../modules/catalogoFormas.js'
 import AppListRow from '../components/AppListRow.vue'
 import MenuAcoes from '../components/MenuAcoes.vue'
-import ReceitasTitulo from '../components/receitas/ReceitasTitulo.vue'
+import TelaHeader from '../components/TelaHeader.vue'
 import ReceitasBusca from '../components/receitas/ReceitasBusca.vue'
 import ReceitasTipoTabs from '../components/receitas/ReceitasTipoTabs.vue'
 import ReceitasChips from '../components/receitas/ReceitasChips.vue'
@@ -1901,7 +1904,7 @@ async function rodarAnaliseReceitas() {
   abrirModal('analise-receitas')
 }
 
-// A faixa "Análise" da tela mostra a contagem sem precisar abrir o menu:
+// O item "Análise" do menu Ferramentas mostra a contagem de alertas:
 // calcula quando os dados carregam e de novo quando um modal fecha (ex.: após salvar).
 const analiseCarregada = ref(false)
 function atualizarFaixaAnalise() {
@@ -2156,14 +2159,18 @@ async function excluirDireto(r) {
    uso de .modal-inner (picker de ingredientes) que é intencionalmente edge-to-edge. */
 .modal-inner-padded { padding-left: 16px; padding-right: 16px; }
 
-/* ── Cabeçalho compacto da lista (tokens do ChocoBete) ── */
-.rec-hdr {
-  padding: 4px 0 0;
-  background: var(--paper);
+/* Menu Ferramentas (⋯) na linha do título — ação essencial da tela */
+.rec-menu {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 40px; height: 40px; margin-right: -8px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink); font-size: var(--fs-xl); cursor: pointer;
+  transition: background var(--t), transform var(--t);
 }
+.rec-menu:active { background: rgba(62, 31, 27, .08); transform: scale(.92); }
+.rec-menu:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 /* Nível 3 entra/sai animando a altura (grid 0fr → 1fr); sem variação não ocupa nada */
 .rec-var { display: grid; grid-template-rows: 1fr; }
-.rec-var-inner { min-height: 0; overflow: hidden; padding: 0 16px; }
+.rec-var-inner { min-height: 0; overflow: hidden; }
 .rec-var-inner > * { margin: 2px 0 8px; }
 .rec-var-enter-active, .rec-var-leave-active { transition: grid-template-rows var(--t), opacity var(--t); }
 .rec-var-enter-from, .rec-var-leave-to { grid-template-rows: 0fr; opacity: 0; }

@@ -13,7 +13,6 @@
       <div class="vc-hdr-txt">
         <div class="vc-hdr-titulo">Vendas</div>
         <div class="vc-hdr-sub">
-          <span class="vc-pill"><i class="fas fa-eye"></i> Somente leitura</span>
           <span class="vc-atualizado" :class="{ 'vc-atualizado--erro': estado === 'erro' }">{{ rotuloAtualizacao }}</span>
         </div>
       </div>
@@ -629,12 +628,8 @@ function statusClasse(f) {
 .vc-hdr-btn:active { transform: scale(.94); background: var(--accent-soft); }
 .vc-hdr-btn:disabled { opacity: .7; }
 .vc-hdr-txt { flex: 1; min-width: 0; }
-.vc-hdr-titulo { font: 400 var(--fs-5xl)/1.15 var(--font-display); font-synthesis: none; color: var(--ink); letter-spacing: -.01em; }
+.vc-hdr-titulo { font-size: var(--fs-4xl); font-weight: 800; line-height: 1.15; color: var(--ink); letter-spacing: -.02em; }
 .vc-hdr-sub { display: flex; align-items: center; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
-.vc-pill {
-  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: var(--r-full);
-  background: var(--accent-soft); color: var(--accent); font-size: var(--fs-sm); font-weight: 800; letter-spacing: .02em;
-}
 .vc-atualizado { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .vc-atualizado--erro { color: var(--red-dim); }
 
@@ -686,10 +681,11 @@ function statusClasse(f) {
 }
 .vc-aba.sel { background: var(--surface); color: var(--brown-dark);  }
 .vc-busca {
-  display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; margin-bottom: 14px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--muted);
+  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; margin-bottom: 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-full); color: var(--muted);
+  transition: border-color var(--t), box-shadow var(--t);
 }
-.vc-busca:focus-within { border-color: var(--brown); }
+.vc-busca:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .vc-busca input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-family: var(--font); font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
 /* Esconde o "x" nativo do input type=search (já existe o nosso botão de limpar) */
 .vc-busca input { -webkit-appearance: none; appearance: none; }
