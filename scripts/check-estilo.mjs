@@ -30,7 +30,7 @@ function arquivos(dir) {
 
 const problemas = []
 for (const file of arquivos(join(RAIZ, 'src'))) {
-  if (file.endsWith('tokens.css') || file.includes('/icones/')) continue
+  if (file.endsWith('tokens.css') || file.includes('/icones/') || file.endsWith('cardapio-publico.css')) continue // página pública tem escala própria (não usa tokens do app)
   let text = readFileSync(file, 'utf8')
   if (file.endsWith('.vue')) {
     text = [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n')

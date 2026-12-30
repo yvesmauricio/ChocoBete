@@ -4,14 +4,15 @@
   "type": "module",
   "scripts": {
     "icones": "node scripts/gerar-icones.mjs",
-    "predev": "npm run icones",
+    "predev": "npm run icones && npm run assets:cardapio",
     "dev": "vite",
-    "prebuild": "npm run icones",
+    "prebuild": "npm run icones && npm run assets:cardapio",
     "build": "vite build",
     "preview": "vite preview",
     "check:estilo": "node scripts/check-estilo.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
-    "lint": "eslint src functions scripts tests vite.config.js"
+    "lint": "eslint src functions scripts tests vite.config.js",
+    "assets:cardapio": "node scripts/gerar-assets-cardapio.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0",

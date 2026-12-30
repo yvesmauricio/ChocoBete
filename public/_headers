@@ -47,3 +47,10 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
+
+# CSS/JS compartilhado das páginas públicas: nome versionado, cache longo.
+/cardapio-publico-v1.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v1.js
+  Cache-Control: public, max-age=31536000, immutable

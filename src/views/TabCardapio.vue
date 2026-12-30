@@ -3202,6 +3202,18 @@ async function atualizarLinkDaFolha() {
   compartilharAberto.value = false
 }
 
+// Ponte do botão "Publicar" de outras telas (Receitas): o App monta esta
+// tela escondida ao receber a solicitação; aqui a gente publica de verdade
+// e conclui — sem isto o botão ficava em "Publicando…" para sempre.
+watch(() => s.solicitacaoPublicacaoCardapio, async (solicitacao) => {
+  if (!solicitacao || !s.publicacaoCardapioEmAndamento) return
+  try {
+    await publicarAlteracoes()
+  } finally {
+    s.concluirPublicacaoCardapio()
+  }
+}, { immediate: true })
+
 
 /**
  * Monta o que precisa ser publicado de um cardápio (Festa ou Dia a dia). O que está aberto na
@@ -3224,7 +3236,7 @@ async function publicarUmCardapio({ dados, cfgPub, usarServidor, empresaComNumer
   empresaComNumero = { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }
   if (usarServidor) {
     const htmlServidor = gerarHtmlPedidoInterativo({
-      config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: dados.config.pedido_direto_whatsapp ? '' : '/api/pedido',
+      config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: dados.config.pedido_direto_whatsapp ? '' : '/api/pedido', assetsExternos: true,
     })
     await publicarCardapioD1({
       id: dados.id, html: await caberNoServidor(htmlServidor), config: dados.config, grupos: dados.grupos,
@@ -3232,7 +3244,7 @@ async function publicarUmCardapio({ dados, cfgPub, usarServidor, empresaComNumer
     })
     return { url: urlPublicaFinal({ ...cfgPub, caminho }).replace(/\.html$/, '') }
   }
-  const html = gerarHtmlPedidoInterativo({ config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id })
+  const html = gerarHtmlPedidoInterativo({ config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, assetsExternos: true })
   return publicarArquivoGitHub(html, { caminho })
 }
 
