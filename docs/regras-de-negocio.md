@@ -43,15 +43,23 @@ precisa ser atualizado na mesma entrega.
   silenciosa. A margem das Receitas (boa: 50–65%) é sobre a venda sem
   custos fixos/fiados; a "sobra" do Preço Certo desconta isso e por
   isso é menor; a meta do kit é do kit inteiro, com caixa/extras.
-- Formação de custos do kit inclui **caixa + extras + montagem** do
-  formato (montagem é campo opcional do kit); formato não encontrado
-  ou embalagem sem custo marca custo parcial.
+- Formação de custos do kit inclui **embalagens + tempo de montar** do
+  formato; formato não encontrado ou embalagem itemizada sem custo
+  marca custo parcial.
 
 ## Kits: trufas + adicional
 
-- Ao criar um kit montável, lança-se um **valor adicional genérico**
-  (embalagem, laço, montagem) somado ao preço dos sabores no modo
-  "soma". É um atalho deliberado, mesmo existindo a aba detalhada.
+- Ao criar um kit montável, são **dois lados separados**: o
+  **adicional cobrado do cliente** (aba Preço, somado aos sabores no
+  modo "soma") e o **custo das embalagens** (aba Embalagem, entra só
+  no custo). Ex.: 2 trufas de R$ 7,00 + R$ 5,00 cobrados, gastando
+  R$ 2,00 de caixa/laço → sobra de R$ 3,00 da montagem.
+- O custo das embalagens pode ser **valor fechado digitado**
+  (`custo_embalagem`, R$/kit, opcional/aditivo — formato antigo sem o
+  campo vale 0), sem detalhar item a item. Se houver caixa/extras
+  itemizados, o manual soma como complemento ("outros custos"), nunca
+  substitui nem é ignorado. O tempo de montar é campo à parte,
+  opcional: se a sobra do adicional já paga o trabalho, fica zerado.
 - No detalhe da encomenda aparece a quebra: **quanto é das trufas e
   quanto é o adicional, por kit** (ex.: 2 trufas de R$ 7,00 + R$ 5,00
   de adicional). O adicional é a diferença para o subtotal gravado no

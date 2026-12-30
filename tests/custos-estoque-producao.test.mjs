@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { criarCustos } from '../src/store/custos.js'
 import { criarAnalytics } from '../src/store/analytics.js'
-import { custoDoKit, custoFixoKit, quebraPrecoKit, precoDoKit, precoInteiro, normalizarFormato } from '../src/modules/kitsMontaveis.js'
+import { custoDoKit, custoFixoKit, custoEmbalagemKit, quebraPrecoKit, precoDoKit, precoInteiro, normalizarFormato } from '../src/modules/kitsMontaveis.js'
 import { infoDoLote, infoDosPedidos } from '../src/modules/loteInfo.js'
 import { proximaValidade } from '../src/modules/validade.js'
 import { conferirEstoqueProducao, textoAvisoEstoque, aplicarMovimentoEstoque } from '../src/modules/estoqueProducao.js'
@@ -190,4 +190,31 @@ test('C2: listaPrecoCerto marca custo incompleto e põe antes dos ok', () => {
   assert.equal(parcial.custoIncompleto, true)
   assert.deepEqual(parcial.faltandoCusto, ['Leite'])
   assert.ok(lista.indexOf(parcial) < lista.findIndex(p => p.uuid === 'ok'))
+})
+
+// ── Kit: custo manual das embalagens (cobrado x custo) ──
+test('kit: custo manual das embalagens entra no custo sem itemizar', () => {
+  // Exemplo do Yves: 2 trufas de R$ 7 + R$ 5 cobrados de adicional, R$ 2 gastos de embalagem.
+  const f = normalizarFormato({ capacidade: 2, preco_modo: 'soma', adicional: 5, custo_embalagem: 2 })
+  assert.equal(precoDoKit(f, [{ preco: 7, qtd: 2 }]), 19) // preço não muda pelo custo
+  const emb = custoEmbalagemKit(f, { custoProduto: () => 0 })
+  assert.deepEqual([emb.manual, emb.itemizado, emb.total, emb.temItens], [2, 0, 2, false])
+  assert.equal(custoFixoKit(f, { custoProduto: () => 0 }).custo, 2)
+  assert.equal(custoDoKit(f, { escolhas: [{ uuid: 's1', qtd: 2 }], custoSabor: () => 1, custoProduto: () => 0 }), 4)
+})
+
+test('kit: manual soma como complemento quando há caixa/extras itemizados', () => {
+  const f = normalizarFormato({ capacidade: 2, caixa_uuid: 'caixa', custo_embalagem: 0.5, montagem: 1 })
+  const emb = custoEmbalagemKit(f, { custoProduto })
+  assert.deepEqual([emb.manual, emb.itemizado, emb.total, emb.temItens], [0.5, 2, 2.5, true])
+  assert.equal(custoFixoKit(f, { custoProduto }).custo, 3.5) // embalagens + tempo de montar
+})
+
+test('kit: formato antigo sem custo_embalagem continua valendo (0, sem faltando)', () => {
+  const antigo = normalizarFormato({ id: 'velho', capacidade: 5, adicional: 5 })
+  assert.equal(antigo.custo_embalagem, 0)
+  const fixo = custoFixoKit(antigo, { custoProduto: () => 0 })
+  assert.equal(fixo.custo, 0)
+  assert.deepEqual(fixo.faltando, [])
+  assert.equal(normalizarFormato({ custo_embalagem: -3 }).custo_embalagem, 0) // negativo vira 0
 })

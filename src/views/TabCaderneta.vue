@@ -134,6 +134,8 @@
         <section class="cd-bloco">
           <header class="cd-bloco-cab"><h3>Outros atalhos</h3></header>
           <div class="cd-atalhos">
+            <!-- Atalho "Montar kit" oculto por enquanto a pedido do Yves (2026-12-30):
+                 o passo a passo continua acessível pelo Cardápio > Kits. -->
             <button class="cd-atalho" @click="irPara('cardapio')">
               <i class="fas fa-utensils"></i><span>Cardápio</span>
             </button>
@@ -170,7 +172,7 @@
          Cardápio Digital foi feito pra rolar junto com o scroll ambiente da
          página (mesmo esquema do perfil do Yves), não com scroll interno
          próprio como as outras telas da Bete. -->
-    <TabCardapio v-else-if="tela === 'cardapio'" standalone :forcar-edicao="cardapioForcarEdicao" :abrir-pedidos="cardapioAbrirPedidos" :abrir-hoje="cardapioAbrirHoje" @fechar="irPara('dashboard')" />
+    <TabCardapio v-else-if="tela === 'cardapio'" standalone :forcar-edicao="cardapioForcarEdicao" :abrir-pedidos="cardapioAbrirPedidos" :abrir-hoje="cardapioAbrirHoje" :abrir-kits="cardapioAbrirKits" @fechar="irPara('dashboard')" />
 
     <!-- Cadastro de clientes (atalho do dashboard). Tem nome próprio de propósito: 'clientes' é a
          lista de clientes DA LOJA no fluxo do fiado (Loja → Cliente → Venda) e os dois não podem
@@ -1806,12 +1808,15 @@ const cardapioAbrirPedidos = ref(false)
 // true = a próxima vez que a tela 'cardapio' montar deve abrir direto "O que tenho hoje"
 // (botão do dashboard). Ao fechar/publicar, o Cardápio emite 'fechar' e volta pro dashboard.
 const cardapioAbrirHoje = ref(false)
+// true = ao montar, abre direto o passo a passo de kits (atalho "Montar kit" do dashboard)
+const cardapioAbrirKits = ref(false)
 
 function irPara(dest, opts = {}) {
   tela.value = dest
   cardapioForcarEdicao.value = dest === 'cardapio' ? !!opts.forcarEdicao : false
   cardapioAbrirPedidos.value = dest === 'cardapio' ? !!opts.abrirPedidos : false
   cardapioAbrirHoje.value = dest === 'cardapio' ? !!opts.abrirHoje : false
+  cardapioAbrirKits.value = dest === 'cardapio' ? !!opts.abrirKits : false
 
   // Garante o carregamento dos dados ao trocar de tela
   if (dest === 'lojas')       carregarLojas()
@@ -1908,7 +1913,9 @@ async function carregarDashboard() {
 const valorCobrancaTexto = ref('') // já formatado (ex: "25,90") — mesmo padrão "bancário" usado no resto do app
 const pixCopiado = ref(false)
 // Valor da cobrança é opcional: começa fechado (QR sem valor); "Definir valor" expande o campo.
-const pixAberto = ref(false)
+// Pix expandido por padrão: o QR pode ser escaneado mesmo sem valor definido
+// (o cliente digita o valor no banco dele) — decisão do Yves em 2026-12-30.
+const pixAberto = ref(true)
 const pagtosAbertos = ref(false)
 const definindoValor = ref(false)
 const inputValorPix = ref(null)
@@ -5852,6 +5859,8 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 /* Atalhos: grade 2×2, botões horizontais de 48px */
 .cd-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .cd-atalho { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; height: 48px; padding: 0 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--ink); font-family: var(--font); text-align: left; cursor: pointer; transition: transform var(--t), background var(--t); }
+.cd-atalho--largo { grid-column: 1 / -1; }
+.cd-atalho small { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
 .cd-atalho:active { transform: scale(.97); background: var(--paper); }
 .cd-atalho i { flex-shrink: 0; width: 20px; text-align: center; font-size: var(--fs-xl); color: var(--accent); }
 .cd-atalho span { flex: 1; min-width: 0; font-size: var(--fs-md); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

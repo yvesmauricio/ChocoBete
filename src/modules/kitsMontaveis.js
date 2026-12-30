@@ -28,8 +28,9 @@ export const FORMATO_DEFAULT = () => ({
   extras: [],             // [{ uuid, qtd }] — laço/fita (cm), etiqueta etc. — entram no custo
   preco_modo: 'soma',     // 'soma' = soma dos sabores + adicional | 'fixo' = preço fechado
   preco_fixo: 0,
-  adicional: 0,           // R$ somado no modo 'soma' (caixa, laço, montagem)
-  montagem: 0,            // R$/kit da montagem (opcional, campo novo): entra no CUSTO, não no preço
+  adicional: 0,           // R$/kit COBRADO do cliente no modo 'soma' (montagem/embalagem) — entra no PREÇO
+  custo_embalagem: 0,     // R$/kit que a embalagem CUSTA (manual, opcional): entra no CUSTO, não no preço
+  montagem: 0,            // R$/kit do tempo de montar (opcional): entra no CUSTO, não no preço
   margem: 40,             // % de lucro desejado sobre o preço de venda
 })
 
@@ -46,6 +47,7 @@ export function normalizarFormato(f) {
   x.preco_modo = x.preco_modo === 'fixo' ? 'fixo' : 'soma'
   x.preco_fixo = Math.max(0, Number(x.preco_fixo) || 0)
   x.adicional = Math.max(0, Number(x.adicional) || 0)
+  x.custo_embalagem = Math.max(0, Number(x.custo_embalagem) || 0) // formato antigo sem o campo = 0
   x.montagem = Math.max(0, Number(x.montagem) || 0)
   x.ativo = x.ativo !== false
   x.margem = Math.max(0, Math.min(90, Number(x.margem ?? 40) || 0))
@@ -98,23 +100,41 @@ export function custoDoKit(formato, { escolhas = null, opcoes = [], custoSabor, 
 }
 
 /**
- * Custo fixo de 1 kit, sem os sabores: caixa + extras + montagem (se houver).
- * `faltando` lista os uuids de caixa/extras sem custo (removidos ou sem preço):
- * quem exibe marca "custo parcial" em vez de tratar como zero silencioso.
- * existeProduto(uuid) é opcional; sem ele, custo zero conta como faltando.
+ * Custo das embalagens de 1 kit, dos dois jeitos de lançar:
+ * - itemizado: caixa + extras do cadastro (custo exato, baixa de estoque);
+ * - manual (`custo_embalagem`): valor fechado digitado (ex.: "gasto uns R$ 2"),
+ *   pra quem não quer detalhar item a item.
+ * Os dois SOMAM: sem itens, o manual é o custo das embalagens; com itens, ele
+ * é só o complemento ("outros custos") — nunca substitui nem some em silêncio.
  */
-export function custoFixoKit(formato, { custoProduto, existeProduto = null }) {
+export function custoEmbalagemKit(formato, { custoProduto, existeProduto = null }) {
   const faltando = []
-  let custo = Math.max(0, Number(formato?.montagem) || 0)
+  let itemizado = 0
   const somar = (uuid, qtd) => {
     if (!uuid || !(qtd > 0)) return
     const unit = Number(custoProduto(uuid)) || 0
     if (!(unit > 0) || (existeProduto && !existeProduto(uuid))) faltando.push(uuid)
-    custo += unit * qtd
+    itemizado += unit * qtd
   }
   somar(formato?.caixa_uuid, 1)
   for (const e of formato?.extras || []) somar(e.uuid, Number(e.qtd) || 0)
-  return { custo: round2(custo), faltando, montagem: Math.max(0, Number(formato?.montagem) || 0) }
+  const manual = Math.max(0, Number(formato?.custo_embalagem) || 0)
+  const temItens = Boolean(formato?.caixa_uuid) || (formato?.extras || []).some(e => e?.uuid && Number(e.qtd) > 0)
+  return { manual: round2(manual), itemizado: round2(itemizado), total: round2(manual + itemizado), temItens, faltando }
+}
+
+/**
+ * Custo fixo de 1 kit, sem os sabores: embalagens (itemizadas + manual) +
+ * tempo de montagem (se houver). `faltando` lista os uuids de caixa/extras
+ * sem custo (removidos ou sem preço): quem exibe marca "custo parcial" em
+ * vez de tratar como zero silencioso. O manual nunca entra em `faltando`:
+ * quem digitou o valor declarou o custo.
+ * existeProduto(uuid) é opcional; sem ele, custo zero conta como faltando.
+ */
+export function custoFixoKit(formato, { custoProduto, existeProduto = null }) {
+  const emb = custoEmbalagemKit(formato, { custoProduto, existeProduto })
+  const montagem = Math.max(0, Number(formato?.montagem) || 0)
+  return { custo: round2(emb.total + montagem), faltando: emb.faltando, montagem, custoEmbalagem: emb.total }
 }
 
 /**

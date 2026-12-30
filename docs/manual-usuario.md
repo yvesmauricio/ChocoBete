@@ -188,8 +188,8 @@ salvar de novo — provavelmente é a mesma venda tocada duas vezes.
 ### Cobrar com Pix (QR code)
 
 1. Abra a cobrança da cliente (ou o cartão do Pix na Caderneta).
-2. O QR fica **recolhido** para não ocupar a tela. Toque no título do
-   Pix para abrir.
+2. O QR já abre **expandido**, pronto para escanear — mesmo sem valor
+   definido, o cliente digita o valor no banco dele.
 3. Se quiser, defina o valor antes de mostrar o código — o cliente
    paga com o valor já preenchido.
 4. Mostre o QR para a cliente escanear, ou envie pela conversa.
@@ -257,6 +257,24 @@ Se um dia você tentar cadastrar a mesma pessoa em outra loja com o
 mesmo telefone, o app reconhece e oferece mover o cadastro em vez de
 duplicar.
 
+### Montar e ver os kits
+
+Pelo **Cardápio → Kits**, você abre a lista de kits
+(nome, quantas unidades cabem, preço a partir de e a sobra por kit).
+Toque num kit — ou em **Novo kit** — e siga o passo a passo:
+
+1. **Caixa**: nome, quantas unidades cabem e o que pode entrar.
+2. **Embalagem**: quanto você **gasta** de caixa e laço (pode ser um
+   valor fechado, ex.: R$ 2,00).
+3. **Preço**: quanto você **cobra** do cliente pela montagem (ex.:
+   R$ 5,00). A tela mostra cobrado − gasto = sobra.
+4. **Sabores**: monte a caixa como a cliente faria e confira custo,
+   preço de venda e lucro.
+
+Use **Continuar** e **Voltar** para andar pelos passos (ou toque no
+número do passo para pular direto). **Salvar** fica à mão em qualquer
+passo. Fechar volta para a Caderneta.
+
 ### Outras coisas úteis na Caderneta
 
 - **Clientes** (atalho): lista de clientes com busca.
@@ -313,7 +331,15 @@ Para montar:
 3. Ajuste as configurações: taxa de entrega, sinal no Pix, pedido
    mínimo, antecedência de encomenda e aviso no topo.
 4. Kits montáveis (o cliente escolhe os sabores) ficam em
-   **Montar Kits**.
+   **Montar kit**, em passo a passo (Caixa → Embalagem → Preço →
+   Sabores; a vendedora chega pelo **Cardápio → Kits** da
+   Caderneta). Separe os dois lados: no passo **Preço**, o
+   **adicional cobrado do cliente** (ex.: R$ 5,00 pela montagem);
+   no passo **Embalagem**, o **custo das embalagens** — pode
+   ser um valor fechado digitado (ex.: R$ 2,00 de caixa e laço), sem
+   precisar cadastrar item a item. Com os dois lançados, a tela mostra
+   cobrado − custo = sobra. Caixa/laço do cadastro são opcionais, para
+   custo exato; se usar, o valor fechado vira só complemento.
 
 #### Publicar o cardápio
 

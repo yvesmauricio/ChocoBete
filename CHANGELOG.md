@@ -6,6 +6,37 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Tela da vendedora**: atalho **Montar kit** oculto por enquanto (o
+  passo a passo continua em Cardápio → Kits) e o **Pix já abre
+  expandido**, com o QR pronto pra escanear mesmo sem valor definido —
+  o cliente digita o valor no banco dele.
+
+- **Kit em passo a passo, com atalho pra vendedora**: a montagem/edição
+  de kits virou assistente de 4 passos — 1 Caixa, 2 Embalagem (quanto
+  gasta), 3 Preço (quanto cobra, com cobrado − gasto = sobra) e
+  4 Sabores (montar e conferir custo/preço/lucro) — com indicador de
+  passo, Voltar/Continuar, resumo sempre visível e Salvar à mão em
+  qualquer passo. A lista de kits mostra nome, capacidade, preço a
+  partir de e sobra por kit. Na Caderneta da vendedora, o atalho
+  **Montar kit** abre direto essa tela (mesma permissão de edição que
+  ela já tinha pelo Cardápio) e fechar volta pra Caderneta.
+
+- **Simulação do kit mostra a quebra do custo**: em Sabores, sob o
+  "Custo real" aparece de onde ele vem quando há embalagem ou tempo de
+  montar lançados (ex.: "sabores R$ X + embalagens R$ 2,00"), pra ficar
+  claro que a embalagem já está contabilizada. Sem custo de embalagem,
+  nada muda na tela.
+
+- **Kit: cobrado × custo das embalagens, sem precisar itemizar**: na
+  edição do kit, a aba Preço agora diz "Adicional cobrado do cliente
+  (R$/kit)" e a aba Embalagem ganhou "Custo das embalagens (R$/kit)" —
+  valor fechado digitado (ex.: cobra R$ 5,00, gasta R$ 2,00), que entra
+  no custo e na formação de custos sem precisar cadastrar caixa/laço
+  item a item. Se houver caixa/extras itemizados, o campo vira "Outros
+  custos de embalagem" e soma como complemento. Com os dois lados
+  lançados, a edição mostra cobrado − custo = sobra. "Montagem" virou
+  "Custo do tempo de montar (opcional)". Kits antigos não mudam.
+
 - **"Não foi possível abrir esta tela" sem beco sem saída**: logo após
   atualizar, o app antigo podia pedir uma tela com nome antigo, já apagada
   do servidor, e "Recarregar o app" devolvia a mesma cópia guardada,

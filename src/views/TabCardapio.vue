@@ -1264,6 +1264,8 @@ const props = defineProps({
   abrirPedidos: { type: Boolean, default: false },
   // true = ao montar, abre direto "O que tenho hoje" (cartão do painel)
   abrirHoje: { type: Boolean, default: false },
+  // true = ao montar, abre direto o passo a passo de kits (atalho "Montar kit" da Bete)
+  abrirKits: { type: Boolean, default: false },
 })
 const emit = defineEmits(['fechar'])
 
@@ -1277,12 +1279,14 @@ const cardapioAtivoIndex = computed(() => Math.max(0, CARDAPIOS.findIndex(c => c
 // claro, no título do modal de Configurações, qual dos dois está sendo
 // editado (cada um tem capa/prazo/sinal/link totalmente independentes).
 const cardapioAtivoObj = computed(() => CARDAPIOS.find(c => c.id === cardapioAtivo.value))
-const kitsModalAberto = ref(false)
+const kitsModalAberto = ref(!!props.abrirKits)
 // Admin: o item "Kits" do menu abre este mesmo cadastro direto. Ao fechar, volta para onde a pessoa estava
 // (Painel, Cardápio...). Sem origem conhecida (app aberto direto em Kits), cai no Painel.
 function fecharKits() {
   kitsModalAberto.value = false
   if (!props.standalone && s.tab === 'kits') s.voltar()
+  // Veio pelo atalho "Montar kit" da Bete: fechar volta direto pra Caderneta dela.
+  else if (props.standalone && props.abrirKits) emit('fechar')
 }
 watch(() => s.tab, (aba) => { if (!props.standalone && aba === 'kits') kitsModalAberto.value = true })
 onMounted(() => { if (!props.standalone && s.tab === 'kits') kitsModalAberto.value = true })
@@ -1512,7 +1516,7 @@ onMounted(async () => {
   // forcarEdicao pula esse modo — a pessoa veio de outra tela justamente
   // pra editar (ex: "Editar no Cardápio" ao lançar um fiado). abrirPedidos
   // também pula — a intenção ali é ver os pedidos salvos, não o cardápio.
-  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos && !irHoje) {
+  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos && !props.abrirKits && !irHoje) {
     telaCheiaAberta.value = true
   }
   if (props.abrirPedidos) { pedidosPainelAberto.value = true; buscarPedidosDoSiteAgora() }
