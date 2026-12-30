@@ -103,14 +103,16 @@ defineEmits(['file-change', 'update:contaId', 'desfazer'])
 
 <style scoped>
 .importador-wrap { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-.itau .pagbank .bb .upload-card { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px dashed var(--border2); border-radius: var(--r-md); background: var(--cream); position: relative; cursor: pointer; }
+/* position:relative é essencial: sem ele o .file-input (absolute inset:0)
+   se ancora no .shell e cobre a tela inteira, travando a rolagem da aba. */
+.upload-card { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px dashed var(--border2); border-radius: var(--r-md); background: var(--cream); position: relative; cursor: pointer; }
 .upload-icon { width: 42px; height: 42px; border-radius: var(--r-md); background: var(--surface); color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.itau .upload-icon { color: var(--blue); }
-.bb .upload-icon { background: #eaf1ff; color: var(--blue); }
+.upload-card.itau .upload-icon { color: var(--blue); }
+.upload-card.bb .upload-icon { background: #eaf1ff; color: var(--blue); }
 .upload-copy { min-width: 0; display: flex; flex-direction: column; }
 .upload-copy strong { font-size: var(--fs-md); color: var(--brown-dark); }
 .upload-copy span { font-size: var(--fs-sm); color: var(--muted); }
-.file-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .upload-card.disabled { opacity: .55; cursor: not-allowed; }
 .upload-card.disabled .file-input { cursor: not-allowed; }
 .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }

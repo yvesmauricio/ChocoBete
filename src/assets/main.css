@@ -19,7 +19,7 @@ button{cursor:pointer;font-family:var(--font);touch-action:manipulation}
 
 /* ── Shell ── */
 .shell{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;background:var(--bg);position:relative;overflow:hidden}
-.main{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:max(96px,calc(72px + env(safe-area-inset-bottom)));-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:max(96px,calc(72px + env(safe-area-inset-bottom)));-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 /* Perfil da Bete não tem AppNav (barra inferior global) — o espaço extra
    reservado acima é só pra ela, então zeramos aqui pra caderneta ocupar
    a tela toda. As telas internas da Bete cuidam da própria rolagem. */

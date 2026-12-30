@@ -6,6 +6,10 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Rolagem da aba Importar corrigida**: o seletor do cartão de upload
+  estava quebrado e o campo de arquivo invisível cobria a tela inteira,
+  capturando o toque e travando a rolagem. Agora ele fica só sobre o
+  cartão "Escolher arquivo" e a aba rola normalmente.
 - **Pix na conta da empresa é de cliente**: Pix recebido novo na conta
   marcada como empresarial entra direto como Receita de Vendas, sem ir
   para "A classificar" (transferência de conta própria continua
