@@ -1,0 +1,25 @@
+{
+  "hash": "42eb8a46",
+  "configHash": "8312f34d",
+  "lockfileHash": "e3b0c442",
+  "browserHash": "4f7b3494",
+  "optimized": {
+    "vue": {
+      "src": "../../node_modules/vue/dist/vue.runtime.esm-bundler.js",
+      "file": "vue.js",
+      "fileHash": "3fdedd10",
+      "needsInterop": false
+    },
+    "pinia": {
+      "src": "../../node_modules/pinia/dist/pinia.mjs",
+      "file": "pinia.js",
+      "fileHash": "62b2b7b4",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-IDNWF7QM": {
+      "file": "chunk-IDNWF7QM.js"
+    }
+  }
+}

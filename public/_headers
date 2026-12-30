@@ -40,3 +40,10 @@
 # a regra explícita garante que nenhuma camada (CDN, proxy) o segure.
 /sw.js
   Cache-Control: no-cache, must-revalidate
+
+# Segurança básica em todas as rotas
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()

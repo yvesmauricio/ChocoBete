@@ -26,11 +26,6 @@
             <i class="fas" :class="mes.variacao >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'"></i>
             {{ mes.variacao >= 0 ? '+' : '' }}{{ mes.variacao }}% comparado ao mesmo período do mês passado
           </div>
-          <div class="gn-kpi-trio">
-            <div class="gn-kpi-sub"><span>Recebido</span><b>{{ R$(mes.recebido) }}</b></div>
-            <div class="gn-kpi-sub"><span>A receber</span><b>{{ R$(mes.aReceber) }}</b></div>
-            <div class="gn-kpi-sub" :class="{ alerta: mes.atrasado > 0 }"><span>Atrasado</span><b>{{ R$(mes.atrasado) }}</b></div>
-          </div>
         </div>
 
         <div v-if="mes.lucro > 0 || mes.lucroMedio > 0" class="gn-lucro">
@@ -38,11 +33,6 @@
             <span><i class="fas fa-piggy-bank"></i> Sobra estimada no mês</span>
             <b>{{ R$(mes.lucro) }}</b>
           </div>
-          <template v-if="metaRetirada > 0">
-            <div class="gn-barra"><div class="gn-barra-fill" :style="{ width: Math.min(100, Math.round((mes.lucro / metaRetirada) * 100)) + '%' }"></div></div>
-            <div class="gn-lucro-meta">Sua meta de retirada: {{ R$(metaRetirada) }}/mês · média recente: {{ R$(mes.lucroMedio) }}</div>
-          </template>
-          <div v-else class="gn-lucro-meta">Defina sua meta de retirada em Ajustes para ver quanto falta.</div>
           <div v-if="mes.coberturaCusto !== null && mes.coberturaCusto < 90" class="gn-aviso">
             <i class="fas fa-circle-info"></i> Cálculo aproximado: {{ mes.coberturaCusto }}% do vendido tem custo conhecido nas receitas.
           </div>
@@ -528,18 +518,10 @@ function executarAcao(a) {
 .gn-pilula b { font-family: var(--mono); color: var(--surface); }
 .gn-kpi-comp { margin-top: 8px; font-size: var(--fs-sm); font-weight: 700; display: flex; align-items: center; gap: 6px; }
 .gn-kpi-comp.sobe { color: #b9f0c4; } .gn-kpi-comp.desce { color: var(--orange-soft); }
-.gn-kpi-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-.gn-kpi-sub { padding: 7px 9px; border-radius: var(--r-sm); background: rgba(255,255,255,.1); min-width: 0; }
-.gn-kpi-sub span { display: block; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: rgba(255,255,255,.7); }
-.gn-kpi-sub b { font-family: var(--mono); font-size: var(--fs-md); }
-.gn-kpi-sub.alerta { background: var(--red); }
 .gn-lucro { margin-top: 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  }
 .gn-lucro-linha { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-md); font-weight: 700; color: var(--brown-dark); }
 .gn-lucro-linha i { color: var(--gold-dark); margin-right: 6px; }
 .gn-lucro-linha b { font-family: var(--mono); font-size: var(--fs-xl); color: var(--green); }
-.gn-barra { height: 8px; background: var(--cream-deep); border-radius: var(--r-full); margin: 8px 0 4px; overflow: hidden; }
-.gn-barra-fill { height: 100%; background: var(--green); border-radius: var(--r-full); transition: width .4s; }
-.gn-lucro-meta { font-size: var(--fs-sm); color: var(--muted); }
 .gn-aviso { margin-top: 8px; font-size: var(--fs-sm); color: var(--muted); display: flex; gap: 6px; align-items: flex-start; }
 
 /* Passos */

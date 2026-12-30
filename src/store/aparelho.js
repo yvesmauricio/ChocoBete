@@ -4,7 +4,7 @@
 // backup nem no sync, senão um aparelho viraria o outro.
 //
 // O PIN do Admin, ao contrário, é um dado do NEGÓCIO: vai no backup e vale em
-// todos os aparelhos. Guardamos só o hash (SHA-256 com sal), nunca o número.
+// todos os aparelhos. Guardamos só o hash (PBKDF2 com sal), nunca o número.
 import { ref } from 'vue'
 import { configGet, configSet } from '../db.js'
 
@@ -37,8 +37,19 @@ export async function salvarAparelho({ nome, papel }) {
 // ── PIN do Admin ─────────────────────────────────────────────
 const hex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('')
 
-async function hashPin(pin, salt) {
+const ITERACOES_PIN = 150_000
+
+async function hashPin(pin, salt, iteracoes = ITERACOES_PIN) {
   if (!globalThis.crypto?.subtle) throw new Error('SEM_CRYPTO')
+  const chave = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pin)), 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: iteracoes },
+    chave, 256)
+  return hex(bits)
+}
+
+// Formato antigo (SHA-256 puro): só pra conferir e migrar no primeiro acerto.
+async function hashPinLegado(pin, salt) {
   const dados = new TextEncoder().encode(`${salt}:${pin}`)
   return hex(await crypto.subtle.digest('SHA-256', dados))
 }
@@ -53,7 +64,7 @@ export async function temPin() {
 export async function definirPin(pin) {
   if (!pinValido(pin)) throw new Error('PIN_INVALIDO')
   const salt = hex(crypto.getRandomValues(new Uint8Array(12)))
-  await configSet(CHAVE_PIN, { salt, hash: await hashPin(pin, salt) })
+  await configSet(CHAVE_PIN, { v: 2, salt, iter: ITERACOES_PIN, hash: await hashPin(pin, salt) })
 }
 
 export async function removerPin() {
@@ -70,8 +81,15 @@ export async function verificarPin(pin) {
   const v = await configGet(CHAVE_PIN, null)
   if (!v?.hash || !v?.salt) return true
   if (segundosTravado() > 0) throw new Error('PIN_TRAVADO')
-  const ok = (await hashPin(String(pin || ''), v.salt)) === v.hash
-  if (ok) { erros = 0; return true }
+  const digitado = String(pin || '')
+  const ok = v.v === 2
+    ? (await hashPin(digitado, v.salt, v.iter || ITERACOES_PIN)) === v.hash
+    : (await hashPinLegado(digitado, v.salt)) === v.hash
+  if (ok) {
+    erros = 0
+    if (v.v !== 2) await definirPin(digitado) // migra o hash antigo pra PBKDF2
+    return true
+  }
   if (++erros >= 5) { erros = 0; travadoAte = Date.now() + 30_000 }
   return false
 }

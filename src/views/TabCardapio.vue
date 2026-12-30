@@ -489,11 +489,11 @@
 
             <div class="cx-bloco--lista">
               <label class="cx-linha-switch">
-                <span class="cx-linha-txt"><strong>Pedido direto pelo WhatsApp</strong><small>Ligado, o link publicado não usa o servidor: o cliente monta o pedido e um toque abre o seu WhatsApp com tudo escrito. Desligado, vale o modo tradicional (pedido pelo servidor). Vale ao publicar de novo.</small></span>
+                <span class="cx-linha-txt"><strong>Pedido direto pelo WhatsApp</strong><small>Cliente monta o pedido e cai no seu WhatsApp. Vale ao publicar.</small></span>
                 <input type="checkbox" role="switch" class="cx-switch" v-model="config.pedido_direto_whatsapp" @change="salvar">
               </label>
               <label class="cx-linha-switch">
-                <span class="cx-linha-txt"><strong>Pagamento no cardápio</strong><small>Desligado, o pedido vai direto para o WhatsApp: recebimento e pagamento ficam para combinar na conversa, sem exigir nome ou telefone.</small></span>
+                <span class="cx-linha-txt"><strong>Pagamento no cardápio</strong><small>Desligado, pagamento combina na conversa do WhatsApp.</small></span>
                 <input type="checkbox" role="switch" class="cx-switch" v-model="config.pagamento_ativo" @change="salvar">
               </label>
               <label class="cx-linha-switch">
@@ -531,23 +531,23 @@
           <div v-if="secaoConfig === 'exibicao'" class="cx-sec-corpo">
             <div class="cx-bloco--lista">
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="config.mostrar_foto_itens !== false" @click="config.mostrar_foto_itens = config.mostrar_foto_itens === false; salvar()">
-                <span class="cx-linha-txt"><strong><i class="fas fa-image"></i> Mostrar foto em cada sabor</strong><small>Desligado, só o banner da categoria aparece. As fotos continuam guardadas.</small></span>
+                <span class="cx-linha-txt"><strong><i class="fas fa-image"></i> Mostrar foto em cada sabor</strong><small>Desligado, só o banner da categoria.</small></span>
                 <span class="cp-switch" :class="{ on: config.mostrar_foto_itens !== false }"><span class="cp-switch-bola"></span></span>
               </button>
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="config.mostrar_descricao_itens !== false" @click="config.mostrar_descricao_itens = config.mostrar_descricao_itens === false; salvar()">
-                <span class="cx-linha-txt"><strong><i class="fas fa-align-left"></i> Mostrar descrição dos sabores</strong><small>Vale para o PDF e a imagem. No cardápio digital (online e balcão) a descrição só aparece ao ampliar a foto.</small></span>
+                <span class="cx-linha-txt"><strong><i class="fas fa-align-left"></i> Mostrar descrição dos sabores</strong><small>No PDF e na imagem; no digital, ao ampliar a foto.</small></span>
                 <span class="cp-switch" :class="{ on: config.mostrar_descricao_itens !== false }"><span class="cp-switch-bola"></span></span>
               </button>
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="!!config.mostrar_peso" @click="config.mostrar_peso = !config.mostrar_peso; salvar()">
-                <span class="cx-linha-txt"><strong><i class="fas fa-scale-balanced"></i> Mostrar peso de cada sabor</strong><small>Ex.: "30 g" ao lado do nome — no cardápio online, no balcão e no PDF. Vem do "Peso por unidade" da receita (ou do total dos ingredientes ÷ rendimento).<template v-if="config.mostrar_peso && itensSemPeso.length"> {{ itensSemPeso.length }} {{ itensSemPeso.length === 1 ? 'item ainda está' : 'itens ainda estão' }} sem peso e {{ itensSemPeso.length === 1 ? 'não mostra' : 'não mostram' }} nada: {{ itensSemPeso.slice(0, 4).map(i => i.nome).join(', ') }}{{ itensSemPeso.length > 4 ? '…' : '' }}.</template></small></span>
+                <span class="cx-linha-txt"><strong><i class="fas fa-scale-balanced"></i> Mostrar peso de cada sabor</strong><small>Ex.: “30 g” ao lado do nome, vindo da receita.<template v-if="config.mostrar_peso && itensSemPeso.length"> {{ itensSemPeso.length }} {{ itensSemPeso.length === 1 ? 'item ainda está' : 'itens ainda estão' }} sem peso e {{ itensSemPeso.length === 1 ? 'não mostra' : 'não mostram' }} nada: {{ itensSemPeso.slice(0, 4).map(i => i.nome).join(', ') }}{{ itensSemPeso.length > 4 ? '…' : '' }}.</template></small></span>
                 <span class="cp-switch" :class="{ on: config.mostrar_peso }"><span class="cp-switch-bola"></span></span>
               </button>
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="config.destacar_lucrativos !== false" @click="config.destacar_lucrativos = config.destacar_lucrativos === false; salvar()">
-                <span class="cx-linha-txt"><strong><i class="fas fa-coins"></i> Mais lucrativos primeiro</strong><small>Os 3 sabores que mais dão lucro em R$ abrem cada categoria e têm preferência no "Leve junto". Sua ordem vale para os demais. A cliente não vê custo nem lucro.</small></span>
+                <span class="cx-linha-txt"><strong><i class="fas fa-coins"></i> Mais lucrativos primeiro</strong><small>Top 3 de lucro abrem cada categoria. Cliente não vê lucro.</small></span>
                 <span class="cp-switch" :class="{ on: config.destacar_lucrativos !== false }"><span class="cp-switch-bola"></span></span>
               </button>
               <button type="button" class="cx-linha-switch" role="switch" :aria-checked="!!config.abrir_tela_cheia_padrao" @click="config.abrir_tela_cheia_padrao = !config.abrir_tela_cheia_padrao; salvar()">
-                <span class="cx-linha-txt"><strong><i class="fas fa-store"></i> Abrir sempre em tela cheia</strong><small>Ideal pra deixar o celular no balcão. O botão Editar fica escondido: segure o cadeado por 1 segundo pra editar.</small></span>
+                <span class="cx-linha-txt"><strong><i class="fas fa-store"></i> Abrir sempre em tela cheia</strong><small>Pra balcão. Editar: segure o cadeado por 1s.</small></span>
                 <span class="cp-switch" :class="{ on: config.abrir_tela_cheia_padrao }"><span class="cp-switch-bola"></span></span>
               </button>
             </div>
