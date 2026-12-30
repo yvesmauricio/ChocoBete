@@ -491,6 +491,14 @@ abra de novo. O ChocoBete guarda uma cópia para abrir rápido e
 funcionar sem internet; fechar e reabrir faz ele buscar a versão nova.
 Se ainda assim não atualizar, confira a internet do aparelho.
 
+### Apareceu "Não foi possível abrir esta tela"
+
+Isso costuma acontecer logo depois de atualizar o app: a cópia antiga
+procura uma tela que já mudou de nome na versão nova. Toque em
+**Recarregar o app** — ele busca a versão nova de verdade, sem apagar
+seus dados. Precisa de internet; se estiver sem, conecte e tente de
+novo pelo mesmo botão.
+
 ### Mudei o preço e o cliente continua vendo o antigo
 
 Editar no app não publica sozinho. Toque em **Publicar** (Receitas ou

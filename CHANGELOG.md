@@ -6,6 +6,13 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **"Não foi possível abrir esta tela" sem beco sem saída**: logo após
+  atualizar, o app antigo podia pedir uma tela com nome antigo, já apagada
+  do servidor, e "Recarregar o app" devolvia a mesma cópia guardada,
+  repetindo o erro. Agora o botão aplica a versão nova ou força a
+  atualização completa (sem apagar dados), com "Recarregando…" e aviso
+  honesto se estiver sem internet. O mesmo caminho aparece em aviso
+  quando o erro acontece fora de uma aba.
 - **Rolagem da aba Importar corrigida**: o seletor do cartão de upload
   estava quebrado e o campo de arquivo invisível cobria a tela inteira,
   capturando o toque e travando a rolagem. Agora ele fica só sobre o

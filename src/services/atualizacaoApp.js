@@ -8,9 +8,11 @@
 import { ref } from 'vue'
 import { registerSW } from 'virtual:pwa-register'
 import { versaoInstalada, consultarVersaoPublicada, descreverFalhaVersao } from './versaoApp.js'
+import { ehErroDeChunk } from './erros.js'
 
 export const novaVersao = ref(false)   // há versão nova pronta pra aplicar?
 export const aviso = ref(true)         // o aviso está visível? (o "Depois" apenas esconde)
+export const falhaChunk = ref(false)   // uma tela não carregou (chunk antigo sumiu após atualizar)
 
 let updateSW = null
 let registro = null   // registro do service worker (pra pedir verificação manual)
@@ -65,6 +67,38 @@ export function aplicarAtualizacao() {
 
 export function adiarAtualizacao() {
   aviso.value = false
+}
+
+export function adiarFalhaChunk() {
+  falhaChunk.value = false
+}
+
+/**
+ * Recarrega pelo caminho forte, para sair do beco "Não foi possível abrir esta
+ * tela": location.reload() sozinho pode devolver a mesma casca antiga do
+ * service worker, que pede de novo o chunk com hash antigo e repete o erro.
+ * Com versão nova pronta, aplica ela; senão força a atualização completa
+ * (remove SW/cache do app, sem apagar dados). Lança erro se estiver offline
+ * ou o servidor não responder — quem chamou mostra a mensagem, sem loop.
+ */
+export async function recarregarAppForte() {
+  if (novaVersao.value) { aplicarAtualizacao(); return }
+  await forcarAtualizacaoCompleta()
+}
+
+let recuperacaoChunkIniciada = false
+
+/**
+ * Captura erro de chunk fora das telas sob demanda (que já têm a AbaErro) e
+ * liga `falhaChunk` para o banner oferecer o mesmo caminho forte. Uma única
+ * vez por abertura e NUNCA recarrega sozinho: quem decide é o usuário.
+ */
+export function iniciarRecuperacaoChunk() {
+  if (recuperacaoChunkIniciada) return
+  recuperacaoChunkIniciada = true
+  const conferir = (mensagem) => { if (ehErroDeChunk(mensagem)) falhaChunk.value = true }
+  window.addEventListener('error', (e) => conferir(e.message || e.error))
+  window.addEventListener('unhandledrejection', (e) => conferir(e.reason))
 }
 
 const esperar = (ms) => new Promise(r => setTimeout(r, ms))

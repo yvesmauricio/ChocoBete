@@ -10,12 +10,44 @@
         <button class="upd-btn upd-btn--sec" @click="adiarAtualizacao">Depois</button>
         <button class="upd-btn upd-btn--pri" @click="aplicarAtualizacao">Atualizar</button>
       </div>
+      <div v-else-if="falhaChunk" class="upd-banner" role="alert">
+        <i class="fas fa-triangle-exclamation upd-icon"></i>
+        <div class="upd-texto">
+          <strong>Uma tela não carregou</strong>
+          <span>{{ falha || 'O app foi atualizado. Recarregue para continuar.' }}</span>
+        </div>
+        <button class="upd-btn upd-btn--sec" :disabled="recarregando" @click="adiarFalhaChunk">Depois</button>
+        <button class="upd-btn upd-btn--pri" :disabled="recarregando" @click="recarregar">
+          {{ recarregando ? 'Recarregando…' : 'Recarregar' }}
+        </button>
+      </div>
     </Transition>
   </Teleport>
 </template>
 
 <script setup>
-import { novaVersao, aviso, aplicarAtualizacao, adiarAtualizacao } from '../services/atualizacaoApp.js'
+import { ref } from 'vue'
+import {
+  novaVersao, aviso, aplicarAtualizacao, adiarAtualizacao,
+  falhaChunk, adiarFalhaChunk, recarregarAppForte
+} from '../services/atualizacaoApp.js'
+
+// Erro de chunk (tela antiga pedindo arquivo que sumiu após atualizar):
+// mesmo caminho forte da AbaErro, sem recarregar sozinho.
+const recarregando = ref(false)
+const falha = ref('')
+
+async function recarregar() {
+  if (recarregando.value) return
+  recarregando.value = true
+  falha.value = ''
+  try {
+    await recarregarAppForte() // recarrega a página se der certo
+  } catch (err) {
+    recarregando.value = false
+    falha.value = err?.message || 'Não consegui recarregar agora. Confira a internet.'
+  }
+}
 </script>
 
 <style scoped>
@@ -45,6 +77,7 @@ import { novaVersao, aviso, aplicarAtualizacao, adiarAtualizacao } from '../serv
   padding: 8px 14px; font-size: var(--fs-sm); font-weight: 700;
   cursor: pointer; flex-shrink: 0;
 }
+.upd-btn:disabled { opacity: .6; cursor: default; }
 .upd-btn--pri { background: var(--gold-light); color: var(--brown-dark); }
 .upd-btn--sec { background: transparent; color: rgba(255, 255, 255, .8); padding: 8px 6px; font-weight: 600; }
 
