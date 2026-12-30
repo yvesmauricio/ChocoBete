@@ -25,14 +25,19 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // Estilo do cardápio público: arquivo ÚNICO e consolidado em
 // src/assets/cardapio-publico.css (layout clássico + cores/fontes do sistema,
 // sem camada de tema por cima). Publicado no servidor/GitHub, a página
-// referencia /cardapio-publico-v7.css|js (cache longo); balcão/arquivo embute
+// referencia /cardapio-publico-v8.css|js (cache longo); balcão/arquivo embute
 // o mesmo conteúdo (autossuficiente). public/tema-atelier.css só existe pra
-// página antiga já publicada (asset v6 ou anterior) e é gerado deste CSS.
+// página antiga já publicada (asset v7 ou anterior) e é gerado deste CSS.
 import CARDAPIO_PUBLICO_CSS from '../assets/cardapio-publico.css?raw'
 import CARDAPIO_PUBLICO_JS from '../assets/cardapio-publico.js?raw'
 // Logo padrão da ChocoBete como data URI (?inline), versão maior (600 px,
 // sobre fundo branco) pro PDF impresso ficar nítido.
 import LOGO_PDF_PADRAO from '../assets/logo-chocobete-pdf.jpg?inline'
+
+// Sprite dos ícones do cardápio (antes máscaras url(data:) no CSS): SVG inline
+// não depende de img-src — CSP restrita (default-src https:) bloqueia data: —
+// e funciona no balcão offline. Uso: <svg class="ic ic-card"><use href="#ic-card"/></svg>.
+const ICONES_SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ic-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x='3.5' y='5' width='17' height='15.5' rx='3'/><path d='M3.5 10h17M8 3v4M16 3v4'/></symbol><symbol id="ic-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x='5' y='10.5' width='14' height='10' rx='2.5'/><path d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/></symbol><symbol id="ic-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x='3' y='5.5' width='18' height='13' rx='3'/><path d='M3 10h18M7 15h3'/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/></symbol><symbol id="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x='8.5' y='8.5' width='11' height='11' rx='2.5'/><path d='M15.5 8.5V6.5A2.5 2.5 0 0 0 13 4H6.5A2.5 2.5 0 0 0 4 6.5V13a2.5 2.5 0 0 0 2.5 2.5h2'/></symbol><symbol id="ic-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d='M5 8.5h14l-1 11H6z'/><path d='M9 8.5V7a3 3 0 0 1 6 0v1.5'/></symbol><symbol id="ic-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d='M4 11 12 4l8 7'/><path d='M6 9.5V20h12V9.5'/><path d='M10 20v-5h4v5'/></symbol><symbol id="ic-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d='M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z'/></symbol><symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d='m5 12.5 4.5 4.5L19 7.5' stroke-width='2.1'/></symbol><symbol id="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d='M6 6l12 12M18 6 6 18'/></symbol><symbol id="ic-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d='M12 4 2.8 19.5h18.4z'/><path d='M12 10v4.2M12 17v.1'/></symbol><symbol id="ic-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d='M20.5 4 3.5 11l6.5 2.5L12.5 20z'/><path d='M10 13.5 20.5 4'/></symbol><symbol id="ic-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d='M4 12h15M13 6l6 6-6 6' stroke-width='1.9'/></symbol><symbol id="ic-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx='12' cy='12' r='8.5'/><path d='M12 11v5M12 7.8v.1'/></symbol><symbol id="ic-diamond" viewBox="0 0 24 24" fill="currentColor"><path d='M12 3l9 9-9 9-9-9z'/></symbol><symbol id="ic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d='m6 9 6 6 6-6'/></symbol><symbol id="ic-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d='m15 6-6 6 6 6'/></symbol></svg>`
 
 // R$() do utils.js não prefixa o símbolo (é usado com rótulos como "Venda:" já
 // no contexto). Aqui o preço aparece sozinho pro cliente, então formatamos
@@ -857,10 +862,10 @@ function politicaLinhas(config, { incluirPrazo = true } = {}) {
   const linhas = []
   const dias = Number(config?.antecedencia_dias || 0)
   if (incluirPrazo && dias > 0) {
-    linhas.push(`<i class="ic ic-calendar" aria-hidden="true"></i>Encomendas com <b>${dias} dia${dias === 1 ? '' : 's'} de antecedência</b>.`)
+    linhas.push(`<svg class="ic ic-calendar" aria-hidden="true"><use href="#ic-calendar"/></svg>Encomendas com <b>${dias} dia${dias === 1 ? '' : 's'} de antecedência</b>.`)
   }
   if (config?.sinal_ativo && config?.sinal_texto) {
-    linhas.push(`<i class="ic ic-lock" aria-hidden="true"></i>${config.sinal_texto}`)
+    linhas.push(`<svg class="ic ic-lock" aria-hidden="true"><use href="#ic-lock"/></svg>${config.sinal_texto}`)
   }
   return linhas
 }
@@ -1044,8 +1049,8 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         <div class="ip-modal-total"><span>Total</span><strong id="ip-r-total">R$ 0,00</strong></div>
         ${comEscolhaRapido ? `<div class="ip-r-rotulo">Como você quer receber?</div>
         <div class="ip-r-chips">
-          <button type="button" id="ip-r-ch-retirada" class="ip-r-chip" aria-pressed="false" onclick="rapidoEscolher('retirada')"><i class="ic ic-bag" aria-hidden="true"></i>Vou retirar</button>
-          <button type="button" id="ip-r-ch-entrega" class="ip-r-chip" aria-pressed="false" onclick="rapidoEscolher('entrega')"><i class="ic ic-home" aria-hidden="true"></i>Quero entrega</button>
+          <button type="button" id="ip-r-ch-retirada" class="ip-r-chip" aria-pressed="false" onclick="rapidoEscolher('retirada')"><svg class="ic ic-bag" aria-hidden="true"><use href="#ic-bag"/></svg>Vou retirar</button>
+          <button type="button" id="ip-r-ch-entrega" class="ip-r-chip" aria-pressed="false" onclick="rapidoEscolher('entrega')"><svg class="ic ic-home" aria-hidden="true"><use href="#ic-home"/></svg>Quero entrega</button>
         </div>` : ''}
         <div class="ip-modal-cliente">
           <label class="ip-modal-cliente-campo"><span>Seu nome</span><input id="ip-r-nome" type="text" placeholder="Como posso te chamar?" autocomplete="name"></label>
@@ -1074,7 +1079,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         <div class="ip-r-priv">Usamos seu nome${comEscolhaRapido ? '' : ', WhatsApp e endereço'} só para entregar este pedido.</div>
       </div>
       <div id="ip-r-ok" class="ip-modal-sucesso">
-        <div class="ip-modal-sucesso-check"><i class="ic ic-check" aria-hidden="true"></i></div>
+        <div class="ip-modal-sucesso-check"><svg class="ic ic-check" aria-hidden="true"><use href="#ic-check"/></svg></div>
         <div id="ip-r-ok-titulo" class="ip-modal-sucesso-texto">Pedido registrado!</div>
         <div id="ip-r-ok-sub" class="ip-modal-sucesso-sub"></div>
         <div id="ip-r-ok-itens" class="ip-recibo"></div>
@@ -1082,10 +1087,10 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
           <p id="ip-r-ok-pg" class="ip-ok-nota" style="display:none;"></p>
           <div id="ip-r-pix" style="display:none;">
             <textarea id="ip-r-pix-codigo" class="ip-modal-pix-codigo" readonly style="display:none;"></textarea>
-            <button type="button" id="ip-r-pix-btn" class="ip-btn-grande ip-btn-pix" onclick="copiarPixRapido()"><i class="ic ic-copy" aria-hidden="true"></i>Copiar código PIX</button>
+            <button type="button" id="ip-r-pix-btn" class="ip-btn-grande ip-btn-pix" onclick="copiarPixRapido()"><svg class="ic ic-copy" aria-hidden="true"><use href="#ic-copy"/></svg>Copiar código PIX</button>
             <div class="ip-modal-pix-dica" id="ip-r-pix-dica">Cole no app do seu banco, em Pix copia e cola.</div>
           </div>
-          <a id="ip-r-whats" class="ip-btn-grande ip-btn-sec" href="#" target="_blank" rel="noopener" style="display:none;"><i class="ic ic-chat" aria-hidden="true"></i>Avisar no WhatsApp</a>
+          <a id="ip-r-whats" class="ip-btn-grande ip-btn-sec" href="#" target="_blank" rel="noopener" style="display:none;"><svg class="ic ic-chat" aria-hidden="true"><use href="#ic-chat"/></svg>Avisar no WhatsApp</a>
           <button type="button" class="ip-r-voltar" onclick="fecharPedidoRapido()">Fechar</button>
         </div>
       </div>
@@ -1099,7 +1104,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       <div id="ip-d-leve"></div>
       <div class="ip-modal-total"><span>Total</span><strong id="ip-d-total">R$ 0,00</strong></div>
       <label class="ip-modal-cliente-campo" style="margin-top:14px;"><span>Seu nome (opcional)</span><input id="ip-d-nome" type="text" placeholder="Como posso te chamar?" autocomplete="name"></label>
-      <div class="ip-aviso-whats"><i class="ic ic-chat" aria-hidden="true"></i>Entrega, horário e pagamento serão combinados direto no WhatsApp.</div>
+      <div class="ip-aviso-whats"><svg class="ic ic-chat" aria-hidden="true"><use href="#ic-chat"/></svg>Entrega, horário e pagamento serão combinados direto no WhatsApp.</div>
       <div id="ip-d-erro" class="ip-endereco-erro" style="display:none;" role="alert"></div>
       <button type="button" id="ip-d-enviar" class="ip-btn-grande ip-btn-whats" onclick="enviarPedidoDireto()">Enviar pedido no WhatsApp</button>
       <button type="button" class="ip-r-voltar" onclick="fecharPedidoDireto()">Voltar e ajustar os itens</button>
@@ -1137,7 +1142,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 
   const avisoSemNumero = !numero ? `
     <div class="ip-politica ip-politica--alerta">
-      <div class="ip-politica-titulo"><i class="ic ic-alert" aria-hidden="true"></i>Número não configurado</div>
+      <div class="ip-politica-titulo"><svg class="ic ic-alert" aria-hidden="true"><use href="#ic-alert"/></svg>Número não configurado</div>
       <div class="ip-politica-linha">Este arquivo ainda não tem o WhatsApp da loja configurado — peça pra loja gerar de novo antes de enviar o pedido.</div>
     </div>` : ''
 
@@ -1184,7 +1189,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
           <span class="categoria-selecionados" id="kit-selecionados"></span>
         </span>
       </span>
-      <span class="categoria-chevron"><i class="ic ic-chevron" aria-hidden="true"></i></span>
+      <span class="categoria-chevron"><svg class="ic ic-chevron" aria-hidden="true"><use href="#ic-chevron"/></svg></span>
     </button>
     <div class="categoria-itens kit-itens">
       ${kitsAtivos.map((k, i) => `
@@ -1253,7 +1258,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
             ${selo}
           </span>
         </span>
-        <span class="categoria-chevron"><i class="ic ic-chevron" aria-hidden="true"></i></span>
+        <span class="categoria-chevron"><svg class="ic ic-chevron" aria-hidden="true"><use href="#ic-chevron"/></svg></span>
       </button>
       <div class="categoria-itens ip-grade${fotosLigadas ? '' : ' ip-grade--sem-foto'}" id="ip-cat-itens-${catIdx}">
       ${g.itens.map(item => {
@@ -1277,16 +1282,16 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
           : item.foto
             ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto" ${attrsAmpliar} aria-label="Ampliar foto de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><img src="${escHtml(item.foto)}" alt="" loading="lazy" decoding="async"></button>`
             : item.descricao
-              ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto ip-item-semfoto" ${attrsAmpliar} aria-label="Ver detalhes de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><i class="ic ic-diamond" aria-hidden="true"></i></button>`
-              : `<div class="ip-item-avatar ip-item-semfoto" aria-hidden="true"><i class="ic ic-diamond" aria-hidden="true"></i></div>`
+              ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto ip-item-semfoto" ${attrsAmpliar} aria-label="Ver detalhes de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><svg class="ic ic-diamond" aria-hidden="true"><use href="#ic-diamond"/></svg></button>`
+              : `<div class="ip-item-avatar ip-item-semfoto" aria-hidden="true"><svg class="ic ic-diamond" aria-hidden="true"><use href="#ic-diamond"/></svg></div>`
         const infoBtn = !fotosLigadas && item.descricao
-          ? `<button type="button" class="ip-item-info-btn" ${attrsAmpliar} aria-label="Ver detalhes de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><i class="ic ic-info" aria-hidden="true"></i></button>`
+          ? `<button type="button" class="ip-item-info-btn" ${attrsAmpliar} aria-label="Ver detalhes de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><svg class="ic ic-info" aria-hidden="true"><use href="#ic-info"/></svg></button>`
           : ''
         const pesoTxt = config?.mostrar_peso ? formatarPeso(item.peso) : ''
         const detalhes = [
-          item.destaque ? '<span class="item-selo-destaque"><i class="ic ic-diamond" aria-hidden="true"></i>Mais pedido</span>' : '',
+          item.destaque ? '<span class="item-selo-destaque"><svg class="ic ic-diamond" aria-hidden="true"><use href="#ic-diamond"/></svg>Mais pedido</span>' : '',
           pesoTxt ? `<span class="ip-item-peso">${pesoTxt}</span>` : '',
-          item.sobEncomenda ? '<span class="ip-item-encomenda"><i class="ic ic-clock" aria-hidden="true"></i>sob encomenda</span>' : ''
+          item.sobEncomenda ? '<span class="ip-item-encomenda"><svg class="ic ic-clock" aria-hidden="true"><use href="#ic-clock"/></svg>sob encomenda</span>' : ''
         ].filter(Boolean)
         return `
         <div class="ip-item ip-item--compacto">
@@ -1330,13 +1335,14 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 ${assetsExternos
-  ? '<link rel="stylesheet" href="/cardapio-publico-v7.css">'
+  ? '<link rel="stylesheet" href="/cardapio-publico-v8.css">'
   : `<style>${CARDAPIO_PUBLICO_CSS}</style>`}
 </head>
 <body${modoBalcao ? '' : ' class="ip-online"'}>
+  ${ICONES_SPRITE}
   ${!modoBalcao ? `
   <header class="ip-topo">
-    <a class="ip-topo-voltar" href="/pedido" aria-label="Voltar para o início"><i class="ic ic-arrow ic-voltar" aria-hidden="true"></i>Início</a>
+    <a class="ip-topo-voltar" href="/pedido" aria-label="Voltar para o início"><svg class="ic ic-arrow ic-voltar" aria-hidden="true"><use href="#ic-arrow"/></svg>Início</a>
     <div class="ip-topo-titulo"><span class="ip-topo-marca">${escHtml(nome)}</span>${config.subtitulo ? ` <span class="ip-topo-sub">• ${escHtml(config.subtitulo)}</span>` : ''}</div>
     <button type="button" class="ip-topo-share" aria-label="Compartilhar este cardápio" onclick="compartilharCardapio()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>
@@ -1344,7 +1350,7 @@ ${assetsExternos
   </header>
 ` : ''}
 
-  ${!modoBalcao && cardapioId === 'diaadia' && config.aviso_pedidos?.trim() ? `<div class="ip-aviso-topo"><i class="ic ic-clock" aria-hidden="true"></i>${escHtml(config.aviso_pedidos.trim())}</div>` : ''}
+  ${!modoBalcao && cardapioId === 'diaadia' && config.aviso_pedidos?.trim() ? `<div class="ip-aviso-topo"><svg class="ic ic-clock" aria-hidden="true"><use href="#ic-clock"/></svg>${escHtml(config.aviso_pedidos.trim())}</div>` : ''}
   ${chipsNavHtml}
   ${avisoSemNumero}
   ${kitsHtml}
@@ -1354,7 +1360,7 @@ ${assetsExternos
 
   <div class="ip-barra"${modoBalcao ? ' style="display:none;"' : ''}>
     ${!modoBalcao ? `<div id="ip-meu" class="ip-meu">
-      <button type="button" class="ip-meu-topo" id="ip-meu-topo" aria-expanded="false" onclick="alternarMeuPedido()"><span>Meu pedido</span><span id="ip-meu-acao">Alterar<i class="ic ic-chevron ic-up ic-fim" aria-hidden="true"></i></span></button>
+      <button type="button" class="ip-meu-topo" id="ip-meu-topo" aria-expanded="false" onclick="alternarMeuPedido()"><span>Meu pedido</span><span id="ip-meu-acao">Alterar<svg class="ic ic-chevron ic-up ic-fim" aria-hidden="true"><use href="#ic-chevron"/></svg></span></button>
       <div id="ip-meu-chips" class="ip-meu-chips" onclick="alternarMeuPedido()"></div>
       <div class="ip-meu-tranq">Combinamos entrega e pagamento no WhatsApp</div>
       <div id="ip-meu-lista" class="ip-meu-lista" hidden></div>
@@ -1382,11 +1388,11 @@ ${assetsExternos
           <div class="ip-modal-titulo">Como você vai receber?</div>
           <div class="ip-opcoes">
             <button type="button" class="ip-opcao" onclick="escolherRecebimento('retirada')">
-              <span class="ip-opcao-titulo"><i class="ic ic-bag" aria-hidden="true"></i>Retirar</span>
+              <span class="ip-opcao-titulo"><svg class="ic ic-bag" aria-hidden="true"><use href="#ic-bag"/></svg>Retirar</span>
               <span class="ip-opcao-desc">Você busca o pedido com a gente</span>
             </button>
             <button type="button" class="ip-opcao" onclick="escolherRecebimento('entrega')">
-              <span class="ip-opcao-titulo"><i class="ic ic-home" aria-hidden="true"></i>Receber em casa</span>
+              <span class="ip-opcao-titulo"><svg class="ic ic-home" aria-hidden="true"><use href="#ic-home"/></svg>Receber em casa</span>
               <span class="ip-opcao-desc">A gente leva até você</span>
             </button>
           </div>
@@ -1399,16 +1405,16 @@ ${assetsExternos
           <div class="ip-modal-titulo">Como deseja pagar?</div>
           <div class="ip-opcoes">
             <button type="button" class="ip-opcao" onclick="escolherPagamento('pix')">
-              <span class="ip-opcao-titulo"><i class="ic ic-card" aria-hidden="true"></i>Pix agora</span>
+              <span class="ip-opcao-titulo"><svg class="ic ic-card" aria-hidden="true"><use href="#ic-card"/></svg>Pix agora</span>
               <span class="ip-opcao-desc">Pague na hora e mande o comprovante</span>
             </button>
             <button type="button" class="ip-opcao" onclick="escolherPagamento('depois')">
-              <span class="ip-opcao-titulo"><i class="ic ic-clock" aria-hidden="true"></i>Pagar depois</span>
+              <span class="ip-opcao-titulo"><svg class="ic ic-clock" aria-hidden="true"><use href="#ic-clock"/></svg>Pagar depois</span>
               <span class="ip-opcao-desc">Combine o pagamento na retirada</span>
             </button>
           </div>
           <div class="ip-modal-acoes">
-            <button type="button" class="ip-modal-btn ip-modal-btn--voltar" onclick="${comEscolhaRecebimento ? 'fecharConfirmacao()' : "irParaEtapa('recebimento')"}"><i class="ic ic-back" aria-hidden="true"></i>Voltar</button>
+            <button type="button" class="ip-modal-btn ip-modal-btn--voltar" onclick="${comEscolhaRecebimento ? 'fecharConfirmacao()' : "irParaEtapa('recebimento')"}"><svg class="ic ic-back" aria-hidden="true"><use href="#ic-back"/></svg>Voltar</button>
           </div>
         </div>` : ''}
 
@@ -1425,7 +1431,7 @@ ${assetsExternos
           </div>
           <div id="ip-endereco-erro" class="ip-endereco-erro" style="display:none;"></div>
           <div class="ip-modal-acoes">
-            <button type="button" class="ip-modal-btn ip-modal-btn--voltar" onclick="voltarDoEndereco()"><i class="ic ic-back" aria-hidden="true"></i>Voltar</button>
+            <button type="button" class="ip-modal-btn ip-modal-btn--voltar" onclick="voltarDoEndereco()"><svg class="ic ic-back" aria-hidden="true"><use href="#ic-back"/></svg>Voltar</button>
             <button type="button" class="ip-modal-btn ip-modal-btn--confirmar" onclick="confirmarEndereco()">Continuar</button>
           </div>
         </div>
@@ -1465,7 +1471,7 @@ ${assetsExternos
           </div>
 
           <div id="ip-modal-pix" class="ip-modal-pix" style="display:none;">
-            <div class="ip-modal-pix-titulo"><i class="ic ic-card" aria-hidden="true"></i> Pagar com Pix</div>
+            <div class="ip-modal-pix-titulo"><svg class="ic ic-card" aria-hidden="true"><use href="#ic-card"/></svg> Pagar com Pix</div>
             <div class="ip-modal-pix-linha">
               <span id="ip-modal-pix-label">Valor a pagar agora</span>
               <strong id="ip-modal-pix-valor">R$ 0,00</strong>
@@ -1473,36 +1479,36 @@ ${assetsExternos
             <div id="ip-modal-pix-restante" class="ip-modal-pix-restante" style="display:none;"></div>
             ${htmlContaPix}
             <textarea id="ip-modal-pix-codigo" class="ip-modal-pix-codigo" readonly style="display:none;"></textarea>
-            <button type="button" id="ip-modal-btn-pix" class="ip-modal-btn ip-modal-btn--pix" onclick="copiarCodigoPix()"><i class="ic ic-copy" aria-hidden="true"></i>Copiar código Pix</button>
+            <button type="button" id="ip-modal-btn-pix" class="ip-modal-btn ip-modal-btn--pix" onclick="copiarCodigoPix()"><svg class="ic ic-copy" aria-hidden="true"><use href="#ic-copy"/></svg>Copiar código Pix</button>
             <div class="ip-modal-pix-dica">Cole em "Pix Copia e Cola" no app do seu banco. A chave é o WhatsApp da loja.</div>
           </div>
           <div id="ip-modal-pagamento-posterior" class="ip-modal-pagamento-posterior" style="display:none;">
-            <div class="ip-modal-pix-titulo"><i class="ic ic-clock" aria-hidden="true"></i> Pagamento posterior</div>
+            <div class="ip-modal-pix-titulo"><svg class="ic ic-clock" aria-hidden="true"><use href="#ic-clock"/></svg> Pagamento posterior</div>
             <div class="ip-modal-pagamento-posterior-sub">Sem Pix agora — combine o pagamento direto com a gente na retirada.</div>
           </div>
           <div id="ip-modal-politica" class="ip-modal-politica" style="display:none;"></div>
 
           <div class="ip-modal-acoes">
             <button type="button" class="ip-modal-btn ip-modal-btn--voltar" onclick="fecharConfirmacao()">Voltar e editar</button>
-            <button type="button" class="ip-modal-btn ip-modal-btn--confirmar ip-modal-btn--whatsapp" onclick="mostrarInstrucaoEnvio()">Enviar pelo WhatsApp</button>
+            <button type="button" class="ip-modal-btn ip-modal-btn--confirmar ip-modal-btn--whatsapp" onclick="mostrarInstrucaoEnvio()"><svg class="ic ic-chat" aria-hidden="true"><use href="#ic-chat"/></svg>Enviar pelo WhatsApp</button>
           </div>
         </div>
       </div>
       <div id="ip-modal-instrucao" class="ip-modal-instrucao">
-        <div class="ip-modal-instrucao-seta"><i class="ic ic-arrow" aria-hidden="true"></i></div>
+        <div class="ip-modal-instrucao-seta"><svg class="ic ic-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></div>
         <div class="ip-modal-instrucao-titulo">Quase lá!</div>
         <div class="ip-modal-instrucao-texto">
           O WhatsApp vai abrir com sua mensagem já pronta.<br>
           Pra ela chegar até nós, você precisa tocar no botão <b>verde de ENVIAR</b> lá dentro do WhatsApp.
         </div>
-        <div class="ip-modal-instrucao-destaque">Procure a seta verde <i class="ic ic-send" aria-hidden="true"></i> e toque nela</div>
+        <div class="ip-modal-instrucao-destaque">Procure a seta verde <svg class="ic ic-send" aria-hidden="true"><use href="#ic-send"/></svg> e toque nela</div>
         <div class="ip-modal-instrucao-acoes">
           <button type="button" class="ip-modal-btn ip-modal-btn--voltar" onclick="voltarInstrucaoEnvio()">Voltar</button>
-          <button type="button" class="ip-modal-btn ip-modal-btn--confirmar ip-modal-btn--whatsapp" onclick="confirmarEnvio()">Abrir WhatsApp agora</button>
+          <button type="button" class="ip-modal-btn ip-modal-btn--confirmar ip-modal-btn--whatsapp" onclick="confirmarEnvio()"><svg class="ic ic-chat" aria-hidden="true"><use href="#ic-chat"/></svg>Abrir WhatsApp agora</button>
         </div>
       </div>
       <div id="ip-modal-sucesso" class="ip-modal-sucesso" style="display:none;">
-        <div class="ip-modal-sucesso-check"><i class="ic ic-check" aria-hidden="true"></i></div>
+        <div class="ip-modal-sucesso-check"><svg class="ic ic-check" aria-hidden="true"><use href="#ic-check"/></svg></div>
         <div class="ip-modal-sucesso-texto">Pedido enviado!</div>
         <div class="ip-modal-sucesso-sub">Seu pedido foi encaminhado pelo WhatsApp.<br>Aguarde nossa confirmação.</div>
       </div>` : `
@@ -1517,11 +1523,11 @@ ${assetsExternos
         <div class="ip-modal-entrega">
           <label class="ip-modal-entrega-check">
             <input type="checkbox" id="ip-balcao-entrega-chk" onchange="recalcularTotalEPixBalcao()">
-            <span><i class="ic ic-home" aria-hidden="true"></i>Esse pedido tem entrega${taxaEntrega > 0 ? ' (+' + taxaEntrega.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + ')' : ''}?</span>
+            <span><svg class="ic ic-home" aria-hidden="true"><use href="#ic-home"/></svg>Esse pedido tem entrega${taxaEntrega > 0 ? ' (+' + taxaEntrega.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + ')' : ''}?</span>
           </label>
         </div>` : ''}
         ${pagamentoAtivo ? `<div id="ip-modal-pix" class="ip-modal-pix" style="display:none;">
-          <div class="ip-modal-pix-titulo"><i class="ic ic-card" aria-hidden="true"></i> Pagar com Pix</div>
+          <div class="ip-modal-pix-titulo"><svg class="ic ic-card" aria-hidden="true"><use href="#ic-card"/></svg> Pagar com Pix</div>
           <div class="ip-modal-pix-linha">
             <span id="ip-modal-pix-label">Valor a pagar agora</span>
             <strong id="ip-modal-pix-valor">R$ 0,00</strong>
@@ -1532,7 +1538,7 @@ ${assetsExternos
           <div id="ip-modal-pix-qr" class="ip-modal-pix-qr" style="display:none;"></div>
           <div class="ip-modal-pix-qr-legenda">Peça pro cliente apontar a câmera do banco pro QR acima</div>` : ''}
           <textarea id="ip-modal-pix-codigo" class="ip-modal-pix-codigo" readonly style="display:none;"></textarea>
-          <button type="button" id="ip-modal-btn-pix" class="ip-modal-btn ip-modal-btn--pix" onclick="copiarCodigoPix()"><i class="ic ic-copy" aria-hidden="true"></i>Copiar código Pix</button>
+          <button type="button" id="ip-modal-btn-pix" class="ip-modal-btn ip-modal-btn--pix" onclick="copiarCodigoPix()"><svg class="ic ic-copy" aria-hidden="true"><use href="#ic-copy"/></svg>Copiar código Pix</button>
           <div class="ip-modal-pix-dica">${modoBalcao ? 'Ou cole em "Pix Copia e Cola" no WhatsApp do cliente, se preferir.' : 'Cole em "Pix Copia e Cola" no app do seu banco. A chave é o WhatsApp da loja.'}</div>
         </div>` : ''}
         <div id="ip-modal-politica" class="ip-modal-politica" style="display:none;"></div>
@@ -1552,25 +1558,25 @@ ${assetsExternos
           <button type="button" class="ip-modal-btn ip-modal-btn--voltar" onclick="fecharConfirmacao()">Voltar e editar</button>
           ${modoBalcao
             ? '<button type="button" class="ip-modal-btn ip-modal-btn--confirmar" onclick="finalizarPedidoBalcao()">Finalizar pedido</button>'
-            : '<button type="button" class="ip-modal-btn ip-modal-btn--confirmar ip-modal-btn--whatsapp" onclick="mostrarInstrucaoEnvio()">Enviar pelo WhatsApp</button>'}
+            : '<button type="button" class="ip-modal-btn ip-modal-btn--confirmar ip-modal-btn--whatsapp" onclick="mostrarInstrucaoEnvio()"><svg class="ic ic-chat" aria-hidden="true"><use href="#ic-chat"/></svg>Enviar pelo WhatsApp</button>'}
         </div>
       </div>
       ${!modoBalcao ? `
       <div id="ip-modal-instrucao" class="ip-modal-instrucao">
-        <div class="ip-modal-instrucao-seta"><i class="ic ic-arrow" aria-hidden="true"></i></div>
+        <div class="ip-modal-instrucao-seta"><svg class="ic ic-arrow" aria-hidden="true"><use href="#ic-arrow"/></svg></div>
         <div class="ip-modal-instrucao-titulo">Quase lá!</div>
         <div class="ip-modal-instrucao-texto">
           O WhatsApp vai abrir com sua mensagem já pronta.<br>
           Pra ela chegar até nós, você precisa tocar no botão <b>verde de ENVIAR</b> lá dentro do WhatsApp.
         </div>
-        <div class="ip-modal-instrucao-destaque">Procure a seta verde <i class="ic ic-send" aria-hidden="true"></i> e toque nela</div>
+        <div class="ip-modal-instrucao-destaque">Procure a seta verde <svg class="ic ic-send" aria-hidden="true"><use href="#ic-send"/></svg> e toque nela</div>
         <div class="ip-modal-instrucao-acoes">
           <button type="button" class="ip-modal-btn ip-modal-btn--voltar" onclick="voltarInstrucaoEnvio()">Voltar</button>
-          <button type="button" class="ip-modal-btn ip-modal-btn--confirmar ip-modal-btn--whatsapp" onclick="confirmarEnvio()">Abrir WhatsApp agora</button>
+          <button type="button" class="ip-modal-btn ip-modal-btn--confirmar ip-modal-btn--whatsapp" onclick="confirmarEnvio()"><svg class="ic ic-chat" aria-hidden="true"><use href="#ic-chat"/></svg>Abrir WhatsApp agora</button>
         </div>
       </div>` : ''}
       <div id="ip-modal-sucesso" class="ip-modal-sucesso" style="display:none;">
-        <div class="ip-modal-sucesso-check"><i class="ic ic-check" aria-hidden="true"></i></div>
+        <div class="ip-modal-sucesso-check"><svg class="ic ic-check" aria-hidden="true"><use href="#ic-check"/></svg></div>
         <div class="ip-modal-sucesso-texto">Pedido salvo!</div>
         <div class="ip-modal-sucesso-sub">Pode continuar com o próximo cliente.</div>
       </div>`}
@@ -1595,10 +1601,10 @@ ${assetsExternos
         <div id="ip-foto-emoji" class="ip-foto-emoji" style="display:none;" aria-hidden="true"></div>
         <div class="ip-foto-tags">
           <span id="ip-foto-peso" class="ip-foto-tag ip-foto-tag--peso"></span>
-          <span id="ip-foto-destaque" class="ip-foto-tag ip-foto-tag--destaque"><i class="ic ic-diamond" aria-hidden="true"></i>Mais pedido</span>
-          <span id="ip-foto-encomenda" class="ip-foto-tag ip-foto-tag--encomenda"><i class="ic ic-clock" aria-hidden="true"></i>Sob encomenda</span>
+          <span id="ip-foto-destaque" class="ip-foto-tag ip-foto-tag--destaque"><svg class="ic ic-diamond" aria-hidden="true"><use href="#ic-diamond"/></svg>Mais pedido</span>
+          <span id="ip-foto-encomenda" class="ip-foto-tag ip-foto-tag--encomenda"><svg class="ic ic-clock" aria-hidden="true"><use href="#ic-clock"/></svg>Sob encomenda</span>
         </div>
-        <button type="button" class="ip-foto-fechar" onclick="fecharFotoItem()" aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
+        <button type="button" class="ip-foto-fechar" onclick="fecharFotoItem()" aria-label="Fechar"><svg class="ic ic-x" aria-hidden="true"><use href="#ic-x"/></svg></button>
       </div>
       <div class="ip-foto-legenda">
         <div id="ip-foto-nome" class="ip-foto-nome"></div>
@@ -1642,7 +1648,7 @@ ${assetsExternos
     var BARRA_PROGRESSO_MINIMO = ${JSON.stringify(config?.barra_progresso_minimo === true)};
   </script>
 ${modoBalcao ? `<script>${QRCODE_LIB_JS}</script>` : ''}
-${assetsExternos ? '<script src="/cardapio-publico-v7.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
+${assetsExternos ? '<script src="/cardapio-publico-v8.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
 </body>
 </html>`
 }

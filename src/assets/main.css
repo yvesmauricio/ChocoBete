@@ -218,7 +218,7 @@ p,.hint{text-wrap:pretty}
 .modo-leitura .option-card:not(.active),.modo-leitura .chip:not(.active){display:none}
 .modo-leitura .option-card.active{border-color:transparent;background:transparent;min-height:0;padding:1px 0}
 .modo-leitura .chip.active{background:transparent;border-color:transparent;color:var(--ink);padding:1px 0;min-height:0}
-select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238c7260' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:34px}
+select.input{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-repeat:no-repeat;background-position:right 18px center,right 13px center;background-size:5px 5px;padding-right:34px}
 
 /* ── Modal (estilos globais apenas — estrutura gerenciada pelo BaseModal.vue) ── */
 /* NOTA: .modal-body e .modal-foot removidos daqui — vivem no BaseModal.vue scoped */

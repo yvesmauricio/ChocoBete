@@ -1,5 +1,5 @@
 // Cardápio público novo: barra de progresso do mínimo desligada por
-// padrão, asset v7 consolidado e a frase de ajuda quando a loja liga a barra.
+// padrão, asset v8 consolidado e a frase de ajuda quando a loja liga a barra.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -12,15 +12,15 @@ test('barra de progresso do mínimo nasce desligada e é configurável', () => {
   assert.match(ler('src/composables/useCardapio.js'), /BARRA_PROGRESSO_MINIMO = \$\{JSON\.stringify\(config\?\.barra_progresso_minimo === true\)\}/)
 })
 
-test('asset público subiu pra v7 mantendo v1-v6 no _headers', () => {
+test('asset público subiu pra v8 mantendo v1-v7 no _headers', () => {
   const headers = ler('public/_headers')
-  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7']) {
+  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8']) {
     assert.match(headers, new RegExp(`/cardapio-publico-${v}\\.css`))
     assert.match(headers, new RegExp(`/cardapio-publico-${v}\\.js`))
   }
-  assert.match(ler('scripts/gerar-assets-cardapio.mjs'), /cardapio-publico-v7\.css/)
-  assert.equal(ler('public/cardapio-publico-v7.js'), ler('src/assets/cardapio-publico.js'))
-  assert.equal(ler('public/cardapio-publico-v7.css'), ler('src/assets/cardapio-publico.css'))
+  assert.match(ler('scripts/gerar-assets-cardapio.mjs'), /cardapio-publico-v8\.css/)
+  assert.equal(ler('public/cardapio-publico-v8.js'), ler('src/assets/cardapio-publico.js'))
+  assert.equal(ler('public/cardapio-publico-v8.css'), ler('src/assets/cardapio-publico.css'))
 })
 
 test('progresso ligado: frase de ajuda com sugestão barata; desligado: some', () => {
@@ -88,7 +88,7 @@ test('estilo consolidado: fonte única, sem legado nem seletor morto', () => {
   assert.doesNotMatch(css, /\.ip-capa|\.ip-passos|\.vitrine|\.desc-aberta|\.ip-r-item/)
   assert.match(ler('src/assets/cardapio-legado.css'), /\.ip-capa/)
   // página nova referencia só o asset consolidado; kit sem <style> inline
-  assert.match(gerador, /cardapio-publico-v7\.css/)
+  assert.match(gerador, /cardapio-publico-v8\.css/)
   assert.doesNotMatch(gerador, /TEMA_ATELIER_CSS|tema-atelier\.css">/)
   assert.doesNotMatch(gerador, /\.kit-apartir \{/)
   // tema das páginas antigas é gerado da fonte única + legado
@@ -96,7 +96,7 @@ test('estilo consolidado: fonte única, sem legado nem seletor morto', () => {
   assert.ok(tema.includes(css.trim()))
   assert.match(tema, /\.ip-capa/)
   // servidor não injeta tema em página nova
-  assert.match(ler('functions/_lib/servir.js'), /cardapio-publico-v7\.css/)
+  assert.match(ler('functions/_lib/servir.js'), /cardapio-publico-v8\.css/)
   // !important só onde o conflito de especificidade é real
   assert.ok((css.match(/!important/g) || []).length <= 2)
 })
@@ -111,8 +111,24 @@ test('capa /pedido: pele do sistema, sem legado, com Privacidade', () => {
   // logotipo e miniaturas são arquivos (cacheáveis), não base64 embutido
   assert.match(capa, /src="\/logo-chocobete\.png"/)
   assert.match(capa, /src="\/capa\/diaadia-1\.jpg"/)
-  assert.doesNotMatch(capa, /data:image\/(jpeg|png);base64/)
+  assert.doesNotMatch(capa, /data:image/)
+  assert.match(capa, /class="divisoria"/)
+  assert.match(capa, /class="opcao-seta"/)
   // ganchos que functions/pedido.js usa pra injetar as fotos do app
   assert.match(capa, /href="\/pedido-diaadia">\s*<span class="mosaico"/)
   assert.match(capa, /href="\/pedido-festa">\s*<span class="mosaico"/)
+})
+
+test('sem imagem data URI onde CSP restrita quebraria (ícones e select)', () => {
+  // CSP com default-src https: (sem img-src data:) bloqueia máscara/fundo
+  // data: — ícones do cardápio são sprite SVG inline e a seta do select do
+  // app é gradiente CSS.
+  const css = ler('src/assets/cardapio-publico.css')
+  assert.doesNotMatch(css, /data:image/)
+  const gerador = ler('src/composables/useCardapio.js')
+  assert.match(gerador, /ICONES_SPRITE/)
+  assert.match(gerador, /<symbol id="ic-card"/)
+  assert.doesNotMatch(gerador, /<i class="ic /)
+  assert.doesNotMatch(ler('src/assets/cardapio-publico.js'), /<i class="ic /)
+  assert.doesNotMatch(ler('src/assets/main.css'), /data:image/)
 })

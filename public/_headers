@@ -27,7 +27,7 @@
 /pedido-festa
   Cache-Control: no-cache, must-revalidate
 
-# Compatibilidade das páginas antigas (v6 ou anterior): revalida a cada visita
+# Compatibilidade das páginas antigas (v7 ou anterior): revalida a cada visita
 # (304 se não mudou), então um deploy novo já vale na hora pra quem abre o link.
 /tema-atelier.css
   Cache-Control: no-cache, must-revalidate
@@ -99,3 +99,9 @@
 
 /logo-chocobete.png
   Cache-Control: public, max-age=86400
+
+/cardapio-publico-v8.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v8.js
+  Cache-Control: public, max-age=31536000, immutable

@@ -32,7 +32,9 @@
   .selo { display: block; width: 168px; height: 168px; max-width: 60vw; max-height: 60vw; margin: 0 auto; border-radius: 50%; box-shadow: 0 0 0 1px var(--border), 0 10px 26px rgba(46,27,22,.14); }
   h1 { font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1.05; color: var(--ink); }
   .nome { margin-top: 18px; }
-  .nome::after { content: ""; display: block; width: 120px; height: 10px; margin: 12px auto 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 5H46M74 5H120' stroke='%23e2ccc4' stroke-width='1'/%3E%3Cpath d='M60 .5L64.5 5 60 9.5 55.5 5z' fill='%239e3b55'/%3E%3C/svg%3E") center / 120px 10px no-repeat; }
+  /* Divisória fio–losango–fio em SVG inline (não fundo data:): CSP com
+     img-src restrito (default-src https:) bloqueia imagem embutida em data URI. */
+  .divisoria { display: block; margin: 12px auto 0; }
   .capa-insta { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 5px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--brown); font-size: 12.5px; font-weight: 700; text-decoration: none; }
   .capa-insta:active { background: var(--accent-soft); }
 
@@ -51,8 +53,8 @@
   .opcao strong { display: block; margin-top: 4px; font-family: var(--font-display); font-weight: 400; font-size: 23px; line-height: 1.1; color: var(--ink); }
   @media (max-width: 420px) { .opcao { padding-right: 64px; gap: 12px; } .opcao strong { font-size: 21px; } .mosaico { flex-basis: 80px; width: 80px; height: 80px; } }
   .opcao-desc { display: block; margin-top: 6px; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
-  .opcao::after { content: ""; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; background: var(--brown) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18' fill='none' stroke='%23faf6f2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 9h10.5M9.5 4.5 14 9l-4.5 4.5'/%3E%3C/svg%3E") center / 18px 18px no-repeat; transition: transform .15s; }
-  .opcao:active::after { transform: translateY(-50%) translateX(2px); }
+  .opcao-seta { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--brown); transition: transform .15s; }
+  .opcao:active .opcao-seta { transform: translateY(-50%) translateX(2px); }
   /* Miniaturas dos doces (mosaico 2×2). Sem foto, o quadrinho mostra o losango — nunca fica buraco. */
   .mosaico { flex: 0 0 88px; width: 88px; height: 88px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 18px; background: var(--cream); border: 1px solid var(--border); overflow: hidden; }
   .mosaico i { position: relative; display: block; overflow: hidden; border-radius: 12px; background: linear-gradient(145deg, var(--accent-soft), var(--cream-deep)); }
@@ -70,6 +72,7 @@
 <header class="capa">
   <img class="selo" src="/logo-chocobete.png" alt="Logotipo ChocoBete" width="168" height="168">
   <h1 class="nome">ChocoBete</h1>
+  <svg class="divisoria" width="120" height="10" viewBox="0 0 120 10" aria-hidden="true"><path d="M0 5H46M74 5H120" stroke="#e2ccc4" stroke-width="1"/><path d="M60 .5L64.5 5 60 9.5 55.5 5z" fill="#9e3b55"/></svg>
   <a class="capa-insta" href="https://instagram.com/choco.bete" target="_blank" rel="noopener">@choco.bete</a>
 </header>
 
@@ -90,6 +93,7 @@
         <strong>Dia a dia</strong>
         <span class="opcao-desc">Trufas, cones, barras, bolos e brownies para adoçar o seu dia.</span>
       </span>
+      <span class="opcao-seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#faf6f2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9h10.5M9.5 4.5 14 9l-4.5 4.5"/></svg></span>
     </a>
     <a class="opcao" href="/pedido-festa">
       <span class="mosaico" aria-hidden="true">
@@ -103,6 +107,7 @@
         <strong>Festas e encomendas</strong>
         <span class="opcao-desc">Para comemorações e datas especiais, com encomenda antecipada.</span>
       </span>
+      <span class="opcao-seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#faf6f2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9h10.5M9.5 4.5 14 9l-4.5 4.5"/></svg></span>
     </a>
   </div>
 </main>

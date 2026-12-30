@@ -1,6 +1,6 @@
 /* JS compartilhado das páginas públicas de pedido (diaadia/festa).
    Fonte única: o gerador embute isto no modo balcão/arquivo e referencia
-   /cardapio-publico-v7.js nas páginas publicadas. Os dados (ITENS, NUMERO,
+   /cardapio-publico-v8.js nas páginas publicadas. Os dados (ITENS, NUMERO,
    CHAVE_PIX etc.) vêm de um <script> inline curto antes deste arquivo.
    Não editar a cópia em public/. */
     var qtds = ITENS.map(function () { return 0 });
@@ -131,7 +131,7 @@
         emojiBox.style.display = 'none';
       } else {
         fotoGrande.style.display = 'none';
-        emojiBox.innerHTML = '<i class="ic ic-diamond" aria-hidden="true"></i>';
+        emojiBox.innerHTML = '<svg class="ic ic-diamond" aria-hidden="true"><use href="#ic-diamond"/></svg>';
         emojiBox.style.display = 'flex';
       }
       document.getElementById('ip-foto-nome').textContent = nome;
@@ -284,9 +284,9 @@
       var campo = document.getElementById('ip-modal-pix-codigo');
       var btn = document.getElementById('ip-modal-btn-pix');
       var marcarCopiado = function () {
-        btn.innerHTML = '<i class="ic ic-check" aria-hidden="true"></i>Código copiado';
+        btn.innerHTML = '<svg class="ic ic-check" aria-hidden="true"><use href="#ic-check"/></svg>Código copiado';
         btn.classList.add('copiado');
-        setTimeout(function () { btn.innerHTML = '<i class="ic ic-copy" aria-hidden="true"></i>Copiar código Pix'; btn.classList.remove('copiado'); }, 2500);
+        setTimeout(function () { btn.innerHTML = '<svg class="ic ic-copy" aria-hidden="true"><use href="#ic-copy"/></svg>Copiar código Pix'; btn.classList.remove('copiado'); }, 2500);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(campo.value).then(marcarCopiado).catch(function () {
@@ -507,7 +507,7 @@
           var partes = [];
           if (p.faltaValor > 0) partes.push(fmtBRL(p.faltaValor));
           if (p.faltaUnidades > 0) partes.push(p.faltaUnidades + ' un.');
-          return '<i class="ic ic-alert" aria-hidden="true"></i>Faltam ' + partes.join(' ou ') + ' em <b>' + p.categoria + '</b> pra atingir o pedido mínimo dessa categoria.';
+          return '<svg class="ic ic-alert" aria-hidden="true"><use href="#ic-alert"/></svg>Faltam ' + partes.join(' ou ') + ' em <b>' + p.categoria + '</b> pra atingir o pedido mínimo dessa categoria.';
         }).join('<br>');
         avisoEl.style.display = 'block';
       } else {
@@ -559,7 +559,7 @@
       if (!tem) lista.hidden = true;
       if (tem && !lista.hidden) { var leveBox = montarLeveJunto(null); if (leveBox) lista.appendChild(leveBox); }
       chips.style.display = lista.hidden ? 'flex' : 'none';
-      document.getElementById('ip-meu-acao').innerHTML = lista.hidden ? 'Alterar<i class="ic ic-chevron ic-up ic-fim" aria-hidden="true"></i>' : 'Fechar<i class="ic ic-chevron ic-fim" aria-hidden="true"></i>';
+      document.getElementById('ip-meu-acao').innerHTML = lista.hidden ? 'Alterar<svg class="ic ic-chevron ic-up ic-fim" aria-hidden="true"><use href="#ic-chevron"/></svg>' : 'Fechar<svg class="ic ic-chevron ic-fim" aria-hidden="true"><use href="#ic-chevron"/></svg>';
       document.getElementById('ip-meu-topo').setAttribute('aria-expanded', String(!lista.hidden));
       barra.style.display = tem ? 'flex' : 'none';
       document.body.style.paddingBottom = tem ? (barra.offsetHeight + 28) + 'px' : '24px';
@@ -1259,7 +1259,7 @@ if (typeof NOVO_FLUXO !== 'undefined' && NOVO_FLUXO) {
       if (PAGAMENTO_ATIVO && d.pix && d.pix.payload && querPix) {
         pixBox.style.display = 'block';
         rEl('ip-r-pix-codigo').value = d.pix.payload;
-        rEl('ip-r-pix-btn').innerHTML = '<i class="ic ic-copy" aria-hidden="true"></i>Copiar código PIX · ' + rBRL(d.pix.valor);
+        rEl('ip-r-pix-btn').innerHTML = '<svg class="ic ic-copy" aria-hidden="true"><use href="#ic-copy"/></svg>Copiar código PIX · ' + rBRL(d.pix.valor);
         rEl('ip-r-pix-dica').textContent = sinalObrigatorio ? 'Pague o sinal no app do banco (Pix copia e cola) e mande o comprovante.' : 'Cole no app do seu banco, em Pix copia e cola.';
         notaPg.style.display = 'none';
       } else {
@@ -1277,7 +1277,7 @@ if (typeof NOVO_FLUXO !== 'undefined' && NOVO_FLUXO) {
         if (RAPIDO.pagamento) msg += '\nPagamento: ' + NOME_PAGAMENTO[RAPIDO.pagamento];
         msg += '\n\nPodemos combinar os detalhes?';
         w.href = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(msg);
-        w.innerHTML = '<i class="ic ic-chat" aria-hidden="true"></i>' + (sinalObrigatorio ? 'Enviar comprovante no WhatsApp' : 'Avisar no WhatsApp');
+        w.innerHTML = '<svg class="ic ic-chat" aria-hidden="true"><use href="#ic-chat"/></svg>' + (sinalObrigatorio ? 'Enviar comprovante no WhatsApp' : 'Avisar no WhatsApp');
         w.style.display = 'flex';
       } else {
         w.style.display = 'none';
@@ -1289,7 +1289,7 @@ if (typeof NOVO_FLUXO !== 'undefined' && NOVO_FLUXO) {
       var campo = rEl('ip-r-pix-codigo'), btn = rEl('ip-r-pix-btn');
       var rotulo = btn.textContent;
       var marcar = function () {
-        btn.innerHTML = '<i class="ic ic-check" aria-hidden="true"></i>Código copiado';
+        btn.innerHTML = '<svg class="ic ic-check" aria-hidden="true"><use href="#ic-check"/></svg>Código copiado';
         setTimeout(function () { btn.textContent = rotulo; }, 2500);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {

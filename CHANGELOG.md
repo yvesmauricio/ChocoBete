@@ -6,6 +6,16 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Sem imagem embutida em data URI nas páginas públicas**: uma CSP
+  restrita (`default-src https:`, sem `img-src data:`) bloqueava a
+  divisória e a seta da capa /pedido, que eram fundos `data:` — viraram
+  SVG inline, mesmo visual. Os ícones do cardápio (máscaras `data:`)
+  viraram sprite SVG inline no HTML gerado e a seta do select do app
+  virou gradiente CSS, pelo mesmo motivo. Asset público subiu pra
+  **v8** (anteriores mantidos): publicar o código e **republicar os
+  cardápios**. A CSP não é nossa (não há `Content-Security-Policy` no
+  `_headers`); a correção é não depender de `data:`.
+
 - **Capa /pedido na pele do sistema**: a página inicial do cliente
   manteve o layout e o logotipo, mas trocou o rosa e as fontes antigas
   pelas cores e fontes do sistema (Young Serif + Plus Jakarta Sans),

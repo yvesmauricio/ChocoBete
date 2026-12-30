@@ -1,15 +1,15 @@
 // Serve o cardápio publicado. Se ainda não há versão no D1, cai no arquivo estático de hoje
 // (por isso dá para ligar/desligar sem risco).
 //
-// Página nova já referencia o CSS consolidado (/cardapio-publico-v7.css) e
-// não precisa de tema. Página antiga já publicada (asset v6 ou anterior, ou
+// Página nova já referencia o CSS consolidado (/cardapio-publico-v8.css) e
+// não precisa de tema. Página antiga já publicada (asset v7 ou anterior, ou
 // HTML com <style> embutido) recebe o <link> de /tema-atelier.css — arquivo
 // gerado do mesmo CSS consolidado + camada legada — pra ficar com a cara
 // atual sem republicar. O <link> entra DEPOIS do <style> inline e prevalece.
 const LINK_TEMA = '<link rel="stylesheet" href="/tema-atelier.css">'
 
 export function injetarTema(html) {
-  if (html.includes('/tema-atelier.css') || html.includes('/cardapio-publico-v7.css')) return html
+  if (html.includes('/tema-atelier.css') || html.includes('/cardapio-publico-v8.css')) return html
   const i = html.lastIndexOf('</head>')
   if (i === -1) return html
   return html.slice(0, i) + LINK_TEMA + '\n' + html.slice(i)
