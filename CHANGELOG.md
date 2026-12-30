@@ -6,6 +6,14 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Painel enxuto**: saiu a contagem sob a saudação ("N entregas
+  hoje") e a seção **Próximas entregas** inteira — Pedidos em aberto,
+  Próximas entregas e Novo pedido levavam à mesma tela. Agora é um
+  caminho só pra ver pedidos (o cartão **Pedidos em aberto**) e o
+  **Novo pedido virou o botão flutuante +**, na mesma posição dos
+  outros. Pedido atrasado, para hoje ou sem data continua aparecendo
+  em **Atenção hoje** (agora todos, sem exceção).
+
 - **Cabeçalhos no padrão SaaS limpo**: tela de trabalho agora é só o
   título — sans 22px semibold na margem de 16px, alinhado ao
   conteúdo. Saíram logo, contexto ("CADASTROS", "GESTÃO"…) e ícone

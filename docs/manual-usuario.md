@@ -296,13 +296,13 @@ O **Painel** é a primeira tela do Admin. Nele você vê, sem precisar
 procurar:
 
 - pedidos em aberto e valor **a receber** do fiado;
-- as **próximas entregas**;
 - o que precisa de atenção hoje (vencidos, estoque acabando etc.);
 - a aba **Compras**, com a lista do que comprar a partir do estoque
   e das produções previstas.
 
-Toque num cartão para ir direto à tela daquele assunto. O botão
-**Novo pedido** começa um pedido manual.
+Toque num cartão para ir direto à tela daquele assunto — **Pedidos
+em aberto** abre a lista de pedidos. O botão flutuante **+**
+(Novo pedido), no canto da tela, começa um pedido manual.
 
 ### Pedidos e encomendas
 

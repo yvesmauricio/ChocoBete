@@ -7,7 +7,7 @@
     <div v-if="aba === 'painel'" class="painel-content">
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
       <div v-else class="pn-corpo">
-        <!-- 1. Saudação, números do dia, próximas entregas e ação principal -->
+        <!-- 1. Saudação e números do dia (Novo pedido é o FAB) -->
         <PainelDia :modulos="props.modulos" @abrir-compras="abrirLista" />
 
         <!-- 2. O que pede ação agora (some quando não há pendência) -->

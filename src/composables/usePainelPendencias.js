@@ -48,12 +48,8 @@ export function usePainelPendencias(s, modulos) {
     .filter(p => p.agendadoPara === hoje.value)
     .sort((a, b) => String(a.horaAgendada || '99').localeCompare(String(b.horaAgendada || '99'))))
   const semData = computed(() => abertos.value.filter(p => p.status === 'pendente'))
-  // Pedidos já listados em "Próximas entregas" (PainelDia: 3 primeiros por data/hora)
-  // não repetem no "Atenção hoje" — lá fica só o que não está naquela lista.
-  const nasProximas = computed(() => new Set([...abertos.value]
-    .sort((a, b) => `${a.agendadoPara || '9999'} ${a.horaAgendada || '99'}`.localeCompare(`${b.agendadoPara || '9999'} ${b.horaAgendada || '99'}`))
-    .slice(0, 3).map(p => p.uuid)))
-  const foraDasProximas = (lista) => lista.filter(p => !nasProximas.value.has(p.uuid))
+  // Sem seção de próximas entregas no Painel: Atenção hoje mostra todos
+  // os atrasados/de hoje/sem data (nada fica escondido por deduplicação).
 
   // Um lote = itens agendados com a mesma data de produção.
   const lotes = computed(() => [...new Set((s.producoes || []).filter(p => p.agendado).map(p => p.data_producao))])
@@ -84,10 +80,10 @@ export function usePainelPendencias(s, modulos) {
         out.push({ id: 'producao', aba: 'producao', tom: 'producao', icone: 'fas fa-industry', titulo: plural(qtd, um, varios), detalhe })
       }
     }
-    pedido('atrasados', foraDasProximas(atrasados.value), 'atraso', 'fas fa-clock', 'pedido atrasado', 'pedidos atrasados')
-    pedido('hoje', foraDasProximas(entregasHoje.value), 'receita', 'fas fa-bag-shopping', 'pedido para hoje', 'pedidos para hoje')
+    pedido('atrasados', atrasados.value, 'atraso', 'fas fa-clock', 'pedido atrasado', 'pedidos atrasados')
+    pedido('hoje', entregasHoje.value, 'receita', 'fas fa-bag-shopping', 'pedido para hoje', 'pedidos para hoje')
     producao(lotesDeHoje.value.length, 'lote para produzir agora', 'lotes para produzir agora', 'De hoje ou atrasado')
-    pedido('semdata', foraDasProximas(semData.value), 'receita', 'fas fa-calendar-plus', 'pedido sem data', 'pedidos sem data')
+    pedido('semdata', semData.value, 'receita', 'fas fa-calendar-plus', 'pedido sem data', 'pedidos sem data')
     if (!lotesDeHoje.value.length) producao(lotes.value.length, 'lote a produzir', 'lotes a produzir', 'Próximos dias')
     if (repor.value.length && itemVisivel('insumos', modulos.value)) {
       const emb = repor.value.filter(p => p.tipo === 'embalagem').length
