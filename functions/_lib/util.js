@@ -1,6 +1,9 @@
+import { CSP_API } from './csp.js'
+
 const SEGURANCA = {
   'cache-control': 'no-store',
   'x-content-type-options': 'nosniff',
+  'content-security-policy': CSP_API,
 }
 export const json = (obj, status = 200, extra = {}) =>
   new Response(JSON.stringify(obj), {

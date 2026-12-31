@@ -11,21 +11,27 @@
 # ficar de fora continua sem essa regra.
 /pedido.html
   Cache-Control: no-cache, must-revalidate
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
 
 /pedido
   Cache-Control: no-cache, must-revalidate
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
 
 /pedido-diaadia.html
   Cache-Control: no-cache, must-revalidate
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
 
 /pedido-diaadia
   Cache-Control: no-cache, must-revalidate
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
 
 /pedido-festa.html
   Cache-Control: no-cache, must-revalidate
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
 
 /pedido-festa
   Cache-Control: no-cache, must-revalidate
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
 
 # Compatibilidade das páginas antigas (v7 ou anterior): revalida a cada visita
 # (304 se não mudou), então um deploy novo já vale na hora pra quem abre o link.
@@ -40,6 +46,7 @@
 # a regra explícita garante que nenhuma camada (CDN, proxy) o segure.
 /sw.js
   Cache-Control: no-cache, must-revalidate
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 
 # Segurança básica em todas as rotas
 /*
@@ -105,3 +112,39 @@
 
 /cardapio-publico-v8.js
   Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v9.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v9.js
+  Cache-Control: public, max-age=31536000, immutable
+
+# ── Content-Security-Policy (CSP) ─────────────────────────────────────
+# Cada página HTML tem a sua, desenhada pelas origens que ela realmente
+# usa. A fonte única é functions/_lib/csp.js (lá está o porquê de cada
+# origem e de cada 'unsafe-inline'); aqui as strings se repetem porque
+# _headers é texto puro — tests/csp.test.mjs trava os dois lados iguais.
+# ATENÇÃO: _headers NÃO vale pra resposta de Function. As rotas
+# /pedido, /pedido-diaadia e /pedido-festa também são servidas por
+# Functions, que mandam a mesma CSP na própria resposta. As regras
+# abaixo cobrem o arquivo estático (fallback sem D1 / forma .html).
+# Resumo e diagnóstico de bloqueio: docs/operacao.md › CSP.
+
+# App PWA (a casca). Assets (/assets/*) não precisam de CSP própria:
+# quem governa o carregamento é a CSP desta página.
+/
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://chocobete.pages.dev; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: blob: https://chocobete.pages.dev https://www.googleapis.com https://accounts.google.com https://api.github.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self' https://accounts.google.com; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+/index.html
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://chocobete.pages.dev; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: blob: https://chocobete.pages.dev https://www.googleapis.com https://accounts.google.com https://api.github.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self' https://accounts.google.com; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+# Privacidade: texto puro, sem script nenhum.
+/privacidade.html
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+
+/privacidade
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+
+# Página offline do PWA.
+/offline.html
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'

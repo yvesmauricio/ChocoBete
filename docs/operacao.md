@@ -133,6 +133,65 @@ No banco atual elas já rodaram; os arquivos ficam como histórico e como
 roteiro para recriar o banco (ou instalar para outra confeitaria).
 **Não apagar.**
 
+## CSP (Content-Security-Policy)
+
+Cada rota tem a sua CSP, em modo **enforcing** (bloqueia de verdade;
+report-only sem coletor de relatórios não geraria sinal nenhum). A fonte
+única é `functions/_lib/csp.js`, com o porquê de cada origem comentado;
+`public/_headers` repete as mesmas strings pros arquivos estáticos, e
+`tests/csp.test.mjs` trava os dois lados iguais. Lembrete: **`_headers`
+não vale pra resposta de Function** — quem serve HTML pela Function
+(cardápios via D1, capa `/pedido`, APIs) manda a CSP na própria resposta.
+
+| Rota | Quem manda | Resumo |
+|---|---|---|
+| `/`, `/index.html` (app) | `_headers` | `default-src 'none'`; script da própria origem + Google Identity (`accounts.google.com`, backup Drive) + cdnjs (pdf.js/jsPDF/html2canvas); connect pro Drive (`www.googleapis.com`), GIS, `api.github.com` (publicar) e `chocobete.pages.dev` (fotos/API fora do domínio); img `data:`/`blob:` (foto base64 e `createObjectURL`); frame do GIS e do balcão `srcdoc` |
+| `/sw.js` | `_headers` | CSP própria porque governa os `fetch` do Workbox: connect pra fontes do Google e cdnjs (runtime caching) |
+| `/pedido-diaadia`, `/pedido-festa` | Function (`servir.js`) + `_headers` no fallback estático | Só própria origem + fontes do Google; img `'self'` (R2 via `/api/foto-publica`) e `data:` (reserva base64); connect `'self'` (POST `/api/pedido`). Sem `unsafe-eval` |
+| `/pedido` (capa) | Function (`pedido.js`) + `_headers` | Sem JS próprio; img `'self'`/`data:` (fotos da capa em base64) |
+| `/privacidade.html`, `/offline.html` | `_headers` | Texto puro: nenhum script liberado |
+| `/api/*` | Functions (`util.js`, fotos) | `default-src 'none'; sandbox` — JSON/foto aberto direto no navegador não roda script na nossa origem |
+
+Todas fecham `object-src 'none'`, `base-uri`, `form-action` e
+`frame-ancestors`. Os `'unsafe-inline'` que restam são dívida conhecida e
+documentada em `csp.js`: `onclick` inline dos cardápios, `onload`/`onerror`
+da capa e do app, `style=""` em runtime, e o cardápio do balcão num
+`<iframe srcdoc>` que herda a CSP do app. O `'unsafe-eval'` do app vem da
+lib de QR Code rodada via `new Function`; some quando ela virar módulo.
+Link pra WhatsApp/Instagram não é governado pela CSP (é navegação, não
+fetch), nem o SVG inline do QR Pix. A CSP que o Cloudflare já injeta
+(`default-src https: 'unsafe-inline'`) continua em paralelo: o navegador
+aplica a interseção das duas, então a nossa só aperta.
+
+### Diagnosticar bloqueio de CSP no console
+
+Sintoma: algo parou de carregar (fonte, foto, botão morto, backup do
+Drive falhando) logo depois de um deploy. Abra o DevTools do navegador
+(F12) na página afetada, aba **Console**, e procure:
+
+```
+Refused to load ... because it violates the following Content Security
+Policy directive: "script-src ..."
+```
+
+A mensagem diz a diretiva e a URL bloqueada. Confira:
+
+1. A origem bloqueada é legítima e nova? (serviço novo, CDN trocada)
+   Então ela entra **nomeada** na CSP daquela rota em
+   `functions/_lib/csp.js` **e** na string igual do `public/_headers`,
+   com comentário de quem usa — nunca curinga (`*`, `https:` solto).
+   Rode `npm test` (o teste de CSP confere a igualdade) e faça deploy.
+2. A origem é desconhecida? Não libere: pode ser injeção ou extensão do
+   navegador. Teste em janela anônima sem extensões antes de mexer.
+3. Bloqueio em `connect-src` no backup/publicação: confira se o serviço
+   mudou de domínio (Drive, GitHub) antes de liberar qualquer coisa.
+
+No celular sem DevTools: reproduza no computador com a mesma URL — a CSP
+é a mesma. Pra conferir o cabeçalho que chegou de verdade:
+`curl -sI https://chocobete.pages.dev/pedido-diaadia | grep -i content-security`
+(troque a rota; nas rotas de Function a CSP vem da Function, não do
+`_headers`).
+
 ## Problemas conhecidos e conserto
 
 | Sintoma | Causa provável | Conserto |
@@ -143,6 +202,7 @@ roteiro para recriar o banco (ou instalar para outra confeitaria).
 | Cliente vê preço antigo | Cache do navegador/PWA | As páginas públicas já são `no-cache`; pedir para fechar e reabrir o link |
 | App não atualizou depois do deploy | Service worker segurando versão antiga | Fechar o app por completo e abrir de novo; o `version.json`/`sw.js` são servidos sem cache justamente para detectar atualização |
 | Publicou mas foto não foi pro R2 | Deploy do código ainda não subiu, ou binding `FOTOS` ausente | Subir o código primeiro, republicar; conferir binding no projeto Pages |
+| Fonte/foto/botão/backup parou após deploy, console diz "Refused to load … Content Security Policy" | CSP bloqueando origem legítima (serviço novo ou domínio trocado) | Seção CSP acima: liberar a origem nomeada em `csp.js` + `_headers`, nunca curinga |
 
 ## Verificação antes de entregar código novo
 

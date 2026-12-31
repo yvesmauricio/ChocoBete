@@ -1,5 +1,5 @@
 // Cardápio público novo: barra de progresso do mínimo desligada por
-// padrão, asset v8 consolidado e a frase de ajuda quando a loja liga a barra.
+// padrão, asset v9 consolidado e a frase de ajuda quando a loja liga a barra.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -9,18 +9,18 @@ const ler = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 test('barra de progresso do mínimo nasce desligada e é configurável', () => {
   assert.match(ler('src/composables/useCardapio.js'), /barra_progresso_minimo: false/)
   assert.match(ler('src/views/TabCardapio.vue'), /Barra de progresso do mínimo/)
-  assert.match(ler('src/composables/useCardapio.js'), /BARRA_PROGRESSO_MINIMO = \$\{JSON\.stringify\(config\?\.barra_progresso_minimo === true\)\}/)
+  assert.match(ler('src/composables/useCardapio.js'), /BARRA_PROGRESSO_MINIMO = \$\{jsonParaScript\(config\?\.barra_progresso_minimo === true\)\}/)
 })
 
-test('asset público subiu pra v8 mantendo v1-v7 no _headers', () => {
+test('asset público subiu pra v9 mantendo v1-v8 no _headers', () => {
   const headers = ler('public/_headers')
-  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8']) {
+  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']) {
     assert.match(headers, new RegExp(`/cardapio-publico-${v}\\.css`))
     assert.match(headers, new RegExp(`/cardapio-publico-${v}\\.js`))
   }
-  assert.match(ler('scripts/gerar-assets-cardapio.mjs'), /cardapio-publico-v8\.css/)
-  assert.equal(ler('public/cardapio-publico-v8.js'), ler('src/assets/cardapio-publico.js'))
-  assert.equal(ler('public/cardapio-publico-v8.css'), ler('src/assets/cardapio-publico.css'))
+  assert.match(ler('scripts/gerar-assets-cardapio.mjs'), /cardapio-publico-v9\.css/)
+  assert.equal(ler('public/cardapio-publico-v9.js'), ler('src/assets/cardapio-publico.js'))
+  assert.equal(ler('public/cardapio-publico-v9.css'), ler('src/assets/cardapio-publico.css'))
 })
 
 test('progresso ligado: frase de ajuda com sugestão barata; desligado: some', () => {
@@ -88,7 +88,8 @@ test('estilo consolidado: fonte única, sem legado nem seletor morto', () => {
   assert.doesNotMatch(css, /\.ip-capa|\.ip-passos|\.vitrine|\.desc-aberta|\.ip-r-item/)
   assert.match(ler('src/assets/cardapio-legado.css'), /\.ip-capa/)
   // página nova referencia só o asset consolidado; kit sem <style> inline
-  assert.match(gerador, /cardapio-publico-v8\.css/)
+  assert.match(gerador, /cardapio-publico-v9\.css/)
+  assert.match(gerador, /cardapio-publico-v9\.js/)
   assert.doesNotMatch(gerador, /TEMA_ATELIER_CSS|tema-atelier\.css">/)
   assert.doesNotMatch(gerador, /\.kit-apartir \{/)
   // tema das páginas antigas é gerado da fonte única + legado
@@ -96,7 +97,7 @@ test('estilo consolidado: fonte única, sem legado nem seletor morto', () => {
   assert.ok(tema.includes(css.trim()))
   assert.match(tema, /\.ip-capa/)
   // servidor não injeta tema em página nova
-  assert.match(ler('functions/_lib/servir.js'), /cardapio-publico-v8\.css/)
+  assert.match(ler('functions/_lib/servir.js'), /cardapio-publico-v9\.css/)
   // !important só onde o conflito de especificidade é real
   assert.ok((css.match(/!important/g) || []).length <= 2)
 })

@@ -25,7 +25,7 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // Estilo do cardápio público: arquivo ÚNICO e consolidado em
 // src/assets/cardapio-publico.css (layout clássico + cores/fontes do sistema,
 // sem camada de tema por cima). Publicado no servidor/GitHub, a página
-// referencia /cardapio-publico-v8.css|js (cache longo); balcão/arquivo embute
+// referencia /cardapio-publico-v9.css|js (cache longo); balcão/arquivo embute
 // o mesmo conteúdo (autossuficiente). public/tema-atelier.css só existe pra
 // página antiga já publicada (asset v7 ou anterior) e é gerado deste CSS.
 import CARDAPIO_PUBLICO_CSS from '../assets/cardapio-publico.css?raw'
@@ -505,7 +505,7 @@ function renderItemCompacto(item, mostrarPeso = false, mostrarDescricao = true) 
   return `
     <div class="cc-item">
       <div class="cc-item-linha1">
-        <span class="cc-item-nome">${escHtml(nome)}${pesoTxt ? `<span class="cc-item-peso">${pesoTxt}</span>` : ''}${item.destaque ? '<span class="cc-item-selo">★ Mais pedido</span>' : ''}</span>
+        <span class="cc-item-nome">${escHtml(nome)}${pesoTxt ? `<span class="cc-item-peso">${escHtml(pesoTxt)}</span>` : ''}${item.destaque ? '<span class="cc-item-selo">★ Mais pedido</span>' : ''}</span>
         <span class="cc-item-preco">${R$(item.preco)}</span>
       </div>
       ${mostrarDescricao && descricao ? `<div class="cc-item-desc">${escHtml(descricao)}</div>` : ''}
@@ -628,7 +628,7 @@ function cardapioCompactoDocHtml({ config, grupos, empresa, linkOnline, comRodap
   <div class="cardapio-compacto">
     ${CANTOS_HTML}
     ${comTopo ? `    <div class="cc-topo">
-      <img class="cc-logo" src="${empresa?.logo || LOGO_PDF_PADRAO}" alt="${escHtml(nome)}">
+      <img class="cc-logo" src="${escHtml(empresa?.logo || LOGO_PDF_PADRAO)}" alt="${escHtml(nome)}">
       ${mostrarNomeLogo ? `<div class="cc-marca">${escHtml(nome)}</div>${FIO_ORNAMENTO_SVG}` : ''}
       ${config.subtitulo ? `<div class="cc-subtitulo">${escHtml(config.subtitulo)}</div>` : ''}
     </div>` : ''}
@@ -865,7 +865,7 @@ function politicaLinhas(config, { incluirPrazo = true } = {}) {
     linhas.push(`<svg class="ic ic-calendar" aria-hidden="true"><use href="#ic-calendar"/></svg>Encomendas com <b>${dias} dia${dias === 1 ? '' : 's'} de antecedência</b>.`)
   }
   if (config?.sinal_ativo && config?.sinal_texto) {
-    linhas.push(`<svg class="ic ic-lock" aria-hidden="true"><use href="#ic-lock"/></svg>${config.sinal_texto}`)
+    linhas.push(`<svg class="ic ic-lock" aria-hidden="true"><use href="#ic-lock"/></svg>${escHtml(config.sinal_texto)}`)
   }
   return linhas
 }
@@ -973,7 +973,18 @@ export function numeroWhatsAppFormatado(bruto) {
 
 function escHtml(str) {
   return String(str ?? '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
+// JSON dentro de <script>: JSON.stringify sozinho NÃO impede um texto da loja
+// (nome, categoria, política…) com "</script>" de fechar a tag e virar código
+// na página pública — e no balcão, que roda em iframe na origem do app.
+// Escapar <, > e & como \uXXXX mantém o valor idêntico ao ser lido pelo JS.
+function jsonParaScript(valor) {
+  return JSON.stringify(valor)
+    .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
 }
 
 /**
@@ -1113,7 +1124,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 
 
   const dadosJs = itensGlobais.map(i => ({ uuid: i.uuid, nome: i.nome, preco: apiPedido ? Math.round(Number(i.preco || 0) * 100) / 100 : Number(i.preco || 0), categoria: i.categoria, sob: !!i.sobEncomenda, dest: !!i.destaque, rk: i.rankLucro }))
-  const dadosJsonSeguro = JSON.stringify(dadosJs).replace(/</g, '\\u003c')
+  const dadosJsonSeguro = jsonParaScript(dadosJs)
 
   // Pedido mínimo por categoria (ex: "Festa" precisa de um mínimo em R$ pra
   // compensar o tempo/insumos — já os itens do dia a dia não têm mínimo).
@@ -1124,13 +1135,13 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     const unidades = Number(cfgMinimo?.unidades || 0)
     if (valor > 0 || unidades > 0) minimosPorCategoria[g.categoria] = { valor, unidades }
   }
-  const minimosJsonSeguro = JSON.stringify(minimosPorCategoria).replace(/</g, '\\u003c')
+  const minimosJsonSeguro = jsonParaScript(minimosPorCategoria)
 
   // Prazo de antecedência: no cardápio de festas tudo é encomenda, então vale para o pedido inteiro.
   // No dia a dia só vale para os itens marcados "sob encomenda" — o aviso aparece na revisão, e só
   // quando o cliente escolheu um deles (assim não parece que tudo demora).
   const prazoPorItem = cardapioId === 'diaadia'
-  const diasPrazo = Number(config?.antecedencia_dias || 0)
+  const diasPrazo = Number(config?.antecedencia_dias) || 0
   const linhasPolitica = politicaLinhas(config, { incluirPrazo: !prazoPorItem })
   const politicaHtml = linhasPolitica.length ? `
     <div class="ip-politica">
@@ -1159,7 +1170,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     return { id: k.id, nome: k.nome, foto: typeof k.foto === 'string' ? k.foto : '', capacidade: k.capacidade, modo: k.preco_modo, precoFixo: Number(k.preco_fixo) || 0, adicional: Number(k.adicional) || 0, opcoes }
   }).filter(k => k.opcoes.length > 0)
   // a foto só vai no HTML do botão — fora do JSON, pra não duplicar a imagem no arquivo
-  const kitsJsonSeguro = JSON.stringify(kitsAtivos.map(({ foto, ...resto }) => resto)).replace(/</g, '\\u003c')
+  const kitsJsonSeguro = jsonParaScript(kitsAtivos.map(({ foto, ...resto }) => resto))
   // Preço curto na linha do nome (igual aos itens); o "a partir de" vai na linha de baixo
   // Mesmo arredondamento da cobrança (precoInteiro/kitPreco: real inteiro
   // para cima) — vitrine e caixa mostram o mesmo valor (C12).
@@ -1179,7 +1190,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   <div class="categoria-bloco kit-bloco" id="kit-sec">
     <button type="button" class="categoria-titulo com-capa" onclick="toggleKits()">
       ${capaDosKits
-        ? `<img class="categoria-capa-img" src="${capaDosKits}" alt="">`
+        ? `<img class="categoria-capa-img" src="${escHtml(capaDosKits)}" alt="">`
         : `<span class="categoria-capa-fundo" aria-hidden="true"></span>`}
       <span class="categoria-capa-veu"></span>
       <span class="categoria-capa-info">
@@ -1195,7 +1206,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       ${kitsAtivos.map((k, i) => `
       <div class="ip-item ip-item--compacto kit-linha">
         <div class="ip-item-topo">
-          ${config?.mostrar_foto_itens !== false && k.foto ? `<div class="ip-item-avatar"><img src="${k.foto}" alt=""></div>` : ''}
+          ${config?.mostrar_foto_itens !== false && k.foto ? `<div class="ip-item-avatar"><img src="${escHtml(k.foto)}" alt=""></div>` : ''}
           <div class="ip-item-corpo">
             <div class="ip-item-info">
               <div class="ip-item-linha1">
@@ -1247,7 +1258,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
     <div class="categoria-bloco${catIdx === 0 ? ' aberta' : ''}" id="ip-cat-${catIdx}">
       <button type="button" class="categoria-titulo${capaImg ? ' com-capa' : ''}" onclick="toggleCategoria(${catIdx})">
         ${capaImg
-          ? `<img class="categoria-capa-img" src="${capaImg}" alt="">`
+          ? `<img class="categoria-capa-img" src="${escHtml(capaImg)}" alt="">`
           : `<span class="categoria-capa-fundo" aria-hidden="true"></span>`}
         <span class="categoria-capa-veu"></span>
         <span class="categoria-capa-info">
@@ -1290,7 +1301,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
         const pesoTxt = config?.mostrar_peso ? formatarPeso(item.peso) : ''
         const detalhes = [
           item.destaque ? '<span class="item-selo-destaque"><svg class="ic ic-diamond" aria-hidden="true"><use href="#ic-diamond"/></svg>Mais pedido</span>' : '',
-          pesoTxt ? `<span class="ip-item-peso">${pesoTxt}</span>` : '',
+          pesoTxt ? `<span class="ip-item-peso">${escHtml(pesoTxt)}</span>` : '',
           item.sobEncomenda ? '<span class="ip-item-encomenda"><svg class="ic ic-clock" aria-hidden="true"><use href="#ic-clock"/></svg>sob encomenda</span>' : ''
         ].filter(Boolean)
         return `
@@ -1335,7 +1346,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 ${assetsExternos
-  ? '<link rel="stylesheet" href="/cardapio-publico-v8.css">'
+  ? '<link rel="stylesheet" href="/cardapio-publico-v9.css">'
   : `<style>${CARDAPIO_PUBLICO_CSS}</style>`}
 </head>
 <body${modoBalcao ? '' : ' class="ip-online"'}>
@@ -1625,30 +1636,30 @@ ${assetsExternos
 
   <script>
     var ITENS = ${dadosJsonSeguro};
-    var CATEGORIAS = ${JSON.stringify(grupos.map(g => g.categoria)).replace(/</g, '\\u003c')};
+    var CATEGORIAS = ${jsonParaScript(grupos.map(g => g.categoria))};
     var MINIMOS = ${minimosJsonSeguro};
     var KITS = ${kitsJsonSeguro};
-    var POLITICA_TEXTO = ${JSON.stringify(politicaTextoPlano)};
+    var POLITICA_TEXTO = ${jsonParaScript(politicaTextoPlano)};
     var PRAZO_DIAS = ${diasPrazo};
-    var PRAZO_POR_ITEM = ${JSON.stringify(prazoPorItem)};
-    var NUMERO = ${JSON.stringify(numero)};
-    var MODO_BALCAO = ${JSON.stringify(!!modoBalcao)};
-    var NOVO_FLUXO = ${JSON.stringify(!!novoFluxoAtivo)};
-    var CARDAPIO_ID = ${JSON.stringify(cardapioId)};
-    var CHAVE_PIX = ${JSON.stringify(chavePix)};
-    var NOME_PIX = ${JSON.stringify(nomeRecebedorPix)};
-    var CIDADE_PIX = ${JSON.stringify(cidadeRecebedorPix)};
-    var SINAL_ATIVO = ${JSON.stringify(sinalAtivo)};
-    var SINAL_FRACAO = ${JSON.stringify(sinalFracao)};
-    var PAGAMENTO_ATIVO = ${JSON.stringify(pagamentoAtivo)};
-    var COM_ESCOLHA_RECEBIMENTO = ${JSON.stringify(comEscolhaRecebimento)};
-    var TAXA_ENTREGA = ${JSON.stringify(taxaEntrega)};
-    var API_PEDIDO = ${JSON.stringify(apiPedido && !modoBalcao && !pedidoDireto ? apiPedido : '')};
-    var R_COM_ESCOLHA = ${JSON.stringify(!!comEscolhaRapido)};
-    var BARRA_PROGRESSO_MINIMO = ${JSON.stringify(config?.barra_progresso_minimo === true)};
+    var PRAZO_POR_ITEM = ${jsonParaScript(prazoPorItem)};
+    var NUMERO = ${jsonParaScript(numero)};
+    var MODO_BALCAO = ${jsonParaScript(!!modoBalcao)};
+    var NOVO_FLUXO = ${jsonParaScript(!!novoFluxoAtivo)};
+    var CARDAPIO_ID = ${jsonParaScript(cardapioId)};
+    var CHAVE_PIX = ${jsonParaScript(chavePix)};
+    var NOME_PIX = ${jsonParaScript(nomeRecebedorPix)};
+    var CIDADE_PIX = ${jsonParaScript(cidadeRecebedorPix)};
+    var SINAL_ATIVO = ${jsonParaScript(sinalAtivo)};
+    var SINAL_FRACAO = ${jsonParaScript(sinalFracao)};
+    var PAGAMENTO_ATIVO = ${jsonParaScript(pagamentoAtivo)};
+    var COM_ESCOLHA_RECEBIMENTO = ${jsonParaScript(comEscolhaRecebimento)};
+    var TAXA_ENTREGA = ${jsonParaScript(taxaEntrega)};
+    var API_PEDIDO = ${jsonParaScript(apiPedido && !modoBalcao && !pedidoDireto ? apiPedido : '')};
+    var R_COM_ESCOLHA = ${jsonParaScript(!!comEscolhaRapido)};
+    var BARRA_PROGRESSO_MINIMO = ${jsonParaScript(config?.barra_progresso_minimo === true)};
   </script>
 ${modoBalcao ? `<script>${QRCODE_LIB_JS}</script>` : ''}
-${assetsExternos ? '<script src="/cardapio-publico-v8.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
+${assetsExternos ? '<script src="/cardapio-publico-v9.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
 </body>
 </html>`
 }

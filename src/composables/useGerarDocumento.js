@@ -356,7 +356,7 @@ export function gerarLivroCaixa({
     return `
       <tr>
         <td class="cen">${l.seq}</td>
-        <td class="cen">${fmtData(l.data)}</td>
+        <td class="cen">${escHtml(fmtData(l.data))}</td>
         <td>${escHtml(l.desc)}${l.cat ? ` <span style="font-size:7pt;color:#666">· ${escHtml(l.cat)}</span>` : ''}</td>
         <td class="num">${entrada}</td>
         <td class="num">${saida}</td>
@@ -377,7 +377,7 @@ export function gerarLivroCaixa({
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Livro Caixa MEI – ${mes_ref}</title>
+<title>Livro Caixa MEI – ${escHtml(mes_ref)}</title>
 <style>${CSS_BASE}</style>
 </head>
 <body>
@@ -412,7 +412,7 @@ export function gerarLivroCaixa({
     <tr>
       <td><strong>${escHtml(nomeEmpresa)}</strong></td>
       <td><strong>${escHtml(empresa?.cnpj || empresa?.cpf || 'Não informado')}</strong></td>
-      <td class="cen"><strong>${mes_ref || ''}</strong></td>
+      <td class="cen"><strong>${escHtml(mes_ref || '')}</strong></td>
     </tr>
     <tr>
       <th colspan="2">Município / UF</th>
@@ -425,7 +425,7 @@ export function gerarLivroCaixa({
   </table>
 
   <!-- ── Quadro 1 – Movimentação ── -->
-  <div class="quadro-titulo">Quadro 1 — Movimentação de Caixa · ${nomeMes}</div>
+  <div class="quadro-titulo">Quadro 1 — Movimentação de Caixa · ${escHtml(nomeMes)}</div>
   <div class="quadro-subtitulo">
     Registro cronológico de todas as receitas e despesas do mês, conforme art. 26-A da Resolução CGSN nº 140/2018
   </div>
@@ -453,7 +453,7 @@ export function gerarLivroCaixa({
   </table>
 
   <!-- ── Quadro 2 – Resumo mensal ── -->
-  <div class="quadro-titulo" style="margin-top:12pt">Quadro 2 — Resumo do Mês · ${mes_ref}</div>
+  <div class="quadro-titulo" style="margin-top:12pt">Quadro 2 — Resumo do Mês · ${escHtml(mes_ref)}</div>
   <div class="resumo-box">
     <div class="resumo-linha">
       <span>Receita Bruta MEI (faturamento tributável para fins de LC 123/2006)</span>
@@ -487,7 +487,7 @@ export function gerarLivroCaixa({
   </div>
 
   <!-- ── Quadro 3 – Acumulado do ano ── -->
-  <div class="quadro-titulo" style="margin-top:12pt">Quadro 3 — Acumulado do Ano-Calendário ${anoSel} até ${mes_ref}</div>
+  <div class="quadro-titulo" style="margin-top:12pt">Quadro 3 — Acumulado do Ano-Calendário ${escHtml(anoSel)} até ${escHtml(mes_ref)}</div>
   <table class="tabela">
     <thead>
       <tr>
@@ -571,7 +571,7 @@ export function gerarDASNSIMEI({
   // Montar todos os 12 meses (preencher ausentes com zero)
   const mesesCompletos = Array.from({ length: 12 }, (_, i) => {
     const mesNum = String(i + 1).padStart(2, '0')
-    const ref    = `${mesNum}/${ano}`
+    const ref    = `${mesNum}/${escHtml(ano)}`
     const found  = (meses || []).find(m => m.mes_ref === ref)
     return {
       ref,
@@ -586,7 +586,7 @@ export function gerarDASNSIMEI({
 
   const linhasQ1 = mesesCompletos.map((m, i) => `
     <tr ${i % 2 === 1 ? 'style="background:#f9f9f9"' : ''}>
-      <td>${m.nome}</td>
+      <td>${escHtml(m.nome)}</td>
       <td class="num">${m.receitas_mei > 0 ? BRL(m.receitas_mei) : '—'}</td>
       <td class="num">${BRL(0)}</td>
       <td class="num">${BRL(0)}</td>
@@ -597,7 +597,7 @@ export function gerarDASNSIMEI({
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>DASN-SIMEI ${ano} – ${nomeEmpresa}</title>
+<title>DASN-SIMEI ${escHtml(ano)} – ${escHtml(nomeEmpresa)}</title>
 <style>${CSS_BASE}
 .dasn-aviso {
   background: #fffbe6;
@@ -655,7 +655,7 @@ export function gerarDASNSIMEI({
     <tr>
       <td><strong>${escHtml(nomeEmpresa)}</strong></td>
       <td><strong>${escHtml(empresa?.cnpj || '—')}</strong></td>
-      <td class="cen"><strong>${ano}</strong></td>
+      <td class="cen"><strong>${escHtml(ano)}</strong></td>
       <td class="cen"><em style="color:#777">__/__/____</em></td>
     </tr>
     <tr>
@@ -683,7 +683,7 @@ export function gerarDASNSIMEI({
     </thead>
     <tbody>
       <tr>
-        <td>O MEI possui ou possuiu empregado registrado em algum mês do ano-calendário de ${ano}?</td>
+        <td>O MEI possui ou possuiu empregado registrado em algum mês do ano-calendário de ${escHtml(ano)}?</td>
         <td class="cen"><span class="check"></span></td>
         <td class="cen"><span class="check sim">✓</span></td>
         <td style="font-size:7.5pt;color:#555">
@@ -698,7 +698,7 @@ export function gerarDASNSIMEI({
   </div>
 
   <!-- ── Seção 3: Quadro 1 – Receita Bruta ── -->
-  <div class="quadro-titulo" style="margin-top:10pt">Seção 3 — Quadro 1: Receita Bruta Auferida no Ano-Calendário ${ano}</div>
+  <div class="quadro-titulo" style="margin-top:10pt">Seção 3 — Quadro 1: Receita Bruta Auferida no Ano-Calendário ${escHtml(ano)}</div>
   <div class="quadro-subtitulo">
     Art. 18-A, § 1º, da LC nº 123/2006 — Somente receitas tributáveis pelo SIMEI (faturamento MEI). 
     Rendimentos pessoais, transferências e outras entradas não-MEI não são informados neste quadro.
@@ -732,7 +732,7 @@ export function gerarDASNSIMEI({
   </div>
 
   <!-- ── Seção 4: Resultado Final ── -->
-  <div class="quadro-titulo" style="margin-top:10pt">Seção 4 — Resultado do Exercício ${ano} e Verificação do Teto MEI</div>
+  <div class="quadro-titulo" style="margin-top:10pt">Seção 4 — Resultado do Exercício ${escHtml(ano)} e Verificação do Teto MEI</div>
   <div class="resumo-box">
     <div class="resumo-linha">
       <span><strong>Receita Bruta MEI Total (faturamento tributável)</strong></span>
@@ -748,7 +748,7 @@ export function gerarDASNSIMEI({
       <strong>${BRL(totais.operacional || 0)}</strong>
     </div>
     <div class="resumo-linha destaque">
-      <span>= Resultado Líquido do Negócio em ${ano}</span>
+      <span>= Resultado Líquido do Negócio em ${escHtml(ano)}</span>
       <strong>${BRL(totais.saldo || 0)}</strong>
     </div>
     <div class="resumo-linha">
@@ -756,7 +756,7 @@ export function gerarDASNSIMEI({
       <strong>${tetoAnual > 0 ? 'R$ ' + BRL(tetoAnual) : 'não definido (ver Ajustes)'}</strong>
     </div>
     <div class="resumo-linha destaque">
-      <span>Percentual do teto MEI utilizado em ${ano}</span>
+      <span>Percentual do teto MEI utilizado em ${escHtml(ano)}</span>
       <strong class="${statusTeto}">${pctTeto.toFixed(2)}% — ${statusTexto}</strong>
     </div>
   </div>
@@ -767,7 +767,7 @@ export function gerarDASNSIMEI({
     <p>
       Declaro, sob as penas da lei, que as informações acima prestadas são a expressão da verdade, 
       que a empresa não se enquadra em nenhuma das vedações previstas no § 4º do art. 18-A da LC nº 123/2006, 
-      e que os valores de receita bruta declarados correspondem à movimentação financeira do MEI no ano-calendário de <strong>${ano}</strong>.
+      e que os valores de receita bruta declarados correspondem à movimentação financeira do MEI no ano-calendário de <strong>${escHtml(ano)}</strong>.
     </p>
     <p style="margin-top:6pt;font-size:7.5pt;color:#555">
       O declarante é responsável pela veracidade e exatidão das informações prestadas (art. 37 da LC nº 123/2006). 
@@ -790,7 +790,7 @@ export function gerarDASNSIMEI({
 
   <!-- ── Rodapé ── -->
   <div class="rodape">
-    Espelho DASN-SIMEI gerado em ${hoje()} · Ano-calendário: ${ano} · 
+    Espelho DASN-SIMEI gerado em ${hoje()} · Ano-calendário: ${escHtml(ano)} · 
     Base legal: IN RFB nº 2.110/2022 · LC nº 123/2006 art. 18-A § 15 · Res. CGSN nº 140/2018 · 
     <strong>ATENÇÃO: Este documento é apenas um espelho de apoio. A declaração oficial deve ser transmitida pelo portal gov.br/mei até 31/05/${Number(ano) + 1}.</strong>
   </div>
@@ -827,8 +827,8 @@ export function gerarRelatorioReceitas({ empresa, receitas, produtos, todasRecei
             <th style="width:40%">Preço de Venda</th>
           </tr>
           <tr>
-            <td class="cen"><strong>${r.rendimento || '-'} ${escHtml(r.unidade_rendimento || '')}</strong></td>
-            <td class="cen">${r.peso_unitario ? r.peso_unitario + ' g' : '-'}</td>
+            <td class="cen"><strong>${escHtml(r.rendimento || '-')} ${escHtml(r.unidade_rendimento || '')}</strong></td>
+            <td class="cen">${r.peso_unitario ? escHtml(r.peso_unitario) + ' g' : '-'}</td>
             <td class="cen">R$ ${BRL(r.preco_sugerido)}</td>
           </tr>
         </table>
@@ -912,7 +912,7 @@ export function montarMarkdownReceitas({ empresa, receitas, produtos, todasRecei
       '',
       `- **Categoria:** ${escMd(r.categoria || 'Sem categoria')}`,
       `- **Rendimento:** ${escMd(`${r.rendimento || '-'} ${r.unidade_rendimento || ''}`)}`,
-      `- **Peso unitário:** ${r.peso_unitario ? `${r.peso_unitario} g` : '-'}`,
+      `- **Peso unitário:** ${r.peso_unitario ? `${escMd(r.peso_unitario)} g` : '-'}`,
       `- **Preço de venda:** R$ ${BRL(r.preco_sugerido)}`,
       '',
       tabela
@@ -975,9 +975,9 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
   const linhasProdutos = (r.produtos || []).map(p => `
       <tr>
         <td>${escHtml(p.nome)}</td>
-        <td class="num">${p.qtd}</td>
+        <td class="num">${escHtml(p.qtd)}</td>
         <td class="num">${BRL(p.faturamento)}</td>
-        <td class="cen">${p.margem === null || p.margem === undefined ? '—' : p.margem + '%'}</td>
+        <td class="cen">${p.margem === null || p.margem === undefined ? '—' : escHtml(p.margem) + '%'}</td>
       </tr>`).join('')
 
   const ddmm = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`
@@ -986,7 +986,7 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
   <table class="tabela" style="margin-top:6pt">
     <thead>
       <tr>
-        <th>Produção registrada (${producao.semanas} ${producao.semanas === 1 ? 'semana' : 'semanas'}, ${ddmm(producao.periodo.de)} a ${ddmm(producao.periodo.ate)})</th>
+        <th>Produção registrada (${escHtml(producao.semanas)} ${producao.semanas === 1 ? 'semana' : 'semanas'}, ${escHtml(ddmm(producao.periodo.de))} a ${escHtml(ddmm(producao.periodo.ate))})</th>
         <th>Média por semana</th>
         <th>Melhor semana</th>
         <th>Vendas registradas por semana</th>
@@ -994,10 +994,10 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
     </thead>
     <tbody>
       <tr>
-        <td>${producao.categorias.map(c => escHtml(c.rotulo) + ' ' + String(c.mediaSemana).replace('.', ',') + '/sem').join(' · ')}</td>
-        <td class="cen">${String(producao.mediaSemana).replace('.', ',')} un</td>
-        <td class="cen">${producao.melhorSemana.qtd} un</td>
-        <td class="cen">${producao.vendas ? String(producao.vendas.mediaSemana).replace('.', ',') + ' un' : '—'}</td>
+        <td>${producao.categorias.map(c => escHtml(c.rotulo) + ' ' + escHtml(String(c.mediaSemana).replace('.', ',')) + '/sem').join(' · ')}</td>
+        <td class="cen">${escHtml(String(producao.mediaSemana).replace('.', ','))} un</td>
+        <td class="cen">${escHtml(producao.melhorSemana.qtd)} un</td>
+        <td class="cen">${producao.vendas ? escHtml(String(producao.vendas.mediaSemana).replace('.', ',')) + ' un' : '—'}</td>
       </tr>
     </tbody>
   </table>` : ''
@@ -1008,7 +1008,7 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
   <table class="tabela" style="margin-top:6pt">
     <thead>
       <tr>
-        <th>Entradas de vendas no extrato (média/mês, ${realidade.meses} ${realidade.meses === 1 ? 'mês' : 'meses'})</th>
+        <th>Entradas de vendas no extrato (média/mês, ${escHtml(realidade.meses)} ${realidade.meses === 1 ? 'mês' : 'meses'})</th>
         <th>Saídas operacionais (média/mês)</th>
         <th>Resultado de caixa (média/mês)</th>
         <th>Volume provável de vendas</th>
@@ -1024,7 +1024,7 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
     </tbody>
   </table>
   <div class="nota-legal" style="margin-top:6pt">
-    Entradas e saídas apuradas dos extratos bancários${realidade.parcial ? ' (mês em andamento)' : ''}, que podem ser apresentados para conferência.${realidade.composicao ? ` Das entradas, ${realidade.composicao.avistaPct}% são vendas pagas à vista (fora da minha caderneta) e ${realidade.composicao.fiadoPct + realidade.composicao.provavelPct}% são pagamentos de vendas anotadas na caderneta.` : ''}
+    Entradas e saídas apuradas dos extratos bancários${realidade.parcial ? ' (mês em andamento)' : ''}, que podem ser apresentados para conferência.${realidade.composicao ? ` Das entradas, ${escHtml(realidade.composicao.avistaPct)}% são vendas pagas à vista (fora da minha caderneta) e ${escHtml(realidade.composicao.fiadoPct + realidade.composicao.provavelPct)}% são pagamentos de vendas anotadas na caderneta.` : ''}
     ${realidade.volume ? `O volume em unidades é uma <strong>estimativa</strong>: entradas do extrato ÷ preço médio por unidade das vendas registradas (R$ ${BRL(realidade.volume.precoMedio)}), supondo a mesma mistura de produtos nas vendas não registradas.` : ''}
   </div>` : ''
 
@@ -1070,7 +1070,7 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
     </tr>
     <tr>
       <td colspan="2"><strong>${escHtml(empresa?.municipio || '—')} / ${escHtml(empresa?.uf || '—')}</strong></td>
-      <td><strong>${empresa?.mei_data_abertura ? fmtData(empresa.mei_data_abertura) : '—'}</strong></td>
+      <td><strong>${empresa?.mei_data_abertura ? escHtml(fmtData(empresa.mei_data_abertura)) : '—'}</strong></td>
     </tr>
   </table>
 
@@ -1084,7 +1084,7 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
   <table class="tabela">
     <thead>
       <tr>
-        <th>Faturamento médio mensal${r.registrado ? ` (${r.meses} ${r.meses === 1 ? 'mês' : 'meses'})` : ''}</th>
+        <th>Faturamento médio mensal${r.registrado ? ` (${escHtml(r.meses)} ${r.meses === 1 ? 'mês' : 'meses'})` : ''}</th>
         ${temReal ? '' : '<th>Lucro estimado médio por mês</th>'}
         <th>Sobra média por unidade vendida</th>
         <th>Faturado no ano${r.tetoMei > 0 ? ' / teto MEI' : ''}</th>
@@ -1095,7 +1095,7 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
         <td class="num">${r.registrado ? dinheiro(r.faturamentoMedio) : '—'}</td>
         ${temReal ? '' : `<td class="num">${dinheiro(r.lucroMedio)}</td>`}
         <td class="num">${dinheiro(r.sobraUnit)}</td>
-        <td class="num">${dinheiro(r.faturadoAno)}${r.tetoMei > 0 ? ' de R$ ' + BRL(r.tetoMei) + (r.pctTeto !== null ? ` (${r.pctTeto}%)` : '') : ''}</td>
+        <td class="num">${dinheiro(r.faturadoAno)}${r.tetoMei > 0 ? ' de R$ ' + BRL(r.tetoMei) + (r.pctTeto !== null ? ` (${escHtml(r.pctTeto)}%)` : '') : ''}</td>
       </tr>
     </tbody>
   </table>
@@ -1134,14 +1134,14 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
     </thead>
     <tbody>
       <tr>
-        <td class="cen">${proposta.aumentoUnidSemana} (≈ ${retorno.aumentoUnidMes} por mês)</td>
+        <td class="cen">${escHtml(proposta.aumentoUnidSemana)} (≈ ${escHtml(retorno.aumentoUnidMes)} por mês)</td>
         <td class="num">R$ ${BRL(retorno.ganhoMes)}</td>
-        <td class="cen">${String(retorno.paybackMeses).replace('.', ',')} ${retorno.paybackMeses === 1 ? 'mês' : 'meses'}</td>
+        <td class="cen">${escHtml(String(retorno.paybackMeses).replace('.', ','))} ${retorno.paybackMeses === 1 ? 'mês' : 'meses'}</td>
       </tr>
     </tbody>
   </table>
   <div class="nota-legal" style="margin-top:6pt">
-    Estimativa simples: unidades a mais por semana × 4,33 semanas × sobra média por unidade (preço − custo das receitas). Depende de a produção adicional ser de fato vendida.${peso ? ` O aumento estimado equivale a cerca de ${peso.pct}% do volume provável atual (≈ ${n1(peso.base)} un/semana).` : ''}
+    Estimativa simples: unidades a mais por semana × 4,33 semanas × sobra média por unidade (preço − custo das receitas). Depende de a produção adicional ser de fato vendida.${peso ? ` O aumento estimado equivale a cerca de ${escHtml(peso.pct)}% do volume provável atual (≈ ${n1(peso.base)} un/semana).` : ''}
   </div>` : ''}
 
   <div class="quadro-titulo" style="margin-top:12pt">Quadro 6 — Compromissos</div>
@@ -1176,9 +1176,10 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
 
 // Escape HTML helper
 function escHtml(str) {
-  return String(str || '')
+  return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 }

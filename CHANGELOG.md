@@ -6,6 +6,15 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **CSP própria + auditoria de escape**: escapes corrigidos nos
+  geradores de HTML (texto do sinal, categoria no aviso de mínimo,
+  fotos em atributo, JSON em script, documentos) com testes de
+  payload malicioso; CSP enforcing por rota (app, cardápios, capa,
+  privacidade, APIs) em `_headers` e nas Functions, origens fechadas
+  e unsafe inevitáveis documentados em `docs/operacao.md`. Asset
+  público subiu pra **v9**: publicar o código e **republicar os
+  cardápios**; conferir no console Drive, PDF e publicação.
+
 - **Sem imagem embutida em data URI nas páginas públicas**: uma CSP
   restrita (`default-src https:`, sem `img-src data:`) bloqueava a
   divisória e a seta da capa /pedido, que eram fundos `data:` — viraram

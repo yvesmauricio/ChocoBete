@@ -124,7 +124,7 @@ function criarPagina(cal, papel = PAGE) {
 // Mesma interface de criarPagina(), mas gera SVG em milímetros (viewBox 210 x 297).
 // A calibração vira uma transformação do grupo: q = (d - o) / s.
 const n5 = (v) => String(Math.round(v * 100000) / 100000)
-const escXml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const escXml = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 const rgbCss = (c) => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`
 
 function criarPaginaSvg(cal, papel = PAGE) {
@@ -134,7 +134,7 @@ function criarPaginaSvg(cal, papel = PAGE) {
       if (!str) return
       els.push(
         `<text x="${num(ax)}" y="${num(yBase)}" font-size="${num((tamanho * 25.4) / 72)}"${fonte !== 'sans' ? ` font-family="${fonteDe(fonte).css}"` : ''}` +
-        `${bold ? ' font-weight="700"' : ''} fill="${rgbCss(cor)}"${ancora !== 'start' ? ` text-anchor="${ancora}"` : ''}>${escXml(str)}</text>`
+        `${bold ? ' font-weight="700"' : ''} fill="${rgbCss(cor)}"${ancora === 'middle' || ancora === 'end' ? ` text-anchor="${ancora}"` : ''}>${escXml(str)}</text>`
       )
     },
     retangulo(x, y, w, h, { largura = 0.2, cor = [0, 0, 0], preenchimento = null } = {}) {
@@ -147,7 +147,7 @@ function criarPaginaSvg(cal, papel = PAGE) {
       els.push(`<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(r)}" fill="${preenchimento ? rgbCss(preenchimento) : 'none'}"${largura > 0 ? ` stroke="${rgbCss(cor)}" stroke-width="${num(largura)}"` : ''}/>`)
     },
     imagem(img, x, y, w, h) {
-      els.push(`<image href="${img.dataUrl}" x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" preserveAspectRatio="none"/>`)
+      els.push(`<image href="${escXml(img.dataUrl)}" x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" preserveAspectRatio="none"/>`)
     },
     matriz(rects, cor = [0, 0, 0]) {
       if (!rects.length) return
@@ -157,7 +157,7 @@ function criarPaginaSvg(cal, papel = PAGE) {
     svg() {
       const t = `scale(${n5(1 / cal.sx)} ${n5(1 / cal.sy)}) translate(${n5(-cal.ox)} ${n5(-cal.oy)})`
       return (
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${papel.w} ${papel.h}" width="${papel.w}mm" height="${papel.h}mm" ` +
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${num(papel.w)} ${num(papel.h)}" width="${num(papel.w)}mm" height="${num(papel.h)}mm" ` +
         `font-family="${fonteDe('sans').css}"><g transform="${t}">${els.join('')}</g></svg>`
       )
     }

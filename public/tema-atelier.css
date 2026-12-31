@@ -8,7 +8,7 @@
    src/assets/tokens.css: papel, chocolate, framboesa; Young Serif +
    Plus Jakarta Sans). Nao ha camada de tema por cima: o que esta aqui e
    o visual final. Fonte unica: o gerador embute isto no balcao/arquivo e
-   referencia /cardapio-publico-v8.css nas paginas publicadas. Nao editar
+   referencia /cardapio-publico-v9.css nas paginas publicadas. Nao editar
    a copia em public/. Paginas antigas (asset v7 ou anterior + tema) sao
    atendidas por public/tema-atelier.css, gerado deste arquivo + a camada
    de compatibilidade em src/assets/cardapio-legado.css. */

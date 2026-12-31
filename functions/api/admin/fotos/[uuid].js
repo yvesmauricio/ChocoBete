@@ -9,6 +9,7 @@
 // Precisa do bucket R2 ligado ao projeto Pages com o nome de binding "FOTOS".
 // Sem o binding responde 501 e o app segue funcionando só com a foto local.
 import { json, tokenValido, uuidOk } from '../../../_lib/util.js'
+import { CSP_API } from '../../../_lib/csp.js'
 
 const MAX_BYTES = 400_000
 const TIPOS = ['image/webp', 'image/jpeg']
@@ -77,6 +78,7 @@ export async function onRequestGet({ request, env, params }) {
       // versão nunca muda de conteúdo → pode ficar em cache; a antiga (sem versão) não
       'cache-control': legado ? 'private, no-store' : 'private, max-age=31536000, immutable',
       'x-content-type-options': 'nosniff',
+      'content-security-policy': CSP_API,
     },
   })
 }

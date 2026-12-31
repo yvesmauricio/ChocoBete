@@ -1,5 +1,6 @@
 // Primeira tela (/pedido): o arquivo estático, com as fotos escolhidas no app (se houver).
 import { limparFotos, aplicarFotos } from './_lib/capa.js'
+import { CSP_CAPA } from './_lib/csp.js'
 
 export async function onRequestGet({ request, env, next }) {
   let fotos = null
@@ -20,5 +21,9 @@ export async function onRequestGet({ request, env, next }) {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'no-cache, must-revalidate',
     'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    // _headers não vale pra resposta de Function: a CSP vai aqui, na mão
+    // (a regra /pedido do _headers cobre só o arquivo estático).
+    'content-security-policy': CSP_CAPA,
   } })
 }

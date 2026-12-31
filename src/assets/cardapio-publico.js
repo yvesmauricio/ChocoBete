@@ -1,6 +1,6 @@
 /* JS compartilhado das páginas públicas de pedido (diaadia/festa).
    Fonte única: o gerador embute isto no modo balcão/arquivo e referencia
-   /cardapio-publico-v8.js nas páginas publicadas. Os dados (ITENS, NUMERO,
+   /cardapio-publico-v9.js nas páginas publicadas. Os dados (ITENS, NUMERO,
    CHAVE_PIX etc.) vêm de um <script> inline curto antes deste arquivo.
    Não editar a cópia em public/. */
     var qtds = ITENS.map(function () { return 0 });
@@ -323,7 +323,9 @@
     }
 
     function fmtBRL(v) {
-      return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      // Number() antes: valor que chegue como texto (ex.: resposta do servidor)
+      // nunca entra cru no innerHTML que usa este formato.
+      return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
     function subtotaisPorCategoria() {
       var dados = {};
@@ -448,7 +450,7 @@
     // Barra de progresso pro mínimo — só quando a loja liga em Cardápios >
     // Exibição (BARRA_PROGRESSO_MINIMO). Frase de ajuda + sugestão concreta
     // e barata da própria categoria; sem ela, vale o aviso de sempre.
-    function escTexto(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function escTexto(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function atualizarProgressoMinimo(pendencias) {
       var el = document.getElementById('ip-progresso-minimo');
       if (!el) return false;
@@ -507,7 +509,7 @@
           var partes = [];
           if (p.faltaValor > 0) partes.push(fmtBRL(p.faltaValor));
           if (p.faltaUnidades > 0) partes.push(p.faltaUnidades + ' un.');
-          return '<svg class="ic ic-alert" aria-hidden="true"><use href="#ic-alert"/></svg>Faltam ' + partes.join(' ou ') + ' em <b>' + p.categoria + '</b> pra atingir o pedido mínimo dessa categoria.';
+          return '<svg class="ic ic-alert" aria-hidden="true"><use href="#ic-alert"/></svg>Faltam ' + partes.join(' ou ') + ' em <b>' + escTexto(p.categoria) + '</b> pra atingir o pedido mínimo dessa categoria.';
         }).join('<br>');
         avisoEl.style.display = 'block';
       } else {
