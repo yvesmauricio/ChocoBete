@@ -6,6 +6,15 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2026-12-30
 
+- **Cardápio público: toque, placeholder e cadastro incompleto**:
+  título e descrição do item agora abrem o detalhe (antes só o ícone
+  de ampliar foto); item sem foto sai do rosa e fica em creme do tema
+  com losango discreto; espaço garantido em "Encomendas com 2 dias de
+  antecedência". No app, Cardápios mostra aviso recolhível com
+  contagem e nomes dos itens ativos sem descrição e sem foto do
+  cardápio aberto. Asset público **v10**: publicar e republicar os
+  cardápios.
+
 - **CSP própria + auditoria de escape**: escapes corrigidos nos
   geradores de HTML (texto do sinal, categoria no aviso de mínimo,
   fotos em atributo, JSON em script, documentos) com testes de

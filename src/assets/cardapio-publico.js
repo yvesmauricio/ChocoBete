@@ -1,6 +1,6 @@
 /* JS compartilhado das páginas públicas de pedido (diaadia/festa).
    Fonte única: o gerador embute isto no modo balcão/arquivo e referencia
-   /cardapio-publico-v9.js nas páginas publicadas. Os dados (ITENS, NUMERO,
+   /cardapio-publico-v10.js nas páginas publicadas. Os dados (ITENS, NUMERO,
    CHAVE_PIX etc.) vêm de um <script> inline curto antes deste arquivo.
    Não editar a cópia em public/. */
     var qtds = ITENS.map(function () { return 0 });

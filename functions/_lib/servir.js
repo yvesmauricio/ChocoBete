@@ -1,7 +1,7 @@
 // Serve o cardápio publicado. Se ainda não há versão no D1, cai no arquivo estático de hoje
 // (por isso dá para ligar/desligar sem risco).
 //
-// Página nova já referencia o CSS consolidado (/cardapio-publico-v9.css) e
+// Página nova já referencia o CSS consolidado (/cardapio-publico-v10.css) e
 // não precisa de tema. Página antiga já publicada (asset v7 ou anterior, ou
 // HTML com <style> embutido) recebe o <link> de /tema-atelier.css — arquivo
 // gerado do mesmo CSS consolidado + camada legada — pra ficar com a cara
@@ -11,7 +11,7 @@ import { CSP_CARDAPIO } from './csp.js'
 const LINK_TEMA = '<link rel="stylesheet" href="/tema-atelier.css">'
 
 export function injetarTema(html) {
-  if (html.includes('/tema-atelier.css') || html.includes('/cardapio-publico-v9.css')) return html
+  if (html.includes('/tema-atelier.css') || /\/cardapio-publico-v\d+\.css/.test(html)) return html
   const i = html.lastIndexOf('</head>')
   if (i === -1) return html
   return html.slice(0, i) + LINK_TEMA + '\n' + html.slice(i)

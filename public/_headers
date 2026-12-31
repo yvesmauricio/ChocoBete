@@ -119,6 +119,12 @@
 /cardapio-publico-v9.js
   Cache-Control: public, max-age=31536000, immutable
 
+/cardapio-publico-v10.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/cardapio-publico-v10.js
+  Cache-Control: public, max-age=31536000, immutable
+
 # ── Content-Security-Policy (CSP) ─────────────────────────────────────
 # Cada página HTML tem a sua, desenhada pelas origens que ela realmente
 # usa. A fonte única é functions/_lib/csp.js (lá está o porquê de cada

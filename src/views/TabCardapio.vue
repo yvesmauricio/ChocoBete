@@ -101,6 +101,12 @@
         <i class="fas fa-circle-info"></i> Nenhum item ativo ainda — ative pelo menos uma receita na lista abaixo pra gerar o cardápio.
       </p>
 
+      <details v-if="itensSemDescricao.length || itensSemFoto.length" class="cp-aviso cp-aviso--cadastro">
+        <summary><i class="fas fa-circle-info"></i> Cadastro incompleto neste cardápio: {{ itensSemDescricao.length }} sem descrição · {{ itensSemFoto.length }} sem foto</summary>
+        <p v-if="itensSemDescricao.length"><strong>Sem descrição:</strong> {{ itensSemDescricao.map(i => i.nome).join(', ') }}</p>
+        <p v-if="itensSemFoto.length"><strong>Sem foto:</strong> {{ itensSemFoto.map(i => i.nome).join(', ') }}</p>
+      </details>
+
       <button v-if="cardapioAtivo === 'diaadia' && todosGrupos.length" type="button" class="cp-hoje-btn" @click="hojeAberto = true">
         <i class="fas fa-basket-shopping"></i> O que tenho hoje ({{ todosItensAtivos.length }})
       </button>
@@ -340,13 +346,13 @@
               <div class="cx-bloco">
                 <div class="cp-field-cabecalho">
                   <div class="cx-bloco-tit"><i class="fas fa-align-left"></i> Descrição curta</div>
-                  <span class="cx-contador">{{ (itemCfg(r.uuid).descricao || '').length }}/80</span>
+                  <span class="cx-contador">{{ (itemCfg(r.uuid).descricao || '').length }}/140</span>
                 </div>
                 <div class="cx-origem" role="radiogroup" aria-label="Qual descrição usar">
                   <button type="button" role="radio" :aria-checked="origemUnica(r.uuid) === 'receita'" class="cx-origem-btn" :class="{ on: origemUnica(r.uuid) === 'receita' }" @click="definirOrigemDescricao(r.uuid, 'receita')">Da receita</button>
                   <button type="button" role="radio" :aria-checked="origemUnica(r.uuid) === 'cardapio'" class="cx-origem-btn" :class="{ on: origemUnica(r.uuid) === 'cardapio' }" @click="definirOrigemDescricao(r.uuid, 'cardapio')">Personalizada</button>
                 </div>
-                <textarea v-model="itemCfg(r.uuid).descricao" maxlength="80" rows="2" class="cx-textarea"
+                <textarea v-model="itemCfg(r.uuid).descricao" maxlength="140" rows="3" class="cx-textarea"
                   placeholder="Ex: um sabor marcante de Amarula"
                   @change="salvar"></textarea>
                 <p v-if="origemUnica(r.uuid) === 'misto'" class="cx-nota cx-nota--alerta"><i class="fas fa-circle-info"></i> Digital e PDF usam origens diferentes (veja em Avançado).</p>
@@ -2629,7 +2635,7 @@ function gerarPromptDescricao(r) {
     'Você é redator de um cardápio de confeitaria. Crie uma descrição comercial curta, natural e convidativa para o produto informado.',
     '',
     'Regras obrigatórias:',
-    '- Máximo de 80 caracteres, preferencialmente uma única linha.',
+    '- Máximo de 140 caracteres, duas frases curtas.',
     '- Valorize o sabor do recheio ou a característica principal do produto.',
     '- Não mencione chocolate ao leite, chocolate branco ou outros chocolates usados apenas como cobertura ou base.',
     '- Não repita o nome, categoria ou peso do produto.',
@@ -3120,6 +3126,9 @@ const itensParaKits = computed(() => {
   return [...daAba, ...deFesta]
 })
 const itensSemPeso = computed(() => todosItensAtivos.value.filter(i => !(i.peso > 0)))
+// Cadastro incompleto do cardápio aberto: descrição editorial (só "Trufa • 19g" não conta) e foto.
+const itensSemDescricao = computed(() => todosItensAtivos.value.filter(i => !i.descricao || i.descricao === i.descricaoTipo))
+const itensSemFoto = computed(() => todosItensAtivos.value.filter(i => !i.foto))
 const gruposAtivos = computed(() => ordenarGruposCardapio(agruparPorCategoria(todosItensAtivos.value)))
 
 const gruposFiltrados = computed(() => {
@@ -3710,6 +3719,9 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
   background: var(--gold-bg); border: 1px solid var(--gold-light); border-radius: var(--r-md);
   padding: 9px 12px;
 }
+.cp-aviso--cadastro { display: block; margin: 0 0 10px; }
+.cp-aviso--cadastro summary { cursor: pointer; font-weight: 700; }
+.cp-aviso--cadastro p { margin: 8px 0 0; line-height: 1.5; }
 
 
 

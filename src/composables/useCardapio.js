@@ -25,7 +25,7 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // Estilo do cardápio público: arquivo ÚNICO e consolidado em
 // src/assets/cardapio-publico.css (layout clássico + cores/fontes do sistema,
 // sem camada de tema por cima). Publicado no servidor/GitHub, a página
-// referencia /cardapio-publico-v9.css|js (cache longo); balcão/arquivo embute
+// referencia /cardapio-publico-v10.css|js (cache longo); balcão/arquivo embute
 // o mesmo conteúdo (autossuficiente). public/tema-atelier.css só existe pra
 // página antiga já publicada (asset v7 ou anterior) e é gerado deste CSS.
 import CARDAPIO_PUBLICO_CSS from '../assets/cardapio-publico.css?raw'
@@ -862,7 +862,7 @@ function politicaLinhas(config, { incluirPrazo = true } = {}) {
   const linhas = []
   const dias = Number(config?.antecedencia_dias || 0)
   if (incluirPrazo && dias > 0) {
-    linhas.push(`<svg class="ic ic-calendar" aria-hidden="true"><use href="#ic-calendar"/></svg>Encomendas com <b>${dias} dia${dias === 1 ? '' : 's'} de antecedência</b>.`)
+    linhas.push(`<svg class="ic ic-calendar" aria-hidden="true"><use href="#ic-calendar"/></svg>Encomendas com&nbsp;<b>${dias} dia${dias === 1 ? '' : 's'} de antecedência</b>.`)
   }
   if (config?.sinal_ativo && config?.sinal_texto) {
     linhas.push(`<svg class="ic ic-lock" aria-hidden="true"><use href="#ic-lock"/></svg>${escHtml(config.sinal_texto)}`)
@@ -1024,7 +1024,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // cliente no bloco de Pix pra ele reconhecer o nome na hora de pagar.
   const razaoSocialPix = String(empresa?.razao_social || '').trim()
   const htmlContaPix = razaoSocialPix
-    ? `<div class="ip-modal-pix-conta">Conta em nome de: <b>${escHtml(razaoSocialPix)}</b></div>`
+    ? `<div class="ip-modal-pix-conta">Conta em nome de:&nbsp;<b>${escHtml(razaoSocialPix)}</b></div>`
     : ''
   const cidadeRecebedorPix = limparTextoPix(empresa?.municipio, 15, 'BRASIL')
   const sinalAtivo = !!config.sinal_ativo
@@ -1149,7 +1149,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
       ${linhasPolitica.map(l => `<div class="ip-politica-linha">${l}</div>`).join('')}
     </div>` : ''
   // Mesmo texto, sem as tags (<b> e os ícones) — vai dentro da mensagem de texto puro do WhatsApp
-  const politicaTextoPlano = linhasPolitica.map(l => l.replace(/<[^>]*>/g, '')).join('\n')
+  const politicaTextoPlano = linhasPolitica.map(l => l.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')).join('\n')
 
   const avisoSemNumero = !numero ? `
     <div class="ip-politica ip-politica--alerta">
@@ -1295,9 +1295,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
             : item.descricao
               ? `<button type="button" class="ip-item-avatar ip-item-avatar--foto ip-item-semfoto" ${attrsAmpliar} aria-label="Ver detalhes de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><svg class="ic ic-diamond" aria-hidden="true"><use href="#ic-diamond"/></svg></button>`
               : `<div class="ip-item-avatar ip-item-semfoto" aria-hidden="true"><svg class="ic ic-diamond" aria-hidden="true"><use href="#ic-diamond"/></svg></div>`
-        const infoBtn = !fotosLigadas && item.descricao
-          ? `<button type="button" class="ip-item-info-btn" ${attrsAmpliar} aria-label="Ver detalhes de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><svg class="ic ic-info" aria-hidden="true"><use href="#ic-info"/></svg></button>`
-          : ''
+        const temDetalhe = Boolean(item.foto || item.descricao)
         const pesoTxt = config?.mostrar_peso ? formatarPeso(item.peso) : ''
         const detalhes = [
           item.destaque ? '<span class="item-selo-destaque"><svg class="ic ic-diamond" aria-hidden="true"><use href="#ic-diamond"/></svg>Mais pedido</span>' : '',
@@ -1311,8 +1309,9 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
             <div class="ip-item-corpo">
               <div class="ip-item-info">
                 <div class="ip-item-linha1">
-                <span class="ip-item-nome">${escHtml(nomeNaLista)}${infoBtn}</span>
-                ${item.descricao ? `<span class="ip-item-sub">${escHtml(item.descricao)}</span>` : ''}
+                ${temDetalhe
+                  ? `<button type="button" class="ip-item-abrir" ${attrsAmpliar} aria-label="Ver detalhes de ${escHtml(nomeNaLista)}" onclick="abrirFotoItem(this)"><span class="ip-item-nome">${escHtml(nomeNaLista)}</span>${item.descricao ? `<span class="ip-item-sub">${escHtml(item.descricao)}</span>` : ''}</button>`
+                  : `<span class="ip-item-nome">${escHtml(nomeNaLista)}</span>`}
                 <span class="ip-item-pontos" aria-hidden="true"></span>
                 <span class="ip-item-preco">${R$(item.preco)}</span>
                 </div>
@@ -1346,7 +1345,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 ${assetsExternos
-  ? '<link rel="stylesheet" href="/cardapio-publico-v9.css">'
+  ? '<link rel="stylesheet" href="/cardapio-publico-v10.css">'
   : `<style>${CARDAPIO_PUBLICO_CSS}</style>`}
 </head>
 <body${modoBalcao ? '' : ' class="ip-online"'}>
@@ -1659,7 +1658,7 @@ ${assetsExternos
     var BARRA_PROGRESSO_MINIMO = ${jsonParaScript(config?.barra_progresso_minimo === true)};
   </script>
 ${modoBalcao ? `<script>${QRCODE_LIB_JS}</script>` : ''}
-${assetsExternos ? '<script src="/cardapio-publico-v9.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
+${assetsExternos ? '<script src="/cardapio-publico-v10.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
 </body>
 </html>`
 }
