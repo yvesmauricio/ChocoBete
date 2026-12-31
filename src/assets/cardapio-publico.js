@@ -118,7 +118,10 @@
 
     // ── Lightbox da foto do item: toque no avatar abre a foto ampliada. ──
     function abrirFotoItem(el) {
-      var img = el.querySelector('img');
+      // Botão de título/descrição não tem img: reusa a foto do card ancestral
+      // (sem duplicar a imagem no HTML). Sem foto no card, cai no placeholder.
+      var card = el.closest ? el.closest('.ip-item') : null;
+      var img = el.querySelector('img') || (card ? card.querySelector('.ip-item-avatar img') : null);
       var emojiItem = el.getAttribute('data-emoji') || '';
       if (!img && !emojiItem) return;
       var nome = el.getAttribute('data-nome') || '';

@@ -1,7 +1,7 @@
 // Serve o cardápio publicado. Se ainda não há versão no D1, cai no arquivo estático de hoje
 // (por isso dá para ligar/desligar sem risco).
 //
-// Página nova já referencia o CSS consolidado (/cardapio-publico-v10.css) e
+// Página nova já referencia o CSS consolidado (/cardapio-publico-v11.css) e
 // não precisa de tema. Página antiga já publicada (asset v7 ou anterior, ou
 // HTML com <style> embutido) recebe o <link> de /tema-atelier.css — arquivo
 // gerado do mesmo CSS consolidado + camada legada — pra ficar com a cara

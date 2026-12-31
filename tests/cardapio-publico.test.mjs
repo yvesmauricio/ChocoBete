@@ -18,9 +18,9 @@ test('asset público subiu pra v9 mantendo v1-v8 no _headers', () => {
     assert.match(headers, new RegExp(`/cardapio-publico-${v}\\.css`))
     assert.match(headers, new RegExp(`/cardapio-publico-${v}\\.js`))
   }
-  assert.match(ler('scripts/gerar-assets-cardapio.mjs'), /cardapio-publico-v10\.css/)
-  assert.equal(ler('public/cardapio-publico-v10.js'), ler('src/assets/cardapio-publico.js'))
-  assert.equal(ler('public/cardapio-publico-v10.css'), ler('src/assets/cardapio-publico.css'))
+  assert.match(ler('scripts/gerar-assets-cardapio.mjs'), /cardapio-publico-v11\.css/)
+  assert.equal(ler('public/cardapio-publico-v11.js'), ler('src/assets/cardapio-publico.js'))
+  assert.equal(ler('public/cardapio-publico-v11.css'), ler('src/assets/cardapio-publico.css'))
 })
 
 test('progresso ligado: frase de ajuda com sugestão barata; desligado: some', () => {
@@ -88,8 +88,8 @@ test('estilo consolidado: fonte única, sem legado nem seletor morto', () => {
   assert.doesNotMatch(css, /\.ip-capa|\.ip-passos|\.vitrine|\.desc-aberta|\.ip-r-item/)
   assert.match(ler('src/assets/cardapio-legado.css'), /\.ip-capa/)
   // página nova referencia só o asset consolidado; kit sem <style> inline
-  assert.match(gerador, /cardapio-publico-v10\.css/)
-  assert.match(gerador, /cardapio-publico-v10\.js/)
+  assert.match(gerador, /cardapio-publico-v11\.css/)
+  assert.match(gerador, /cardapio-publico-v11\.js/)
   assert.doesNotMatch(gerador, /TEMA_ATELIER_CSS|tema-atelier\.css">/)
   assert.doesNotMatch(gerador, /\.kit-apartir \{/)
   // tema das páginas antigas é gerado da fonte única + legado
@@ -147,4 +147,8 @@ test('card: título e descrição abrem o detalhe; placeholder discreto', () => 
   assert.match(css, /\.ip-item-abrir \{/)
   assert.match(css, /\.ip-grade \.ip-item-semfoto \{ background: linear-gradient\(145deg, var\(--cream\)/)
   assert.doesNotMatch(css, /\.ip-item-semfoto \.ic-diamond \{[^}]*var\(--accent\)/)
+  // Detalhe aberto pelo texto reusa a foto do card (botão de texto não tem img)
+  const js = ler('src/assets/cardapio-publico.js')
+  assert.match(js, /el\.closest\('\.ip-item'\)/)
+  assert.match(js, /card\.querySelector\('\.ip-item-avatar img'\)/)
 })

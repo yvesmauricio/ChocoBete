@@ -25,7 +25,7 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // Estilo do cardápio público: arquivo ÚNICO e consolidado em
 // src/assets/cardapio-publico.css (layout clássico + cores/fontes do sistema,
 // sem camada de tema por cima). Publicado no servidor/GitHub, a página
-// referencia /cardapio-publico-v10.css|js (cache longo); balcão/arquivo embute
+// referencia /cardapio-publico-v11.css|js (cache longo); balcão/arquivo embute
 // o mesmo conteúdo (autossuficiente). public/tema-atelier.css só existe pra
 // página antiga já publicada (asset v7 ou anterior) e é gerado deste CSS.
 import CARDAPIO_PUBLICO_CSS from '../assets/cardapio-publico.css?raw'
@@ -1345,7 +1345,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 ${assetsExternos
-  ? '<link rel="stylesheet" href="/cardapio-publico-v10.css">'
+  ? '<link rel="stylesheet" href="/cardapio-publico-v11.css">'
   : `<style>${CARDAPIO_PUBLICO_CSS}</style>`}
 </head>
 <body${modoBalcao ? '' : ' class="ip-online"'}>
@@ -1658,7 +1658,7 @@ ${assetsExternos
     var BARRA_PROGRESSO_MINIMO = ${jsonParaScript(config?.barra_progresso_minimo === true)};
   </script>
 ${modoBalcao ? `<script>${QRCODE_LIB_JS}</script>` : ''}
-${assetsExternos ? '<script src="/cardapio-publico-v10.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
+${assetsExternos ? '<script src="/cardapio-publico-v11.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
 </body>
 </html>`
 }
