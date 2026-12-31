@@ -202,7 +202,7 @@
               <label class="cp-item-avatar cx-avatar" :title="itemCfg(r.uuid).foto ? 'Trocar foto' : r.foto ? 'Personalizar foto' : 'Adicionar foto'">
                 <input type="file" accept="image/*" hidden @change="e => onFotoSelecionada(r, e)">
                 <img v-if="fotoItem(r)" :src="fotoItem(r)" alt="">
-                <span v-else>{{ itemCfg(r.uuid).emoji || '🍫' }}</span>
+                <span v-else>{{ r.emoji || '🍫' }}</span>
                 <span class="cx-avatar-cam"><i class="fas fa-camera"></i></span>
               </label>
 
@@ -341,6 +341,7 @@
                 <span class="cx-bloco-tit"><i class="fas fa-signature"></i> Nome exibido</span>
                 <input v-model="itemCfg(r.uuid).nome_exibicao" class="input" placeholder="Automático conforme a categoria" maxlength="70" @change="salvar">
                 <div class="cx-nota">Em branco, mostra “{{ r.nomeCardapio }}”. Vale só neste cardápio; pedidos e relatórios usam “{{ r.nome }}”.</div>
+                <div v-if="herdado(r, 'nome_exibicao')" class="cx-nota"><i class="fas fa-link"></i> Nome herdado do cardápio {{ outroCardapioLabel }} — preencha aqui pra usar um nome só deste cardápio.</div>
               </label>
 
               <div class="cx-bloco">
@@ -356,7 +357,8 @@
                   placeholder="Ex: um sabor marcante de Amarula"
                   @change="salvar"></textarea>
                 <p v-if="origemUnica(r.uuid) === 'misto'" class="cx-nota cx-nota--alerta"><i class="fas fa-circle-info"></i> Digital e PDF usam origens diferentes (veja em Avançado).</p>
-                <p v-else class="cx-nota">Texto usado: {{ origemUnica(r.uuid) === 'receita' ? (r.descricao || 'nenhum') : (itemCfg(r.uuid).descricao || 'nenhum') }}</p>
+                <p v-else class="cx-nota">Texto usado: {{ r.descricao || 'nenhum' }}</p>
+                <p v-if="herdado(r, 'descricao')" class="cx-nota"><i class="fas fa-link"></i> Descrição herdada do cardápio {{ outroCardapioLabel }} — escreva aqui pra usar um texto só deste cardápio.</p>
                 <div class="cp-field-cabecalho-btns">
                   <button type="button" class="cp-copiar-btn" @click="abrirCopiarDeOutroItem(r)">
                     <i class="fas fa-copy"></i> Copiar de outro item
@@ -407,6 +409,7 @@
                 </label>
                 <button v-if="itemCfg(r.uuid).foto" type="button" class="cx-icon-btn cx-icon-btn--perigo" title="Remover foto" aria-label="Remover foto" @click="itemCfg(r.uuid).foto = null; salvar()"><i class="fas fa-trash"></i></button>
               </div>
+              <p v-if="herdado(r, 'foto')" class="cx-nota"><i class="fas fa-link"></i> Foto herdada do cardápio {{ outroCardapioLabel }} — troque aqui pra usar uma foto só deste cardápio.</p>
               <div v-if="!itemCfg(r.uuid).foto" class="cx-emojis" role="listbox" aria-label="Emoji do item (usado quando não há foto)">
                 <button v-for="em in EMOJIS_ITEM" :key="em" type="button" class="cx-emoji" :class="{ on: itemCfg(r.uuid).emoji === em }" :aria-label="'Emoji ' + em"
                   @click="itemCfg(r.uuid).emoji = em; salvar()">{{ em }}</button>
@@ -1233,7 +1236,7 @@ import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from
 import { useStore } from '../store.js'
 import { normalizar, maskMoney, parseMoney, logoLeve } from '../utils.js'
 import {
-  carregarConfigCardapio, salvarConfigCardapio, ITEM_DEFAULT, CARDAPIOS,
+  carregarConfigCardapio, carregarConfigOutroCardapio, configExibicaoComHeranca, salvarConfigCardapio, ITEM_DEFAULT, CARDAPIOS,
   carregarAbaPadraoCardapio, salvarAbaPadraoCardapio,
   montarItensCardapio, agruparPorCategoria, CATEGORIA_19G_DIAADIA, redimensionarImagem, pesoUnitarioDaReceita,
   gerarPdfCardapioCompacto, montarMarkdownCardapio, numeroWhatsAppFormatado,
@@ -2793,7 +2796,8 @@ function definirOrigemDescricao(uuid, origem) {
 }
 
 function fotoItem(r) {
-  return itemCfg(r.uuid).foto || r.foto || null
+  // r.foto já é a efetiva: deste cardápio, herdada do outro, ou da receita
+  return r.foto || null
 }
 
 function precoExibido(r) {
@@ -2954,6 +2958,7 @@ async function flushSalvar() {
 }
 
 async function carregarCardapioAtivo() {
+  configOutro.value = await carregarConfigOutroCardapio(cardapioAtivo.value).catch(() => null)
   const carregado = await carregarConfigCardapio(cardapioAtivo.value)
   Object.assign(config, carregado)
   // Migração: preços salvos como "override" (preco_exibido) num cardápio
@@ -3109,18 +3114,24 @@ const CATEGORIA_SO_FESTA = 'Festa'
 // "Presentes" (caixas fixas) aparece em todos os cardápios e pode ser ocultado item a item.
 // Ele só fica fora das opções de sabor dos kits (um presente não entra dentro de outro).
 // No Dia a dia a 'Festa' já vira 'Trufas 19g' (preço próprio) em montarItensCardapio.
-const todosGrupos = computed(() => ordenarGruposCardapio(agruparPorCategoria(montarItensCardapio(s.receitas, config, { apenasAtivos: false, pesoDe, cardapioId: cardapioAtivo.value }))))
+const todosGrupos = computed(() => ordenarGruposCardapio(agruparPorCategoria(montarItensCardapio(s.receitas, config, { apenasAtivos: false, pesoDe, cardapioId: cardapioAtivo.value, configOutro: configOutro.value }))))
 // Só as ativas — pra gerar o cardápio de verdade (PDF/tela/imagem)
 const custoDe = (r) => s.getCustoTotal(r) / (r.rendimento || 1)
-const todosItensAtivos = computed(() => montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe, custoDe, cardapioId: cardapioAtivo.value }))
+const todosItensAtivos = computed(() => montarItensCardapio(s.receitas, config, { apenasAtivos: true, pesoDe, custoDe, cardapioId: cardapioAtivo.value, configOutro: configOutro.value }))
 // Kits montáveis aceitam as trufas de festa (19g) em qualquer aba. No Dia a dia elas não
 // entram no cardápio, então vêm direto da configuração do cardápio Festa (ativas lá).
 const configFesta = ref(null)
+// Outro cardápio, só pra herança de exibição (descrição/foto/nome vazios aqui
+// herdam de lá; preço nunca). Recarregado junto com o cardápio aberto.
+const configOutro = ref(null)
+const outroCardapioLabel = computed(() => CARDAPIOS.find(c => c.id !== cardapioAtivo.value)?.label || 'outro cardápio')
+const configEfetiva = computed(() => configExibicaoComHeranca(config, configOutro.value))
+const herdado = (r, campo) => !!r?.herdados?.includes(campo)
 watch([cardapioAtivo, kitsModalAberto, telaCheiaAberta], carregarConfigFesta, { immediate: true })
 const itensParaKits = computed(() => {
   const daAba = todosItensAtivos.value.filter(i => i.categoria !== CATEGORIA_SO_FESTA && i.categoria !== CATEGORIA_19G_DIAADIA && normalizar(i.categoria) !== 'presentes')
   const cfg = cardapioAtivo.value === 'festa' ? config : configFesta.value
-  const deFesta = !cfg ? [] : montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, cardapioId: 'festa' })
+  const deFesta = !cfg ? [] : montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, cardapioId: 'festa', configOutro: cardapioAtivo.value === 'festa' ? configOutro.value : config })
     .filter(i => i.categoria === CATEGORIA_SO_FESTA)
     .map(i => (i.peso > 0 ? { ...i, nome: `${i.nome} (${i.peso}g)` } : i))
   return [...daAba, ...deFesta]
@@ -3183,7 +3194,7 @@ const htmlBalcao = computed(() => {
   try {
     const empresaComNumero = { ...s.company, whatsapp_pedidos: numeroEfetivoPedido.value }
     return gerarHtmlPedidoInterativo({
-      config, grupos: gruposAtivos.value, empresa: empresaComNumero,
+      config: configEfetiva.value, grupos: gruposAtivos.value, empresa: empresaComNumero,
       modoBalcao: true, cardapioId: cardapioAtivo.value, kits: kitsMontaveis.value, itensKits: itensParaKits.value, capaKits: capaKits.value,
     })
   } catch (err) {
@@ -3224,7 +3235,7 @@ async function exportarCardapioMarkdown() {
   gerandoPdf.value = true
   try {
     const conteudo = montarMarkdownCardapio({
-      config, grupos: gruposAtivos.value, empresa: s.company,
+      config: configEfetiva.value, grupos: gruposAtivos.value, empresa: s.company,
       linkOnline: urlLinkAtual.value || LINK_PEDIDO_PADRAO,
     })
     const blob = new Blob([conteudo], { type: 'text/markdown;charset=utf-8' })
@@ -3249,7 +3260,7 @@ async function gerarFolhaCardapio(saida) {
   try {
     await carregarPrefsEtiquetas()
     const r = await gerarPdfCardapioCompacto({
-      config, grupos: gruposAtivos.value, empresa: s.company, linkOnline: urlLinkAtual.value || LINK_PEDIDO_PADRAO,
+      config: configEfetiva.value, grupos: gruposAtivos.value, empresa: s.company, linkOnline: urlLinkAtual.value || LINK_PEDIDO_PADRAO,
       saida, cal: lerCalibracao(saida),
     })
     if (r && r.cabeu === false) s.notify?.('O cardápio é grande para uma folha: parte do texto pode ter ficado cortada. Desative alguns itens e gere de novo.')
@@ -3367,12 +3378,13 @@ watch(() => s.solicitacaoPublicacaoCardapio, async (solicitacao) => {
  */
 async function dadosParaPublicar(id) {
   const cfg = id === cardapioAtivo.value ? config : await carregarConfigCardapio(id)
-  const itens = montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, custoDe, cardapioId: id })
+  const cfgOutro = await carregarConfigOutroCardapio(id).catch(() => null)
+  const itens = montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, custoDe, cardapioId: id, configOutro: cfgOutro })
   // Item ativo sem preço NÃO é publicado (P10) — e quem publica é avisado.
-  const semPreco = montarItensCardapio(s.receitas, cfg, { apenasAtivos: false, cardapioId: id })
+  const semPreco = montarItensCardapio(s.receitas, cfg, { apenasAtivos: false, cardapioId: id, configOutro: cfgOutro })
     .filter(i => i.ativo && !(Number(i.preco) > 0))
     .map(i => i.nome)
-  return { id, config: cfg, itens, grupos: ordenarGruposCardapio(agruparPorCategoria(itens)), semPreco }
+  return { id, config: configExibicaoComHeranca(cfg, cfgOutro), itens, grupos: ordenarGruposCardapio(agruparPorCategoria(itens)), semPreco }
 }
 
 /**
@@ -3488,7 +3500,7 @@ async function gerarCardapioInterativo() {
 
     // Sem publicação configurada (nem servidor, nem GitHub): único jeito é o arquivo HTML do cardápio que está aberto
     if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
-    const html = gerarHtmlPedidoInterativo({ config, grupos: gruposAtivos.value, empresa: { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }, cardapioId: cardapioAtivo.value })
+    const html = gerarHtmlPedidoInterativo({ config: configEfetiva.value, grupos: gruposAtivos.value, empresa: { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }, cardapioId: cardapioAtivo.value })
     const blob = new Blob([html], { type: 'text/html' })
     const resultado = await compartilharArquivo(blob, {
       nomeArquivo: `pedido-${slugNome()}.html`,

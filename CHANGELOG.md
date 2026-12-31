@@ -4,6 +4,16 @@ O que mudou em cada entrega, da mais recente para a mais antiga.
 Formato: data, título curto e o que o usuário percebe (detalhe técnico
 só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
+## 2026-12-31
+
+- **Herança entre cardápios**: produto que está no Dia a dia e em Festas
+  herda descrição, foto, nome exibido e emoji quando o campo está vazio
+  num deles; preenchido continua valendo só naquele cardápio. Preço
+  nunca herda. Peso (da receita) e "mostrar peso" valem nos dois. O
+  editor indica quando o valor é herdado e o aviso de cadastro
+  incompleto não acusa o que herda. Republicar os cardápios pra valer
+  na página do cliente.
+
 ## 2026-12-30
 
 - **Cardápio público: toque, placeholder e cadastro incompleto**:

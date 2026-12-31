@@ -1776,7 +1776,7 @@ import { sugerirVencimento } from '../modules/padraoPagamento.js'
 import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import {
-  carregarConfigCardapio, montarItensCardapio, agruparPorCategoria,
+  carregarConfigCardapio, carregarConfigOutroCardapio, montarItensCardapio, agruparPorCategoria,
   extrairTelefoneDeTexto, compartilharArquivo
 } from '../composables/useCardapio.js'
 import { gerarCupomVenda, nomeArquivoCupom } from '../services/cupomService.js'
@@ -2746,7 +2746,8 @@ const totalLancar = computed(() => centavos(brutoLancar.value - descontoLancar.v
 // itens do Cardápio "Dia a dia" cuja categoria ou nome combine com a categoria.
 async function carregarProdutosDoCardapio({ apenasAtivos = true, cardapioId = 'diaadia' } = {}) {
   const config = await carregarConfigCardapio(cardapioId)
-  const itens = montarItensCardapio(s.receitas, config, { apenasAtivos, cardapioId })
+  const configOutro = await carregarConfigOutroCardapio(cardapioId).catch(() => null)
+  const itens = montarItensCardapio(s.receitas, config, { apenasAtivos, cardapioId, configOutro })
   return itens.map(i => ({
     id: i.uuid, nome: i.nome, categoria: i.categoria || 'Geral',
     preco: i.preco, emoji: i.emoji, foto: i.foto, ativo: i.ativo,

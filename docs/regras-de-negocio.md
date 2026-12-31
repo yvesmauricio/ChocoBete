@@ -23,6 +23,13 @@ precisa ser atualizado na mesma entrega.
 
 ## Custo é informação interna
 
+- **Herança entre cardápios**: o mesmo produto nos dois cardápios herda
+  descrição, foto, nome exibido e emoji quando o campo está vazio num
+  deles; campo preenchido é override daquele cardápio e vence. Preço
+  nunca herda (cada cardápio tem o seu, por mínimo/canal), nem
+  ativo/ordem/categoria/sob encomenda. Peso é da receita (igual nos
+  dois) e "mostrar peso" ligado num vale nos dois. Herança é só
+  leitura na montagem/publicação — nada é gravado nos dados.
 - **Custo, margem, lucro e a quebra do kit nunca aparecem para o
   cliente**: nem na mensagem de WhatsApp, nem no comprovante em imagem,
   nem no cardápio público, nem em etiqueta/recibo. Essas saídas mostram

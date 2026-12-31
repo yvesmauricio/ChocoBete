@@ -46,7 +46,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useStore } from '../../store.js'
-import { carregarConfigCardapio, montarItensCardapio } from '../../composables/useCardapio.js'
+import { carregarConfigCardapio, carregarConfigOutroCardapio, montarItensCardapio } from '../../composables/useCardapio.js'
 import { fiadoQuitado as ehFiadoQuitado, fiadoAberto as ehFiadoAberto } from '../../modules/fiadoRegras.js'
 
 const props = defineProps({
@@ -117,7 +117,8 @@ onMounted(async () => {
   try {
     const id = props.pedido.cardapioId || 'diaadia'
     const config = await carregarConfigCardapio(id)
-    catalogo.value = montarItensCardapio(s.receitas, config, { apenasAtivos: true, cardapioId: id })
+    const configOutro = await carregarConfigOutroCardapio(id).catch(() => null)
+    catalogo.value = montarItensCardapio(s.receitas, config, { apenasAtivos: true, cardapioId: id, configOutro })
       .filter(i => Number(i.preco) > 0)
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   } catch { s.notify('Não consegui carregar o cardápio para adicionar itens.', 'error') }

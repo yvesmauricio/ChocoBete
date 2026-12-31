@@ -189,6 +189,63 @@ export function getItemConfig(config, uuid) {
   return { ...ITEM_DEFAULT(), ...(config.itens?.[uuid] || {}) }
 }
 
+// ── Herança entre cardápios ──────────────────────────────────────────────
+// O mesmo produto (mesma receita) pode estar no Dia a dia e em Festas.
+// Campo de EXIBIÇÃO vazio num cardápio herda o preenchido do outro —
+// descrição, foto, nome exibido e emoji — pra não cadastrar duas vezes.
+// Campo preenchido aqui é override consciente e vence. Preço NUNCA herda
+// (preco_exibido/preco_cardapio ficam fora), nem ativo/ordem/categoria/
+// sob_encomenda, que são de cada canal. Nada é gravado: a herança é só
+// leitura, na montagem/publicação — os dados salvos não mudam.
+const textoPreenchido = (v) => String(v || '').trim() !== ''
+
+export function configItemComHeranca(config, configOutro, uuid) {
+  const bruto = config?.itens?.[uuid] || {}
+  const outro = configOutro?.itens?.[uuid] || {}
+  const cfg = { ...ITEM_DEFAULT(), ...bruto }
+  const herdados = []
+  // Descrição: só herda se aqui está vazia e a origem não foi escolhida
+  // conscientemente como "da receita" (nesse caso o texto da receita vale).
+  const origemConscienteReceita = bruto.descricao_origem_digital === 'receita'
+    || bruto.descricao_origem_pdf === 'receita'
+  if (!textoPreenchido(bruto.descricao) && textoPreenchido(outro.descricao) && !origemConscienteReceita) {
+    cfg.descricao = outro.descricao
+    cfg.descricao_origem_digital = outro.descricao_origem_digital || 'cardapio'
+    cfg.descricao_origem_pdf = outro.descricao_origem_pdf || 'cardapio'
+    herdados.push('descricao')
+  }
+  if (!bruto.foto && outro.foto) { cfg.foto = outro.foto; herdados.push('foto') }
+  if (!textoPreenchido(bruto.nome_exibicao) && textoPreenchido(outro.nome_exibicao)) {
+    cfg.nome_exibicao = outro.nome_exibicao
+    herdados.push('nome_exibicao')
+  }
+  const emojiLocal = String(bruto.emoji || '').trim()
+  const emojiOutro = String(outro.emoji || '').trim()
+  if ((!emojiLocal || emojiLocal === '🍫') && emojiOutro && emojiOutro !== '🍫') {
+    cfg.emoji = emojiOutro
+    herdados.push('emoji')
+  }
+  return { cfg, herdados }
+}
+
+/** Config de exibição efetiva: peso ligado num cardápio mostra nos dois
+ *  (o peso é da receita, igual nos dois) e banner de categoria vazio
+ *  herda o do outro cardápio. Só leitura — não grava nada. */
+export function configExibicaoComHeranca(config, configOutro) {
+  if (!configOutro) return config
+  return {
+    ...config,
+    mostrar_peso: !!(config?.mostrar_peso || configOutro.mostrar_peso),
+    categorias_img: { ...(configOutro.categorias_img || {}), ...(config?.categorias_img || {}) },
+  }
+}
+
+/** Config do OUTRO cardápio (pra herança), ou null se só houver um. */
+export async function carregarConfigOutroCardapio(id) {
+  const outro = CARDAPIOS.find(c => c.id !== id)
+  return outro ? carregarConfigCardapio(outro.id) : null
+}
+
 // ── Peso por unidade (exibição opcional no cardápio) ──
 // Prioridade: "Peso por unidade" preenchido na receita; senão, peso total dos ingredientes ÷ rendimento
 // (as receitas são pesadas com os recheios já prontos, então o total já é o peso real do lote).
@@ -252,11 +309,11 @@ function removerPrefixoCategoria(nome, categoria) {
   return nomeOriginal
 }
 
-export function montarItensCardapio(receitas, config, { apenasAtivos = true, pesoDe = null, custoDe = null, cardapioId = '' } = {}) {
+export function montarItensCardapio(receitas, config, { apenasAtivos = true, pesoDe = null, custoDe = null, cardapioId = '', configOutro = null } = {}) {
   const itens = (receitas || [])
     .filter(r => !r.eh_intermediaria)
     .map(r => {
-      const cfg = getItemConfig(config, r.uuid)
+      const { cfg, herdados } = configItemComHeranca(config, configOutro, r.uuid)
       const tamanho = String(r.tamanho || '').trim().toLowerCase()
       const categoriaBase = String(r.categoria || '').trim()
       const categoriaExibicao = cfg.categoria || (
@@ -316,6 +373,7 @@ export function montarItensCardapio(receitas, config, { apenasAtivos = true, pes
         destaque: !!cfg.destaque,
         sobEncomenda: !!cfg.sob_encomenda,
         peso, // g por unidade (0 = sem peso); só aparece se config.mostrar_peso
+        herdados, // campos de exibição vindos do outro cardápio (só pro editor/aviso; não vai pra página pública)
         ativo: cfg.ativo !== false,
         ordem: Number(cfg.ordem || 0),
       }
