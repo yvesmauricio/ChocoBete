@@ -86,7 +86,8 @@ A página que o cliente abre tem três camadas:
    publicação, servida `no-cache`.
 2. **CSS/JS compartilhados** — fonte única em
    `src/assets/cardapio-publico.css|js`, copiados para
-   `public/cardapio-publico-v1.css|js` pelo script
+   `public/cardapio-publico-v12.css|js` (único asset; versões antigas
+   removidas, página antiga no D1 é reescrita pra v12 em `servir.js`) pelo script
    `scripts/gerar-assets-cardapio.mjs` (roda no `prebuild`/`predev`).
    Nome versionado + cache de 1 ano. Ao mudar o asset, subir a versão
    nos três lugares (script, gerador, `_headers`) — documentado no script.

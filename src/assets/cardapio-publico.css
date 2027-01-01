@@ -4,27 +4,27 @@
    src/assets/tokens.css: papel, chocolate, framboesa; Young Serif +
    Plus Jakarta Sans). Nao ha camada de tema por cima: o que esta aqui e
    o visual final. Fonte unica: o gerador embute isto no balcao/arquivo e
-   referencia /cardapio-publico-v10.css nas paginas publicadas. Nao editar
-   a copia em public/. Paginas antigas (asset v7 ou anterior + tema) sao
-   atendidas por public/tema-atelier.css, gerado deste arquivo + a camada
-   de compatibilidade em src/assets/cardapio-legado.css. */
+   referencia /cardapio-publico-v12.css nas paginas publicadas. Nao editar
+   a copia em public/. Paginas antigas sem asset versionado sao atendidas
+   por public/tema-atelier.css, gerado deste arquivo + a camada de
+   compatibilidade em src/assets/cardapio-legado.css (nao e outro tema). */
 :root {  /* Tokens do cardapio: espelham src/assets/tokens.css do app (mesmos
      nomes e valores). A pagina publica e standalone, por isso a copia
      vive aqui; mudou token la, muda aqui. */
-  --bg: #faf6f2;
-  --surface: #ffffff;
-  --cream: #f7efe9;
-  --cream-deep: #f1e3da;
-  --border: #eee0da;
-  --border2: #e2ccc4;
-  --brown: #5c2e2e;
-  --ink: #2e1b16;
-  --accent: #9e3b55;
-  --accent-soft: #f5e6ea;
-  --caramel: #c07a3e;
+  --bg: #f7efe4;
+  --surface: #fffaf2;
+  --cream: #f3e7d3;
+  --cream-deep: #ead9bf;
+  --border: #e3d2bd;
+  --border2: #d8c3a5;
+  --brown: #2e1a0f;
+  --ink: #2e1a0f;
+  --accent: #a13d5c;
+  --accent-soft: #f7e3e8;
+  --caramel: #b97836;
   --dourado-claro: #e8c39a; /* texto/detalhe sobre chocolate (nao existe no app) */
-  --gold-light: #f4a9bd;
-  --muted: #7a5c55;
+  --gold-light: #e8a9bc;
+  --muted: #7a5c48;
   --amber-bg: #fdf0d5;
   --amber-ink: #8a5a00;
   --font: 'Plus Jakarta Sans', system-ui, sans-serif;

@@ -33,8 +33,10 @@
   Cache-Control: no-cache, must-revalidate
   Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
 
-# Compatibilidade das páginas antigas (v7 ou anterior): revalida a cada visita
+# Compatibilidade das páginas antigas já publicadas (sem asset versionado,
+# com classes que o gerador atual não emite): revalida a cada visita
 # (304 se não mudou), então um deploy novo já vale na hora pra quem abre o link.
+# Gerado do CSS consolidado + camada legada; ver functions/_lib/servir.js.
 /tema-atelier.css
   Cache-Control: no-cache, must-revalidate
 
@@ -55,48 +57,9 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
 
-# CSS/JS compartilhado das páginas públicas: nome versionado, cache longo.
-/cardapio-publico-v1.css
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v1.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v2.css
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v2.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v3.css
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v3.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v4.css
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v4.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v5.css
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v5.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v6.css
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v6.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v7.css
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v7.js
-  Cache-Control: public, max-age=31536000, immutable
+# CSS/JS compartilhado das páginas públicas: só o asset atual (v12),
+# nome versionado, cache longo. Versões antigas foram removidas;
+# página antiga guardada no D1 é reescrita pra v12 em servir.js.
 
 # Fotos da capa /pedido e logotipo: arquivos estáveis, cache de 1 dia
 # (trocar a foto no repositório vale no máximo no dia seguinte; fotos
@@ -107,26 +70,10 @@
 /logo-chocobete.png
   Cache-Control: public, max-age=86400
 
-/cardapio-publico-v8.css
+/cardapio-publico-v12.css
   Cache-Control: public, max-age=31536000, immutable
 
-/cardapio-publico-v8.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v9.css
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v9.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v10.css
-  Cache-Control: public, max-age=31536000, immutable
-/cardapio-publico-v11.css
-  Cache-Control: public, max-age=31536000, immutable
-
-/cardapio-publico-v10.js
-  Cache-Control: public, max-age=31536000, immutable
-/cardapio-publico-v11.js
+/cardapio-publico-v12.js
   Cache-Control: public, max-age=31536000, immutable
 
 # ── Content-Security-Policy (CSP) ─────────────────────────────────────

@@ -137,11 +137,11 @@ test('botão Mais sinaliza compras pendentes e backup atrasado sem abrir a gavet
 })
 
 // ── Item 18: KPI A receber abre o Fiado ───────────────────────────────
-test('KPI A receber abre Clientes no filtro Fiado, não em Pedidos', () => {
+test('KPI A receber abre Cobranças da Caderneta, não Clientes nem Pedidos', () => {
   assert.match(painelDia, /<button v-if="verFiado" type="button" class="dia-kpi" @click="abrirAReceber">/)
   assert.doesNotMatch(painelDia, /@click="s\.setTab\('clientes'\)"/)
   const abrir = trecho(painelDia, 'function abrirAReceber()', '\n}\n')
-  assert.match(abrir, /s\.navegar\('clientes', \{ modo: 'fiado', origem: 'painel' \}\)/)
+  assert.match(abrir, /s\.navegar\('caderneta', \{ modo: 'cobrancas', origem: 'painel' \}\)/)
   // Invólucro Admin consome o pedido uma vez; miolo aplica o filtro
   // limpando busca antiga que esconderia o fiado
   const admin = ler('src/views/TabClientes.vue')

@@ -2,8 +2,9 @@
 // "Configurações" (editor do Cardápio) e "Compras" (Painel/Mais)
 // partiam em "Configura/ções" e "Compra/s": overflow-wrap:anywhere
 // encolhe o min-content a 1 letra e flex/grid espreme o texto.
-// Padrão: título de tela/modal/folha = tokens --titulo-* (sans
-// 22px/800), seção/cartão = --titulo-secao-* (16px/800), e título,
+// Padrão Morning Fold (aprovado 01/01/2027): título de tela/modal/
+// folha = tokens --titulo-* (serifada 26px/400), seção/cartão =
+// --titulo-secao-* (serifada 18px/400), e título,
 // botão, tag, chip, segmented e aba com overflow-wrap/word-break
 // normais + hyphens:none — quebra só entre palavras.
 import { test } from 'node:test'
@@ -31,8 +32,8 @@ const fontesApp = arquivos(new URL('../src', import.meta.url).pathname)
   .map((p) => [p.split('/src/')[1], readFileSync(p, 'utf8')])
 
 test('tokens únicos de título e rótulo existem', () => {
-  for (const t of ['--titulo-fonte: var(--font)', '--titulo-tamanho: var(--fs-4xl)', '--titulo-peso: 800',
-    '--titulo-secao-tamanho: var(--fs-xl)', '--titulo-secao-peso: 800', '--rotulo-tamanho: var(--fs-sm)']) {
+  for (const t of ['--titulo-fonte: var(--font-display)', '--titulo-tamanho: var(--fs-5xl)', '--titulo-peso: 400',
+    '--titulo-secao-tamanho: var(--fs-2xl)', '--titulo-secao-peso: 400', '--rotulo-tamanho: var(--fs-sm)', '--rotulo-espaco: .12em']) {
     assert.ok(tokens.includes(t), `token ausente: ${t}`)
   }
 })

@@ -53,8 +53,8 @@ html:root .nav-btn span{overflow:visible;text-overflow:clip}
 
 /* ── Toast ── */
 .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:var(--z-critical);padding:13px 22px;border-radius:var(--r-lg);font-size:var(--fs-md);font-weight:700;max-width:88vw;box-shadow:var(--shadow-md);animation:toastDown .22s var(--t-spring);text-align:center;pointer-events:none;line-height:1.4;background:var(--brown-dark);color:var(--surface)}
-.toast-success  { background:#2d6a1f; color:var(--surface); }
-.toast-error    { background:#9b1c1c; color:var(--surface); }
+.toast-success  { background:var(--green); color:var(--surface); }
+.toast-error    { background:var(--red); color:var(--surface); }
 .toast-warning  { background:var(--amber-ink); color:var(--surface); }
 /* Perfil Bete: notificação discreta — canto inferior, tom neutro, menor,
    pra não chamar atenção do cliente durante venda/cobrança */
@@ -65,7 +65,7 @@ html:root .nav-btn span{overflow:visible;text-overflow:clip}
   background:var(--surface); color:var(--text); border:1px solid var(--border);
 }
 .toast.toast--sutil.toast-success { background:var(--surface); color:var(--text); border-color:var(--border); }
-.toast.toast--sutil.toast-error   { background:var(--red-bg); color:#9b1c1c; border-color:var(--red-border); }
+.toast.toast--sutil.toast-error   { background:var(--red-bg); color:var(--red); border-color:var(--red-border); }
 .toast.toast--sutil.toast-warning { background:var(--orange-bg); color:var(--amber-ink); border-color:var(--rose-border); }
 @keyframes toastUpSutil{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 @keyframes toastDown{from{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.95)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
@@ -86,7 +86,7 @@ html:root .nav-btn span{overflow:visible;text-overflow:clip}
    cabeçalho fixo encolhe um pouco e ganha divisória suave. */
 .tab-hdr{background:var(--bg);padding:max(14px,env(safe-area-inset-top)) 16px 10px;position:sticky;top:0;z-index:var(--z-sticky);border-bottom:1px solid transparent;isolation:isolate}
 .tab-hdr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;min-height:40px}
-.tab-title{font:var(--titulo-peso) var(--titulo-tamanho)/var(--titulo-linha) var(--titulo-fonte);letter-spacing:-.02em;margin:0;color:var(--ink);overflow-wrap:normal;word-break:normal;hyphens:none}
+.tab-title{font:var(--titulo-peso) var(--titulo-tamanho)/var(--titulo-linha) var(--titulo-fonte);letter-spacing:0;font-synthesis:none;margin:0;color:var(--ink);overflow-wrap:normal;word-break:normal;hyphens:none}
 /* Ao rolar só aparece a divisória: altura do cabeçalho NUNCA muda no
    meio do gesto (encolher padding/fonte deslocava a barra e o conteúdo
    saltava por baixo dela — capturas de 01/01/2027). */
@@ -94,7 +94,7 @@ html:root .nav-btn span{overflow:visible;text-overflow:clip}
 
 /* ── Seletor estilo pílula (segmented control) — usado ao lado do título em
    Painel, Financeiro e Cardápio para trocar entre visões/cardápios ── */
-.seg-control{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-full);padding:3px;gap:2px;flex-shrink:0}
+.seg-control{display:flex;background:var(--cream);border:1px solid var(--border);border-radius:var(--r-full);padding:3px;gap:2px;flex-shrink:0}
 .seg-btn{min-height:44px;padding:5px 14px;justify-content:center;border-radius:var(--r-full);font-size: var(--fs-sm);font-weight:700;color:var(--muted);cursor:pointer;background:transparent;border:none;transition:all .18s;white-space:nowrap;display:flex;align-items:center;gap:5px}
 .seg-btn.active{background:var(--ink);color:var(--surface)}
 
@@ -134,8 +134,8 @@ p,.hint{text-wrap:pretty}
    .search-wrap/.search-input é a forma com input-pílula; .busca-padrao é
    a forma com caixa flex (ícone + input + ação opcional dentro). */
 .search-wrap{position:relative;margin-bottom:10px}
-.search-input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--text);transition:border-color var(--t),box-shadow var(--t);font-size:var(--fs-md);min-height:44px}
-.busca-padrao{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--muted);transition:border-color var(--t),box-shadow var(--t)}
+.search-input{width:100%;padding:12px 16px 12px 40px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--text);transition:border-color var(--t),box-shadow var(--t);font-size:var(--fs-md);min-height:48px}
+.busca-padrao{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--muted);transition:border-color var(--t),box-shadow var(--t)}
 .busca-padrao:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .busca-padrao input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text)}
 .search-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -146,7 +146,7 @@ p,.hint{text-wrap:pretty}
 .chips::-webkit-scrollbar{display:none}
 /* Variante com padding lateral (ex.: CategoryFilter dentro de tab-hdr) */
 .chips-padded{padding:0 16px 2px;gap:8px}
-.chip{flex-shrink:0;padding:8px 14px;border-radius:var(--r-full);background:var(--surface);border:1px solid var(--border);font-size:var(--fs-sm);font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all var(--t);min-height:44px}
+.chip{flex-shrink:0;padding:8px 16px;border-radius:var(--r-full);background:transparent;border:1px solid var(--border2);font-size:var(--fs-sm);font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all var(--t);min-height:44px}
 .chip.active{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .chip:active{transform:scale(.96)}
 .cat-chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 2px;scrollbar-width:none;-ms-overflow-style:none}
@@ -163,26 +163,26 @@ p,.hint{text-wrap:pretty}
 .slide-down-enter-to,.slide-down-leave-from{opacity:1;max-height:600px}
 
 /* ── Buttons ── */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 18px;border-radius:var(--r-md);border:none;font-size:var(--fs-lg);font-weight:800;min-height:50px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;transition:opacity var(--t),transform var(--t)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 20px;border-radius:var(--r-full);border:none;font-size:var(--fs-lg);font-weight:800;min-height:50px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;transition:opacity var(--t),transform var(--t)}
 .btn:active{transform:scale(.96)}
 .btn:disabled{opacity:.45;pointer-events:none}
 .btn-primary{background:var(--brown);color:var(--surface)}
 .btn-accent{background:var(--accent);color:var(--surface)}
 .btn-ghost{background:transparent;color:var(--muted)}
-.btn-secondary{background:var(--surface);color:var(--brown);border:1px solid var(--border2)}
+.btn-secondary{background:transparent;color:var(--brown);border:1px solid var(--border2)}
 .btn-danger{background:var(--red);color:var(--surface)}
 /* Modificadores de tamanho */
 .btn-sm{padding:8px 14px;font-size:var(--fs-sm);min-height:44px}
 .btn-full{width:100%}
 /* Botão só-ícone */
-.btn-icon{padding:10px;border-radius:var(--r-sm);background:transparent;border:1.5px solid var(--border);color:var(--muted);font-size:var(--fs-xl);min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;transition:all var(--t)}
+.btn-icon{padding:10px;border-radius:var(--r-full);background:transparent;border:1.5px solid var(--border);color:var(--muted);font-size:var(--fs-xl);min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;transition:all var(--t)}
 .btn-icon:active{transform:scale(.93)}
 .btn-icon.danger:active{background:var(--red-bg);color:var(--red);border-color:var(--red)}
 .btn-icon-only{min-width:48px;padding:12px}
 .modal-foot .btn{flex:1}
 .modal-foot .btn-icon-only{flex:0 0 50px;width:50px;height:50px;min-height:50px;border-radius:var(--r-md)}
 /* Botão outline tracejado (ex.: adicionar conta) */
-.btn-add-outline{width:100%;padding:10px;border:1.5px dashed var(--border);border-radius:var(--r-md);background:transparent;color:var(--brown-mid);font-size: var(--fs-sm);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn-add-outline{width:100%;padding:12px;border:1.5px dashed var(--border2);border-radius:var(--r-full);background:transparent;color:var(--brown-mid);font-size: var(--fs-sm);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 /* Botão danger outline (ex.: zona de perigo) */
 
 /* ── Badges ── */
@@ -196,10 +196,10 @@ p,.hint{text-wrap:pretty}
 /* ── Forms ── */
 .fg{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
 .fg:last-child{margin-bottom:0}
-/* Modificadores de flex para linhas de formulário (substitui style="flex:N" inline) */.label{font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+/* Modificadores de flex para linhas de formulário (substitui style="flex:N" inline) */.label{font-size:var(--fs-xs);font-weight:800;letter-spacing:var(--rotulo-espaco);text-transform:uppercase;color:var(--muted)}
 .label-req::after{content:' *';color:var(--red)}
 .label-opt{font-size:var(--fs-xs);font-weight:600;color:var(--text-faint);text-transform:none;letter-spacing:0}
-.input{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text);transition:border-color var(--t),box-shadow var(--t);font-size:var(--fs-xl);min-height:50px}
+.input{width:100%;padding:12px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);color:var(--text);transition:border-color var(--t),box-shadow var(--t);font-size:var(--fs-xl);min-height:50px}
 .input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .input:disabled{opacity:.6;cursor:not-allowed}
 .hint{font-size: var(--fs-sm);color:var(--muted);line-height:1.45}
@@ -214,7 +214,7 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .modal-inner>*:first-child{padding-top:16px}
 
 /* ── List rows ── */
-.list-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface);transition:background var(--t);min-height:60px;position:relative}
+.list-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--surface);transition:background var(--t);min-height:64px;position:relative}
 .list-row:active{background:var(--gold-bg)}
 .list-row:last-child{border-bottom:none}
 .row-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
@@ -232,7 +232,7 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .c-purple{color:var(--purple)}
 
 /* ── Misc ── */
-.section-label{font-size:var(--fs-xs);font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.section-label{font-size:var(--fs-xs);font-weight:800;text-transform:uppercase;letter-spacing:var(--rotulo-espaco);color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 /* Estado vazio: componente ui/EstadoVazio.vue (etapa 5) */
 /* Estado vazio simples (sem cartão), usado nas listas da Caderneta/Cardápio/Vendas */
 .cad-empty { text-align: center; padding: 60px 20px; color: var(--muted); }
@@ -276,7 +276,7 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .acoes-lista .swipe-btn.info{--c:var(--gold)}
 .acoes-lista .swipe-btn.prop{--c:var(--teal)}
 .acoes-lista .swipe-btn.del{--c:var(--red)}
-.acoes-lista .sw-btn-remove{--c:#d9534f}
+.acoes-lista .sw-btn-remove{--c:var(--red)}
 .acoes-lista .sw-btn-ignore{--c:var(--brown-mid)}
 .acoes-lista .swipe-action-btn{--c:var(--brown-mid)}
 .acoes-lista .swipe-action-btn.receipt{--c:var(--whatsapp)}
@@ -396,7 +396,7 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .spacer{flex:1}
 
 /* ── Form sections inside modals ── */
-.form-section{margin:12px 16px 0;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg)}
+.form-section{margin:14px 18px 0;padding:18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg)}
 .form-section:first-of-type{border-top:none}
 .form-section:last-of-type{margin-bottom:16px}
 .form-section .fg:last-child{margin-bottom:0}
@@ -407,7 +407,7 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .option-grid{display:grid;gap:8px}
 .option-grid-2{grid-template-columns:1fr 1fr}
 .option-grid-3{grid-template-columns:1fr 1fr 1fr}
-.option-card{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);transition:all var(--t);min-height:52px}
+.option-card{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:12px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);transition:all var(--t);min-height:52px}
 .option-card:active{transform:scale(.97)}
 .option-card.active{border-color:var(--accent);background:var(--accent-soft)}
 .option-ico{font-size:var(--fs-2xl);color:var(--muted);transition:color var(--t)}
@@ -416,7 +416,7 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .option-card.active .option-label{color:var(--ink)}
 
 /* ── Unit pills ── */
-.unit-pill{padding:10px 6px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--cream);color:var(--muted);font-size:var(--fs-sm);font-weight:700;text-align:center;min-height:44px;transition:all var(--t)}
+.unit-pill{padding:10px 6px;border:1.5px solid var(--border2);border-radius:var(--r-full);background:var(--cream);color:var(--muted);font-size:var(--fs-sm);font-weight:700;text-align:center;min-height:44px;transition:all var(--t)}
 .unit-pill:active{transform:scale(.95)}
 .unit-pill.active{border-color:var(--brown-mid);background:var(--brown);color:var(--surface)}
 
@@ -429,7 +429,7 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 
 /* ── Layout de Cards (Sheets) ── */
 .sheet-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);overflow:hidden}
-.sheet-body{padding:16px}
+.sheet-body{padding:18px}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .section-head h4{font-size:var(--fs-md);font-weight:700;color:var(--brown-dark);display:flex;align-items:center;gap:6px;margin:0}
 
@@ -447,13 +447,13 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 /* Faixas de margem (limites em src/modules/margem.js) */
 .margem-txt--prejuizo { color: var(--red); }
 .margem-txt--baixa    { color: var(--orange); }
-.margem-txt--atencao  { color: #8a6500; }
+.margem-txt--atencao  { color: var(--amber-ink); }
 .margem-txt--boa      { color: var(--green); }
 .margem-txt--excelente{ color: var(--green); font-weight: 800; }
 .margem-txt--sempreco { color: var(--muted); }
 .badge.margem-bd--prejuizo { background: var(--red-bg); color: var(--red); }
 .badge.margem-bd--baixa    { background: var(--orange-bg); color: var(--orange); }
-.badge.margem-bd--atencao  { background: #fff8dc; color: #8a6500; }
+.badge.margem-bd--atencao  { background: var(--amber-bg); color: var(--amber-ink); }
 .badge.margem-bd--boa      { background: var(--green-bg); color: var(--green); }
 .badge.margem-bd--excelente{ background: var(--green); color: var(--surface); }
 .badge.margem-bd--sempreco { background: var(--bg); color: var(--muted); }
@@ -730,13 +730,13 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 :root:root .rec-unidades .unit-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); box-shadow: none; }
 :root:root .rec-resumo { background: var(--surface); border-bottom: 1px solid var(--border); }
 
-/* ── Fundo com ondas e barra de menu (mockup) ── */
+/* ── Barra de menu: mesma paleta Morning Fold dos tokens ── */
 :root:root .tab-hdr { background: var(--bg); box-shadow: none; }
-:root:root .nav { position: relative; overflow: visible; border: 0; border-radius: var(--r-xl) var(--r-xl) 0 0; background: #fff6f5; box-shadow: 0 -4px 18px rgba(123,36,54,.10); }
-:root:root .nav-btn { color: #4a1c26; }
-:root:root .nav-btn i { font-size: var(--fs-4xl); color: #4a1c26; }
-:root:root .nav-btn.active, :root:root .nav-btn.active i { color: #7b2436; }
-:root:root .nav-btn.active::before { height: 4px; background: #7b2436; }
+:root:root .nav { position: relative; overflow: visible; border: 0; border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--surface); box-shadow: 0 -4px 18px rgba(123,36,54,.10); }
+:root:root .nav-btn { color: var(--ink); }
+:root:root .nav-btn i { font-size: var(--fs-4xl); color: var(--ink); }
+:root:root .nav-btn.active, :root:root .nav-btn.active i { color: var(--accent); }
+:root:root .nav-btn.active::before { height: 4px; background: var(--accent); }
 
 /* Campos numéricos sem as setinhas */
 input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
@@ -751,7 +751,7 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 @media (prefers-reduced-motion: reduce) { .input.input-tremer { animation: none; } }
 
 /* ================================================================
-   ATELIER SaaS COMPLETO — composição do protótipo em todas as telas
+   MORNING FOLD — composição única em todas as telas
    Cabeçalho SaaS limpo (regra no topo deste arquivo, .tab-hdr):
    título sans sem logo/contexto/ícone; serifada só Painel e fichas.
    Lista: um cartão branco, linhas densas com divisória, valor à direita.
@@ -906,7 +906,8 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
   font-size: var(--titulo-tamanho);
   font-weight: var(--titulo-peso);
   line-height: var(--titulo-linha);
-  letter-spacing: -.02em;
+  letter-spacing: 0;
+  font-synthesis: none;
   color: var(--ink);
   white-space: normal;
   overflow: visible;

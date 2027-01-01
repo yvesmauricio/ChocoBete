@@ -31,33 +31,25 @@
     </div>
 
 
-    <button v-if="verCompras" type="button" class="btn btn-secondary dia-compras" @click="emit('abrir-compras')">
-      <i class="fas fa-cart-shopping" aria-hidden="true"></i> Compras
-    </button>
-
-    <!-- Atalho direto pra edição do Cardápio (só Admin — o Painel não
-         existe na Bete): pula a tela cheia/balcão mesmo com "abrir
-         sempre em tela cheia" ligado. É o ÚNICO caminho de editar a
-         partir do Painel; o cartão do link só envia/copia/abre. -->
-    <button v-if="verCardapio" type="button" class="dia-perfil dia-editar-cardapio" @click="abrirEdicaoCardapio">
-      <span class="dia-perfil-ico"><i class="fas fa-pen" aria-hidden="true"></i></span>
-      <span class="dia-perfil-txt">
-        <strong>Editar cardápio</strong>
-        <small>Itens, preços e fotos — direto na edição</small>
-      </span>
-      <i class="fas fa-chevron-right dia-perfil-seta" aria-hidden="true"></i>
-    </button>
-
-    <!-- Perfil fora do cabeçalho: Vendas da Bete (consulta) no aparelho
-         Admin. No Admin temporário, a saída é a faixa fixa do App. -->
-    <button v-if="atalhoPerfil" type="button" class="dia-perfil" @click="atalhoPerfil.acao()">
-      <span class="dia-perfil-ico"><i class="fas" :class="atalhoPerfil.icone" aria-hidden="true"></i></span>
-      <span class="dia-perfil-txt">
-        <strong>{{ atalhoPerfil.label }}</strong>
-        <small>{{ atalhoPerfil.descricao }}</small>
-      </span>
-      <i class="fas fa-chevron-right dia-perfil-seta" aria-hidden="true"></i>
-    </button>
+    <!-- Ações principais em grade compacta: três atalhos lado a lado,
+         sem três cartões largos repetindo subtítulo óbvio. -->
+    <nav v-if="verCompras || verCardapio || atalhoPerfil" class="dia-acoes" aria-label="Ações principais">
+      <button v-if="verCompras" type="button" class="dia-perfil dia-acao-compras" @click="emit('abrir-compras')">
+        <span class="dia-perfil-ico"><i class="fas fa-cart-shopping" aria-hidden="true"></i></span>
+        <span class="dia-perfil-txt"><strong>Compras</strong></span>
+      </button>
+      <!-- Atalho direto pra edição do Cardápio (só Admin): pula a tela
+           cheia/balcão. É o ÚNICO caminho de editar a partir do Painel. -->
+      <button v-if="verCardapio" type="button" class="dia-perfil dia-editar-cardapio" @click="abrirEdicaoCardapio">
+        <span class="dia-perfil-ico"><i class="fas fa-pen" aria-hidden="true"></i></span>
+        <span class="dia-perfil-txt"><strong>Editar cardápio</strong></span>
+      </button>
+      <!-- Vendas da Bete (consulta) no aparelho Admin. -->
+      <button v-if="atalhoPerfil" type="button" class="dia-perfil" @click="atalhoPerfil.acao()">
+        <span class="dia-perfil-ico"><i class="fas" :class="atalhoPerfil.icone" aria-hidden="true"></i></span>
+        <span class="dia-perfil-txt"><strong>{{ atalhoPerfil.label }}</strong></span>
+      </button>
+    </nav>
   </section>
 </template>
 
@@ -88,10 +80,10 @@ const verCardapio = computed(() => itemVisivel('cardapio', props.modulos))
 function abrirEdicaoCardapio() {
   s.navegar('cardapio', { modo: 'edicao', origem: 'painel' })
 }
-// "A receber" é fiado/cobrança: abre Clientes já no filtro Fiado (o pedido
-// é consumido lá), não na lista de Pedidos que é o filtro padrão da tela.
+// "A receber" é cobrança: abre Cobranças da Caderneta (consulta no
+// Admin), não o cadastro de clientes.
 function abrirAReceber() {
-  s.navegar('clientes', { modo: 'fiado', origem: 'painel' })
+  s.navegar('caderneta', { modo: 'cobrancas', origem: 'painel' })
 }
 
 const pedidos = ref([])
@@ -151,40 +143,40 @@ const reais = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency
 </script>
 
 <style scoped>
-.dia { display: flex; flex-direction: column; gap: 12px; }
-.dia-topo { padding-top: 6px; }
+.dia { display: flex; flex-direction: column; gap: 16px; }
+.dia-topo { padding-top: 4px; }
 .dia-marca { display: flex; align-items: center; gap: 10px; }
 .dia-marca-txt { flex: 1; min-width: 0; }
-.dia-empresa { margin: 0; font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dia-empresa { margin: 0; font-size: var(--fs-md); font-weight: 800; color: var(--brown); overflow-wrap: break-word; }
 .dia-acoes-globais { margin-left: auto; }
-.dia-data { margin: 0; font-size: var(--fs-xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
-.dia-saudacao { margin: 2px 0 0; font: 400 var(--fs-6xl)/1.1 var(--font-display); color: var(--ink); font-synthesis: none; }
+.dia-data { margin: 1px 0 0; font-size: var(--fs-xs); font-weight: 800; letter-spacing: var(--rotulo-espaco); text-transform: uppercase; color: var(--accent); }
+.dia-saudacao { margin: 10px 0 0; font: 400 var(--fs-7xl)/1.08 var(--font-display); color: var(--ink); font-synthesis: none; }
 
-.dia-kpis { display: flex; gap: 8px; }
+/* KPIs num cartão só, divididos por linha — um número, um destino. */
+.dia-kpis { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; box-shadow: var(--shadow-sm); }
 .dia-kpi {
-  flex: 1; min-width: 0; text-align: left; cursor: pointer; font-family: var(--font);
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 10px 12px;
-  transition: background var(--t), transform var(--t);
+  flex: 1; min-width: 0; min-height: 84px; text-align: left; cursor: pointer; font-family: var(--font);
+  background: transparent; border: 0; padding: 14px 16px;
+  transition: background var(--t);
 }
-.dia-kpi:active { background: var(--cream); transform: scale(.99); }
-.dia-kpi:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.dia-kpi small { display: block; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dia-kpi strong { display: block; margin-top: 1px; font: 400 var(--fs-4xl)/1.15 var(--font-display); color: var(--ink); font-synthesis: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dia-kpi span { display: block; font-size: var(--fs-xs); font-weight: 700; color: var(--green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dia-kpi + .dia-kpi { border-left: 1px solid var(--border); }
+.dia-kpi:active { background: var(--cream); }
+.dia-kpi:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.dia-kpi small { display: block; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); overflow-wrap: break-word; }
+.dia-kpi strong { display: block; margin-top: 2px; font: 400 var(--fs-6xl)/1.12 var(--font-display); color: var(--ink); font-synthesis: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dia-kpi span { display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 700; color: var(--green); overflow-wrap: break-word; }
 .dia-kpi span.alerta { color: var(--orange); }
 
+/* Grade de ações: ícone + nome, alvo grande, sem subtítulo redundante. */
+.dia-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
 .dia-perfil {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px;
-  padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-lg);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 88px;
+  padding: 14px; border: 1px solid var(--border); border-radius: var(--r-xl);
   background: var(--surface); text-align: left; font-family: var(--font); cursor: pointer;
   transition: background var(--t), transform var(--t);
 }
 .dia-perfil:active { background: var(--cream); transform: scale(.99); }
 .dia-perfil:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.dia-perfil-ico { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-lg); }
-.dia-perfil-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.dia-perfil-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); }
-.dia-perfil-txt small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-.dia-perfil-seta { flex-shrink: 0; color: var(--muted); font-size: var(--fs-sm); }
-.dia-compras { width: 100%; }
+.dia-perfil-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-lg); }
+.dia-perfil-txt strong { font-size: var(--fs-md); font-weight: 800; line-height: 1.25; color: var(--ink); overflow-wrap: break-word; }
 </style>

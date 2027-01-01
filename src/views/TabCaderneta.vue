@@ -136,7 +136,6 @@
                   <i class="fas" :class="pixCopiado ? 'fa-check' : 'fa-copy'"></i>
                   {{ pixCopiado ? 'Copiado!' : 'Copiar código' }}
                 </button>
-                <p class="cd-pix-recebe"><i class="fas fa-building-columns"></i> Recebe em {{ chavePixMascarada }}</p>
               </div>
             </div>
           </template>
@@ -1028,7 +1027,6 @@
               <template v-if="pixSegundaMsg.tel">Cliente paga exatamente <strong>R$ {{ fmt(pixSegundaMsg.valor) }}</strong> ao apontar a câmera ou abrir o Pix no banco e escanear.</template>
               <template v-else>Sem telefone cadastrado: mostre este QR para o cliente pagar <strong>R$ {{ fmt(pixSegundaMsg.valor) }}</strong> na hora, escaneando com o banco dele.</template>
             </p>
-            <p class="cad-pix-recebe"><i class="fas fa-building-columns"></i> Recebe em {{ chavePixMascarada }}</p>
           </div>
           <div class="cad-pix-acoes">
             <button type="button" class="cad-pix-copiar cad-pix-copiar--modal" :class="{ copiado: pixCopiaCopiado }" aria-live="polite" @click="copiarCodigoPixModal">
@@ -1834,7 +1832,7 @@ import {
 import { gerarCupomVenda, nomeArquivoCupom } from '../services/cupomService.js'
 import { maskTelefone, maskMoney, parseMoney, copiarTexto } from '../utils.js'
 import { listarPedidosCardapio } from '../db.js'
-import { resolverChavePixEmpresa, mascararChavePix, montarPayloadPix } from '../services/pixService.js'
+import { resolverChavePixEmpresa, montarPayloadPix } from '../services/pixService.js'
 import { gerarQrSvg } from '../services/qrCodeService.js'
 import { normalizarInstagram, telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
 import { obterLinkCardapio } from '../services/linkCardapio.js'
@@ -1884,6 +1882,8 @@ function fecharCalculadora() {
   calculadoraAberta.value = false
 }
 
+function aplicarPedidoCobrancas() { if (s.consumirPedidoNavegacao('caderneta', ['cobrancas'])) irParaResumo('abertos') }
+watch(() => s.pedidoNavegacao, aplicarPedidoCobrancas, { immediate: true })
 function irParaResumo(modo) {
   if (modo === 'vencidos') { modoResumo.value = 'abertos'; filtroSit.value = 'vencidos' }
   else if (modo) modoResumo.value = modo
@@ -1995,8 +1995,6 @@ const valorCobrancaNum = computed(() => parseMoney(valorCobrancaTexto.value))
 const numeroContatoSugerido  = computed(() => extrairTelefoneDeTexto(s.company.contato_etiqueta))
 const numeroWhatsappEfetivo  = computed(() => s.company.whatsapp_pedidos || numeroContatoSugerido.value)
 const chavePixVendedor       = computed(() => resolverChavePixEmpresa(s.company))
-// Só leitura no aparelho de vendas: mostra onde o Pix cai, sem expor a chave inteira (quem altera é o Admin).
-const chavePixMascarada        = computed(() => mascararChavePix(chavePixVendedor.value))
 
 const payloadPixCobranca = computed(() => {
   if (!chavePixVendedor.value) return ''
@@ -5802,7 +5800,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-tela { background: var(--paper); }
 
 /* Cabeçalho */
-.cd-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 16px 8px; background: var(--surface); flex-shrink: 0; }
+.cd-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: max(12px, env(safe-area-inset-top)) 16px 12px; background: var(--surface); flex-shrink: 0; }
 .cd-hdr-txt { min-width: 0; flex: 1; }
 .cd-saud { margin: 0; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.15; color: var(--ink); white-space: nowrap; }
 .cd-data { margin: 2px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; }
@@ -5822,12 +5820,12 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-sync:not(:disabled) { cursor: pointer; }
 
 /* Corpo: tudo cabe na primeira tela (360×800); se um aviso extra aparecer, rola só aqui dentro */
-.cd-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
+.cd-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 16px 20px; display: flex; flex-direction: column; gap: 16px; }
 .cd-corpo > * { flex-shrink: 0; }
 
 /* Avisos (faixas finas) */
 .cd-avisos { display: flex; flex-direction: column; gap: 6px; }
-.cd-aviso { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 12px; border: none; border-radius: var(--r-md); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; line-height: 1.25; text-align: left; }
+.cd-aviso { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 10px 12px; box-sizing: border-box; border: none; border-radius: var(--r-md); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; line-height: 1.25; text-align: left; }
 .cd-aviso > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .cd-aviso--backup { background: #fff4e0; color: #8a4b00; }
 .cd-aviso--backup button { flex-shrink: 0; min-height: 34px; padding: 0 12px; border: none; border-radius: var(--r-sm); background: #8a4b00; color: var(--surface); font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; cursor: pointer; }
@@ -5837,10 +5835,10 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-aviso-seta { font-size: var(--fs-sm); opacity: .7; }
 
 /* Vender: dois cartões lado a lado */
-.cd-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.cd-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
 .cd-duo > * { min-width: 0; }
 .cd-enviar {
-  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; width: 100%; min-height: 92px; padding: 12px;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; width: 100%; min-height: 96px; padding: 14px; box-shadow: var(--shadow-sm);
   border: 1px solid var(--border); border-radius: var(--r-lg); cursor: pointer; text-align: left; font-family: var(--font);
   background: var(--surface); 
   transition: transform .1s ease;
@@ -5849,22 +5847,22 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-enviar:focus-visible { outline: 3px solid rgba(158,59,85,.45); outline-offset: 2px; }
 .cd-enviar-ico { width: 36px; height: 36px; border-radius: var(--r-md); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: var(--fs-4xl); color: var(--surface); background: linear-gradient(135deg, #25a95f, var(--green)); box-shadow: 0 3px 8px rgba(26, 122, 69, .28); }
 .cd-enviar-txt { width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.cd-enviar-txt strong { font-size: var(--fs-xl); font-weight: 800; color: var(--ink); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-enviar-txt strong { font-size: var(--fs-xl); font-weight: 800; color: var(--ink); line-height: 1.15; overflow-wrap: break-word; }
 .cd-enviar-txt small { font-size: var(--fs-xs); font-weight: 700; line-height: 1.25; color: var(--green); }
 
 /* Cobrar com Pix: card compacto, QR e texto lado a lado */
-.cd-pix { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  overflow: hidden; }
-.cd-pix-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 0 12px 0 14px; background: var(--ink); }
+.cd-pix { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.cd-pix-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; padding: 0 14px 0 16px; background: var(--ink); }
 .cd-pix-titulo { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-lg); font-weight: 800; color: var(--surface); white-space: nowrap; }
 .cd-pix-titulo i { color: var(--gold-light); }
-.cd-pix-definir { flex-shrink: 0; min-height: 36px; padding: 0 4px; border: 0; background: transparent; color: rgba(255,255,255,.85); font: 700 var(--fs-sm) var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cd-pix-definir { flex-shrink: 0; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: rgba(255,255,255,.85); font: 700 var(--fs-sm) var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .cd-pix-valor { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 10px 14px 0; padding: 4px 0; border-bottom: 2px dashed var(--border2); cursor: text; }
 .cd-pix-valor:focus-within { border-bottom-color: var(--accent); }
 .cd-pix-rs { font-size: var(--fs-3xl); font-weight: 800; color: var(--muted); }
 .cd-pix-input { width: 9ch; max-width: 100%; border: none; outline: none; background: transparent; padding: 0; text-align: center; font-family: var(--mono); font-size: var(--fs-4xl) !important; line-height: 1.15; font-weight: 800; color: var(--ink); caret-color: var(--accent); }
 .cd-pix-input::placeholder { color: rgba(62,31,27,.28); }
-.cd-pix-corpo { display: flex; align-items: center; gap: 14px; padding: 12px 14px; }
-.cd-pix-qr-wrap { position: relative; flex-shrink: 0; display: block; width: 124px; height: 124px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--t), box-shadow var(--t), transform var(--t); }
+.cd-pix-corpo { display: flex; align-items: center; gap: 16px; padding: 16px; }
+.cd-pix-qr-wrap { position: relative; flex-shrink: 0; display: block; width: 132px; height: 132px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--t), box-shadow var(--t), transform var(--t); }
 .cd-pix-qr-wrap:active { transform: scale(.97); }
 .cd-pix-qr-wrap:disabled { cursor: default; }
 .cd-pix-qr-wrap:focus-visible { outline: 3px solid rgba(158,59,85,.45); outline-offset: 3px; }
@@ -5876,46 +5874,46 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-pix-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .cd-pix-status { margin: 0; font-size: var(--fs-xl); font-weight: 800; line-height: 1.2; color: var(--ink); overflow-wrap: break-word; }
 .cd-pix-hint { margin: 2px 0 0; font-size: var(--fs-sm); line-height: 1.3; font-weight: 600; color: var(--muted); }
-.cd-pix-copiar { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin-top: 10px; padding: 0 14px; border: 0; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent); font: 800 var(--fs-md) var(--font); white-space: nowrap; cursor: pointer; transition: background var(--t), color var(--t); }
+.cd-pix-copiar { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; margin-top: 12px; padding: 0 14px; border: 0; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent); font: 800 var(--fs-md) var(--font); white-space: nowrap; cursor: pointer; transition: background var(--t), color var(--t); }
 .cd-pix-copiar:active { background: #EBD3DA; }
 .cd-pix-copiar:disabled { opacity: .5; cursor: default; }
 .cd-pix-copiar.ok { background: var(--green-bg); color: var(--green); }
-.cd-pix-recebe { margin: 8px 0 0; font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; color: var(--muted); overflow-wrap: break-word; }
-.cd-pix-recebe i { margin-right: 4px; opacity: .8; }
 .cd-pix-vazio { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px; text-align: center; }
 .cd-pix-vazio i { font-size: var(--fs-5xl); color: var(--accent); }
 .cd-pix-vazio p { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
 .cd-pix-vazio strong { color: var(--ink); }
 
 /* Blocos */
-.cd-bloco { display: flex; flex-direction: column; gap: 6px; }
+.cd-bloco { display: flex; flex-direction: column; gap: 10px; }
 .cd-bloco-cab { display: flex; align-items: center; gap: 8px; padding: 0 2px; }
 .cd-bloco-cab h3 { margin: 0; font-size: var(--fs-lg); font-weight: 800; color: var(--ink); }
 
 /* Atalhos: grade 2×2, botões horizontais de 48px */
-.cd-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.cd-atalho { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; height: 48px; padding: 0 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--ink); font-family: var(--font); text-align: left; cursor: pointer; transition: transform var(--t), background var(--t); }
+.cd-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.cd-atalho { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 10px 14px; background: transparent; border: 0; border-radius: 0; color: var(--ink); font-family: var(--font); text-align: left; cursor: pointer; transition: transform var(--t), background var(--t); }
 .cd-atalho--largo { grid-column: 1 / -1; }
 .cd-atalho small { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
-.cd-atalho:active { transform: scale(.97); background: var(--paper); }
+.cd-atalho:nth-child(odd) { border-right: 1px solid var(--border); }
+.cd-atalho:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+.cd-atalho:active { background: var(--paper); }
 .cd-atalho i { flex-shrink: 0; width: 20px; text-align: center; font-size: var(--fs-xl); color: var(--accent); }
-.cd-atalho span { flex: 1; min-width: 0; font-size: var(--fs-md); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-atalho span { flex: 1; min-width: 0; font-size: var(--fs-md); font-weight: 800; color: var(--ink); line-height: 1.2; overflow-wrap: break-word; }
 .cd-atalho .cd-badge { flex: 0 0 auto; }
 .cd-badge { min-width: 22px; height: 22px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--red); color: var(--surface); font-size: var(--fs-xs); font-weight: 800; }
 .cd-atalho .cd-badge--info, .cd-badge--info { flex: 0 0 auto; background: var(--accent); color: var(--surface); }
 
 /* Barra de baixo */
-.cd-barra { flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px 14px max(12px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -8px 24px rgba(95,45,47, .06); }
+.cd-barra { flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px 16px max(14px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -8px 24px rgba(95,45,47, .06); }
 .cd-acao { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 68px; padding: 8px 12px; border: none; border-radius: var(--r-lg); font-family: var(--font); text-align: left; cursor: pointer; transition: transform var(--t); }
 .cd-acao:active { transform: scale(.98); }
 .cd-acao-topo { display: flex; align-items: center; gap: 7px; max-width: 100%; min-width: 0; }
 .cd-acao-topo i { flex-shrink: 0; font-size: var(--fs-lg); }
-.cd-acao-topo strong { min-width: 0; font-size: var(--fs-xl); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cd-acao-pend { max-width: 100%; margin-top: -1px; font-size: var(--fs-xs); line-height: 1.2; font-weight: 800; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cd-acao small { max-width: 100%; font-size: var(--fs-xs); font-weight: 600; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-acao-topo strong { min-width: 0; font-size: var(--fs-xl); font-weight: 800; line-height: 1.15; overflow-wrap: break-word; }
+.cd-acao-pend { max-width: 100%; margin-top: 1px; font-size: var(--fs-xs); line-height: 1.2; font-weight: 800; color: var(--accent); overflow-wrap: break-word; }
+.cd-acao small { max-width: 100%; font-size: var(--fs-xs); font-weight: 600; opacity: .85; line-height: 1.2; overflow-wrap: break-word; }
 .cd-acao--fiado { background: var(--ink); color: var(--surface); }
 .cd-acao--fiado .cd-acao-topo i { color: var(--gold-light); }
-.cd-acao--cobrar { background: var(--surface); color: var(--ink); border: 1.5px solid var(--border2); }
+.cd-acao--cobrar { background: var(--accent-soft); color: var(--ink); border: 1.5px solid transparent; }
 .cd-acao--cobrar .cd-acao-topo i { color: var(--accent); }
 @media (max-width: 340px) {
   .cd-acao { padding: 8px 10px; } .cd-acao small, .cd-acao-pend { display: none; } .cd-acao-topo i { display: none; }
@@ -6088,9 +6086,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-corr-opt small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); line-height: 1.35; }
 .cad-corr-opt--perigo > i, .cad-corr-opt--perigo b { color: var(--red); }
 
-/* Pix: onde o dinheiro cai + confirmação de pagamento */
-.cad-pix-recebe { margin: 4px 0 0; text-align: center; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
-.cad-pix-recebe i { margin-right: 5px; }
+/* Pix da cobrança: confirmação de pagamento */
 /* Modal Pix da cobrança: Copiar (presencial) + Enviar no WhatsApp (se houver número) */
 .cad-pix-acoes { display: flex; gap: 8px; margin-top: 14px; }
 .cad-pix-acoes > button { flex: 1 1 0; min-width: 0; min-height: 48px; margin-top: 0; }
@@ -6099,7 +6095,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-pix-pagou { width: 100%; margin-top: 12px; justify-content: center; min-height: 46px; font-size: var(--fs-lg); }
 .cad-pix-aviso { margin: 8px 0 0; text-align: center; font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; color: var(--muted); }
 
-.cd-pix-abrir { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; font: inherit; cursor: pointer; min-height: 42px; }
+.cd-pix-abrir { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; font: inherit; cursor: pointer; min-height: 44px; padding: 0; }
 .cd-pix-seta { font-size: var(--fs-xs); opacity: .8; }
 .cad-det-pagtos-abrir { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; padding: 4px 0; }
 .cad-det-pagtos-abrir span { flex: 1; }

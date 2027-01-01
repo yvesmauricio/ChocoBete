@@ -4,27 +4,27 @@
    src/assets/tokens.css: papel, chocolate, framboesa; Young Serif +
    Plus Jakarta Sans). Nao ha camada de tema por cima: o que esta aqui e
    o visual final. Fonte unica: o gerador embute isto no balcao/arquivo e
-   referencia /cardapio-publico-v9.css nas paginas publicadas. Nao editar
-   a copia em public/. Paginas antigas (asset v7 ou anterior + tema) sao
-   atendidas por public/tema-atelier.css, gerado deste arquivo + a camada
-   de compatibilidade em src/assets/cardapio-legado.css. */
+   referencia /cardapio-publico-v12.css nas paginas publicadas. Nao editar
+   a copia em public/. Paginas antigas sem asset versionado sao atendidas
+   por public/tema-atelier.css, gerado deste arquivo + a camada de
+   compatibilidade em src/assets/cardapio-legado.css (nao e outro tema). */
 :root {  /* Tokens do cardapio: espelham src/assets/tokens.css do app (mesmos
      nomes e valores). A pagina publica e standalone, por isso a copia
      vive aqui; mudou token la, muda aqui. */
-  --bg: #faf6f2;
-  --surface: #ffffff;
-  --cream: #f7efe9;
-  --cream-deep: #f1e3da;
-  --border: #eee0da;
-  --border2: #e2ccc4;
-  --brown: #5c2e2e;
-  --ink: #2e1b16;
-  --accent: #9e3b55;
-  --accent-soft: #f5e6ea;
-  --caramel: #c07a3e;
+  --bg: #f7efe4;
+  --surface: #fffaf2;
+  --cream: #f3e7d3;
+  --cream-deep: #ead9bf;
+  --border: #e3d2bd;
+  --border2: #d8c3a5;
+  --brown: #2e1a0f;
+  --ink: #2e1a0f;
+  --accent: #a13d5c;
+  --accent-soft: #f7e3e8;
+  --caramel: #b97836;
   --dourado-claro: #e8c39a; /* texto/detalhe sobre chocolate (nao existe no app) */
-  --gold-light: #f4a9bd;
-  --muted: #7a5c55;
+  --gold-light: #e8a9bc;
+  --muted: #7a5c48;
   --amber-bg: #fdf0d5;
   --amber-ink: #8a5a00;
   --font: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -366,7 +366,7 @@
     background: linear-gradient(145deg, var(--accent-soft) 0%, var(--accent-soft) 100%);
   }
   html body .ip-grade .ip-item-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; display: block; }
-  html body .ip-grade .ip-item-semfoto { opacity: .9; }
+  html body .ip-grade .ip-item-semfoto { background: linear-gradient(145deg, var(--cream) 0%, var(--cream-deep) 100%); }
   html body .ip-grade .ip-item-avatar--foto::after {
     content: '⤢'; right: 8px; bottom: 8px; left: auto; top: auto;
     width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
@@ -650,7 +650,7 @@
   .ip-item-encomenda .ic { width: 1em; height: 1em; vertical-align: -.15em; }
 
   /* Sem foto: losango do logotipo no lugar do emoji */
-  .ip-item-semfoto .ic-diamond { width: 12px; height: 12px; color: var(--accent); opacity: .55; }
+  .ip-item-semfoto .ic-diamond { width: 22px; height: 22px; color: var(--brown); opacity: .35; }
   .ip-item-info-btn .ic { width: 1.15em; height: 1.15em; }
 
   /* Passo "Quase lá": seta em medalhão rosa, que aponta para a direita */
@@ -767,3 +767,8 @@
   .ip-aviso-topo { margin: 12px 14px 0; padding: 11px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--brown); font-weight: 700; font-size: 15px; text-align: center; }
   .ip-rodape-priv { padding: 18px 14px 110px; text-align: center; }
   .ip-rodape-priv a { color: var(--muted); font-size: 13px; text-decoration: underline; }
+
+  /* Título + descrição tocam e abrem o detalhe (mesma janela da foto) */
+  .ip-item-abrir { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+  .ip-item-abrir:focus-visible { outline: 3px solid var(--border2); outline-offset: 3px; border-radius: 8px; }
+  .ip-item-abrir .ip-item-nome, .ip-item-abrir .ip-item-sub { display: block; }

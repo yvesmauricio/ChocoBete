@@ -10,7 +10,7 @@ do resto do sistema — sem copiar hex de outra tela.
 | `src/assets/tokens.css` | **Fonte única** de cor, fonte, tamanho, espaçamento, raio, sombra, movimento e camadas (variáveis `--*`). |
 | `src/assets/main.css` | Base, shell e componentes globais reusados: `.btn`, `.chip`, `.input`, `.badge`, `.list-row`, `.app-empty`, `.cad-empty`, `.c-green`… |
 | `<style scoped>` da tela/componente | Só o que é exclusivo daquela tela, sempre usando tokens. |
-| `src/assets/cardapio-publico.css` | Estilo **único** do cardápio do cliente (standalone): layout clássico + tokens espelhando `tokens.css`. `public/tema-atelier.css` é gerado dele (+ `cardapio-legado.css`) só pra página antiga já publicada — não editar. |
+| `src/assets/cardapio-publico.css` | Estilo **único** do cardápio do cliente (standalone): layout clássico + tokens espelhando `tokens.css` (asset `v12`, o único). `public/tema-atelier.css` é **compatibilidade**, não um segundo tema: gerado dele (+ `cardapio-legado.css`) só pra página antiga já publicada e pros estáticos de reserva — não editar. Sai quando os cardápios forem republicados e os estáticos regenerados (ver `functions/_lib/servir.js`). |
 
 ## Regras
 
@@ -77,26 +77,31 @@ ligar no CI junto com lint/testes/build.
   `--cd-*`, `--mais-*`, `--pc-*`) foram removidos.
 - `.cad-empty` (copiado em 3 telas) e `.c-green`/`.c-red` viraram
   globais únicos; 38 regras mortas saíram do `main.css`.
-- Restam ~120 cores de uso único (gráficos, categorias, impressão de
-  etiquetas) — são exceção consciente, não padrão para copiar.
+- Restam cores de uso único em telas (gráficos, categorias, impressão
+  de etiquetas) — exceção consciente, não padrão para copiar. No
+  `main.css`/`checklist.css` não há hex solto: é tudo token.
 
-## Estilo "Atelier SaaS" (29/12/2026)
+## Estilo "Morning Fold" (01/01/2027, aprovado pelo Yves)
 
-SaaS limpo com alma de confeitaria, desenhado para 360px (Galaxy A22/A14):
+Editorial quente de confeitaria premium, desenhado para 360px (Galaxy A22/A14), aplicado via tokens/componentes no app inteiro:
 
-- **80/15/5 de cor**: 80% neutro quente (`--bg` papel, `--surface`,
-  `--border`), 15% chocolate (`--brown` ação principal, `--ink` texto
-  forte), 5% framboesa (`--accent`: salvar, alerta, aba ativa).
-  `--caramel` só para gráfico/destaque quente.
-- **Hierarquia sempre igual**: título de tela, modal e folha é um
-  só — tokens `--titulo-*` (sans `--fs-4xl`/22px, peso 800);
-  título de seção/cartão é o segundo nível único (`--titulo-secao-*`,
-  16px/800). Serifada (`--font-display`) só onde a marca aparece —
-  saudação do Painel/Bete e números de KPI, nunca título de barra.
-  Depois: texto `--fs-md`/`--fs-lg` → secundário `--fs-sm` em
-  `--muted`. Valor à direita, número tabular.
-- **Plano, sem sombra pesada**: cartão branco, borda fina, raio
-  `--r-lg`; campo raio `--r-md`, altura 50px; toque mínimo 48px.
+- **Creme/caramelo/marrom**: fundo creme (`--bg` #f7efe4), cartão
+  `#fffaf2`, bordas caramelo (`--border`/`--border2`), marrom-chocolate
+  escuro (`--brown`/`--ink` #2e1a0f) como ação principal e framboesa
+  (`--accent` #a13d5c) com parcimônia — eyebrow, aba ativa, alerta.
+  Produto/foto é o elemento colorido; interface é neutra quente.
+- **Hierarquia editorial**: título de tela, modal e folha é um só —
+  tokens `--titulo-*` (serifada `--font-display`, `--fs-5xl`/26px,
+  peso 400, sem negrito sintetizado); seção/cartão é o segundo nível
+  único (`--titulo-secao-*`, serifada 18px/400). Rótulo/eyebrow em
+  caixa alta espaçada (`--rotulo-espaco`). Depois: texto
+  `--fs-md`/`--fs-lg` → secundário `--fs-sm` em `--muted`. Valor à
+  direita, número tabular.
+- **Respiro e um assunto por cartão**: margem de tela 18px, cartão
+  creme claro com borda caramelo fina e raio `--r-lg` (18px), sombra
+  quente quase invisível; botão e chip em **pílula** (selecionado =
+  marrom escuro, texto creme), campo raio `--r-lg`, altura 50px,
+  busca em pílula de 48px; toque mínimo 48px.
 - **Sem quebra dentro da palavra**: título, botão, tag, chip,
   segmented e aba usam `overflow-wrap/word-break: normal` e
   `hyphens: none` — quebra só entre palavras, e o vizinho (badge)
@@ -123,7 +128,7 @@ o rodapé é só **Concluído**.
 ### Composição em todas as telas
 
 - **Cabeçalho SaaS limpo** (`TelaHeader`): tela de trabalho diz o
-  nome uma vez só — **título sans 22px semibold na margem de 16px**,
+  nome uma vez só — **título serifado 26px na margem de 18px**,
   alinhado ao conteúdo. Sem logo, sem contexto/eyebrow ("CADASTROS"),
   sem ícone ao lado do título e **sem subtítulo nenhum** — nem
   contagem ("48 receitas"), nem descrição da tela, nem selo/tag de

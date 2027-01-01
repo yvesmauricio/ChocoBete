@@ -590,7 +590,7 @@ async function mostrarEscondidas() {
   try { await configSet(CHAVE_ESTADO_ACOES, novo) } catch (e) { console.error(e) }
 }
 function executarAcaoSemana(a) {
-  if (a.tipo === 'cobrar') s.navegar('clientes', { modo: 'fiado', origem: 'inteligencia' })
+  if (a.tipo === 'cobrar') s.navegar('caderneta', { modo: 'cobrancas', origem: 'inteligencia' })
   else if (a.tipo === 'reativar' && a.cliente) {
     const combo = comboParaCliente(a.cliente, custoDoItem.value)
     const primeiro = a.cliente.nome.trim().split(/\s+/)[0]

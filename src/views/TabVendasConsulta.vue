@@ -374,7 +374,9 @@ let timerAuto = null
 let timerRelogio = null
 const aoVoltar = () => { if (document.visibilityState === 'visible') atualizar({ silencioso: true }) }
 
-onMounted(async () => {
+function aplicarPedidoCobrancas() { if (s.consumirPedidoNavegacao('caderneta', ['cobrancas'])) aba.value = 'lojas' }
+watch(() => s.pedidoNavegacao, aplicarPedidoCobrancas)
+onMounted(async () => { aplicarPedidoCobrancas()
   await carregar()
   atualizar({ silencioso: true })
   timerAuto = setInterval(() => {

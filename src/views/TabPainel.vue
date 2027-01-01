@@ -18,11 +18,12 @@
         <!-- 2. O que pede ação agora (some quando não há pendência) -->
         <PainelAtencao :modulos="props.modulos" />
 
-        <!-- 3. Atalho para marcar o que há para vender hoje -->
-        <CartaoHoje v-if="props.modulos.includes('cardapio')" @abrir="abrirCartaoHoje" />
-
-        <!-- 4. Link do cardápio digital: copiar, enviar ou abrir -->
-        <PainelLinkCardapio v-if="props.modulos.includes('cardapio')" />
+        <!-- 3. Cardápio num bloco só: o que há hoje + link digital.
+             Editar já está nas ações principais, sem repetir aqui. -->
+        <section v-if="props.modulos.includes('cardapio')" class="pn-cardapio" aria-label="Cardápio">
+          <CartaoHoje @abrir="abrirCartaoHoje" />
+          <PainelLinkCardapio />
+        </section>
       </div>
     </div>
 
@@ -706,8 +707,13 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 /* Título da tela: padrão único em main.css (.tab-title). */
 
 /* ════════════ Painel › Resumo ════════════ */
-.painel-content { padding: 0 0 110px; display: flex; flex-direction: column; }
-.pn-corpo { display: flex; flex-direction: column; gap: 14px; padding: 10px 16px 0; }
+.painel-content { padding: 0 0 calc(var(--fab-size) + 88px); display: flex; flex-direction: column; }
+.pn-corpo { display: flex; flex-direction: column; gap: 20px; padding: 14px 16px 0; }
+/* Hoje + link dividem o mesmo cartão; o FAB nunca cobre os botões
+   porque o respiro inferior passa da altura dele + navegação. */
+.pn-cardapio { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; box-shadow: var(--shadow-sm); }
+.pn-cardapio :deep(.hoje) { border: 0; border-radius: 0; background: transparent; }
+.pn-cardapio :deep(.lk) { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; padding: 14px; }
 
 /* ════════════ Painel › Compras ════════════ */
 .lista-wrap { padding: 14px 16px 110px; display: flex; flex-direction: column; gap: 12px; }

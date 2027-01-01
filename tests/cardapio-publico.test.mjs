@@ -1,8 +1,10 @@
 // Cardápio público novo: barra de progresso do mínimo desligada por
-// padrão, asset v9 consolidado e a frase de ajuda quando a loja liga a barra.
+// padrão, asset v12 consolidado (único; versões antigas removidas) e a
+// frase de ajuda quando a loja liga a barra.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { injetarTema } from '../functions/_lib/servir.js'
 
 const ler = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 
@@ -12,15 +14,14 @@ test('barra de progresso do mínimo nasce desligada e é configurável', () => {
   assert.match(ler('src/composables/useCardapio.js'), /BARRA_PROGRESSO_MINIMO = \$\{jsonParaScript\(config\?\.barra_progresso_minimo === true\)\}/)
 })
 
-test('asset público subiu pra v9 mantendo v1-v8 no _headers', () => {
+test('só o asset atual v12 existe; versões antigas fora do _headers', () => {
   const headers = ler('public/_headers')
-  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']) {
-    assert.match(headers, new RegExp(`/cardapio-publico-${v}\\.css`))
-    assert.match(headers, new RegExp(`/cardapio-publico-${v}\\.js`))
-  }
-  assert.match(ler('scripts/gerar-assets-cardapio.mjs'), /cardapio-publico-v11\.css/)
-  assert.equal(ler('public/cardapio-publico-v11.js'), ler('src/assets/cardapio-publico.js'))
-  assert.equal(ler('public/cardapio-publico-v11.css'), ler('src/assets/cardapio-publico.css'))
+  assert.match(headers, /\/cardapio-publico-v12\.css/)
+  assert.match(headers, /\/cardapio-publico-v12\.js/)
+  assert.doesNotMatch(headers, /\/cardapio-publico-v(?:[1-9]|10)\./)
+  assert.match(ler('scripts/gerar-assets-cardapio.mjs'), /cardapio-publico-v12\.css/)
+  assert.equal(ler('public/cardapio-publico-v12.js'), ler('src/assets/cardapio-publico.js'))
+  assert.equal(ler('public/cardapio-publico-v12.css'), ler('src/assets/cardapio-publico.css'))
 })
 
 test('progresso ligado: frase de ajuda com sugestão barata; desligado: some', () => {
@@ -66,8 +67,8 @@ test('layout clássico de volta (grade/acordeão/kits) com pele do sistema', () 
   assert.match(ler('src/assets/cardapio-publico.js'), /function toggleKits\(\)/)
   assert.match(ler('src/composables/useCardapio.js'), /kit-linha/)
   assert.doesNotMatch(ler('src/composables/useCardapio.js'), /kit-formatos/)
-  assert.match(css, /#faf6f2/)
-  assert.match(css, /#9e3b55/)
+  assert.match(css, /#f7efe4/)
+  assert.match(css, /#a13d5c/)
   assert.match(css, /'Young Serif'/)
 })
 
@@ -88,8 +89,8 @@ test('estilo consolidado: fonte única, sem legado nem seletor morto', () => {
   assert.doesNotMatch(css, /\.ip-capa|\.ip-passos|\.vitrine|\.desc-aberta|\.ip-r-item/)
   assert.match(ler('src/assets/cardapio-legado.css'), /\.ip-capa/)
   // página nova referencia só o asset consolidado; kit sem <style> inline
-  assert.match(gerador, /cardapio-publico-v11\.css/)
-  assert.match(gerador, /cardapio-publico-v11\.js/)
+  assert.match(gerador, /cardapio-publico-v12\.css/)
+  assert.match(gerador, /cardapio-publico-v12\.js/)
   assert.doesNotMatch(gerador, /TEMA_ATELIER_CSS|tema-atelier\.css">/)
   assert.doesNotMatch(gerador, /\.kit-apartir \{/)
   // tema das páginas antigas é gerado da fonte única + legado
@@ -105,8 +106,8 @@ test('estilo consolidado: fonte única, sem legado nem seletor morto', () => {
 test('capa /pedido: pele do sistema, sem legado, com Privacidade', () => {
   const capa = ler('public/pedido.html')
   assert.doesNotMatch(capa, /Cormorant|Gelasio|Caveat|#d46484|#f4a9bd|#fdf7f4|--ouro|--choc/)
-  assert.match(capa, /--bg: #faf6f2/)
-  assert.match(capa, /--accent: #9e3b55/)
+  assert.match(capa, /--bg: #f7efe4/)
+  assert.match(capa, /--accent: #a13d5c/)
   assert.match(capa, /Young\+Serif/)
   assert.match(capa, /href="\/privacidade\.html">Privacidade</)
   // logotipo e miniaturas são arquivos (cacheáveis), não base64 embutido
@@ -151,4 +152,24 @@ test('card: título e descrição abrem o detalhe; placeholder discreto', () => 
   const js = ler('src/assets/cardapio-publico.js')
   assert.match(js, /el\.closest\('\.ip-item'\)/)
   assert.match(js, /card\.querySelector\('\.ip-item-avatar img'\)/)
+})
+
+test('compatibilidade: página antiga não quebra sem as versões removidas', () => {
+  // nenhum asset versionado antigo sobrou em public/
+  const assets = readdirSync(new URL('../public/', import.meta.url))
+    .filter((n) => /^cardapio-publico-v\d+\./.test(n)).sort()
+  assert.deepEqual(assets, ['cardapio-publico-v12.css', 'cardapio-publico-v12.js'])
+  // página guardada no D1 citando asset antigo é reescrita pro v12
+  const antiga = '<head><link rel="stylesheet" href="/cardapio-publico-v8.css"></head>'
+    + '<body><script src="/cardapio-publico-v10.js" defer></script></body>'
+  const servida = injetarTema(antiga)
+  assert.match(servida, /\/cardapio-publico-v12\.css/)
+  assert.match(servida, /\/cardapio-publico-v12\.js/)
+  assert.doesNotMatch(servida, /cardapio-publico-v(?:8|10)\./)
+  // página atual passa intacta; página sem asset recebe o tema de
+  // compatibilidade (consolidado + legado) depois do <style> inline
+  const atual = '<head><link rel="stylesheet" href="/cardapio-publico-v12.css"></head><body></body>'
+  assert.equal(injetarTema(atual), atual)
+  const semAsset = '<head><style>.ip-capa{}</style></head><body></body>'
+  assert.match(injetarTema(semAsset), /<\/style><link rel="stylesheet" href="\/tema-atelier\.css">\n<\/head>/)
 })

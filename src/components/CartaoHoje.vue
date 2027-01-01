@@ -42,10 +42,10 @@ const resumo = computed(() => {
 .hoje-seta { flex-shrink: 0; color: var(--accent); font-size: var(--fs-sm); }
 
 /* Bloco compacto (tela inicial da vendedora): ícone em cima, texto embaixo — alinhado ao "Enviar cardápio" */
-.hoje--tile { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; min-height: 92px; padding: 12px; border-radius: var(--r-lg); }
+.hoje--tile { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; min-height: 96px; padding: 14px; border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
 .hoje--tile .hoje-ico { width: 36px; height: 36px; border-radius: var(--r-md); font-size: var(--fs-md); }
 .hoje--tile .hoje-txt { flex: 0 1 auto; width: 100%; gap: 1px; }
-.hoje--tile .hoje-txt strong { font: 800 var(--fs-xl)/1.15 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hoje--tile .hoje-txt small { font-size: var(--fs-xs); line-height: 1.25; }
+.hoje--tile .hoje-txt strong { font: 800 var(--fs-xl)/1.15 var(--font); overflow-wrap: break-word; }
+.hoje--tile .hoje-txt small { font-size: var(--fs-xs); line-height: 1.25; white-space: normal; overflow: visible; text-overflow: clip; }
 .hoje--tile .hoje-seta { display: none; }
 </style>

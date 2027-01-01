@@ -699,6 +699,7 @@ export const useStore = defineStore('choco', () => {
     painel: ['compras'],
     ajustes: ['backup', 'conflitos', 'contas', 'empresa', 'vendedor'],
     clientes: ['fiado', 'novo-cliente'],
+    caderneta: ['cobrancas'],
     receitas: ['nova-receita'],
     financeiro: ['importar'],
     insumos: ['abrir-insumo', 'novo-insumo'],
@@ -738,7 +739,7 @@ export const useStore = defineStore('choco', () => {
     if (destino === 'cardapio' && modo === 'edicao') {
       origemRetorno.value = origem === 'balcao' ? { destino, origem, params } : null
     }
-    const semTrocarAba = !!params?.standalone
+    const semTrocarAba = !!params?.standalone || destino === 'caderneta'
       || (destino === 'cardapio' && (modo === 'novo-pedido' || modo === 'publicar'))
     if (!semTrocarAba) setTab(destino)
     return pedido

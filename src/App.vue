@@ -337,6 +337,9 @@ const atalhoPerfil = computed(() => {
   }
 })
 provide('atalhoPerfil', atalhoPerfil)
+// "A receber"/cobrar: abre Cobranças da Caderneta (consulta no Admin),
+// nunca o cadastro de clientes. O destino consome o pedido.
+watch(() => s.pedidoNavegacao, (p) => { if (p?.destino === 'caderneta') perfil.value = 'bete' })
 
 // ── Sync ─────────────────────────────────────────────────
 // Servidor é a verdade (etapa 4): alteração dispara syncImediato/

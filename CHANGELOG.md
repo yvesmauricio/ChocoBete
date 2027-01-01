@@ -6,6 +6,31 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Faxina de temas: Morning Fold único.** Assets antigos do cardápio
+  público (v1–v10) removidos — só o v12 existe; página antiga guardada
+  no servidor é apontada pro v12 ao abrir, sem precisar republicar.
+  `tema-atelier.css` continua só como compatibilidade da página antiga
+  e dos arquivos de reserva (não é um segundo tema). Barra inferior e
+  avisos do app agora usam as cores dos tokens, sem tom solto.
+- **Visual Morning Fold no app inteiro** (amostras de Painel/Receitas
+  aprovadas): editorial quente — fundo creme, bordas caramelo,
+  marrom-chocolate, títulos serifados, rótulos espaçados, botões e
+  chips em pílula, mais respiro e um assunto por cartão. Aplicado
+  pelos tokens/componentes, sem mudar função; cardápio público mantém
+  o layout clássico, só com a paleta nova (asset v12 — republicar os
+  cardápios uma vez para o cliente pegar a cor nova).
+
+- **Painel da Bete mais respirável**: mais espaço entre os blocos,
+  atalhos agrupados num cartão só com divisórias, QR do Pix maior e
+  barra inferior (Lançar fiado / Cobranças) mais clara. O Pix continua
+  aberto por padrão e **não mostra mais o telefone/chave mascarada**
+  com asterisco — nem no painel, nem no Pix da cobrança.
+- **Painel Admin redesenhado**: menos congestionado e com cara de SaaS.
+  Saudação menor, Pedidos/A receber num cartão só dividido, Compras /
+  Editar cardápio / Vendas da Bete em grade compacta sem subtítulo
+  repetido, Atenção hoje agrupada num cartão de linhas e Cardápio num
+  bloco só (o que tenho hoje + link digital). Respiro inferior maior:
+  o botão + não cobre mais Enviar/Copiar/Abrir no fim da tela.
 - **Etapa 4: servidor é a verdade de vez** (só a loja do Yves, sem
   cadastro público nem cobrança). O Google Drive **não sincroniza
   mais**: virou cópia manual em Ajustes → Dados e backup —

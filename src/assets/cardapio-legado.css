@@ -1,4 +1,4 @@
-/* Compatibilidade das paginas antigas (asset v6 ou anterior): capa, passos,
+/* Compatibilidade das paginas antigas sem asset versionado: capa, passos,
    vitrine e descricao expansivel que o gerador atual nao emite mais.
    NAO e fonte de visual novo: scripts/gerar-assets-cardapio.mjs gera
    public/tema-atelier.css = cardapio-publico.css (consolidado) + este arquivo,
