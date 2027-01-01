@@ -6,6 +6,12 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Ajustes reorganizados**: “Erros recentes neste aparelho” saiu de
+  Dados e backup para Sistema → Modo avançado do dono (diagnóstico,
+  junto da infraestrutura); a aba Vendas virou **Operação**
+  (“Vendas e operação”), porque também guarda a lista de compras.
+  Nenhuma função mudou.
+
 - **Área de decisão de conflitos (Admin)**: Ajustes → Dados e backup
   ganhou **Conflitos para decidir** — lista o que cada aparelho tentou
   fazer, quem/quando e como o registro está no servidor, em linguagem

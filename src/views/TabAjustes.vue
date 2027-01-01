@@ -115,7 +115,7 @@
 
       <section v-if="abaAtiva === 'vendas'" class="aj-pagina fade-in">
         <header class="aj-cab">
-          <h3 class="aj-titulo">Vendas</h3>
+          <h3 class="aj-titulo">Vendas e operação</h3>
         </header>
 
         <div class="aj-grupo">
@@ -620,30 +620,6 @@
             </div>
           </details>
 
-          <!-- Erros capturados neste aparelho (diagnóstico local) -->
-          <details class="aj-card aj-colapso" @toggle="e => { if (e.target.open) recarregarErros() }">
-            <summary class="aj-row">
-              <div class="aj-tile"><i class="fas fa-bug"></i></div>
-              <div class="aj-row-txt">
-                <div class="aj-row-titulo">Erros recentes neste aparelho</div>
-                <div class="aj-row-sub">{{ errosRecentes.length ? `${errosRecentes.length} registro(s), só neste aparelho` : 'Nenhum erro registrado' }}</div>
-              </div>
-              <span v-if="errosRecentes.length" class="aj-contagem">{{ errosRecentes.length }}</span>
-            </summary>
-            <div class="aj-item-corpo aj-item-corpo--solto">
-              <p v-if="!errosRecentes.length">Nenhum erro por aqui. Se algo quebrar neste aparelho, o registro aparece nesta lista.</p>
-              <template v-else>
-                <div v-for="(erro, i) in errosRecentes" :key="i" class="aj-erro">
-                  <span class="aj-erro-quando">{{ dataHoraBR(erro.quando) }} · {{ erro.origem }}</span>
-                  <span class="aj-erro-msg">{{ erro.mensagem }}</span>
-                </div>
-                <div class="aj-acoes">
-                  <button class="btn btn-secondary" @click="copiarErros"><i class="fas fa-copy"></i> Copiar relatório</button>
-                  <button class="btn btn-secondary" @click="apagarErros"><i class="fas fa-trash"></i> Limpar</button>
-                </div>
-              </template>
-            </div>
-          </details>
         </div>
 
         <p class="aj-rodape">
@@ -724,7 +700,7 @@
               <div class="aj-tile"><i class="fas fa-lock"></i></div>
               <div class="aj-row-txt">
                 <div class="aj-row-titulo">Modo avançado do dono</div>
-                <div class="aj-row-sub">Publicação do cardápio e servidor. Só para quem cuida da infraestrutura.</div>
+                <div class="aj-row-sub">Publicação do cardápio, servidor e diagnóstico. Só para quem cuida da infraestrutura.</div>
               </div>
             </summary>
             <div class="aj-outras">
@@ -748,6 +724,30 @@
               </button>
             </div>
           </details>
+            <!-- Erros capturados neste aparelho (diagnóstico local) -->
+            <details class="aj-card aj-colapso" @toggle="e => { if (e.target.open) recarregarErros() }">
+              <summary class="aj-row">
+                <div class="aj-tile"><i class="fas fa-bug"></i></div>
+                <div class="aj-row-txt">
+                  <div class="aj-row-titulo">Erros recentes neste aparelho</div>
+                  <div class="aj-row-sub">{{ errosRecentes.length ? `${errosRecentes.length} registro(s), só neste aparelho` : 'Nenhum erro registrado' }}</div>
+                </div>
+                <span v-if="errosRecentes.length" class="aj-contagem">{{ errosRecentes.length }}</span>
+              </summary>
+              <div class="aj-item-corpo aj-item-corpo--solto">
+                <p v-if="!errosRecentes.length">Nenhum erro por aqui. Se algo quebrar neste aparelho, o registro aparece nesta lista.</p>
+                <template v-else>
+                  <div v-for="(erro, i) in errosRecentes" :key="i" class="aj-erro">
+                    <span class="aj-erro-quando">{{ dataHoraBR(erro.quando) }} · {{ erro.origem }}</span>
+                    <span class="aj-erro-msg">{{ erro.mensagem }}</span>
+                  </div>
+                  <div class="aj-acoes">
+                    <button class="btn btn-secondary" @click="copiarErros"><i class="fas fa-copy"></i> Copiar relatório</button>
+                    <button class="btn btn-secondary" @click="apagarErros"><i class="fas fa-trash"></i> Limpar</button>
+                  </div>
+                </template>
+              </div>
+            </details>
             </div>
           </details>
         </div>
@@ -1189,7 +1189,7 @@ async function desconectarPastaLocal() {
 const { stripEl: abaStripEl, setTabRef: setAbaRef } = useTabScroll(abaAtiva)
 const menus = [
   { id: 'perfil',     label: 'Negócio',    icon: 'fas fa-id-card' },
-  { id: 'vendas',     label: 'Vendas',     icon: 'fas fa-bag-shopping' },
+  { id: 'vendas',     label: 'Operação',     icon: 'fas fa-bag-shopping' },
   { id: 'aparelho',   label: 'Aparelho',   icon: 'fas fa-mobile-screen' },
   { id: 'financeiro', label: 'Financeiro', icon: 'fas fa-university' },
   { id: 'backup',     label: 'Dados',      icon: 'fas fa-cloud-arrow-up' },

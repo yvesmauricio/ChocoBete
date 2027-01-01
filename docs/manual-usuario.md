@@ -558,8 +558,8 @@ backup.
 
 #### Erros recentes neste aparelho
 
-Se algo estranho acontecer, abra **Ajustes › Erros recentes neste
-aparelho**:
+Se algo estranho acontecer, abra **Ajustes › Sistema › Modo avançado do dono › Erros
+recentes neste aparelho**:
 
 - A lista mostra os últimos erros daquele celular, com data e hora.
 - **Copiar relatório** copia o texto para colar numa mensagem para
