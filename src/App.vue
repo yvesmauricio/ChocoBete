@@ -364,13 +364,16 @@ const onVisibilityChange = async () => {
     return
   }
   if (document.visibilityState === 'visible') {
-    if (perfilInfo.value?.tipo === 'admin') {
+    const tipo = perfilInfo.value?.tipo
+    // Fila ou publicação pendente sincroniza ao voltar, em qualquer
+    // perfil — edição offline não espera ir em Dados e backup.
+    if (s.hasLocalChanges || s.publicacaoPendente) {
+      await s.syncImediato()
+    } else if (tipo === 'admin' || tipo === 'consulta') {
       await s.iniciarSync()
-    } else if (perfilInfo.value?.tipo === 'consulta') {
-      // A própria tela de consulta atualiza ao voltar (TabVendasConsulta).
-    } else if (perfilInfo.value?.tipo === 'caderneta' && escondidoDesde && Date.now() - escondidoDesde > REVERIFICAR_APOS_MS) {
-      // Bete: só reconfere o servidor se ficou um tempo fora do app
-      // (voltar do WhatsApp em segundos não precisa).
+    } else if (tipo === 'caderneta' && escondidoDesde && Date.now() - escondidoDesde > REVERIFICAR_APOS_MS) {
+      // Bete sem pendência: só reconfere o servidor se ficou um tempo
+      // fora do app (voltar do WhatsApp em segundos não precisa).
       await s.iniciarSync()
     }
   }
@@ -383,8 +386,17 @@ const sincronizarPiloto = () => { sincronizarServidorSePiloto().catch(() => {}) 
 // usuário precisar fechar e reabrir para ver os dados que chegaram.
 const aoSyncServidorAplicado = () => { s.recarregarAposSyncServidor().catch(() => {}) }
 
-// Voltou a internet: envia o que ficou pendente enquanto estava offline.
+// Voltou a internet: envia o que ficou pendente enquanto estava offline
+// (e a publicação pendente do cardápio acontece após o sync, na store).
+// Foco/pageshow cobrem o Android que não dispara `online` ao trocar de
+// rede ou voltar do cache de navegação; se a primeira tentativa falhar
+// com a rede ainda instável, o retry da store tenta de novo sozinho.
 const onOnline = () => { s.syncImediato() }
+const onFoco = () => {
+  if (document.visibilityState !== 'visible') return
+  if (s.hasLocalChanges || s.publicacaoPendente) s.syncImediato()
+}
+const onPageShow = (e) => { if (e.persisted) onFoco() }
 
 // Impede que o botão/gesto "Voltar" do Android feche o app de primeira —
 // o primeiro toque navega para a aba inicial; só sai do app a partir dela.
@@ -424,7 +436,7 @@ function iniciarConsultaServidor() {
   timerServidor = setInterval(() => {
     if (document.visibilityState !== 'visible') return
     const tipo = perfilInfo.value?.tipo
-    if (tipo === 'admin' || tipo === 'caderneta') s.verificarServidorMudou?.()
+    if (tipo === 'admin' || tipo === 'caderneta' || tipo === 'consulta') s.verificarServidorMudou?.()
   }, INTERVALO_SERVIDOR_MS)
 }
 function aoChegarPedidosDoSite(qtd, atualizados = 0) {
@@ -441,6 +453,8 @@ onMounted(async () => {
   sincronizarPiloto()
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('online', onOnline)
+  window.addEventListener('focus', onFoco)
+  window.addEventListener('pageshow', onPageShow)
   pararMonitorPedidosSite = iniciarMonitorPedidosSite({ aoChegar: aoChegarPedidosDoSite, intervaloMs: 15000 })
   window.addEventListener('pedidos-site:datas', aoMudarDatasDePedidos)
   iniciarConsultaServidor()
@@ -451,6 +465,8 @@ onUnmounted(() => {
   window.removeEventListener('mouseup', onMouseDragEnd)
   document.removeEventListener('visibilitychange', onVisibilityChange)
   window.removeEventListener('online', onOnline)
+  window.removeEventListener('focus', onFoco)
+  window.removeEventListener('pageshow', onPageShow)
   pararMonitorPedidosSite?.()
   window.removeEventListener('pedidos-site:datas', aoMudarDatasDePedidos)
   clearInterval(timerServidor)

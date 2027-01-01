@@ -836,14 +836,13 @@ import {
   carregarAbaPadraoCardapio, salvarAbaPadraoCardapio,
   montarItensCardapio, agruparPorCategoria, CATEGORIA_19G_DIAADIA, redimensionarImagem, pesoUnitarioDaReceita,
   gerarPdfCardapioCompacto, montarMarkdownCardapio,
-  gerarHtmlPedidoInterativo, dadosPixDoCardapio, compartilharArquivo, extrairTelefoneDeTexto,
+  gerarHtmlPedidoInterativo, compartilharArquivo, extrairTelefoneDeTexto,
   garantirFontesCarregadas,
 } from '../composables/useCardapio.js'
 import { linkDoCardapioProprio } from '../services/linkCardapio.js'
 import { dominioPublico } from '../services/dominioPublico.js'
-import { carregarConfigD1, d1Configurado, publicarCardapioD1 } from '../services/d1Publish.js'
-import { caberNoServidor } from '../services/htmlLeve.js'
-import { externalizarImagensCardapio } from '../services/fotosCardapioR2.js'
+import { carregarConfigD1, d1Configurado } from '../services/d1Publish.js'
+import { publicarTodosCardapios as publicarTodosCardapiosServico, ordenarGruposCardapio } from '../services/publicarCardapio.js'
 import { carregarPrefsEtiquetas, lerCalibracao } from '../composables/useEtiquetasPdf.js'
 import { db, configGet, configSet, salvarPedidoCardapio } from '../db.js'
 import { CHAVE_SESSAO } from '../services/syncServidor.js'
@@ -1925,18 +1924,6 @@ async function onFotoSelecionada(r, evento) {
   }
 }
 
-const ordemCategorias = ['Trufa', CATEGORIA_19G_DIAADIA, 'Cone', 'Barra', 'Bolo', 'Brownie']
-
-function ordenarGruposCardapio(grupos) {
-  return [...grupos].sort((a, b) => {
-    const indiceA = ordemCategorias.indexOf(a.categoria)
-    const indiceB = ordemCategorias.indexOf(b.categoria)
-    const posicaoA = indiceA === -1 ? ordemCategorias.length : indiceA
-    const posicaoB = indiceB === -1 ? ordemCategorias.length : indiceB
-    return posicaoA - posicaoB || a.categoria.localeCompare(b.categoria, 'pt-BR')
-  })
-}
-
 // Todas as receitas (inclui inativas) — pra edição
 // Peso por unidade de cada receita (g) — só aparece no cardápio se "Mostrar peso" estiver ligado
 const pesoDe = (r) => pesoUnitarioDaReceita(r, s.getPesoTotal)
@@ -2338,70 +2325,29 @@ watch(() => s.pedidoNavegacao, receberPedidoCardapio, { immediate: true })
 
 
 /**
- * Monta o que precisa ser publicado de um cardápio (Festa ou Dia a dia). O que está aberto na
- * tela usa a configuração em edição; o outro é lido do banco — assim dá pra publicar os dois
- * de uma vez, sem precisar trocar de aba.
- */
-async function dadosParaPublicar(id) {
-  const cfg = id === cardapioAtivo.value ? config : await carregarConfigCardapio(id)
-  const cfgOutro = await carregarConfigOutroCardapio(id).catch(() => null)
-  const itens = montarItensCardapio(s.receitas, cfg, { apenasAtivos: true, pesoDe, custoDe, cardapioId: id, configOutro: cfgOutro })
-  // Item ativo sem preço NÃO é publicado (P10) — e quem publica é avisado.
-  const semPreco = montarItensCardapio(s.receitas, cfg, { apenasAtivos: false, cardapioId: id, configOutro: cfgOutro })
-    .filter(i => i.ativo && !(Number(i.preco) > 0))
-    .map(i => i.nome)
-  return { id, config: configExibicaoComHeranca(cfg, cfgOutro), itens, grupos: ordenarGruposCardapio(agruparPorCategoria(itens)), semPreco }
-}
-
-/**
- * Publica UM cardápio no servidor (D1), único caminho de publicação.
- */
-async function publicarUmCardapio({ dados, empresaComNumero }) {
-  empresaComNumero = { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }
-  const htmlServidor = gerarHtmlPedidoInterativo({
-    config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: '/api/pedido', assetsExternos: true,
-  })
-  // Imagens vão pro R2 e a página referencia a URL (cache eterno no cliente);
-  // o que não subir fica em base64 e o caberNoServidor reduz se precisar.
-  const htmlComFotosNoR2 = await externalizarImagensCardapio(htmlServidor)
-  await publicarCardapioD1({
-    id: dados.id, html: await caberNoServidor(htmlComFotosNoR2), config: dados.config, grupos: dados.grupos,
-    pix: dadosPixDoCardapio({ config: dados.config, empresa: empresaComNumero }),
-  })
-}
-
-/**
- * Publica Festa E Dia a dia juntos. O link que o cliente recebe é um só (/pedido, onde ele escolhe
- * entre os dois), então publicar só o da aba aberta deixava o outro desatualizado. Aqui é uma
- * ação só, em sequência.
- * Cardápio sem nenhum item ativo é pulado (publicar vazio apagaria o que já está no ar).
- * Retorna { publicados, vazios } (nomes), ou null se não havia nada pra publicar.
+ * Publica Festa E Dia a dia juntos pelo serviço compartilhado (o mesmo
+ * da publicação automática pós-sync na store). Aqui só o que é da tela:
+ * gravar a edição aberta antes e avisar item sem preço / nada ativo.
+ * Retorna { publicados, vazios } (nomes), ou null se nada pra publicar.
  */
 async function publicarTodosCardapios({ empresaComNumero }) {
   await flushSalvar() // grava a edição recente do cardápio aberto antes de publicar
-  const todos = []
-  for (const c of CARDAPIOS) todos.push({ c, dados: await dadosParaPublicar(c.id) })
-  const prontos = todos.filter(x => x.dados.itens.length)
-  const vazios = todos.filter(x => !x.dados.itens.length).map(x => x.c.label)
-  if (!prontos.length) {
+  const publicacao = await publicarTodosCardapiosServico({
+    receitas: s.receitas,
+    empresaComNumero,
+    getPesoTotal: s.getPesoTotal,
+    getCustoTotal: s.getCustoTotal,
+    configAberto: { id: cardapioAtivo.value, config },
+  })
+  if (!publicacao) {
     s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.')
     return null
   }
-  const semPreco = [...new Set(prontos.flatMap(x => x.dados.semPreco || []))]
-  if (semPreco.length) {
+  if (publicacao.semPreco?.length) {
+    const semPreco = publicacao.semPreco
     s.notify?.(`Sem preço e fora do cardápio publicado: ${semPreco.slice(0, 4).join(', ')}${semPreco.length > 4 ? ` e mais ${semPreco.length - 4}` : ''}. Defina o preço para publicar.`, 'warning')
   }
-  const publicados = []
-  for (const { c, dados } of prontos) {
-    try {
-      await publicarUmCardapio({ dados, empresaComNumero })
-      publicados.push(c.label)
-    } catch (err) {
-      const jaFoi = publicados.length ? ` ${publicados.join(' e ')} já foi atualizado.` : ''
-      throw new Error(`Não consegui publicar o ${c.label}: ${err.message || 'erro desconhecido'}.${jaFoi}`)
-    }
-  }
-  return { publicados, vazios }
+  return publicacao
 }
 
 // Depois de publicar no servidor o link já está atualizado na hora.

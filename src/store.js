@@ -25,6 +25,7 @@ import { criarAnalytics } from './store/analytics.js'
 import { criarBackup } from './store/backup.js'
 import { ehLotePedido, entregaDoLote } from './modules/producaoPedidos.js'
 import { receitaAfetaSite } from './modules/publicacaoPendente.js'
+import { atrasoRetrySync, devePublicarAutomatico, ATRASO_RETRY_PUBLICACAO_MS } from './modules/retrySync.js'
 import { avaliarSegurancaDados } from './modules/alertaBackup.js'
 import { estadoPilotoSync, sincronizarServidorSePiloto, restabelecerServidorAPartirDesteAparelho } from './services/syncServidor.js'
 import { aplicarMovimentoEstoque } from './modules/estoqueProducao.js'
@@ -95,11 +96,20 @@ export const useStore = defineStore('choco', () => {
   // o site velho. Persiste neste aparelho (config 'publicacao_pendente',
   // fora do backup): fechar o app não apaga o aviso.
   const publicacaoPendente = ref(false)
+  // Publicação automática: depois que o sync sobe a fila, a pendência
+  // publica sozinha (sem voltar na edição). O timer coalesce rajada de
+  // edições; o cooldown evita tentar/avisar a cada sync quando falhou.
+  let _timerPublicacaoAuto = null
+  let _proximaTentativaPublicacao = 0
 
   function marcarPublicacaoPendente() {
-    if (publicacaoPendente.value) return
-    publicacaoPendente.value = true
-    configSet('publicacao_pendente', true)
+    if (!publicacaoPendente.value) {
+      publicacaoPendente.value = true
+      configSet('publicacao_pendente', true)
+    }
+    // Edição nova adia a publicação automática agendada: publica o
+    // estado final da rajada, não cada tecla.
+    if (_timerPublicacaoAuto) agendarPublicacaoAutomatica()
   }
 
   function limparPublicacaoPendente() {
@@ -291,6 +301,29 @@ export const useStore = defineStore('choco', () => {
 
   let _timerSyncServidor = null
   let _syncServidorRodando = null
+  let _timerRetrySync = null
+  let _tentativasSync = 0
+
+  /**
+   * Falha/offline não espera o próximo gatilho externo: o evento
+   * `online` nem sempre chega no Android e a rede pode voltar "pela
+   * metade" (primeira tentativa falha, a seguinte passa). Retry com
+   * espera crescente até sincronizar — a fila nunca depende de ir em
+   * Dados e backup sincronizar na mão.
+   */
+  function agendarRetrySync() {
+    if (_timerRetrySync) return
+    _tentativasSync += 1
+    _timerRetrySync = setTimeout(() => {
+      _timerRetrySync = null
+      syncImediato().catch(() => {})
+    }, atrasoRetrySync(_tentativasSync))
+  }
+  function limparRetrySync() {
+    clearTimeout(_timerRetrySync)
+    _timerRetrySync = null
+    _tentativasSync = 0
+  }
 
   /**
    * Marca alteração local e agenda o envio ao servidor (debounce curto:
@@ -337,25 +370,109 @@ export const useStore = defineStore('choco', () => {
     if (_syncServidorRodando) return _syncServidorRodando
     _syncServidorRodando = (async () => {
       const estado = await estadoPilotoSync().catch(() => null)
-      if (!estado?.logado) { syncStatus.value = 'idle'; return 'sem-servidor' }
+      if (!estado?.logado) {
+        syncStatus.value = 'idle'
+        // Sem login de sync a fila não sobe, mas publicar o cardápio
+        // pendente é caminho próprio (chave do servidor): não trava.
+        agendarPublicacaoAutomatica()
+        return 'sem-servidor'
+      }
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         syncStatus.value = 'idle'
+        // Offline com fila/pendência: tenta de novo sozinho quando a
+        // rede voltar, mesmo se o evento `online` não chegar.
+        if (estado.pendentes > 0 || publicacaoPendente.value) agendarRetrySync()
         return 'offline'
       }
       syncStatus.value = 'syncing'
       try {
         const resumo = await sincronizarServidorSePiloto()
         await atualizarStatusBackup()
+        limparRetrySync()
         syncStatus.value = resumo?.conflitos ? 'conflict' : 'ok'
         setTimeout(() => { if (syncStatus.value === 'ok') syncStatus.value = 'idle' }, 4000)
+        // Fila subiu: cardápio online pendente publica sozinho, sem
+        // voltar na edição. Só com a fila zerada — publicar antes do
+        // sync mostraria estado que o servidor ainda não conhece.
+        if (resumo?.ignorado || estadoServidor.value?.pendentes === 0) {
+          agendarPublicacaoAutomatica()
+        }
         return resumo
       } catch (e) {
         syncStatus.value = 'error'
+        agendarRetrySync()
         if (manual) notify(e.message || 'Falha ao sincronizar com o servidor. A fila continua guardada.', 'error')
         return 'error'
       }
     })().finally(() => { _syncServidorRodando = null })
     return _syncServidorRodando
+  }
+
+  /**
+   * Agenda a publicação automática do cardápio pendente (debounce curto
+   * pra rajada de edições publicar o estado final uma vez só).
+   */
+  function agendarPublicacaoAutomatica() {
+    if (!publicacaoPendente.value) return
+    clearTimeout(_timerPublicacaoAuto)
+    _timerPublicacaoAuto = setTimeout(() => {
+      _timerPublicacaoAuto = null
+      publicarPendenteAutomatico().catch(() => {})
+    }, 1500)
+  }
+
+  /**
+   * Publica Festa + Dia a dia sem abrir a edição. Sem chave do servidor
+   * ou sem número de WhatsApp neste aparelho, não tenta nem avisa (a
+   * pendência continua visível no FAB) — aparelho da Bete sem chave não
+   * pode virar enxurrada de aviso a cada sync. Falha de verdade avisa
+   * uma vez e entra em cooldown; a pendência persiste e o próximo sync
+   * (ou o botão manual) tenta de novo.
+   */
+  async function publicarPendenteAutomatico() {
+    const online = typeof navigator === 'undefined' || navigator.onLine
+    if (!devePublicarAutomatico({
+      pendente: publicacaoPendente.value,
+      online,
+      emAndamento: publicacaoCardapioEmAndamento.value,
+      proximaTentativaEm: _proximaTentativaPublicacao,
+    })) return false
+    publicacaoCardapioEmAndamento.value = true
+    try {
+      const [{ carregarConfigD1, d1Configurado }, { publicarTodosCardapios, numeroPedidoDaEmpresa }] =
+        await Promise.all([
+          import('./services/d1Publish.js'),
+          import('./services/publicarCardapio.js'),
+        ])
+      const numero = numeroPedidoDaEmpresa(company.value)
+      const cfgD1 = await carregarConfigD1().catch(() => null)
+      if (!numero || !d1Configurado(cfgD1)) return false
+      const publicacao = await publicarTodosCardapios({
+        receitas: receitas.value,
+        empresaComNumero: { ...company.value, whatsapp_pedidos: numero },
+        getPesoTotal,
+        getCustoTotal,
+      })
+      if (!publicacao) {
+        // Nada ativo pra publicar: não reconstruir a página a cada sync.
+        _proximaTentativaPublicacao = Date.now() + ATRASO_RETRY_PUBLICACAO_MS
+        return false
+      }
+      limparPublicacaoPendente()
+      configSet('cardapio_publicado_em', new Date().toISOString()).catch(() => {})
+      if (publicacao.semPreco?.length) {
+        notify(`Sem preço e fora do cardápio publicado: ${publicacao.semPreco.slice(0, 4).join(', ')}. Defina o preço para publicar.`, 'warning')
+      } else {
+        notify('Cardápio online atualizado.', 'success')
+      }
+      return true
+    } catch (e) {
+      _proximaTentativaPublicacao = Date.now() + ATRASO_RETRY_PUBLICACAO_MS
+      notify(e.message || 'Não foi possível publicar o cardápio online. A pendência continua guardada.', 'warning')
+      return false
+    } finally {
+      concluirPublicacaoCardapio()
+    }
   }
 
   /** Sync ao abrir/voltar ao app: servidor, nunca Drive. */
@@ -2484,6 +2601,7 @@ async function registrarProducaoFantasma(dados) {
     recuperarDeGoogleDrive, recuperarDaPastaLocal, recuperarDeArquivoLocal,
     conectarGoogleDrive, desconectarGoogleDrive, contaGoogle, carregarContaGoogle,
     syncStatus, iniciarSync, syncImediato, agendarSync, verificarServidorMudou,
+    agendarPublicacaoAutomatica, publicarPendenteAutomatico,
 
     // Analytics e Resumos
     resumoFinanceiroPorMes, totalRecebidoAnoAtual, relatorioMensalMei,

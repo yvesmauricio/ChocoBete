@@ -49,8 +49,8 @@ test('pedido do servidor vira pré-pedido no app com canal e motivo', () => {
 
 test('cardápio online grava pré-pedido mesmo com WhatsApp ligado', () => {
   // Publicação sempre leva a API; gerador mantém API no modo direto.
-  assert.match(ler('src/views/TabCardapio.vue'), /apiPedido: '\/api\/pedido'/)
-  assert.doesNotMatch(ler('src/views/TabCardapio.vue'), /pedido_direto_whatsapp \? '' : '\/api\/pedido'/)
+  assert.match(ler('src/services/publicarCardapio.js'), /apiPedido: '\/api\/pedido'/)
+  assert.doesNotMatch(ler('src/services/publicarCardapio.js'), /pedido_direto_whatsapp \? '' : '\/api\/pedido'/)
   assert.match(ler('src/composables/useCardapio.js'), /API_PEDIDO = \$\{jsonParaScript\(apiPedido && !modoBalcao \? apiPedido : ''\)\}/)
   const js = ler('src/assets/cardapio-publico.js')
   assert.match(js, /canal: 'whatsapp'/)

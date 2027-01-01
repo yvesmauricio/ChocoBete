@@ -97,7 +97,8 @@ test('mostrar peso ligado num cardápio vale nos dois; banner vazio herda', () =
 
 test('publicação e editor ligam a herança (configOutro) e indicam herdado', () => {
   const tab = readFileSync(new URL('../src/views/TabCardapio.vue', import.meta.url), 'utf8')
-  assert.match(tab, /configOutro: cfgOutro/)
+  const publicar = readFileSync(new URL('../src/services/publicarCardapio.js', import.meta.url), 'utf8')
+  assert.match(publicar, /configOutro: cfgOutro/)
   assert.match(tab, /Descrição herdada do cardápio/)
   assert.match(tab, /Foto herdada do cardápio/)
   // aviso de cadastro incompleto lê os itens já com herança

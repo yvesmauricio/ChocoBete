@@ -29,7 +29,29 @@ const MAX_RODADAS = 40
 
 let sincronizando = null
 
-const fetchPadrao = (...args) => globalThis.fetch(...args)
+// Sem teto, um fetch iniciado offline (ou com a rede voltando "pela
+// metade") podia ficar pendurado para sempre: a promessa do sync nunca
+// assentava, todo sync seguinte devolvia a MESMA promessa travada e a
+// fila só saía na mão, em Dados e backup. Com timeout, a tentativa
+// falha, a fila fica guardada e o retry da store tenta de novo.
+const TIMEOUT_FETCH_MS = 20_000
+const fetchPadrao = (url, opcoes = {}) => {
+  if (opcoes.signal || typeof AbortController === 'undefined') {
+    return globalThis.fetch(url, opcoes)
+  }
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_FETCH_MS)
+  return globalThis.fetch(url, { ...opcoes, signal: ctrl.signal })
+    .catch((e) => {
+      if (e?.name === 'AbortError') {
+        const erro = new Error('O servidor demorou demais para responder. A fila continua guardada.')
+        erro.timeout = true
+        throw erro
+      }
+      throw e
+    })
+    .finally(() => clearTimeout(timer))
+}
 
 async function metaAtual() {
   let meta = await db.meta_sync.get('estado')

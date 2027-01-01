@@ -6,6 +6,17 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Offline volta sozinho: sync e publicação automáticos.** Editar o
+  cardápio sem internet e voltar a rede agora sincroniza a fila sem ir
+  em **Dados e backup** (gatilhos de internet/foco/volta ao app/timer
+  em todos os perfis + retry com espera crescente quando a primeira
+  tentativa falha com a rede instável; fetch do sync ganhou timeout,
+  que era o que podia travar todas as tentativas seguintes). Com a
+  fila zerada, a **publicação pendente do cardápio online acontece
+  sozinha** — sem voltar na edição e tocar em Publicar. Sem chave do
+  servidor ou sem número neste aparelho, nada avisa em enxurrada: a
+  pendência continua visível no botão Publicar.
+
 - **Pré-pedido sempre registrado.** Todo pedido do cardápio online nasce
   **pré-pedido** no sistema, mesmo com **Pedido direto pelo WhatsApp**
   ligado: o cliente cai na conversa com o nº do pré-pedido e a loja
