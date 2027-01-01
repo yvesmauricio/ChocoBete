@@ -121,7 +121,8 @@
         </div>
         <div v-if="!clientesFiltrados.length" class="gn-nada">{{ textoNenhumCliente }}</div>
         <div v-else class="gn-lista">
-          <button v-for="c in clientesVisiveis" :key="c.id" type="button" class="gn-cli" @click="abrirCliente(c)">
+          <div v-for="c in clientesVisiveis" :key="c.id" class="gn-cli-wrap">
+          <button type="button" class="gn-cli" @click="abrirCliente(c)">
             <span class="gn-avatar" :class="'st-' + c.status">{{ iniciais(c.nome) }}</span>
             <span class="gn-cli-info">
               <span class="gn-cli-nome">{{ c.nome }}<small v-if="c.loja"> · {{ c.loja }}</small></span>
@@ -129,10 +130,15 @@
               <span v-if="c.obs" class="gn-cli-obs"><i class="fas fa-note-sticky"></i> {{ c.obs }}</span>
             </span>
             <span class="gn-cli-dir">
-              <span class="gn-badge" :class="'st-' + c.status">{{ c.rotuloStatus || ROTULO_STATUS[c.status] }}</span>
+              <span v-if="c.inativo" class="gn-badge st-inativo">Inativa · {{ ROTULO_MOTIVO_INATIVO[c.motivoInativo] || 'Outro' }}</span>
+              <span v-else class="gn-badge" :class="'st-' + c.status">{{ c.rotuloStatus || ROTULO_STATUS[c.status] }}</span>
               <b v-if="c.saldoAberto > 0" :class="{ red: c.saldoAtrasado > 0 }">{{ R$(c.saldoAberto) }}</b>
             </span>
           </button>
+          <button v-if="filtroCliente === 'sumiram'" type="button" class="gn-cli-inativar" @click="abrirCliente(c, { marcarInativa: true })">
+            <i class="fas fa-user-slash"></i> Parou de trabalhar aqui? Marcar inativa
+          </button>
+          </div>
         </div>
         <button v-if="clientesFiltrados.length > LIMITE_LISTA" type="button" class="gn-mais" @click="verTodosClientes = !verTodosClientes">
           {{ verTodosClientes ? 'Mostrar menos' : `Ver mais ${clientesFiltrados.length - LIMITE_LISTA}` }}
@@ -302,7 +308,7 @@
         </div>
         <div v-else class="gn-nada">Sem itens detalhados nas vendas dela.</div>
 
-        <div v-if="comboSel" class="gn-combo-card">
+        <div v-if="comboSel && !selecionado.inativo" class="gn-combo-card">
           <div class="gn-combo-tit"><i class="fas fa-gift"></i> Combo sugerido</div>
           <div class="gn-combo-itens">
             <span v-for="i in comboSel.itens" :key="i.nome" class="gn-combo-item">{{ i.qty }} {{ i.nome }}<small v-if="i.detalhe"> · {{ i.detalhe }}</small></span>
@@ -320,6 +326,19 @@
           <i class="fab fa-whatsapp"></i> Lembrar de {{ R$(selecionado.saldoAtrasado) }} em atraso
         </button>
 
+        <div class="gn-sub">Ela ainda compra aqui?</div>
+        <div class="gn-tags">
+          <button type="button" class="gn-tag" :class="{ ativo: !formInativo }" @click="formInativo = false">
+            <i class="fas fa-circle-check"></i> Ativa
+          </button>
+          <button v-for="m in MOTIVOS_INATIVO" :key="m.id" type="button" class="gn-tag"
+            :class="{ ativo: formInativo && formMotivoInativo === m.id }"
+            @click="formInativo = true; formMotivoInativo = m.id">
+            <i class="fas fa-user-slash"></i> {{ m.nome }}
+          </button>
+        </div>
+        <p v-if="formInativo" class="gn-dica">Marcada inativa, ela sai de “Sumiram” e das sugestões de reativar. O histórico fica guardado e dá para voltar para ativa aqui ou no cadastro.</p>
+
         <div class="gn-sub">Minhas anotações sobre ela</div>
         <div class="gn-tags">
           <button v-for="t in TAGS" :key="t.id" type="button" class="gn-tag" :class="[{ ativo: formPerfil === t.id }, 'st-' + t.cor]" @click="formPerfil = formPerfil === t.id ? '' : t.id">
@@ -329,7 +348,7 @@
         <textarea v-model="formObs" class="input gn-obs" rows="4" maxlength="600"
           placeholder="Ex.: sempre promete pagar na sexta e some; só compra se tiver brinde; paga em dinheiro no dia 5…"></textarea>
         <p class="gn-dica">Só você vê isto. O app já classifica sozinho pelo histórico; sua marcação manual tem prioridade.</p>
-        <button type="button" class="btn btn-primary btn-full" :disabled="salvando" @click="salvarAnotacao"><i class="fas fa-check"></i> Salvar anotações</button>
+        <button type="button" class="btn btn-primary btn-full" :disabled="salvando" @click="salvarAnotacao"><i class="fas fa-check"></i> Salvar</button>
       </div>
     </BaseModal>
   </div>
@@ -345,6 +364,7 @@ import EstadoVazio from './ui/EstadoVazio.vue'
 import { fmtBR, hoje, iniciais, getLojas } from '../composables/useCaderneta.js'
 import { urlWhatsapp } from '../services/contatoService.js'
 import { conciliar } from '../modules/conciliacao.js'
+import { MOTIVOS_INATIVO, ROTULO_MOTIVO_INATIVO, camposInativo } from '../modules/clienteInativo.js'
 import { analisarSaude } from '../modules/saudeFinanceira.js'
 import { carregarAtribuicoesDas } from '../composables/useDasAtribuicoes.js'
 import { analisarProducao } from '../modules/producaoSemanal.js'
@@ -446,13 +466,15 @@ const passos = computed(() => proximosPassos({
 
 // ── Clientes: filtros e lista ────────────────────────────────
 const filtroCliente = ref('atencao')
-const ativos = computed(() => analise.value.filter(c => !c.arquivado))
+const ativos = computed(() => analise.value.filter(c => !c.arquivado && !c.inativo))
+const inativos = computed(() => analise.value.filter(c => !c.arquivado && c.inativo))
 const ordemRisco = { problema: 0, atencao: 1, novo: 2, bom: 3 }
 const filtrosClientes = computed(() => [
   { id: 'atrasados', nome: 'Devendo', n: ativos.value.filter(c => c.saldoAtrasado > 0).length },
   { id: 'atencao', nome: 'Atenção', n: ativos.value.filter(c => c.status === 'atencao' || c.status === 'problema').length },
   { id: 'bons', nome: 'Bons pagadores', n: ativos.value.filter(c => c.status === 'bom').length },
   { id: 'sumiram', nome: 'Sumiram', n: sumiram.value.length },
+  ...(inativos.value.length ? [{ id: 'inativos', nome: 'Inativas', n: inativos.value.length }] : []),
   { id: 'todos', nome: 'Todos', n: ativos.value.length },
 ])
 const clientesFiltrados = computed(() => {
@@ -462,6 +484,7 @@ const clientesFiltrados = computed(() => {
     case 'atencao': return l.filter(c => c.status === 'atencao' || c.status === 'problema').sort((a, b) => ordemRisco[a.status] - ordemRisco[b.status] || b.saldoAberto - a.saldoAberto)
     case 'bons': return l.filter(c => c.status === 'bom').sort((a, b) => b.totalComprado - a.totalComprado)
     case 'sumiram': return sumiram.value
+    case 'inativos': return [...inativos.value].sort((a, b) => b.totalComprado - a.totalComprado)
     default: return [...l].sort((a, b) => ordemRisco[a.status] - ordemRisco[b.status] || b.totalComprado - a.totalComprado)
   }
 })
@@ -470,10 +493,12 @@ const textoNenhumCliente = computed(() => ({
   atencao: 'Nenhum cliente com histórico preocupante por enquanto.',
   bons: 'Ainda não há clientes com histórico suficiente para chamar de bom pagador.',
   sumiram: 'Ninguém parou de comprar além do ritmo normal.',
+  inativos: 'Nenhuma cliente marcada inativa.',
   todos: 'Nenhum cliente com vendas ainda.',
 }[filtroCliente.value]))
 
 function linhaCliente(c) {
+  if (c.inativo) return `${ROTULO_MOTIVO_INATIVO[c.motivoInativo] || 'Outro'} · última compra há ${c.diasSemComprar ?? '?'} dias · histórico guardado`
   if (filtroCliente.value === 'sumiram') return `Última compra há ${c.diasSemComprar} dias · já comprou ${R$(c.totalComprado)}`
   if (c.saldoAtrasado > 0) return `Vencido há ${c.diasAtrasoAtual} ${c.diasAtrasoAtual === 1 ? 'dia' : 'dias'}`
   if (c.pctEmDia !== null && c.status !== 'novo') return `${c.pctEmDia}% das compras pagas no prazo · ${c.compras} ${c.compras === 1 ? 'compra' : 'compras'}`
@@ -530,6 +555,8 @@ function selecionarPonto(chave) { pontoSel.value = pontoSel.value === chave ? ''
 const selecionadoId = ref(null)
 const formPerfil = ref('')
 const formObs = ref('')
+const formInativo = ref(false)
+const formMotivoInativo = ref('saiu-loja')
 const salvando = ref(false)
 const TAGS = [
   { id: 'confiavel', nome: 'Confiável', icone: 'fa-circle-check', cor: 'bom' },
@@ -550,18 +577,23 @@ function importarExtrato() {
   s.navegar('financeiro', { modo: 'importar', origem: 'inteligencia' })
 }
 
-function abrirCliente(c) {
+function abrirCliente(c, { marcarInativa = false } = {}) {
   selecionadoId.value = c.id
   formPerfil.value = c.perfilManual || ''
   formObs.value = c.obs || ''
+  formInativo.value = marcarInativa ? true : !!c.inativo
+  formMotivoInativo.value = c.motivoInativo || 'saiu-loja'
 }
 async function salvarAnotacao() {
   if (!selecionado.value || salvando.value) return
   salvando.value = true
   try {
-    await atualizarRegistro('cad_clientes', selecionado.value.id, { perfilManual: formPerfil.value || '', obs: formObs.value.trim() }, 'cliente_fiado.editar')
+    await atualizarRegistro('cad_clientes', selecionado.value.id, {
+      perfilManual: formPerfil.value || '', obs: formObs.value.trim(),
+      ...camposInativo({ inativo: formInativo.value, motivoInativo: formMotivoInativo.value, inativoEm: selecionado.value.inativoEm }),
+    }, 'cliente_fiado.editar')
     s.syncImediato()
-    s.notify('Anotações salvas!')
+    s.notify(formInativo.value ? 'Cliente marcada inativa — fora das sugestões de reativar.' : 'Salvo!')
     await carregar()
   } catch (e) {
     console.error(e); s.notify('Não deu para salvar. Tenta de novo?', 'error')
@@ -675,6 +707,9 @@ function executarAcao(a) {
 .gn-chip-n { margin-left: 6px; padding: 0 6px; border-radius: var(--r-full); background: rgba(0,0,0,.08); font-size: var(--fs-sm); }
 .chip.ativo .gn-chip-n { background: rgba(255,255,255,.25); }
 .gn-lista { display: flex; flex-direction: column; gap: 8px; }
+.gn-cli-wrap { display: flex; flex-direction: column; gap: 6px; }
+.gn-cli-inativar { min-height: 44px; padding: 9px 13px; border: 1px dashed var(--border); border-radius: var(--r-full); background: transparent; color: var(--muted); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; overflow-wrap: break-word; }
+.gn-badge.st-inativo { background: var(--cream-deep); color: var(--muted); }
 .gn-cli { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  cursor: pointer; font-family: var(--font); }
 .gn-cli:active { background: var(--cream); }
 .gn-avatar { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-md); background: var(--cream-deep); color: var(--brown-dark); }
@@ -758,6 +793,7 @@ function executarAcao(a) {
 .gn-btn-cobrar { margin-top: 12px; background: var(--brown); }
 .gn-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .gn-tag { padding: 8px 14px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--surface); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.gn-tag.ativo { background: var(--brown); border-color: var(--brown); color: var(--surface); }
 .gn-tag.ativo.st-bom { background: var(--green); border-color: var(--green); color: var(--surface); }
 .gn-tag.ativo.st-atencao { background: var(--orange); border-color: var(--orange); color: var(--surface); }
 .gn-tag.ativo.st-problema { background: var(--red); border-color: var(--red); color: var(--surface); }

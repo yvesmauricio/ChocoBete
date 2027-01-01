@@ -292,7 +292,7 @@
         >
           <div class="cad-list-icon pessoa"><i class="fas fa-user"></i></div>
           <div class="cad-list-info">
-            <div class="cad-list-nome">{{ c.nome }}<span v-if="c.funcao" class="cad-funcao-tag">{{ c.funcao }}</span></div>
+            <div class="cad-list-nome">{{ c.nome }}<span v-if="c.funcao" class="cad-funcao-tag">{{ c.funcao }}</span><span v-if="c.inativo" class="cad-funcao-tag">Inativa</span></div>
             <div class="cad-list-sub">{{ c.telefone || 'Sem telefone' }}<template v-if="(saldoPorCliente[c.id] || 0) > 0.01"> · deve R$ {{ fmt(saldoPorCliente[c.id]) }}</template></div>
           </div>
         </CadernetaSwipeItem>
@@ -1088,6 +1088,15 @@
                 :class="{ ativo: (formCliente.pagaEm || '') === o.id }" @click="formCliente.pagaEm = o.id">{{ o.n }}</button>
             </div>
           </div>
+          <div v-if="editandoCliente" class="cad-form-group">
+            <label class="cad-form-label">Ela ainda compra aqui? <span class="cad-form-label-aux">(inativa sai das sugestões de reativar; histórico fica)</span></label>
+            <div class="cad-funcao-chips">
+              <button type="button" class="cad-funcao-chip" :class="{ ativo: !formCliente.inativo }" @click="formCliente.inativo = false">Ativa</button>
+              <button v-for="m in MOTIVOS_INATIVO" :key="m.id" type="button" class="cad-funcao-chip"
+                :class="{ ativo: formCliente.inativo && formCliente.motivoInativo === m.id }"
+                @click="formCliente.inativo = true; formCliente.motivoInativo = m.id">{{ m.nome }}</button>
+            </div>
+          </div>
           <div v-if="editandoCliente && lojas.length > 1" class="cad-form-group">
             <label class="cad-form-label">Loja</label>
             <select class="cad-form-input" v-model="formCliente.lojaId">
@@ -1820,6 +1829,7 @@ import {
   fmt, fmtBR, fmtHora, iniciais, normalizar, resumoItens,
   hoje
 } from '../composables/useCaderneta.js'
+import { MOTIVOS_INATIVO, camposInativo } from '../modules/clienteInativo.js'
 import { analisarClientes, ROTULO_STATUS } from '../modules/guiaNegocio.js'
 import { sugerirVencimento } from '../modules/padraoPagamento.js'
 import { QTD_MAXIMA } from '../modules/quantidadeStepper.js'
@@ -2320,7 +2330,7 @@ const clientes       = ref([])
 const lojaAtual      = ref(null)
 const buscaClientes  = ref('')
 const modalCliente   = ref(null)
-const formCliente    = ref({ nome: '', telefone: '', funcao: '', lojaId: null, obs: '', perfilManual: '', pagaEm: '' })
+const formCliente    = ref({ nome: '', telefone: '', funcao: '', lojaId: null, obs: '', perfilManual: '', pagaEm: '', inativo: false, motivoInativo: 'saiu-loja', inativoEm: null })
 
 // ── Função da cliente (Vendedor(a), Gerente, Estoquista… ou uma nova) ──
 const funcoesOpcoes     = ref([...FUNCOES_PADRAO])
@@ -2402,7 +2412,7 @@ function abrirModalCliente(c = null) {
     lojaAtual.value = { ...lojas.value[0] }
   }
   editandoCliente.value = c ? c.id : null
-  formCliente.value = { nome: c?.nome || '', telefone: c?.telefone || '', funcao: c?.funcao || '', lojaId: c?.lojaId ?? lojaAtual.value?.id, obs: c?.obs || '', perfilManual: c?.perfilManual || '', pagaEm: c?.pagaEm || '' }
+  formCliente.value = { nome: c?.nome || '', telefone: c?.telefone || '', funcao: c?.funcao || '', lojaId: c?.lojaId ?? lojaAtual.value?.id, obs: c?.obs || '', perfilManual: c?.perfilManual || '', pagaEm: c?.pagaEm || '', inativo: !!c?.inativo, motivoInativo: c?.motivoInativo || 'saiu-loja', inativoEm: c?.inativoEm || null }
   lojaOriginalCliente.value = c?.lojaId ?? null
   novaFuncaoAberta.value = false
   funcoesOpcoes.value = [...FUNCOES_PADRAO]
@@ -2441,6 +2451,7 @@ async function salvarCliente_() {
     obs: String(formCliente.value.obs || '').trim(),
     perfilManual: formCliente.value.perfilManual || '',
     pagaEm: formCliente.value.pagaEm || null,
+    ...camposInativo(formCliente.value),
   }
   if (editando) obj.id = editandoCliente.value
 

@@ -537,6 +537,15 @@ Resumo abre pelo último mês fechado, não zerado.
 Use como leitura de negócio, não como lançamento: nada ali altera
 dados sozinho.
 
+Na lista **Clientes › Sumiram**, quem parou de trabalhar na loja (ou
+mudou) pode ser marcada **inativa** com o motivo — pelo botão na
+lista, na ficha dela ou no cadastro da Caderneta. Ela sai de Sumiram
+e das sugestões de reativar, o histórico fica guardado, aparece no
+filtro **Inativas** e volta para ativa quando quiser.
+
+Os textos da seção **IA** pedem sugestão sem pressão: meta como
+bússola (não obrigação), passo pequeno e impacto estimado em R$/mês.
+
 ### Ajustes, backup e erros
 
 Em **Ajustes** ficam as configurações do negócio: dados da empresa,

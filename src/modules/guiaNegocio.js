@@ -5,6 +5,7 @@
 //
 // Base de tudo: as VENDAS REAIS da Caderneta (cad_fiados), não a produção.
 import { estaAberto } from './fiadoAberto.js'
+import { ehClienteInativo, motivoInativoValido } from './clienteInativo.js'
 
 const DIA = 86400000
 const c2 = (n) => Math.round((Number(n) || 0) * 100) / 100
@@ -202,6 +203,7 @@ export function analisarClientes({ fiados, clientes, lojas, hoje }) {
     resultado.push({
       id: cli.id, nome: cli.nome, funcao: cli.funcao || '', telefone: cli.telefone || '',
       lojaId: cli.lojaId, loja: nomeLoja.get(cli.lojaId) || '', arquivado: !!cli.arquivado,
+      inativo: ehClienteInativo(cli), motivoInativo: ehClienteInativo(cli) ? motivoInativoValido(cli.motivoInativo) : null, inativoEm: cli.inativoEm || null,
       obs: cli.obs || '', perfilManual: manual, statusAuto: auto, status,
       rotuloStatus, historicoCurto, comprasQuitadas: quitadas.length, historicoDias,
       compras: vendas.length, totalComprado, ticket, ultimaCompra, freqDias,
@@ -222,7 +224,7 @@ export function analisarClientes({ fiados, clientes, lojas, hoje }) {
 /** Clientes que "sumiram": compravam e pararam além do ritmo normal deles. */
 export function clientesQueSumiram(analise) {
   return analise
-    .filter(c => !c.arquivado && c.compras >= 3 && c.ultimaCompra && c.status !== 'problema' && c.saldoAtrasado <= 0)
+    .filter(c => !c.arquivado && !c.inativo && c.compras >= 3 && c.ultimaCompra && c.status !== 'problema' && c.saldoAtrasado <= 0)
     .filter(c => c.diasSemComprar >= Math.max(45, (c.freqDias || 20) * 2))
     .sort((a, b) => b.totalComprado - a.totalComprado)
 }
@@ -539,7 +541,7 @@ export function proximosPassos({ resumo, clientes, produtos, sumiram, metaRetira
       acao: { tipo: 'produto', chave: divul.chave, rotulo: 'Ver produto' },
     })
   }
-  const comCombo = clientes.filter(c => c.status === 'bom' && !c.arquivado && c.compras >= 4)
+  const comCombo = clientes.filter(c => c.status === 'bom' && !c.arquivado && !c.inativo && c.compras >= 4)
     .sort((a, b) => b.totalComprado - a.totalComprado)
   for (const c of comCombo) {
     const combo = comboDe(c)

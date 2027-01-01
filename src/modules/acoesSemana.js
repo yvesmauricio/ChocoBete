@@ -76,7 +76,7 @@ function acaoCobrar({ fiados, clientes, hoje }) {
 }
 
 function acaoReativar({ sumiram }) {
-  const lista = [...(sumiram || [])].sort((a, b) => b.totalComprado - a.totalComprado)
+  const lista = [...(sumiram || [])].filter(c => !c.inativo && !c.arquivado).sort((a, b) => b.totalComprado - a.totalComprado)
   if (!lista.length) return null
   // Ritmo antigo: ticket ÷ frequência. Meta realista = um terço voltar.
   const potencialMes = c2(lista.reduce((s, c) => s + (c.freqDias > 0 ? (c.ticket / c.freqDias) * 30 : c.ticket), 0))

@@ -6,6 +6,17 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Cliente inativa + IA sem pressão.** Quem parou de trabalhar na loja
+  (ou mudou) pode ser marcada **inativa** com motivo (Saiu da loja,
+  Mudou, Outro) direto na lista **Sumiram** da Inteligência, na ficha
+  dela ou no cadastro da Caderneta. Ela some de Sumiram e das ações
+  de reativar, o histórico fica guardado, aparece no filtro
+  **Inativas** e volta para ativa quando quiser. Os prompts da IA da
+  Inteligência agora pedem **sugestão sem pressão**: meta como
+  bússola (não obrigação), passo pequeno e concreto, impacto
+  estimado em R$/mês com a conta resumida — e nunca reativar cliente
+  marcada inativa.
+
 - **Offline volta sozinho: sync e publicação automáticos.** Editar o
   cardápio sem internet e voltar a rede agora sincroniza a fila sem ir
   em **Dados e backup** (gatilhos de internet/foco/volta ao app/timer

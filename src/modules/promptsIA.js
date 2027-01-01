@@ -29,7 +29,7 @@ export function montarContexto({ empresa, hoje, mes, base, risco, precos, produt
   if (pedidosClientes && (pedidosClientes.clientes.length || pedidosClientes.resumo.pedidos)) {
     L.push('- Também recebo PEDIDOS/ENCOMENDAS pelo cardápio online (site) e no balcão. Esses clientes e vendas estão na seção CLIENTES DE PEDIDOS, separados do fiado: pagam na hora do pedido (ou com sinal), então não têm atraso de cobrança.')
   }
-  L.push(`- Quero crescer e ter renda estável. Minha meta de retirada mensal: ${metaRetirada > 0 ? R(metaRetirada) : 'não definida'}.`)
+  L.push(`- Quero crescer e ter renda estável. Minha meta de retirada mensal: ${metaRetirada > 0 ? R(metaRetirada) : 'não definida'}. Trate a meta como bússola, não como obrigação: nada de cobrança ou culpa se eu não bater; quero sugestões que caibam na minha semana.`)
   L.push('')
 
   const destaque = mes.destaque || mes
@@ -95,7 +95,7 @@ export function montarContexto({ empresa, hoje, mes, base, risco, precos, produt
 
   if (clientes.length) {
     const ordem = { problema: 0, atencao: 1, novo: 3, bom: 2 }
-    const sel = [...clientes].filter(c => !c.arquivado)
+    const sel = [...clientes].filter(c => !c.arquivado && !c.inativo)
       .sort((a, b) => (ordem[a.status] - ordem[b.status]) || b.totalComprado - a.totalComprado).slice(0, 12)
     L.push('CLIENTES DE FIADO (anonimizados)')
     sel.forEach((c, i) => {
@@ -105,8 +105,10 @@ export function montarContexto({ empresa, hoje, mes, base, risco, precos, produt
         `${c.saldoAtrasado > 0 ? `deve ${R(c.saldoAtrasado)} vencido há ${c.diasAtrasoAtual}d; ` : ''}` +
         `última compra há ${c.diasSemComprar ?? '?'}d${leva ? `; costuma levar: ${leva}` : ''}`)
     })
-    const resumo = ['bom', 'atencao', 'problema', 'novo'].map(s => `${clientes.filter(c => c.status === s && !c.arquivado).length} ${ROTULO_STATUS[s].toLowerCase()}`).join(', ')
+    const resumo = ['bom', 'atencao', 'problema', 'novo'].map(s => `${clientes.filter(c => c.status === s && !c.arquivado && !c.inativo).length} ${ROTULO_STATUS[s].toLowerCase()}`).join(', ')
     L.push(`- Total de clientes por perfil: ${resumo}. Pararam de comprar: ${sumiram.length}.`)
+    const inativos = clientes.filter(c => c.inativo && !c.arquivado).length
+    if (inativos) L.push(`- ${inativos} ${inativos === 1 ? 'cliente está marcado inativo' : 'clientes estão marcados inativos'} (saíram da loja/mudaram): não sugira reativar nem cobrar como se ainda comprassem aqui; o histórico deles fica só como referência.`)
     L.push('')
   }
   if (pedidosClientes && (pedidosClientes.clientes.length || pedidosClientes.resumo.pedidos)) {
@@ -142,10 +144,13 @@ export function montarContexto({ empresa, hoje, mes, base, risco, precos, produt
 
 const REGRAS = `COMO RESPONDER
 - Português simples, sem jargão. Fale como uma consultora que entende de pequena confeitaria artesanal.
+- Tom de sugestão, sem pressão: meta é bússola, não obrigação. Nada de culpa, urgência fabricada ou "você precisa". Apresente opções e deixe eu escolher o que cabe na minha semana; adiar uma sugestão é uma escolha válida.
 - Use SOMENTE os números acima; se faltar dado, diga qual dado falta em vez de inventar.
-- Dê no máximo 5 ações, em ordem de prioridade, cada uma com: o que fazer, por que, e quanto isso pode render em reais por mês (estimativa honesta).
+- Dê no máximo 5 sugestões, em ordem de facilidade, cada uma com: o passo pequeno e concreto (o que fazer, em quanto tempo), por que pode ajudar, e o impacto estimado em reais por mês (estimativa honesta, com a conta resumida). Se o impacto for pequeno ou incerto, diga isso em vez de inflar.
+- Comece pela sugestão mais leve. Se algo der mais trabalho, diga o esforço junto do impacto, para eu decidir se vale agora ou depois.
 - Respeite que são pequenas quantidades e equipe enxuta. Nada que exija contratar, abrir loja ou investir pesado.
-- Aumentos de preço devem ser em passos pequenos e com um jeito de comunicar ao cliente.`
+- Aumentos de preço devem ser em passos pequenos e com um jeito de comunicar ao cliente.
+- Nunca sugira reativar cliente marcado inativo (saiu da loja/mudou).`
 
 const TAREFAS = {
   precos: `TAREFA: REVISÃO DE PREÇOS
@@ -156,10 +161,10 @@ const TAREFAS = {
 5. Diga se faz sentido ter preço diferente por quantidade ou combo, e quanto de desconto cabe sem perder margem.`,
 
   crescimento: `TAREFA: PLANO DE CRESCIMENTO PARA OS PRÓXIMOS 3 MESES
-1. Calcule quanto preciso vender (em R$ e em unidades por semana) para chegar à minha meta de retirada, dada a margem atual.
+1. Mostre, sem pressão, quanto vender a mais (em R$ e em unidades por semana) aproximaria da minha meta de retirada, dada a margem atual — como referência, não como obrigação semanal.
 2. Liste as alavancas mais fáceis: preço, combos, reativar clientes que pararam, vender mais para os bons clientes, novos pontos de venda.
-3. Monte um plano semanal simples (o que fazer em cada semana).
-4. Diga o que PARAR de fazer (produto, cliente ou hábito que consome esforço sem retorno).
+3. Sugira um ritmo semanal leve (um passo pequeno por semana, que eu possa adiar sem perder o fio).
+4. Aponte o que talvez valha parar de fazer (produto, cliente ou hábito que consome esforço sem retorno), dizendo quanto esforço isso libera.
 5. Se houver teto de MEI nos números acima, diga se estou perto dele e o que mudaria se eu crescesse acima.`,
 
   carteira: `TAREFA: CLIENTES E COBRANÇA
@@ -173,7 +178,7 @@ const TAREFAS = {
   diagnostico: `TAREFA: DIAGNÓSTICO GERAL
 1. Pontos fortes e fracos do meu negócio hoje, com base nos números.
 2. Onde estou deixando dinheiro na mesa (preço, fiado parado, clientes que sumiram, produtos de pouca margem).
-3. O que fazer PRIMEIRO, SEGUNDO e TERCEIRO nas próximas 4 semanas.
+3. Três passos pequenos para as próximas 4 semanas, do mais leve ao que pede mais fôlego, cada um com impacto estimado em R$/mês.
 4. Quais números eu deveria acompanhar toda semana (no máximo 4) e qual valor seria bom.
 5. Quais dados estão faltando no sistema e que atrapalham essas conclusões.`,
 }
