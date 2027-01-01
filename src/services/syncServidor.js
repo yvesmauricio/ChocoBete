@@ -65,12 +65,13 @@ export async function estadoPilotoSync() {
   }
 }
 
-async function chamarApi(caminho, corpo, { sessao = null, fetchFn = fetchPadrao } = {}) {
+async function chamarApi(caminho, corpo, { sessao = null, adminToken = '', fetchFn = fetchPadrao } = {}) {
+  const bearer = sessao?.acesso_token || adminToken
   const resposta = await fetchFn(caminho, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      ...(sessao?.acesso_token ? { authorization: `Bearer ${sessao.acesso_token}` } : {}),
+      ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
     },
     body: JSON.stringify(corpo),
   })
@@ -99,6 +100,21 @@ export async function loginSyncServidor(email, senha, { fetchFn = fetchPadrao, a
   await configSet(CHAVE_PILOTO, true)
   await gravarMeta({ tenant_id: String(dados.tenant?.id || '1'), papel: dados.usuario?.papel || null })
   return sessao
+}
+
+/**
+ * Bootstrap do piloto: cria usuário Admin/Vendedor sem comando, pelo cartão
+ * do piloto em Ajustes. O ADMIN_TOKEN é usado só nesta chamada, em memória:
+ * nunca é gravado em config/backup/operação nem logado aqui. Quem chama
+ * limpa o campo ao fechar o cartão.
+ */
+export async function criarUsuarioPiloto(
+  { adminToken, nome, email, senha, papel },
+  { fetchFn = fetchPadrao } = {},
+) {
+  const dados = await chamarApi('/api/auth/usuarios',
+    { nome, email, senha, papel }, { adminToken, fetchFn })
+  return dados.usuario
 }
 
 export async function desligarPilotoSync() {

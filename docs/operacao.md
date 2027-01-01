@@ -172,8 +172,17 @@ Bete, com o Drive continuando em paralelo como backup/transporte:
 2. Publicar o zip com este código.
 3. No Pages, ligar `LOGIN_NOVO=1` **e** `SYNC_NOVO=1` (vale após redeploy).
    Sem as duas, `/api/sync` responde 404 e o app segue como hoje.
-4. Criar os usuários Admin e Vendedor (`POST /api/auth/usuarios` com o
-   `ADMIN_TOKEN` atual, como na etapa 1).
+4. Criar os usuários Admin e Vendedor sem comando: no aparelho Admin,
+   Ajustes → Dados e backup → “Piloto: sincronização pelo servidor” →
+   “Primeira vez? Criar os usuários do piloto”. Colar o `ADMIN_TOKEN`
+   (campo de senha, usado só naquela chamada — não fica salvo no
+   aparelho, no backup nem em operação, e some ao fechar o cartão),
+   nome, e-mail, senha (mínimo 8) e tipo; criar o Admin e depois o
+   Vendedor, um de cada vez. Erros vêm traduzidos na tela: e-mail
+   duplicado (409, é só entrar), token que não confere (401) e login
+   novo desligado (404, conferir flag + redeploy). Por baixo é o
+   `POST /api/auth/usuarios` da etapa 1. Esse formulário só existe em
+   Ajustes — na folha “Este aparelho” da Bete ele não aparece.
 5. **Primeiro no aparelho Admin**: Ajustes → Dados e backup → “Piloto:
    sincronização pelo servidor” → entrar. Ele envia o snapshot inicial
    (baseline) uma única vez e depois a fila de operações.

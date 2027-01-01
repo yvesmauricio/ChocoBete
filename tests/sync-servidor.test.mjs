@@ -8,11 +8,12 @@ import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { onRequestPost as login } from '../functions/api/auth/login.js'
 import { onRequestPost as sync } from '../functions/api/sync.js'
+import { onRequestPost as criarUsuario } from '../functions/api/auth/usuarios.js'
 import { hashSenha } from '../functions/_lib/auth.js'
-import { db, configSet, gravarRegistro, listarOperacoesPendentes } from '../src/db.js'
+import { db, configSet, exportarDados, gravarRegistro, listarOperacoesPendentes } from '../src/db.js'
 import {
   aplicarEstadosServidor, prepararBaselineLocal, sincronizarServidorSePiloto,
-  CHAVE_PILOTO, CHAVE_SESSAO,
+  criarUsuarioPiloto, CHAVE_PILOTO, CHAVE_SESSAO,
 } from '../src/services/syncServidor.js'
 
 const SENHA = 'senha-piloto-123'
@@ -332,4 +333,51 @@ test('cliente piloto: envia fila, limpa confirmada e guarda conflito visível', 
   const meta = await db.meta_sync.get('estado')
   assert.ok(meta.cursor_seq > 0)
   assert.equal(meta.baseline_feita, true)
+})
+
+test('criar usuário do piloto sem comando: token só na chamada, nunca gravado', async () => {
+  const { env } = await ambiente()
+  const token = env.ADMIN_TOKEN
+  const fetchFn = async (caminho, opcoes) => criarUsuario({
+    request: new Request(`https://loja.exemplo${caminho}`, {
+      ...opcoes, headers: { ...opcoes.headers, origin: 'https://loja.exemplo' },
+    }),
+    env,
+  })
+  const dados = { adminToken: token, nome: 'Yves', email: 'novo-admin@exemplo.com', senha: 'senha-nova-123', papel: 'admin' }
+  const usuario = await criarUsuarioPiloto(dados, { fetchFn })
+  assert.equal(usuario.email, 'novo-admin@exemplo.com')
+  assert.equal(usuario.papel, 'admin')
+  assert.ok(!('senha' in usuario) && !('senha_hash' in usuario))
+
+  // Duplicado, token errado e flag desligada chegam com status pra tela traduzir.
+  await assert.rejects(criarUsuarioPiloto(dados, { fetchFn }), (e) => e.status === 409)
+  await assert.rejects(
+    criarUsuarioPiloto({ ...dados, adminToken: 'x'.repeat(40), email: 'outro@exemplo.com' }, { fetchFn }),
+    (e) => e.status === 401)
+  const fetchSemFlag = async (caminho, opcoes) => criarUsuario({
+    request: new Request(`https://loja.exemplo${caminho}`, {
+      ...opcoes, headers: { ...opcoes.headers, origin: 'https://loja.exemplo' },
+    }),
+    env: { ...env, LOGIN_NOVO: undefined },
+  })
+  await assert.rejects(
+    criarUsuarioPiloto({ ...dados, email: 'terceiro@exemplo.com' }, { fetchFn: fetchSemFlag }),
+    (e) => e.status === 404)
+
+  // O token não foi parar em backup, fila de operações nem config do aparelho.
+  assert.ok(!JSON.stringify(await exportarDados()).includes(token))
+  assert.ok(!JSON.stringify(await db.fila_operacoes.toArray()).includes(token))
+  assert.ok(!JSON.stringify(await db.config.toArray()).includes(token))
+})
+
+test('formulário de criar usuário só em Ajustes, nunca na folha da Bete', () => {
+  const ler = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+  assert.match(ler('src/views/TabAjustes.vue'), /<SyncServidorPiloto permitir-criar-usuarios \/>/)
+  assert.doesNotMatch(ler('src/components/AparelhoSheet.vue'), /permitir-criar-usuarios/)
+  const cartao = ler('src/components/SyncServidorPiloto.vue')
+  assert.match(cartao, /v-if="permitirCriarUsuarios"/)
+  assert.match(cartao, /v-model="adminToken" type="password" autocomplete="off"/)
+  // Token nunca passa por config/backup/operação a partir da tela.
+  assert.doesNotMatch(cartao, /configSet|exportarDados|registrarOperacao/)
 })

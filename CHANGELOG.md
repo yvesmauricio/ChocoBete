@@ -6,6 +6,15 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Criar usuários do piloto sem comando**: no cartão “Piloto:
+  sincronização pelo servidor” (Ajustes → Dados e backup), o trecho
+  “Primeira vez? Criar os usuários do piloto” cria o Admin e o Vendedor
+  colando o `ADMIN_TOKEN` num campo de senha — o token é usado só naquela
+  chamada, não fica salvo no aparelho/backup e some ao fechar o cartão.
+  Erros traduzidos na tela (e-mail duplicado, token que não confere,
+  login novo desligado). Na folha “Este aparelho” da Bete o formulário
+  não aparece.
+
 - **Sync pelo servidor em piloto (offline-first, etapa 3)**: nasceu o
   `POST /api/sync` — o aparelho envia a fila de operações em ordem e recebe
   o delta do que o outro aparelho fez, com o servidor validando tenant,

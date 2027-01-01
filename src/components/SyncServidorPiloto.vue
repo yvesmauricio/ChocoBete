@@ -23,6 +23,49 @@
         <button class="btn btn-primary ssp-btn" :disabled="ocupado || !email || !senha" @click="entrar">
           <i class="fas fa-right-to-bracket"></i> Entrar e ligar o piloto
         </button>
+
+        <!-- Bootstrap temporário: só em Ajustes (Admin), nunca na folha da Bete.
+             O ADMIN_TOKEN fica só na memória desta tela e some ao fechar o cartão. -->
+        <details v-if="permitirCriarUsuarios" class="ssp-criar">
+          <summary>Primeira vez? Criar os usuários do piloto</summary>
+          <div class="ssp-criar-corpo">
+            <p>
+              Crie primeiro o <strong>Admin</strong> (você) e depois o
+              <strong>Vendedor</strong> (Bete), um de cada vez. O token de
+              administrador não é salvo no aparelho nem no backup — ele só
+              autoriza esta criação e some ao fechar este cartão.
+            </p>
+            <label class="ssp-campo">
+              <span>Token de administrador (ADMIN_TOKEN)</span>
+              <input v-model="adminToken" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" />
+            </label>
+            <label class="ssp-campo">
+              <span>Nome</span>
+              <input v-model.trim="nomeNovo" type="text" autocomplete="name" placeholder="Ex.: Yves" />
+            </label>
+            <label class="ssp-campo">
+              <span>E-mail do usuário</span>
+              <input v-model.trim="emailNovo" type="email" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" />
+            </label>
+            <label class="ssp-campo">
+              <span>Senha do usuário (mínimo 8 caracteres)</span>
+              <input v-model="senhaNova" type="password" autocomplete="new-password" />
+            </label>
+            <label class="ssp-campo">
+              <span>Tipo de usuário</span>
+              <select v-model="papelNovo">
+                <option value="admin">Admin — acesso completo</option>
+                <option value="vendedor">Vendedor — Caderneta e encomendas</option>
+              </select>
+            </label>
+            <button class="btn btn-secondary ssp-btn" :disabled="ocupado || !podeCriar" @click="criarUsuario">
+              <i class="fas fa-user-plus"></i> Criar usuário
+            </button>
+            <p v-if="mensagemCriacao" class="ssp-msg" :class="{ 'ssp-msg--erro': erroCriacao }" role="status">
+              {{ mensagemCriacao }}
+            </p>
+          </div>
+        </details>
       </template>
 
       <template v-else>
@@ -49,11 +92,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import {
   estadoPilotoSync, loginSyncServidor, desligarPilotoSync,
-  sincronizarServidorSePiloto,
+  sincronizarServidorSePiloto, criarUsuarioPiloto,
 } from '../services/syncServidor.js'
+
+// Criar usuário pede o ADMIN_TOKEN: só aparece onde o pai permite
+// (Ajustes do Admin). Na folha "Este aparelho" da Bete, nunca.
+defineProps({ permitirCriarUsuarios: { type: Boolean, default: false } })
 
 const estado = ref({ piloto: false, logado: false, pendentes: 0, conflitos: 0 })
 const email = ref('')
@@ -62,11 +109,65 @@ const ocupado = ref(false)
 const mensagem = ref('')
 const erro = ref(false)
 
+// Formulário de criação: tudo só em memória, nada gravado no aparelho.
+const adminToken = ref('')
+const nomeNovo = ref('')
+const emailNovo = ref('')
+const senhaNova = ref('')
+const papelNovo = ref('admin')
+const mensagemCriacao = ref('')
+const erroCriacao = ref(false)
+const podeCriar = computed(() =>
+  !!adminToken.value && !!nomeNovo.value &&
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNovo.value) &&
+  senhaNova.value.length >= 8)
+
 async function recarregar() {
   estado.value = await estadoPilotoSync()
 }
 function aoAbrir(e) {
-  if (e.target.open) recarregar()
+  if (e.target.open) {
+    recarregar()
+  } else {
+    // Fechou o cartão: token e senhas somem da memória da tela.
+    adminToken.value = ''
+    senha.value = ''
+    senhaNova.value = ''
+  }
+}
+async function criarUsuario() {
+  ocupado.value = true
+  mensagemCriacao.value = ''
+  erroCriacao.value = false
+  try {
+    const usuario = await criarUsuarioPiloto({
+      adminToken: adminToken.value,
+      nome: nomeNovo.value,
+      email: emailNovo.value,
+      senha: senhaNova.value,
+      papel: papelNovo.value,
+    })
+    const tipo = usuario.papel === 'admin' ? 'Admin' : 'Vendedor'
+    mensagemCriacao.value = usuario.papel === 'admin'
+      ? `Usuário ${tipo} criado (${usuario.email}). Agora crie o Vendedor aqui embaixo, ou entre com ele no formulário acima.`
+      : `Usuário ${tipo} criado (${usuario.email}). No aparelho da Bete, ela entra com esse e-mail e senha.`
+    if (usuario.papel === 'admin') email.value = usuario.email
+    // Prepara o próximo cadastro (o outro papel), sem guardar a senha.
+    senhaNova.value = ''
+    nomeNovo.value = ''
+    emailNovo.value = ''
+    papelNovo.value = usuario.papel === 'admin' ? 'vendedor' : 'admin'
+  } catch (e) {
+    erroCriacao.value = true
+    mensagemCriacao.value =
+      e.status === 409 ? 'Já existe usuário com este e-mail. Se foi você que criou, é só entrar com ele no formulário acima — não precisa criar de novo.'
+      : e.status === 401 ? 'O token de administrador não confere. Confira se colou o ADMIN_TOKEN inteiro, sem espaços no começo ou no fim.'
+      : e.status === 404 ? 'O servidor ainda não ligou o login novo: confira se LOGIN_NOVO=1 está nas variáveis do Pages e se houve redeploy depois.'
+      : e.status === 422 ? (e.message || 'Confira nome, e-mail e senha (mínimo 8 caracteres).')
+      : 'Não foi possível falar com o servidor. Confira a internet e tente de novo — nada foi criado pela metade.'
+  } finally {
+    ocupado.value = false
+  }
 }
 function dataHora(iso) {
   const d = new Date(iso)
@@ -144,11 +245,18 @@ async function desligar() {
 .ssp-corpo { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
 .ssp-corpo p { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); font-weight: 600; }
 .ssp-campo { display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-sm); font-weight: 800; color: var(--brown-dark); }
-.ssp-campo input {
+.ssp-campo input, .ssp-campo select {
   min-height: 48px; padding: 10px 12px; border: 1px solid var(--border);
   border-radius: var(--r-sm); background: var(--bg); color: var(--ink);
-  font: inherit; font-weight: 600;
+  font: inherit; font-weight: 600; width: 100%; box-sizing: border-box;
 }
+.ssp-criar { border-top: 1px dashed var(--border); padding-top: 10px; }
+.ssp-criar summary {
+  min-height: 44px; display: flex; align-items: center;
+  font-size: var(--fs-sm); font-weight: 800; color: var(--brown-dark);
+  cursor: pointer;
+}
+.ssp-criar-corpo { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
 .ssp-btn { width: 100%; min-height: 48px; }
 .ssp-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .ssp-acoes .btn { flex: 1 1 140px; min-height: 48px; }

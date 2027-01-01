@@ -518,7 +518,7 @@
             </template>
           </article>
 
-          <SyncServidorPiloto />
+          <SyncServidorPiloto permitir-criar-usuarios />
 
           <!-- Outras formas: recolhidas, o Drive é o principal -->
           <details class="aj-card aj-colapso">
