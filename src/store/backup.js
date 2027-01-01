@@ -8,7 +8,6 @@ import { dataHoraBR } from '../utils.js'
 import { conectarGoogleDriveBackup, desconectarGoogleDriveBackup, restaurarBackupDoDriveComInfo, listarHistoricoDrive, getInfoBackupDrive, getContaGoogle, restaurarVersaoHistoricoDrive, lerUltimaContaGoogle, registrarUltimaContaGoogle, compararContaGoogle, salvarBackupNoDrive, lerEstadoRemoto } from '../services/googleDriveBackup.js'
 import { suportaBackupLocalAutomatico, recuperarEscolhendoPastaBackupLocal } from '../services/localBackup.js'
 import { ehAparelhoAdmin } from './aparelho.js'
-import { estadoPilotoSync } from '../services/syncServidor.js'
 import {
   resumoRestauracao, mensagemEscolhaRestauracao, mensagemConfirmacaoRegressao,
   avaliarRegressaoRestauracao, interpretarEscolhaRestauracao,
@@ -29,7 +28,8 @@ export function criarBackup(ctx) {
     marcarBackupManual,
     iniciarSync,
     infoBackupDrive,
-    _aplicarVersaoDoDrive
+    _aplicarVersaoDoDrive,
+    atualizarEstadoServidor
   } = ctx
 
   // ── BACKUP ────────────────────────────────
@@ -51,7 +51,7 @@ export function criarBackup(ctx) {
   async function escolherRestauracao(dados, { titulo, origem, dataArquivo = null }) {
     // Fila offline pendente + importação manual = venda ainda não enviada
     // seria sobrescrita. Sincroniza primeiro (quem chama já tentou).
-    const estadoSrv = await estadoPilotoSync().catch(() => null)
+    const estadoSrv = await atualizarEstadoServidor()
     if (estadoSrv?.logado && estadoSrv.pendentes > 0) {
       notify(`Este aparelho ainda tem ${estadoSrv.pendentes} operação(ões) na fila. Sincronize com o servidor antes de importar.`, 'warning', 6000)
       return null

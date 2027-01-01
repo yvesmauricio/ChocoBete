@@ -137,7 +137,6 @@ import { useVoltarAndroid } from './composables/useVoltarAndroid.js'
 import { garantirSentinelaVoltar } from './composables/overlayHistory.js'
 import { iniciarMonitorPedidosSite } from './services/pedidosSite.js'
 import { sincronizarProducaoAgendada } from './services/producaoAgendada.js'
-import { sincronizarServidorSePiloto } from './services/syncServidor.js'
 import AppNav         from './components/AppNav.vue'
 import ConfirmDialog  from './components/ConfirmDialog.vue'
 import AtualizacaoBanner from './components/AtualizacaoBanner.vue'
@@ -379,9 +378,10 @@ const onVisibilityChange = async () => {
   }
 }
 
-// Sync direto ao servidor (sem passar pela store): usado ao voltar a
-// internet. Falha não bloqueia nada — a fila fica guardada.
-const sincronizarPiloto = () => { sincronizarServidorSePiloto().catch(() => {}) }
+// Sync de abertura pelo caminho único da store: status, fila reativa
+// (Painel/Mais/Ajustes/Bete) e retry andam juntos. Falha não bloqueia
+// nada — a fila fica guardada.
+const sincronizarPiloto = () => { s.iniciarSync().catch(() => {}) }
 // Snapshot/delta aplicado no Dexie: a tela recarrega na hora, sem o
 // usuário precisar fechar e reabrir para ver os dados que chegaram.
 const aoSyncServidorAplicado = () => { s.recarregarAposSyncServidor().catch(() => {}) }

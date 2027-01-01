@@ -45,7 +45,8 @@ test('store: falha/offline agenda retry; sucesso limpa e publica pendente', () =
   assert.match(store, /atrasoRetrySync\(_tentativasSync\)/)
   // offline com fila/pendência e erro de sync tentam de novo sozinhos
   assert.match(store, /estado\.pendentes > 0 \|\| publicacaoPendente\.value\) agendarRetrySync\(\)/)
-  assert.match(store, /catch \(e\) \{\s+syncStatus\.value = 'error'\s+agendarRetrySync\(\)/)
+  // erro relê a fila (parte pode ter confirmado) antes de avisar/retry
+  assert.match(store, /catch \(e\) \{[\s\S]*?await atualizarEstadoServidor\(\)\s+syncStatus\.value = 'error'\s+agendarRetrySync\(\)/)
   // sucesso com fila zerada agenda a publicação automática
   assert.match(store, /resumo\?\.ignorado \|\| estadoServidor\.value\?\.pendentes === 0\) \{\s+agendarPublicacaoAutomatica\(\)/)
   assert.match(store, /limparRetrySync\(\)/)

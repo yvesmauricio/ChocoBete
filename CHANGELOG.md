@@ -6,6 +6,16 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Notificação de fila sempre atual.** O cardápio já atualizava
+  sozinho quando a internet voltava, mas **Dados e backup** podia
+  seguir exibindo "1 operação na fila" com a fila já zerada: o cartão
+  guardava uma cópia do estado, relida só ao abrir a tela. Agora a
+  fila tem uma fonte reativa única e **Painel, Mais, Ajustes/Dados e
+  backup e o aparelho da Bete** mostram a mesma contagem, atualizando
+  na hora em que a fila zera — sem fechar e reabrir nada. Vale também
+  ao contrário: edição offline aparece como pendente em tudo, e falha
+  no meio do sync relê a contagem (parte pode ter subido).
+
 - **Cliente inativa + IA sem pressão.** Quem parou de trabalhar na loja
   (ou mudou) pode ser marcada **inativa** com motivo (Saiu da loja,
   Mudou, Outro) direto na lista **Sumiram** da Inteligência, na ficha

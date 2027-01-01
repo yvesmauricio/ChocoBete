@@ -131,24 +131,30 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import {
-  estadoPilotoSync, loginSyncServidor, desligarPilotoSync,
-  sincronizarServidorSePiloto, criarUsuarioPiloto,
+  loginSyncServidor, desligarPilotoSync, criarUsuarioPiloto,
   restabelecerServidorAPartirDesteAparelho, resumoRestabelecerServidor,
   restaurarSnapshotServidor,
 } from '../services/syncServidor.js'
+import { useStore } from '../store.js'
 import { exportarDados } from '../db.js'
 import { salvarSnapshot } from '../services/safetyBackup.js'
 import { useConfirm } from '../composables/useConfirm.js'
 
 const confirmar = useConfirm()
+const s = useStore()
 
 // Criar usuário pede o ADMIN_TOKEN: só aparece onde o pai permite
 // (Ajustes do Admin). Na folha "Este aparelho" da Bete, nunca.
 defineProps({ permitirCriarUsuarios: { type: Boolean, default: false } })
 
-const estado = ref({ piloto: false, logado: false, pendentes: 0, conflitos: 0 })
+// Sem cópia local: o cartão lê a fonte única da store. Sync automático
+// (internet voltou, timer, outra tela) zerando a fila atualiza este
+// cartão aberto na hora — antes ele só relia ao abrir/sincronizar na
+// mão e seguia mostrando "1 operação na fila" com a fila já zerada.
+const estado = computed(() =>
+  s.estadoServidor || { piloto: false, logado: false, pendentes: 0, conflitos: 0 })
 const email = ref('')
 const senha = ref('')
 const ocupado = ref(false)
@@ -169,8 +175,9 @@ const podeCriar = computed(() =>
   senhaNova.value.length >= 8)
 
 async function recarregar() {
-  estado.value = await estadoPilotoSync()
+  await s.atualizarEstadoServidor()
 }
+onMounted(recarregar)
 function aoAbrir(e) {
   if (e.target.open) {
     recarregar()
@@ -228,10 +235,16 @@ async function entrar() {
   try {
     await loginSyncServidor(email.value, senha.value)
     senha.value = ''
-    const r = await sincronizarServidorSePiloto()
-    mensagem.value = r.baselinePendente
-      ? 'Servidor ligado. Aguardando o Admin enviar os dados iniciais.'
-      : 'Servidor ligado e sincronizado.'
+    await recarregar()
+    const r = await s.syncImediato()
+    if (r && typeof r === 'object' && !r.ignorado) {
+      mensagem.value = r.baselinePendente
+        ? 'Servidor ligado. Aguardando o Admin enviar os dados iniciais.'
+        : 'Servidor ligado e sincronizado.'
+    } else {
+      erro.value = true
+      mensagem.value = 'Servidor ligado, mas a primeira sincronização não completou. A fila continua guardada neste aparelho; tente Sincronizar agora.'
+    }
   } catch (e) {
     erro.value = true
     mensagem.value = e.status === 404
@@ -247,7 +260,12 @@ async function sincronizar() {
   mensagem.value = ''
   erro.value = false
   try {
-    const r = await sincronizarServidorSePiloto()
+    const r = await s.syncImediato()
+    if (!r || typeof r !== 'object' || r.ignorado) {
+      throw new Error(r === 'offline'
+        ? 'Sem internet neste aparelho. A fila continua guardada e sobe sozinha quando a rede voltar.'
+        : 'Falha ao sincronizar. A fila continua guardada neste aparelho.')
+    }
     mensagem.value = r.baselinePendente
       ? 'Aguardando o Admin enviar o snapshot inicial.'
       : `Sincronizado: ${r.confirmadas} enviada(s), ${r.recebidos} recebida(s)` +

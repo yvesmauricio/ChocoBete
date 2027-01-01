@@ -90,8 +90,7 @@
 <script setup>
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import {
-  estadoPilotoSync, listarConflitosServidor, decidirConflitoServidor,
-  sincronizarServidorSePiloto,
+  listarConflitosServidor, decidirConflitoServidor,
 } from '../services/syncServidor.js'
 import { resumirConflito } from '../modules/conflitosSync.js'
 import { useConfirm } from '../composables/useConfirm.js'
@@ -109,18 +108,19 @@ const s = useStore()
 const confirmar = useConfirm()
 const raizEl = ref(null)
 const aberto = ref(false)
-const papel = ref(null)
-const logado = ref(false)
 const conflitos = ref([])
 const resolvidos = ref([])
-const totalPendentes = ref(0)
 const carregando = ref(false)
 const carregado = ref(false)
 const decidindo = ref(false)
 const erro = ref('')
 const mensagem = ref('')
 
-const visivel = computed(() => logado.value && papel.value === 'admin')
+// Visibilidade e contagem vêm da fonte única da store (mesma do cartão
+// do servidor e dos avisos): sync automático atualiza sem reabrir.
+const visivel = computed(() =>
+  !!s.estadoServidor?.logado && s.estadoServidor?.papel === 'admin')
+const totalPendentes = computed(() => s.estadoServidor?.conflitos || 0)
 const resumo = (conflito) => resumirConflito(conflito)
 
 function dataHora(ms) {
@@ -128,13 +128,6 @@ function dataHora(ms) {
   return Number.isNaN(d) ? '' : d.toLocaleString('pt-BR', {
     day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
   })
-}
-
-async function recarregarEstado() {
-  const estado = await estadoPilotoSync().catch(() => null)
-  logado.value = !!estado?.logado
-  papel.value = estado?.papel || null
-  if (!carregado.value) totalPendentes.value = estado?.conflitos || 0
 }
 
 async function carregar() {
@@ -145,7 +138,6 @@ async function carregar() {
     const dados = await listarConflitosServidor()
     conflitos.value = dados.conflitos || []
     resolvidos.value = dados.resolvidos || []
-    totalPendentes.value = dados.total_pendentes ?? conflitos.value.length
     carregado.value = true
     emit('atualizado')
   } catch (e) {
@@ -163,7 +155,7 @@ function aoAlternar(e) {
 }
 
 async function abrir() {
-  await recarregarEstado()
+  await s.atualizarEstadoServidor()
   if (!visivel.value) return
   aberto.value = true
   await nextTick()
@@ -175,7 +167,7 @@ watch(() => props.abrirSignal, (valor, anterior) => {
   if (valor && valor !== anterior) abrir()
 })
 
-onMounted(recarregarEstado)
+onMounted(() => { s.atualizarEstadoServidor() })
 
 async function decidir(conflito, decisao) {
   const r = resumo(conflito)
@@ -200,7 +192,7 @@ async function decidir(conflito, decisao) {
     await decidirConflitoServidor(conflito.id, decisao)
     // Recebe o estado resultante (se aplicar mudou algo) e reconcilia
     // a contagem deste aparelho com a do servidor.
-    await sincronizarServidorSePiloto().catch(() => {})
+    await s.syncImediato().catch(() => {})
     mensagem.value = manter
       ? 'Decisão registrada: o servidor ficou como estava. Nada foi apagado.'
       : 'Decisão registrada: a operação foi aplicada e os outros aparelhos recebem no próximo sync.'

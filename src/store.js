@@ -219,25 +219,51 @@ export const useStore = defineStore('choco', () => {
   // não vive nos arrays da store: conta aqui, junto do status do backup.
   const temDadosCaderneta = ref(false)
   // Estado do servidor (proteção principal): login, fila e último sync.
+  // FONTE ÚNICA reativa da fila para todas as superfícies — Painel
+  // (CabecalhoAcoes), Mais (badge via alertaBackup), Ajustes/Dados e
+  // backup (resumo + cartão do servidor + conflitos) e Bete
+  // (Caderneta + folha do aparelho) leem daqui, nunca de uma cópia
+  // local recarregada só ao abrir a tela. Era a cópia local do cartão
+  // que seguia mostrando "1 operação na fila" depois que o sync
+  // automático já tinha zerado a fila e atualizado o cardápio.
   const estadoServidor = ref(null)
+  // Derivado, não um segundo estado para manter em sincronia na mão:
+  // fila zerada no estadoServidor apaga o aviso em toda superfície.
+  const hasLocalChanges = computed(() =>
+    (estadoServidor.value?.pendentes || 0) > 0 ||
+    !!estadoServidor.value?.restauracaoManualPendente)
+  let _leituraEstadoServidor = 0
+  async function atualizarEstadoServidor() {
+    // Leituras concorrentes (edição agenda uma, sync termina e lê de
+    // novo): só a leitura que COMEÇOU por último pode gravar — uma
+    // leitura antiga terminando depois não ressuscita "1 na fila".
+    const leitura = ++_leituraEstadoServidor
+    try {
+      const [piloto, maisAntiga, restauracaoManualPendente] = await Promise.all([
+        estadoPilotoSync(),
+        db.fila_operacoes.where('estado').equals('pendente').first(),
+        configGet('restauracao_manual_pendente', false),
+      ])
+      if (leitura !== _leituraEstadoServidor) return estadoServidor.value
+      estadoServidor.value = {
+        ...piloto, filaMaisAntigaEm: maisAntiga?.criado_em || null,
+        restauracaoManualPendente: !!restauracaoManualPendente,
+      }
+      // Marca persistida acompanha a fila real (zerou, apaga): sessão
+      // seguinte não ressuscita pendência que já subiu.
+      configSet('sync_pending', piloto.pendentes > 0 || !!restauracaoManualPendente)
+    } catch {
+      if (leitura === _leituraEstadoServidor) estadoServidor.value = null
+    }
+    return estadoServidor.value
+  }
   async function atualizarStatusBackup() {
     try { ultimoSyncTs.value = await configGet('sync_ts', null) } catch { /* sem dado */ }
     try {
       const [fiados, clientes] = await Promise.all([db.cad_fiados.count(), db.cad_clientes.count()])
       temDadosCaderneta.value = fiados > 0 || clientes > 0
     } catch { /* sem caderneta neste aparelho */ }
-    try {
-      const [piloto, maisAntiga] = await Promise.all([
-        estadoPilotoSync(),
-        db.fila_operacoes.where('estado').equals('pendente').first(),
-      ])
-      const restauracaoManualPendente = await configGet('restauracao_manual_pendente', false)
-      estadoServidor.value = {
-        ...piloto, filaMaisAntigaEm: maisAntiga?.criado_em || null,
-        restauracaoManualPendente: !!restauracaoManualPendente,
-      }
-      hasLocalChanges.value = piloto.pendentes > 0 || !!restauracaoManualPendente
-    } catch { estadoServidor.value = null }
+    await atualizarEstadoServidor()
   }
   function marcarBackupManual() {
     const agora = new Date().toISOString()
@@ -280,7 +306,9 @@ export const useStore = defineStore('choco', () => {
     }
     if (acao === 'servidor' || acao === 'conflitos') {
       // Vendedor não decide conflito: sincronizar só atualiza o estado.
-      await sincronizarServidorSePiloto().catch(() => {})
+      // Pelo caminho único da store (status + fila reativa + retry),
+      // nunca direto no serviço por fora das superfícies.
+      await syncImediato().catch(() => {})
     }
     else if (acao === 'drive') await backupAgora()
     else await backupGeral()
@@ -293,7 +321,6 @@ export const useStore = defineStore('choco', () => {
   // em store/backup.js. Toda alteração vira operação na fila (db.js) e
   // sobe para o servidor; delta/snapshot descem pelo mesmo caminho.
   const syncStatus = ref('idle')
-  const hasLocalChanges = ref(false)
   // Sobe a cada vez que os dados do banco são TROCADOS por uma importação
   // ou snapshot. Telas que carregam dados uma vez só (ex.: Caderneta)
   // observam isso pra recarregar.
@@ -332,8 +359,10 @@ export const useStore = defineStore('choco', () => {
    */
   function agendarSync() {
     agendarBackupLocal()
-    hasLocalChanges.value = true
     configSet('sync_pending', true)
+    // A operação já está na fila: relê a contagem pra toda superfície
+    // mostrar a pendência na hora (hasLocalChanges deriva daqui).
+    atualizarEstadoServidor()
     clearTimeout(_timerSyncServidor)
     _timerSyncServidor = setTimeout(() => { syncImediato().catch(() => {}) }, 1200)
   }
@@ -369,7 +398,10 @@ export const useStore = defineStore('choco', () => {
   async function _sincronizarServidor({ manual = false } = {}) {
     if (_syncServidorRodando) return _syncServidorRodando
     _syncServidorRodando = (async () => {
-      const estado = await estadoPilotoSync().catch(() => null)
+      // Publica a leitura na fonte única antes de qualquer ramo
+      // (sem login/offline inclusive): nenhuma superfície fica com a
+      // contagem da tentativa anterior.
+      const estado = await atualizarEstadoServidor()
       if (!estado?.logado) {
         syncStatus.value = 'idle'
         // Sem login de sync a fila não sobe, mas publicar o cardápio
@@ -389,6 +421,9 @@ export const useStore = defineStore('choco', () => {
         const resumo = await sincronizarServidorSePiloto()
         await atualizarStatusBackup()
         limparRetrySync()
+        // Operação nova entrou durante o sync (ou sobrou fila): agenda
+        // outra rodada em vez de deixar a pendência esperando gatilho.
+        if ((estadoServidor.value?.pendentes || 0) > 0) agendarRetrySync()
         syncStatus.value = resumo?.conflitos ? 'conflict' : 'ok'
         setTimeout(() => { if (syncStatus.value === 'ok') syncStatus.value = 'idle' }, 4000)
         // Fila subiu: cardápio online pendente publica sozinho, sem
@@ -399,6 +434,9 @@ export const useStore = defineStore('choco', () => {
         }
         return resumo
       } catch (e) {
+        // Falha no meio pode ter confirmado parte da fila (ou gerado
+        // conflito): relê antes de avisar, pra contagem não mentir.
+        await atualizarEstadoServidor()
         syncStatus.value = 'error'
         agendarRetrySync()
         if (manual) notify(e.message || 'Falha ao sincronizar com o servidor. A fila continua guardada.', 'error')
@@ -583,7 +621,7 @@ export const useStore = defineStore('choco', () => {
       if (!alvoId) return { ok: false, erro: 'Nenhuma cópia local de segurança encontrada neste aparelho.' }
       const snap = await lerSnapshot(alvoId)
       if (!snap?.dados) return { ok: false, erro: 'Essa cópia não pôde ser lida.' }
-      const estadoSrv = await estadoPilotoSync().catch(() => null)
+      const estadoSrv = await atualizarEstadoServidor()
       if (estadoSrv?.logado && estadoSrv.pendentes > 0) {
         return { ok: false, erro: `Este aparelho ainda tem ${estadoSrv.pendentes} operação(ões) na fila. Sincronize com o servidor antes de restaurar uma cópia.` }
       }
@@ -661,9 +699,10 @@ export const useStore = defineStore('choco', () => {
    * restaurar o snapshot do servidor por cima.
    */
   async function _aposRestauracaoManual() {
-    const estado = await estadoPilotoSync().catch(() => null)
+    const estado = await atualizarEstadoServidor()
     if (!estado?.logado) {
       await configSet('restauracao_manual_pendente', false)
+      await atualizarEstadoServidor()
       return { servidor: 'sem-login' }
     }
     if (estado.papel !== 'admin') {
@@ -935,7 +974,7 @@ export const useStore = defineStore('choco', () => {
     await garantirPersistencia()
     loading.value = true
     try {
-      const [p, r, pr, fin, cfg, perfisCfg, contasCfg, categoriasCfg, regrasCategoriaCfg, regrasDescricaoCfg, pendenteSalvo, publicacaoPendenteSalva] = await Promise.all([
+      const [p, r, pr, fin, cfg, perfisCfg, contasCfg, categoriasCfg, regrasCategoriaCfg, regrasDescricaoCfg, publicacaoPendenteSalva] = await Promise.all([
         db.produtos.toArray(),
         db.receitas.toArray(),
         db.producoes.toArray(), // Carrega todas as produções para o resumoProducaoPorMes
@@ -946,12 +985,10 @@ export const useStore = defineStore('choco', () => {
         configGet('categorias_financeiro'),
         configGet('regras_categoria_financeiro'),
         configGet('regras_descricao_financeiro'),
-        configGet('sync_pending', false),
         configGet('publicacao_pendente', false)
       ])
-      // Restaura a marca de "mudança pendente" de uma sessão anterior:
-      // a fila offline continua existindo e precisa subir ao servidor.
-      if (pendenteSalvo) hasLocalChanges.value = true
+      // Pendência de fila não precisa de marca restaurada: ela deriva
+      // da fila real em atualizarStatusBackup() logo abaixo.
       if (publicacaoPendenteSalva) publicacaoPendente.value = true
       carregarSnapshotsSeguranca()
       const receitasCarregadas = (Array.isArray(r) ? r : []).map(normalizarReceitaCarregada)
@@ -1042,7 +1079,8 @@ export const useStore = defineStore('choco', () => {
   } = criarBackup({
     notify, googleDriveConfigured, googleDriveAvailable, googleDriveConnected, contaGoogle,
     confirmarAcao, _guardarSnapshot, _aposRestauracaoManual, syncStatus,
-    marcarBackupManual, iniciarSync, infoBackupDrive, _aplicarVersaoDoDrive
+    marcarBackupManual, iniciarSync, infoBackupDrive, _aplicarVersaoDoDrive,
+    atualizarEstadoServidor
   })
 
   // ── PRODUÇÕES ─────────────────────────────
@@ -2593,7 +2631,7 @@ async function registrarProducaoFantasma(dados) {
     limparFinanceiroPorBanco, reclassificarTodosFinanceiro,
 
     backupGeral, backupGoogleDrive, backupAgora, restaurarGeral, restaurarGoogleDrive,
-    alertaBackup, segurancaDados, estadoServidor, resolverSegurancaDados, atualizarStatusBackup, infoBackupDrive, tamanhoDadosBytes, medirTamanhoDados, ultimoSyncTs,
+    alertaBackup, segurancaDados, estadoServidor, resolverSegurancaDados, atualizarStatusBackup, atualizarEstadoServidor, infoBackupDrive, tamanhoDadosBytes, medirTamanhoDados, ultimoSyncTs,
     historicoDrive, carregandoHistoricoDrive, carregarHistoricoDrive, restaurarGoogleDriveVersao,
     snapshotsSeguranca, carregarSnapshotsSeguranca, restaurarSnapshotSeguranca, descartarSnapshotSeguranca,
     dadosVersao, recarregarAposSyncServidor, salvarBackupLocalAgora,
