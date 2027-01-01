@@ -1,9 +1,15 @@
 // Fotos dos cartões "Dia a dia" e "Festas" da página /pedido.
+// Guardadas como URL do R2 (/api/foto-publica/<tenant>/<hash>); dataURL
+// que chegar no PUT é externalizada pro R2 pelo endpoint da capa, e
+// dataURL antiga já guardada continua valendo até a próxima gravação.
 const RE_FOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/
+const RE_FOTO_R2 = /^\/api\/foto-publica\/[0-9a-zA-Z_-]{1,64}\/[0-9a-f]{64}$/
+
+export const fotoCapaValida = (f) =>
+  typeof f === 'string' && f.length <= 60_000 && (RE_FOTO.test(f) || RE_FOTO_R2.test(f))
 
 export function limparFotos(b) {
-  const lista = (v) => (Array.isArray(v) ? v : [])
-    .filter((f) => typeof f === 'string' && f.length <= 60_000 && RE_FOTO.test(f)).slice(0, 4)
+  const lista = (v) => (Array.isArray(v) ? v : []).filter(fotoCapaValida).slice(0, 4)
   return { diaadia: lista(b?.diaadia), festa: lista(b?.festa) }
 }
 

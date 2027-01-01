@@ -103,8 +103,10 @@ function contemSegredoOuFoto(valor, profundidade = 0) {
 }
 
 const MARCADOR_IMAGEM = '[imagem omitida da operação]'
-// Foto base64 não viaja na operação (etapa 2 troca por marcador): o marcador
-// não pode virar estado, senão apagaria a foto que o outro aparelho já tem.
+// Foto viaja como referência `foto-r2:<hash>` (a imagem mora no R2 da
+// loja); base64 continua recusado acima. O marcador antigo, de quando a
+// foto não subia, não pode virar estado: apagaria a foto que o outro
+// aparelho já tem.
 function semMarcadorImagem(valor) {
   if (Array.isArray(valor)) return valor.map(semMarcadorImagem)
   if (!ehObjeto(valor)) return valor
@@ -257,8 +259,8 @@ function decidirEstado(op, atual, agora) {
     }
     if (!('valor' in payload)) return { resultado: 'recusada', motivo: 'config sem valor' }
     if (payload.valor === MARCADOR_IMAGEM) {
-      // Capa/foto em base64 não viaja pelo sync: operação registrada, estado
-      // intocado (a foto continua vindo pelo Drive/R2 como hoje).
+      // Valor inteiro era uma foto sem R2 pra subir: operação registrada,
+      // estado intocado (preserva a foto que já está no servidor).
       return { resultado: 'aplicada', semEstado: true }
     }
     return { resultado: 'aplicada', dados: { chave: String(op.entidade_uuid), valor: semMarcadorImagem(payload.valor) } }

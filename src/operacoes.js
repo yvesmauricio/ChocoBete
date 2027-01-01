@@ -12,9 +12,11 @@
 // (senão a fila de um aparelho duplicaria no outro) e nunca vai pro
 // cliente. Payload pode carregar custo/margem internos (snapshot da
 // venda, custo do insumo) porque ele não sai do aparelho nesta etapa e,
-// no servidor, desce filtrado pelo papel. Segredo (token/senha) e foto
-// em base64 nunca entram no payload.
+// no servidor, desce filtrado pelo papel. Segredo (token/senha) nunca
+// entra no payload; foto entra só como referência (`foto-r2:<hash>`),
+// a imagem sobe pro R2 do tenant fora da fila.
 // ─────────────────────────────────────────────────────────────────────────
+import { sha256HexSync } from './modules/sha256.js'
 
 /** Tabela Dexie → nome da entidade na operação. */
 export const ENTIDADE_POR_TABELA = {
@@ -71,12 +73,52 @@ export function compararHlc(a, b) {
 const CHAVE_SECRETA = /token|senha|password|secret/i
 export const IMAGEM_OMITIDA = '[imagem omitida da operação]'
 
-/** Cópia serializável do fato, sem segredo e sem foto em base64 (a foto
- *  viaja pelo R2/backup como hoje; a operação referencia o registro). */
+// Foto sincroniza como REFERÊNCIA, nunca base64: `foto-r2:<sha256 do
+// conteúdo>`. A imagem em si sobe pro R2 na pasta do tenant antes do sync
+// (services/fotosServidor.js) e o aparelho que recebe baixa pela
+// referência e volta a guardar o dataURL local — a tela não muda.
+export const PREFIXO_REFERENCIA_FOTO = 'foto-r2:'
+const RE_REFERENCIA_FOTO = /^foto-r2:([0-9a-f]{64})$/
+const RE_DATA_URL_IMAGEM = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
+
+export const ehReferenciaFoto = (v) =>
+  typeof v === 'string' && RE_REFERENCIA_FOTO.test(v)
+
+export const hashDaReferenciaFoto = (v) => RE_REFERENCIA_FOTO.exec(v || '')?.[1] || null
+
+/** dataURL de imagem → { tipo, bytes } ou null. */
+export function decodificarFotoDataUrl(valor) {
+  const m = RE_DATA_URL_IMAGEM.exec(String(valor || ''))
+  if (!m) return null
+  try {
+    const binario = atob(m[2])
+    const bytes = new Uint8Array(binario.length)
+    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i)
+    return { tipo: m[1], bytes }
+  } catch { return null }
+}
+
+/** Referência da foto (`foto-r2:<hash>`) ou null se não for dataURL válido. */
+// Cache por dataURL: o sync confere as fotos locais a cada rodada e
+// hashear a mesma imagem de novo seria desperdício no celular.
+const cacheReferencia = new Map()
+export function referenciaDaFoto(valor) {
+  if (cacheReferencia.has(valor)) return cacheReferencia.get(valor)
+  const decodificada = decodificarFotoDataUrl(valor)
+  const referencia = decodificada
+    ? PREFIXO_REFERENCIA_FOTO + sha256HexSync(decodificada.bytes) : null
+  if (cacheReferencia.size >= 200) cacheReferencia.clear()
+  cacheReferencia.set(valor, referencia)
+  return referencia
+}
+
+/** Cópia serializável do fato, sem segredo e sem foto em base64: foto
+ *  vira referência ao R2; imagem que não decodifica vira o marcador
+ *  antigo (o servidor preserva a foto que já tem). */
 export function sanitizarPayload(valor) {
   if (valor == null || typeof valor !== 'object') {
     if (typeof valor === 'string' && valor.startsWith('data:image') && valor.length > 200) {
-      return IMAGEM_OMITIDA
+      return referenciaDaFoto(valor) || IMAGEM_OMITIDA
     }
     return valor
   }

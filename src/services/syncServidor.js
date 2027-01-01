@@ -16,6 +16,10 @@ import {
   CONFIG_CHAVES_DO_APARELHO,
 } from '../db.js'
 import { TABELA_POR_ENTIDADE, entidadeUuidDe, sanitizarPayload } from '../operacoes.js'
+import {
+  subirFotosLocais, resolverReferenciasFoto, rebaixarReferenciasFoto,
+  hashesReferenciados,
+} from './fotosServidor.js'
 
 export const CHAVE_PILOTO = 'sync_servidor_piloto'
 export const CHAVE_SESSAO = 'sync_servidor_sessao'
@@ -190,6 +194,61 @@ async function chamarAutenticado(caminho, corpo, { fetchFn = fetchPadrao, metodo
 }
 
 /**
+ * Token de acesso válido da sessão deste aparelho (renova se venceu),
+ * para os serviços de foto chamarem /api/fotos com a identidade da loja.
+ * Sem login do sync, devolve null e a foto segue pelo caminho antigo.
+ */
+export async function tokenAcessoServidor({ fetchFn = fetchPadrao } = {}) {
+  let sessao = await configGet(CHAVE_SESSAO, null)
+  if (!sessao?.refresh_token) return null
+  if (!sessao.acesso_token || Date.now() > Number(sessao.acesso_expira_em || 0) - 30_000) {
+    sessao = await renovarSessao(sessao, fetchFn)
+  }
+  return {
+    token: sessao.acesso_token,
+    tenant_id: String(sessao.tenant?.id || '1'),
+    papel: sessao.usuario?.papel || null,
+  }
+}
+
+// Fotos locais sobem pro R2 da loja ANTES de operação/baseline com a
+// referência delas. Devolve os hashes que ficaram sem foto no servidor
+// (R2 não configurado ou foto recusada): a referência deles é rebaixada
+// pro marcador antigo no envio, e o sync não trava por causa de foto.
+// Falha de rede/servidor lança: fila intacta, tenta no próximo sync.
+async function prepararFotosParaSync(fetchFn, resumo) {
+  const dados = await exportarDados()
+  const acesso = await tokenAcessoServidor({ fetchFn })
+  const meta = await metaAtual()
+  const cache = meta.fotos_confirmadas?.tenant_id === acesso?.tenant_id
+    ? new Set(meta.fotos_confirmadas.hashes || [])
+    : new Set()
+  const subida = await subirFotosLocais(dados, {
+    token: acesso?.token, fetchFn, jaConfirmadas: cache,
+  })
+  if (resumo) {
+    resumo.fotosEnviadas = subida.enviadas
+    resumo.fotosIndisponiveis = subida.indisponivel
+  }
+  if (acesso && subida.confirmadas.size) {
+    const hashes = [...new Set([...cache, ...subida.confirmadas])].slice(-500)
+    await gravarMeta({
+      fotos_confirmadas: { tenant_id: acesso.tenant_id, hashes },
+    })
+  }
+  const semFoto = new Set(subida.recusadas)
+  if (subida.indisponivel) {
+    // Sem R2, nenhuma referência nova vale: rebaixa todas as que os
+    // dados locais e a fila carregam.
+    for (const hash of hashesReferenciados(sanitizarPayload(dados))) semFoto.add(hash)
+    for (const op of await listarOperacoesPendentes()) {
+      for (const hash of hashesReferenciados(op.payload)) semFoto.add(hash)
+    }
+  }
+  return semFoto
+}
+
+/**
  * Conflitos esperando decisão (só Admin; o servidor recusa Vendedor).
  * Lista o que cada aparelho tentou e o estado atual do servidor.
  */
@@ -311,10 +370,15 @@ export async function aplicarEstadosServidor(estados, { preservarPendentes = tru
   return { aplicados, pulados }
 }
 
-async function aplicarRespostaSync(resposta) {
-  const estados = []
-  for (const item of resposta.delta || []) estados.push(...(item.estados || []))
-  if (resposta.snapshot?.registros) estados.push(...resposta.snapshot.registros)
+async function aplicarRespostaSync(resposta, fetchFn = fetchPadrao) {
+  const estadosBrutos = []
+  for (const item of resposta.delta || []) estadosBrutos.push(...(item.estados || []))
+  if (resposta.snapshot?.registros) estadosBrutos.push(...resposta.snapshot.registros)
+  // Referência de foto baixa do R2 da loja e volta a ser dataURL local;
+  // a que não baixar vira marcador e preserva a foto deste aparelho.
+  const acesso = await tokenAcessoServidor({ fetchFn }).catch(() => null)
+  const estados = await resolverReferenciasFoto(
+    estadosBrutos, { token: acesso?.token, fetchFn })
   const { aplicados, pulados } = await aplicarEstadosServidor(estados)
 
   let confirmadas = 0
@@ -343,13 +407,14 @@ async function aplicarRespostaSync(resposta) {
   return { aplicados, pulados, confirmadas, conflitos }
 }
 
-function operacaoParaServidor(op) {
+function operacaoParaServidor(op, hashesSemFoto = new Set()) {
   return {
     op_id: op.op_id,
     tipo: op.tipo,
     entidade: op.entidade,
     entidade_uuid: op.entidade_uuid,
-    payload: op.payload,
+    payload: hashesSemFoto.size
+      ? rebaixarReferenciasFoto(op.payload, hashesSemFoto) : op.payload,
     base_versao: op.base_versao ?? null,
     relogio: op.relogio,
     criado_em_ms: Date.parse(op.criado_em) || Date.now(),
@@ -396,7 +461,7 @@ function agruparPorTamanho(itens, maxItens, maxBytes = 350_000) {
   return lotes
 }
 
-async function garantirBaseline(fetchFn, resumo) {
+async function garantirBaseline(fetchFn, resumo, hashesSemFoto = new Set()) {
   const meta = await metaAtual()
   if (meta.baseline_feita) return
   const sessao = await configGet(CHAVE_SESSAO, null)
@@ -410,7 +475,7 @@ async function garantirBaseline(fetchFn, resumo) {
     // seguintes aqui, o cursor avançava e o resto nunca descia (aparelho
     // novo entrando depois de já haver operações no servidor).
     let snapshot = sonda.snapshot
-    let aplicado = await aplicarRespostaSync(sonda)
+    let aplicado = await aplicarRespostaSync(sonda, fetchFn)
     resumo.recebidos += aplicado.aplicados
     while (snapshot?.tem_mais && resumo.rodadas < MAX_RODADAS) {
       const pagina = await chamarSync({
@@ -418,7 +483,7 @@ async function garantirBaseline(fetchFn, resumo) {
         snapshot: { snapshot_seq: snapshot.snapshot_seq, depois: snapshot.depois },
       }, fetchFn)
       resumo.rodadas++
-      aplicado = await aplicarRespostaSync(pagina)
+      aplicado = await aplicarRespostaSync(pagina, fetchFn)
       resumo.recebidos += aplicado.aplicados
       snapshot = pagina.snapshot
     }
@@ -433,7 +498,9 @@ async function garantirBaseline(fetchFn, resumo) {
     resumo.baselinePendente = true
     return
   }
-  const registros = await prepararBaselineLocal()
+  const registrosBrutos = await prepararBaselineLocal()
+  const registros = hashesSemFoto.size
+    ? rebaixarReferenciasFoto(registrosBrutos, hashesSemFoto) : registrosBrutos
   for (const lote of agruparPorTamanho(registros, LOTE_BASELINE)) {
     await chamarSync({
       sync_v: 1, cursor: meta.cursor_seq || 0, operacoes: [],
@@ -453,12 +520,14 @@ async function sincronizarAgora(fetchFn) {
     enviadas: 0, confirmadas: 0, conflitos: 0, recebidos: 0,
     baselineEnviados: 0, baselinePendente: false, rodadas: 0, cursor: 0,
   }
-  await garantirBaseline(fetchFn, resumo)
+  const hashesSemFoto = await prepararFotosParaSync(fetchFn, resumo)
+  await garantirBaseline(fetchFn, resumo, hashesSemFoto)
 
   for (let rodada = 0; rodada < MAX_RODADAS; rodada++) {
     const meta = await metaAtual()
     const pendentes = agruparPorTamanho(
-      (await listarOperacoesPendentes()).map(operacaoParaServidor), LOTE_OPERACOES)[0] || []
+      (await listarOperacoesPendentes())
+        .map(op => operacaoParaServidor(op, hashesSemFoto)), LOTE_OPERACOES)[0] || []
     const precisaSnapshot = !meta.snapshot_recebido && (meta.cursor_seq || 0) === 0
     const resposta = await chamarSync({
       sync_v: 1,
@@ -471,7 +540,7 @@ async function sincronizarAgora(fetchFn) {
       await gravarMeta({ conflitos_servidor: resposta.conflitos_pendentes })
     }
     resumo.enviadas += pendentes.length
-    const aplicado = await aplicarRespostaSync(resposta)
+    const aplicado = await aplicarRespostaSync(resposta, fetchFn)
     resumo.confirmadas += aplicado.confirmadas
     resumo.conflitos += aplicado.conflitos
     resumo.recebidos += aplicado.aplicados
@@ -484,7 +553,7 @@ async function sincronizarAgora(fetchFn) {
         snapshot: { snapshot_seq: snapshot.snapshot_seq, depois: snapshot.depois },
       }, fetchFn)
       resumo.rodadas++
-      const ap = await aplicarRespostaSync(pagina)
+      const ap = await aplicarRespostaSync(pagina, fetchFn)
       resumo.recebidos += ap.aplicados
       snapshot = pagina.snapshot
     }
@@ -601,8 +670,11 @@ export async function restaurarSnapshotServidor(
   if (antesDeAplicar && !(await antesDeAplicar())) {
     throw new Error('Não foi possível guardar a cópia de segurança — nada foi alterado.')
   }
+  const acesso = await tokenAcessoServidor({ fetchFn }).catch(() => null)
+  const registrosComFoto = await resolverReferenciasFoto(
+    registros, { token: acesso?.token, fetchFn })
   const { aplicados, removidos } = await aplicarSnapshotCompleto(
-    registros, { papel: sessao.usuario?.papel || 'admin' })
+    registrosComFoto, { papel: sessao.usuario?.papel || 'admin' })
   await gravarMeta({
     baseline_feita: true, snapshot_recebido: true,
     cursor_seq: snapshot.snapshot_seq,
@@ -660,7 +732,10 @@ export async function restabelecerServidorAPartirDesteAparelho(
       `Este aparelho ainda tem ${pendentes} operação(ões) na fila. ` +
       'Sincronize primeiro e só restabeleça com a fila zerada.')
   }
-  const registros = await prepararBaselineLocal()
+  const hashesSemFoto = await prepararFotosParaSync(fetchFn, null)
+  const registrosBrutos = await prepararBaselineLocal()
+  const registros = hashesSemFoto.size
+    ? rebaixarReferenciasFoto(registrosBrutos, hashesSemFoto) : registrosBrutos
   const lotes = agruparPorTamanho(registros, LOTE_BASELINE)
   const id = globalThis.crypto?.randomUUID?.() || `rb-${Date.now()}`
   const meta = await metaAtual()

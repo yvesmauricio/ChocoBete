@@ -105,10 +105,14 @@ de ajustar, teste os links numa **janela anônima** — é a visão do cliente.
 
 ## R2 (fotos) — bucket `chocobete-fotos`, binding `FOTOS`
 
-O bucket guarda fotos de insumos (internas, só com token), capa e fotos
-públicas do cardápio. O código espera o binding com o nome **`FOTOS`**
-ligado ao projeto Pages; sem ele, as rotas de foto respondem 501 e a
-publicação mantém as imagens embutidas.
+O bucket guarda as fotos de cada loja na pasta dela
+(`tenants/<loja>/fotos/`, `publico/` e `insumos/`): foto de receita/
+cardápio/kit sincroniza como referência e sobe antes do sync, foto de
+insumo e capa idem, e o cardápio público serve da pasta pública. O
+código espera o binding com o nome **`FOTOS`** ligado ao projeto Pages
+(bucket `chocobete-fotos`, classe Standard); sem ele, as rotas de foto
+respondem 501, a publicação mantém as imagens embutidas e o sync segue
+sem foto (referência vira marcador, dado não trava).
 
 Plano gratuito do R2 (folga enorme para o uso atual):
 
@@ -117,8 +121,8 @@ Plano gratuito do R2 (folga enorme para o uso atual):
 - 1 milhão de escritas/mês, 10 milhões de leituras/mês
 - Download (egress) sempre grátis
 
-As fotos do cardápio são identificadas pelo conteúdo (hash): republicar
-sem trocar foto gera **zero escritas**. Para garantir o zero na fatura,
+As fotos são identificadas pelo conteúdo (hash): republicar ou
+resincronizar sem trocar foto gera **zero escritas** (HEAD antes). Para garantir o zero na fatura,
 ative um alerta de orçamento no Cloudflare (Billing → Notifications):
 passar do limite não bloqueia o serviço, só começa a cobrar o excedente.
 

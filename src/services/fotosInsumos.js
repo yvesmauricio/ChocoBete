@@ -5,10 +5,11 @@
 //  2. Guarda como Blob binário num IndexedDB PRÓPRIO ("chocobete_fotos"), separado do
 //     banco principal. Assim a foto NÃO entra no backup/sync em JSON do Google Drive
 //     (que incharia) nem em arquivo estático do site (que dispararia deploy a cada foto).
-//  3. Opcional: espelha no Cloudflare R2 (via /api/admin/fotos/:uuid) para a foto
-//     aparecer nos outros aparelhos. Só funciona se o bucket R2 estiver ligado como
-//     binding "FOTOS" no Pages e o token do servidor estiver salvo em Ajustes.
-//     Sem isso, tudo continua funcionando — só fica local neste aparelho.
+//  3. Espelha no Cloudflare R2 (via /api/admin/fotos/:uuid), na pasta da
+//     loja, para a foto aparecer nos outros aparelhos. Autentica com a
+//     sessão do sync (Admin ou Bete, sem dado de custo) ou, no aparelho
+//     sem login, com o token do servidor salvo em Ajustes. Sem R2
+//     (binding "FOTOS") ou sem nenhum dos dois, fica só local.
 //
 // No cadastro do produto fica apenas `foto_v` (um número: quando a foto foi trocada).
 // É esse número que faz os outros aparelhos saberem que há foto nova pra baixar.
@@ -22,6 +23,7 @@
 
 import { carregarConfigD1, d1Configurado } from './d1Publish.js'
 import { baseServidor } from './dominioPublico.js'
+import { tokenAcessoServidor } from './syncServidor.js'
 
 const NOME_DB = 'chocobete_fotos'
 const STORE = 'fotos'
@@ -101,6 +103,10 @@ export async function comprimirFoto(arquivo, { maxLado = 640, qualidade = 0.72 }
 // bloqueado pelo navegador (CORS) e dava "net::ERR_FAILED". Mesmo padrão do d1Publish.js.
 
 async function tokenServidor() {
+  // Sessão da loja primeiro: é ela que diz o tenant (pasta no R2) e
+  // funciona também no aparelho da Bete, que não tem token do servidor.
+  const acesso = await tokenAcessoServidor().catch(() => null)
+  if (acesso?.token) return acesso.token
   const c = await carregarConfigD1().catch(() => null)
   return d1Configurado(c) ? c.token : null
 }

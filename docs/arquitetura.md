@@ -62,10 +62,11 @@ O aparelho diz quem é, e só abre o módulo dele (`src/App.vue`,
 | `POST /api/pedido` | Cliente | Recebe o pedido; preço recalculado no servidor a partir da tabela `itens` |
 | `PUT /api/admin/cardapio/:id` | App (token) | Publica cardápio (HTML + config + itens com preço) |
 | `GET /api/admin/pedidos`, `/api/admin/pedidos/:uuid` | App (token) | Busca pedidos do site e atualiza status |
-| `PUT/GET/DELETE /api/admin/fotos/:uuid` | App (token) | Fotos de insumos no R2 (internas) |
-| `GET/PUT /api/admin/capa` | App (token) | Fotos dos cartões da tela inicial `/pedido` |
-| `PUT /api/admin/foto-publica/:hash` | App (token) | Sobe foto pública do cardápio pro R2 (chave = hash do conteúdo) |
-| `GET/HEAD /api/foto-publica/:hash` | Cliente | Serve a foto pública com cache de 1 ano |
+| `PUT/GET/HEAD /api/fotos/:hash` | App (sessão) | Foto do sync no R2, pasta `tenants/<loja>/fotos/` (`?publico=1` = pasta pública) |
+| `PUT/GET/DELETE /api/admin/fotos/:uuid` | App (sessão ou token) | Fotos de insumos no R2, pasta `tenants/<loja>/insumos/` |
+| `GET/PUT /api/admin/capa` | App (token) | Fotos dos cartões da tela inicial `/pedido` (foto no R2, lista no D1) |
+| `PUT /api/admin/foto-publica/:hash` | App (token) | Sobe foto pública da loja nº 1 pro R2 (sem login do sync) |
+| `GET/HEAD /api/foto-publica/:tenant/:hash` | Cliente | Serve a foto pública da loja com cache de 1 ano (`:hash` sozinho = loja nº 1, rota antiga) |
 | `POST /api/auth/login` · `/refresh` · `/usuarios` | App | Login por usuário (tenant da sessão), atrás de `LOGIN_NOVO` |
 | `GET/POST /api/auth/aparelhos` | App (Admin) | Lista aparelhos do tenant; revoga (soft) matando as sessões |
 | `POST /api/sync` | App | Lote de operações + delta/snapshot, atrás de `LOGIN_NOVO`+`SYNC_NOVO` |
@@ -95,9 +96,20 @@ A página que o cliente abre tem três camadas:
    reescrita pra ele ao servir, sem camada de compatibilidade.
 3. **Fotos por URL** — ao publicar no servidor, as imagens embutidas
    (logo, banners, itens, kits) são extraídas, identificadas por hash e
-   subidas ao R2 só se ainda não existirem
+   subidas ao R2 só se ainda não existirem, na pasta pública da loja
    (`src/services/fotosCardapioR2.js`). Falhou o upload, aquela imagem
    continua embutida em base64: nunca publica sem imagem.
+
+**Foto no sync** segue o mesmo desenho: no aparelho a foto é dataURL
+local; na fila e no estado do servidor ela é só a referência
+`foto-r2:<sha256>` — base64 nunca entra na fila. Antes de sincronizar,
+o aparelho sobe as fotos que faltam pra pasta da loja no R2
+(`src/services/fotosServidor.js`, HEAD antes); ao aplicar
+delta/snapshot, a referência baixa e volta a ser dataURL local.
+Aparelho novo recebe as fotos junto com os dados; a Bete recebe foto
+sem custo (o filtro por papel continua valendo) e outra loja não
+alcança a pasta. Sem R2, a referência vira o marcador antigo e o sync
+não trava por foto.
 
 **Balcão/offline e arquivo compartilhado** geram a página
 autossuficiente (CSS, JS, tema, QR e imagens embutidos), sem depender

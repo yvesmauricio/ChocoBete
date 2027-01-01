@@ -6,6 +6,18 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Fotos pelo servidor (R2 por loja).** Foto de receita, item do
+  cardápio, kit, banner e logo agora sincroniza entre aparelhos: na
+  fila vai só a referência (`foto-r2:<hash>`), a imagem sobe pro bucket
+  `chocobete-fotos` na pasta da loja antes do sync e o aparelho novo
+  baixa junto com os dados — a Bete recebe as fotos sem nenhum custo e
+  outra loja não alcança a pasta. Foto de insumo também passou a
+  autenticar pela sessão da loja (antes só token do servidor, sem
+  tenant), o cardápio público serve da pasta pública da loja e a capa
+  da primeira tela guarda a foto no R2 em vez de base64 no D1. Sem R2,
+  nada trava: a foto fica local e o sync segue. Republicar/resincronizar
+  sem trocar foto não escreve nada (plano free).
+
 - **Faxina de temas: Morning Fold único, sem resquício.** Assets antigos
   do cardápio público (v1–v10), o tema de compatibilidade
   (`tema-atelier.css`) e a camada legada removidos — só o v12 existe;
