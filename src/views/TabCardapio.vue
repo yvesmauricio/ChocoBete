@@ -1,5 +1,5 @@
 <template>
-  <div class="cardapio-tab">
+  <div class="cardapio-tab" :class="{ 'cardapio-tab--standalone': props.standalone }">
 
     <!-- Cabeçalho único nos dois perfis (Admin e vendedor): mesmo
          TelaHeader/BotaoVoltar e título sans padrão, sem identidade
@@ -49,8 +49,12 @@
         </div>
       </Teleport>
 
-      <!-- Botões flutuantes sempre à mão nesta tela: publicar as alterações e abrir o cardápio em tela cheia -->
-      <div v-if="!props.standalone && s.tab === 'cardapio'" class="cx-fab-grupo">
+      <!-- Botões flutuantes sempre à mão nesta tela, nos dois perfis:
+           publicar as alterações e abrir o cardápio em tela cheia. No
+           Admin a tela fica montada escondida (v-show), então só mostra
+           com a aba ativa; na Bete (standalone) a tela só existe aberta,
+           e s.tab é a aba do Admin — exigir s.tab escondia os dois FABs. -->
+      <div v-if="props.standalone || s.tab === 'cardapio'" class="cx-fab-grupo">
         <button type="button" class="cx-fab-publicar" :class="{ 'cx-fab-publicar--pendente': alteracoesPendentes && !publicandoLink }" :disabled="publicandoLink || balcaoVazio"
           :title="balcaoVazio ? 'Publicar indisponível: nenhum item ativo no cardápio' : 'Publicar as alterações (Festa e Dia a dia)'" @click="publicarAlteracoes">
           <i class="fas" :class="publicandoLink ? 'fa-spinner fa-spin' : (linkStatus === 'pronto' && !alteracoesPendentes ? 'fa-circle-check' : 'fa-cloud-arrow-up')"></i>
@@ -2192,7 +2196,9 @@ async function enviarAoCliente() {
 // cardápio de outra confeitaria.
 function abrirCardapioOnline() {
   if (!urlLinkAtual.value) {
-    s.notify?.('Configure o servidor em Ajustes → Sistema → Modo avançado do dono para publicar e ter o link do cliente.', 'warning')
+    s.notify?.(props.standalone
+      ? 'Ainda não há link do cliente publicado. Peça ao Admin para publicar o cardápio.'
+      : 'Configure o servidor em Ajustes → Sistema → Modo avançado do dono para publicar e ter o link do cliente.', 'warning')
     return
   }
   window.open(urlLinkAtual.value, '_blank', 'noopener')
@@ -2458,7 +2464,9 @@ async function gerarCardapioInterativo() {
 
     // Sem servidor configurado: avisa o caminho e oferece o arquivo HTML autossuficiente do cardápio aberto (balcão/compartilhar, sem link)
     if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
-    s.notify?.('Servidor não configurado: sem link do cliente. Configure em Ajustes → Sistema → Modo avançado do dono. Gerando o arquivo do cardápio para enviar como anexo.', 'warning')
+    s.notify?.(props.standalone
+      ? 'Sem a chave do servidor neste aparelho não há link do cliente. Gerando o arquivo do cardápio para enviar como anexo.'
+      : 'Servidor não configurado: sem link do cliente. Configure em Ajustes → Sistema → Modo avançado do dono. Gerando o arquivo do cardápio para enviar como anexo.', 'warning')
     const html = gerarHtmlPedidoInterativo({ config: configEfetiva.value, grupos: gruposAtivos.value, empresa: { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }, cardapioId: cardapioAtivo.value })
     const blob = new Blob([html], { type: 'text/html' })
     const resultado = await compartilharArquivo(blob, {
@@ -2487,7 +2495,11 @@ async function publicarLinkCardapioInterativo() {
   }
   const cfgD1 = await carregarConfigD1().catch(() => null)
   if (!d1Configurado(cfgD1)) {
-    s.notify?.('Configure o servidor em Ajustes → Sistema → Modo avançado do dono antes de publicar: sem ele não há link do cliente.', 'warning')
+    // Publicar exige a chave do servidor neste aparelho; na Bete não há
+    // Ajustes, então o aviso aponta pro Admin em vez de um caminho morto.
+    s.notify?.(props.standalone
+      ? 'Publicar precisa da chave do servidor neste aparelho. Peça ao Admin para configurar e publicar.'
+      : 'Configure o servidor em Ajustes → Sistema → Modo avançado do dono antes de publicar: sem ele não há link do cliente.', 'warning')
     return
   }
   publicandoLink.value = true
@@ -2526,6 +2538,21 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
    valer aqui. Resultado: corpo sem padding, busca e estado vazio sem
    estilo nenhum. Redefinindo localmente para esta aba. */
 .cad-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
+
+/* Perfil vendedor (standalone): o .main--bete é overflow:hidden e as
+   telas da Bete cuidam da própria rolagem — sem altura contida aqui, o
+   corpo crescia além da tela e nada rolava (conteúdo cortado). A tela
+   vira coluna de altura cheia: cabeçalho fixo fora da rolagem e só o
+   corpo rola. Sem barra de navegação inferior neste perfil, os FABs
+   descem pra perto da borda; o respiro inferior do corpo (150px)
+   continua reservando o fim da lista acima deles. */
+.cardapio-tab--standalone { display: flex; flex-direction: column; height: 100%; min-height: 0; --fab-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.cardapio-tab--standalone .cad-body { min-height: 0; overscroll-behavior-y: contain; }
+/* Abas Dia a dia/Festa grudam no topo do corpo que rola — o cabeçalho
+   já está fora dele, então o deslocamento da altura do cabeçalho (que
+   vale no Admin, onde tudo rola junto no .main) aqui só abriria uma
+   faixa com conteúdo passando por cima das abas. */
+.cardapio-tab--standalone .cp-tabs--sticky { top: 0; }
 
 /* ── Abas do cardápio (Dia a dia / Festa) ──
    Faixa fina e full-width logo abaixo do cabeçalho — troca de lugar com o

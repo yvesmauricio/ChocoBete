@@ -179,10 +179,10 @@
     </div>
 
     <!-- ══ TELA: CARDÁPIO DIGITAL ═══════════════════════════ -->
-    <!-- Sem o wrapper .cad-tela (que tem overflow:hidden + height:100%): o
-         Cardápio Digital foi feito pra rolar junto com o scroll ambiente da
-         página (mesmo esquema do perfil do Yves), não com scroll interno
-         próprio como as outras telas da Bete. -->
+    <!-- Sem o wrapper .cad-tela: em standalone o próprio TabCardapio se
+         contém em altura cheia (cabeçalho fixo + corpo com rolagem
+         própria, igual às outras telas da Bete). Sem isso o corpo
+         crescia além da tela, o .main--bete cortava e nada rolava. -->
     <TabCardapio v-else-if="tela === 'cardapio'" standalone @fechar="irPara('dashboard')" />
 
     <!-- Cadastro de clientes (atalho do dashboard). Tem nome próprio de propósito: 'clientes' é a

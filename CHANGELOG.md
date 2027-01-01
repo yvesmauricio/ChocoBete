@@ -6,6 +6,14 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Editar cardápio no perfil vendedor corrigido.** A tela não rolava
+  (o corpo crescia além da tela e era cortado) e os botões flutuantes
+  Publicar e tela cheia não apareciam. Agora a edição se contém em
+  altura cheia com rolagem própria, cabeçalho fixo, abas Dia a
+  dia/Festa grudadas no topo do corpo e os dois FABs visíveis, sem
+  cobrir o fim da lista. Publicar sem a chave do servidor no aparelho
+  avisa para pedir ao Admin, em vez de apontar para Ajustes.
+
 - **Fotos pelo servidor (R2 por loja).** Foto de receita, item do
   cardápio, kit, banner e logo agora sincroniza entre aparelhos: na
   fila vai só a referência (`foto-r2:<hash>`), a imagem sobe pro bucket
