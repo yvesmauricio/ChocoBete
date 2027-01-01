@@ -2973,7 +2973,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-previa-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cx-previa-corpo { flex: 1; min-width: 0; }
 .cx-previa-linha1 { display: flex; align-items: baseline; gap: 8px; }
-.cx-previa-nome { font-family: 'Cormorant Garamond', 'Gelasio', Georgia, serif; font-weight: 700; font-size: var(--fs-3xl); line-height: 1.15; color: var(--brown-dark); }
+.cx-previa-nome { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-3xl); line-height: 1.15; color: var(--brown-dark); }
 .cx-previa-pontos { flex: 1 1 14px; min-width: 14px; border-bottom: 1.5px dotted #d9aeb6; transform: translateY(-4px); }
 .cx-previa-preco { font-weight: 700; font-size: var(--fs-md); color: var(--brown-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cx-previa-selos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }

@@ -85,18 +85,27 @@ test('estilo consolidado: fonte única, sem legado nem seletor morto', () => {
   // sem cores/fontes/variáveis das camadas antigas
   assert.doesNotMatch(css, /Cormorant|Caveat|Gelasio|#d46484|#e39bad|#5f2d2f|--terracota|--creme|--marrom|--borda|--ouro|--serif/)
   assert.doesNotMatch(css, /\$\{TEMA_ATELIER_CSS\}/)
-  // seletores que o HTML/JS atual não gera moram só na camada legada
+  // seletores legados não existem mais em lugar nenhum
   assert.doesNotMatch(css, /\.ip-capa|\.ip-passos|\.vitrine|\.desc-aberta|\.ip-r-item/)
-  assert.match(ler('src/assets/cardapio-legado.css'), /\.ip-capa/)
   // página nova referencia só o asset consolidado; kit sem <style> inline
   assert.match(gerador, /cardapio-publico-v12\.css/)
   assert.match(gerador, /cardapio-publico-v12\.js/)
   assert.doesNotMatch(gerador, /TEMA_ATELIER_CSS|tema-atelier\.css">/)
   assert.doesNotMatch(gerador, /\.kit-apartir \{/)
-  // tema das páginas antigas é gerado da fonte única + legado
-  const tema = ler('public/tema-atelier.css')
-  assert.ok(tema.includes(css.trim()))
-  assert.match(tema, /\.ip-capa/)
+  // sem camada de compatibilidade: tema antigo e legado fora do repo
+  const publicos = readdirSync(new URL('../public/', import.meta.url))
+  assert.ok(!publicos.includes('tema-atelier.css'))
+  const assets = readdirSync(new URL('../src/assets/', import.meta.url))
+  assert.ok(!assets.includes('cardapio-legado.css'))
+  // estáticos de reserva regenerados no gerador atual
+  for (const pagina of ['public/pedido-diaadia.html', 'public/pedido-festa.html']) {
+    const html = ler(pagina)
+    assert.match(html, /cardapio-publico-v12\.css/)
+    assert.match(html, /cardapio-publico-v12\.js/)
+    assert.doesNotMatch(html, /tema-atelier|ip-capa|ip-passos|Cormorant|Caveat|Gelasio/)
+  }
+  // cardápio impresso também Morning Fold, sem cor/fonte antiga
+  assert.doesNotMatch(gerador, /Gelasio|Cormorant|--vinho|--rose|#e39bad|#5f2d2f/)
   // servidor não injeta tema em página nova
   assert.match(ler('functions/_lib/servir.js'), /cardapio-publico-v\d+\.css/)
   // !important só onde o conflito de especificidade é real
@@ -166,10 +175,13 @@ test('compatibilidade: página antiga não quebra sem as versões removidas', ()
   assert.match(servida, /\/cardapio-publico-v12\.css/)
   assert.match(servida, /\/cardapio-publico-v12\.js/)
   assert.doesNotMatch(servida, /cardapio-publico-v(?:8|10)\./)
-  // página atual passa intacta; página sem asset recebe o tema de
-  // compatibilidade (consolidado + legado) depois do <style> inline
+  // página atual passa intacta; página citando o tema antigo ou sem
+  // asset nenhum é apontada pro v12 (depois do <style> inline)
   const atual = '<head><link rel="stylesheet" href="/cardapio-publico-v12.css"></head><body></body>'
   assert.equal(injetarTema(atual), atual)
+  const temaAntigo = '<head><link rel="stylesheet" href="/tema-atelier.css"></head><body></body>'
+  assert.match(injetarTema(temaAntigo), /\/cardapio-publico-v12\.css/)
+  assert.doesNotMatch(injetarTema(temaAntigo), /tema-atelier/)
   const semAsset = '<head><style>.ip-capa{}</style></head><body></body>'
-  assert.match(injetarTema(semAsset), /<\/style><link rel="stylesheet" href="\/tema-atelier\.css">\n<\/head>/)
+  assert.match(injetarTema(semAsset), /<\/style><link rel="stylesheet" href="\/cardapio-publico-v12\.css">\n<\/head>/)
 })

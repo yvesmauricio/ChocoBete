@@ -6,12 +6,14 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
-- **Faxina de temas: Morning Fold único.** Assets antigos do cardápio
-  público (v1–v10) removidos — só o v12 existe; página antiga guardada
-  no servidor é apontada pro v12 ao abrir, sem precisar republicar.
-  `tema-atelier.css` continua só como compatibilidade da página antiga
-  e dos arquivos de reserva (não é um segundo tema). Barra inferior e
-  avisos do app agora usam as cores dos tokens, sem tom solto.
+- **Faxina de temas: Morning Fold único, sem resquício.** Assets antigos
+  do cardápio público (v1–v10), o tema de compatibilidade
+  (`tema-atelier.css`) e a camada legada removidos — só o v12 existe;
+  página antiga guardada no servidor é reescrita pro v12 ao abrir, sem
+  precisar republicar. Arquivos de reserva do cardápio regenerados no
+  gerador atual e cardápio impresso (PDF/imagem) nas cores e fontes
+  Morning Fold. Barra inferior e avisos do app usam as cores dos
+  tokens, sem tom solto.
 - **Visual Morning Fold no app inteiro** (amostras de Painel/Receitas
   aprovadas): editorial quente — fundo creme, bordas caramelo,
   marrom-chocolate, títulos serifados, rótulos espaçados, botões e

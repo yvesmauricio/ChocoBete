@@ -91,9 +91,8 @@ A página que o cliente abre tem três camadas:
    `scripts/gerar-assets-cardapio.mjs` (roda no `prebuild`/`predev`).
    Nome versionado + cache de 1 ano. Ao mudar o asset, subir a versão
    nos três lugares (script, gerador, `_headers`) — documentado no script.
-   O estilo é um arquivo só consolidado; `public/tema-atelier.css` é
-   gerado dele (+ camada legada) só pra página antiga já publicada e
-   revalida a cada visita.
+   O estilo é um arquivo só consolidado; página antiga já publicada é
+   reescrita pra ele ao servir, sem camada de compatibilidade.
 3. **Fotos por URL** — ao publicar no servidor, as imagens embutidas
    (logo, banners, itens, kits) são extraídas, identificadas por hash e
    subidas ao R2 só se ainda não existirem

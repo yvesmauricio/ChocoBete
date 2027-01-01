@@ -1,5 +1,5 @@
 // composables/useCardapio.js
-// Módulo "Cardápio Digital" — monta um cardápio visual (preto & dourado) a
+// Módulo "Cardápio Digital" — monta um cardápio visual (Morning Fold) a
 // partir das receitas já cadastradas, sem duplicar dados: cada receita ganha
 // só um "adereço" opcional (descrição de venda, emoji/foto, destaque, ordem)
 // guardado à parte, igual ao padrão já usado no Kit Festa.
@@ -26,9 +26,8 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // src/assets/cardapio-publico.css (layout clássico + cores/fontes do sistema,
 // sem camada de tema por cima). Publicado no servidor, a página
 // referencia /cardapio-publico-v12.css|js (cache longo); balcão/arquivo embute
-// o mesmo conteúdo (autossuficiente). public/tema-atelier.css é só
-// compatibilidade de página antiga já publicada (gerado deste CSS +
-// camada legada); ver functions/_lib/servir.js.
+// o mesmo conteúdo (autossuficiente). Página antiga é reescrita pra
+// este asset ao servir; ver functions/_lib/servir.js.
 import CARDAPIO_PUBLICO_CSS from '../assets/cardapio-publico.css?raw'
 import CARDAPIO_PUBLICO_JS from '../assets/cardapio-publico.js?raw'
 // Logo padrão da ChocoBete como data URI (?inline), versão maior (600 px,
@@ -454,18 +453,15 @@ export function redimensionarImagem(arquivo, { maxLado = 640, qualidade = 0.82, 
   })
 }
 
-// ── CSS — tema "Boutique" preto & dourado, compartilhado entre PDF e tela cheia ──
-// Unificado com a identidade visual do resto do app (main.css): mesma dupla
-// de fontes usada em todas as outras telas — Plus Jakarta Sans pro corpo,
-// Caveat (manuscrita) pros títulos/destaques — em vez das serifadas
-// Playfair Display / Cormorant Garamond que o cardápio (tela, PDF e imagem
-// de WhatsApp) usava antes.
-const GOOGLE_FONTS_URL_CARDAPIO = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Gelasio:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Young+Serif&display=swap'
+// ── CSS do cardápio impresso — Morning Fold, igual ao resto do sistema ──
+// Mesma dupla de fontes de todas as telas: Young Serif nos títulos e
+// Plus Jakarta Sans no corpo; creme, caramelo, chocolate e framboesa.
+const GOOGLE_FONTS_URL_CARDAPIO = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Young+Serif&display=swap'
 
 // ── Cardápio em PDF — 1 folha A4 paisagem (297×210 mm) pra dobrar ao meio: 2 painéis A5, pronto pra imprimir ──
-// Mesma identidade dos cardápios publicados (tema leve): fundo creme, vinho e
-// rosé, títulos em Gelasio (serifa), corpo em Plus Jakarta Sans, cabeçalho
-// centralizado com o filete ornamental e categorias em faixa rosé. Tudo que é
+// Mesma identidade dos cardápios publicados (Morning Fold): fundo creme,
+// chocolate e framboesa, títulos em Young Serif, corpo em Plus Jakarta
+// Sans, cabeçalho centralizado com filete e categorias em faixa creme. Tudo que é
 // tamanho de letra usa "em" em cima de --u, pra a geração poder reduzir a
 // escala sozinha e garantir 1 folha só quando o cardápio tem muitos itens. Cada metade da folha
 // (painel A5) é montada separadamente e as duas são unidas lado a lado na folha A4.
@@ -474,7 +470,7 @@ const CSS_CARDAPIO_COMPACTO = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: #fff; }
   .cardapio-compacto {
-    --vinho: #5f2d2f; --rose: #e39bad; --rose-claro: #fdeef2; --creme: #fdf7f4; --cinza: #4A4A4A; --desc: #6b6068; --borda: #f3dde1;
+    --chocolate: #2e1a0f; --framboesa: #a13d5c; --framboesa-claro: #f7e3e8; --creme: #f7efe4; --cinza: #4a3423; --desc: #7a5c48; --borda: #e3d2bd;
     --u: 1; --cols: 2;
     font-size: calc(10pt * var(--u));
     position: relative; overflow: hidden;
@@ -489,7 +485,7 @@ const CSS_CARDAPIO_COMPACTO = `
 
   /* Cabeçalho centralizado: marca em serifa, filete, subtítulo espaçado */
   .cc-topo { text-align: center; margin-bottom: 5mm; }
-  .cc-marca { font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: 2.5em; line-height: 1.1; color: var(--vinho); }
+  .cc-marca { font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: 2.5em; line-height: 1.1; color: var(--chocolate); }
   .cc-logo { display: block; width: 31mm; height: 31mm; margin: 0 auto 1.6mm; border-radius: 50%; object-fit: contain; }
   .cc-fio { display: block; width: 30mm; height: 2.6mm; margin: 2.2mm auto 1.6mm; }
   .cc-subtitulo { font-size: .85em; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--cinza); }
@@ -506,8 +502,8 @@ const CSS_CARDAPIO_COMPACTO = `
   .cc-canto--br { bottom: 3mm; right: 3mm; transform: scale(-1, -1); }
   .cc-categoria {
     break-after: avoid-column; break-inside: avoid; margin: calc(3.6mm * var(--u)) 0 calc(2mm * var(--u));
-    padding: calc(1.6mm * var(--u)) 3mm; border-radius: 2.2mm; background: var(--rose-claro);
-    font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: 1.15em; color: var(--vinho);
+    padding: calc(1.6mm * var(--u)) 3mm; border-radius: 2.2mm; background: var(--framboesa-claro);
+    font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: 1.15em; color: var(--chocolate);
   }
   .cc-categoria-desc { margin-top: .5mm; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: .66em; line-height: 1.35; color: var(--desc); }
   .cc-grupo { break-inside: avoid; }
@@ -515,46 +511,46 @@ const CSS_CARDAPIO_COMPACTO = `
   .cardapio-compacto[data-modo="b"] .cc-itens, .cardapio-compacto[data-modo="c"] .cc-itens { column-fill: auto; height: 100%; }
   .cardapio-compacto[data-modo="c"] .cc-grupo { break-inside: auto; }
   .cc-grupo:first-child .cc-categoria { margin-top: 0; }
-  .cc-item { break-inside: avoid; padding: calc(1.7mm * var(--u)) 0; border-bottom: .25mm solid #fbeaee; }
+  .cc-item { break-inside: avoid; padding: calc(1.7mm * var(--u)) 0; border-bottom: .25mm solid #efe0cc; }
   .cc-item-linha1 { display: flex; align-items: baseline; justify-content: space-between; gap: 3mm; }
-  .cc-item-nome { min-width: 0; flex: 1 1 auto; font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: .98em; line-height: 1.25; color: var(--vinho); }
+  .cc-item-nome { min-width: 0; flex: 1 1 auto; font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: .98em; line-height: 1.25; color: var(--chocolate); }
   .cc-item-peso { margin-left: 1.8mm; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: .72em; color: var(--desc); white-space: nowrap; }
-  .cc-item-preco { flex-shrink: 0; font-weight: 600; font-size: .92em; color: var(--vinho); white-space: nowrap; }
+  .cc-item-preco { flex-shrink: 0; font-weight: 600; font-size: .92em; color: var(--chocolate); white-space: nowrap; }
   /* Descrições e composições de kits precisam aparecer por inteiro no impresso.
      O encaixe mede a altura real e reduz a escala quando as linhas quebram. */
   .cc-item-desc { font-size: .78em; color: var(--desc); line-height: 1.35; margin-top: .6mm; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
   .cc-item-selo {
     display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
     margin-left: 1.5mm; height: 2em; padding: 0 1.8mm .1em; border-radius: 999px; vertical-align: middle;
-    background: var(--rose-claro); border: .25mm solid var(--rose); color: var(--vinho);
+    background: var(--framboesa-claro); border: .25mm solid var(--framboesa); color: var(--chocolate);
     font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: .62em; line-height: 1; letter-spacing: .02em; white-space: nowrap;
   }
   .cc-item-selo--encomenda { margin: 1mm 0 0; background: #fdf0d5; border-color: #e8c179; color: #8a5a00; }
 
   /* Rodapé: QR do cardápio online (ou mensagem + contato) */
-  .cc-rodape { margin: 5mm 8mm 0; padding: 3.2mm 4mm; border: .3mm solid var(--rose); border-radius: 3mm; background: #fff; display: flex; align-items: center; gap: 4mm; }
+  .cc-rodape { margin: 5mm 8mm 0; padding: 3.2mm 4mm; border: .3mm solid var(--framboesa); border-radius: 3mm; background: #fff; display: flex; align-items: center; gap: 4mm; }
   .cc-rodape-qr { width: 21mm; height: 21mm; flex-shrink: 0; }
   .cc-rodape-qr svg { width: 100%; height: 100%; display: block; }
   .cc-rodape-texto { flex: 1; min-width: 0; }
-  .cc-rodape-titulo { font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: 1.1em; line-height: 1.2; color: var(--vinho); }
+  .cc-rodape-titulo { font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: 1.1em; line-height: 1.2; color: var(--chocolate); }
   .cc-rodape-link { font-size: .72em; color: var(--desc); word-break: break-all; margin-top: 1mm; }
   .cc-rodape-simples { margin: 5mm 8mm 0; text-align: center; }
-  .cc-rodape-simples .msg { font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: 1.1em; color: var(--vinho); }
+  .cc-rodape-simples .msg { font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: 1.1em; color: var(--chocolate); }
   .cc-rodape-simples .contato { font-size: .8em; color: var(--desc); margin-top: 1mm; }
 `
 
 // Filete ornamental (o mesmo dos cardápios publicados): linha, losango, linha
-const FIO_ORNAMENTO_SVG = `<svg class="cc-fio" viewBox="0 0 120 10" aria-hidden="true"><path d="M0 5H46M74 5H120" stroke="#e39bad" stroke-width="1" fill="none"/><path d="M60 .5L64.5 5 60 9.5 55.5 5z" fill="#e39bad"/></svg>`
+const FIO_ORNAMENTO_SVG = `<svg class="cc-fio" viewBox="0 0 120 10" aria-hidden="true"><path d="M0 5H46M74 5H120" stroke="#c07a3e" stroke-width="1" fill="none"/><path d="M60 .5L64.5 5 60 9.5 55.5 5z" fill="#c07a3e"/></svg>`
 
 // Arabesco de canto (desenhado só no canto superior esquerdo; os outros 3 são espelhados por CSS)
-const CANTO_ARABESCO_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#e39bad" stroke-linecap="round" stroke-linejoin="round">
+const CANTO_ARABESCO_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#c07a3e" stroke-linecap="round" stroke-linejoin="round">
   <path d="M4 4 H66 M4 4 V66" stroke-width="1.4"/>
   <path d="M10 10 H44 M10 10 V44" stroke-width=".7"/>
   <path d="M18 18 C18 38 42 38 42 22 C42 12 29 12 29 20 C29 26 36 26 36 21" stroke-width="1.3"/>
   <path d="M50 4 C55 14 66 15 74 9 M4 50 C14 55 15 66 9 74" stroke-width="1"/>
   <path d="M60 4 C63 10 70 12 78 8 M4 60 C10 63 12 70 8 78" stroke-width=".7"/>
   <path d="M22 50 C24 44 30 42 34 46 C30 48 28 52 22 50 Z M50 22 C44 24 42 30 46 34 C48 30 52 28 50 22 Z" stroke-width=".9"/>
-  </g><g fill="#e39bad"><circle cx="4" cy="4" r="2.4"/><circle cx="82" cy="6" r="1.6"/><circle cx="6" cy="82" r="1.6"/><circle cx="50" cy="50" r="1.4"/></g></svg>`
+  </g><g fill="#c07a3e"><circle cx="4" cy="4" r="2.4"/><circle cx="82" cy="6" r="1.6"/><circle cx="6" cy="82" r="1.6"/><circle cx="50" cy="50" r="1.4"/></g></svg>`
 const CANTOS_HTML = ['tl', 'tr', 'bl', 'br'].map(c => `<div class="cc-canto cc-canto--${c}">${CANTO_ARABESCO_SVG}</div>`).join('')
 
 function renderItemCompacto(item, mostrarPeso = false, mostrarDescricao = true) {
@@ -954,12 +950,8 @@ async function getHtml2Canvas() {
   })
 }
 
-// Unificado com a identidade visual do resto do app (main.css): mesma dupla
-// de fontes usada em todas as outras telas — Plus Jakarta Sans pro corpo,
-// Caveat (manuscrita) pros títulos/destaques — em vez das serifadas
-// Playfair Display / Cormorant Garamond que só o cardápio usava antes.
-// Página de pedido usa só Young Serif + Plus Jakarta Sans (o resto da URL
-// acima é do cardápio impresso/PDF, que tem identidade própria).
+// Mesma dupla de fontes do resto do app: Young Serif nos títulos e
+// Plus Jakarta Sans no corpo (página de pedido e cardápio impresso).
 const GOOGLE_FONTS_URL = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Young+Serif&display=swap'
 
 // O CSS_CARDAPIO carrega essas fontes via @import — funciona bem na tela
@@ -990,10 +982,7 @@ export function garantirFontesCarregadas() {
   }).then(async () => {
     try {
       await Promise.all([
-        document.fonts.load('700 30pt "Gelasio"'),
-        document.fonts.load('italic 700 30pt "Cormorant Garamond"'),
-        document.fonts.load('700 30pt "Caveat"'),
-        document.fonts.load('600 15pt "Caveat"'),
+        document.fonts.load('400 30pt "Young Serif"'),
         document.fonts.load('700 12pt "Plus Jakarta Sans"'),
         document.fonts.load('800 12pt "Plus Jakarta Sans"'),
       ])

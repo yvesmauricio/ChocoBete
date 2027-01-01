@@ -33,13 +33,6 @@
   Cache-Control: no-cache, must-revalidate
   Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
 
-# Compatibilidade das páginas antigas já publicadas (sem asset versionado,
-# com classes que o gerador atual não emite): revalida a cada visita
-# (304 se não mudou), então um deploy novo já vale na hora pra quem abre o link.
-# Gerado do CSS consolidado + camada legada; ver functions/_lib/servir.js.
-/tema-atelier.css
-  Cache-Control: no-cache, must-revalidate
-
 # Versão publicada: o app consulta pra saber se há atualização. Nunca pode vir de cache.
 /version.json
   Cache-Control: no-store

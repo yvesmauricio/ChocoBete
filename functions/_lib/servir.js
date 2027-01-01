@@ -5,35 +5,30 @@
 // público espelha os tokens em src/assets/cardapio-publico.css, asset
 // /cardapio-publico-v12.css|js). Não há segundo tema.
 //
-// Compatibilidade (não é tema duplicado): página antiga já publicada
-// continua abrindo sem republicar —
-//   1. referência a asset versionado antigo (v1–v10, removidos do repo)
-//      é reescrita aqui para o v12, o único que existe;
-//   2. página sem asset versionado (HTML com <style> embutido e classes
-//      que o gerador atual não emite: .ip-capa/.ip-passos/.vitrine…)
-//      recebe o <link> de /tema-atelier.css, gerado do mesmo CSS
-//      consolidado + camada legada (src/assets/cardapio-legado.css).
-//      O <link> entra DEPOIS do <style> inline e prevalece. Os arquivos
-//      estáticos de reserva (public/pedido-diaadia.html e
-//      pedido-festa.html) linkam o tema pelo mesmo motivo.
-// Só dá pra apagar tema/legado quando os dois cardápios forem
-// republicados no gerador atual E os estáticos de reserva forem
-// regenerados — até lá, remover quebraria o link que o cliente abre.
+// Compatibilidade: página antiga já publicada continua abrindo sem
+// republicar — referência a asset versionado antigo (v1–v10, removidos
+// do repo) ou ao tema antigo (/tema-atelier.css, removido) é reescrita
+// aqui para o v12, o único que existe; página sem asset nenhum recebe
+// o <link> do v12 depois do <style> inline, que prevalece sobre ele.
+// Os estáticos de reserva (public/pedido-diaadia.html e
+// pedido-festa.html) já foram regenerados no gerador atual.
 import { CSP_CARDAPIO } from './csp.js'
 import { TENANT_PADRAO } from './tenant.js'
 
-const LINK_TEMA = '<link rel="stylesheet" href="/tema-atelier.css">'
+const LINK_ASSET = '<link rel="stylesheet" href="/cardapio-publico-v12.css">'
 const ASSET_ATUAL = 'v12'
 
 export function injetarTema(html) {
   // Asset antigo não existe mais no deploy: aponta pro atual (mesma
   // família de markup; o JS/CSS evoluiu sem trocar os ganchos).
-  const atualizado = html.replace(/\/cardapio-publico-v\d+\.(css|js)/g,
-    (trecho, ext) => trecho.includes(`-${ASSET_ATUAL}.`) ? trecho : `/cardapio-publico-${ASSET_ATUAL}.${ext}`)
-  if (atualizado.includes('/tema-atelier.css') || /\/cardapio-publico-v\d+\.css/.test(atualizado)) return atualizado
+  const atualizado = html
+    .replace(/\/tema-atelier\.css/g, `/cardapio-publico-${ASSET_ATUAL}.css`)
+    .replace(/\/cardapio-publico-v\d+\.(css|js)/g,
+      (trecho, ext) => trecho.includes(`-${ASSET_ATUAL}.`) ? trecho : `/cardapio-publico-${ASSET_ATUAL}.${ext}`)
+  if (/\/cardapio-publico-v\d+\.css/.test(atualizado)) return atualizado
   const i = atualizado.lastIndexOf('</head>')
   if (i === -1) return atualizado
-  return atualizado.slice(0, i) + LINK_TEMA + '\n' + atualizado.slice(i)
+  return atualizado.slice(0, i) + LINK_ASSET + '\n' + atualizado.slice(i)
 }
 
 export async function servirCardapio(id, { env, next }) {

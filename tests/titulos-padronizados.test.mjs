@@ -28,7 +28,7 @@ function arquivos(dir) {
 // App inteiro, menos a página pública (escala própria) e a miniatura
 // de mapa de etiquetas (texto de 5px impresso, não é leitura).
 const fontesApp = arquivos(new URL('../src', import.meta.url).pathname)
-  .filter((p) => !/cardapio-(publico|legado)\.css$/.test(p) && !p.includes('/icones/') && !p.endsWith('EtqFolhaMapa.vue'))
+  .filter((p) => !/cardapio-publico\.css$/.test(p) && !p.includes('/icones/') && !p.endsWith('EtqFolhaMapa.vue'))
   .map((p) => [p.split('/src/')[1], readFileSync(p, 'utf8')])
 
 test('tokens únicos de título e rótulo existem', () => {

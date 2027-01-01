@@ -41,8 +41,7 @@ arquivo que ainda não existe, ou as imagens ficam embutidas em base64
 - A página do cardápio é uma **casca fina** (dados: itens, preços, Pix),
   servida com `no-cache` — preço novo vale na hora.
 - CSS/JS compartilhados (`/cardapio-publico-v12.css|js`, único asset;
-  página antiga guardada no D1 é reescrita pra ele ao servir, e página
-  sem asset usa `/tema-atelier.css` de compatibilidade) têm nome
+  página antiga guardada no D1 é reescrita pra ele ao servir) têm nome
   versionado e cache de 1 ano: baixam uma vez.
 - As fotos vão para o R2 e são servidas por URL com cache de 1 ano
   (ver "R2" abaixo). Se o upload de uma foto falhar, ela continua
@@ -96,7 +95,6 @@ criar política **Bypass (Everyone)** para os caminhos públicos:
 
 - `/pedido*` (páginas do cardápio, com e sem `.html`)
 - `/cardapio-publico-*` (CSS/JS compartilhados)
-- `/tema-atelier.css`
 - `/api/pedido*` (envio do pedido pelo cliente)
 - `/api/foto-publica/*` (fotos do cardápio no R2)
 - `/privacidade.html`
