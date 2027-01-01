@@ -1,11 +1,12 @@
 // Primeira tela (/pedido): o arquivo estático, com as fotos escolhidas no app (se houver).
 import { limparFotos, aplicarFotos } from './_lib/capa.js'
 import { CSP_CAPA } from './_lib/csp.js'
+import { TENANT_PADRAO } from './_lib/tenant.js'
 
 export async function onRequestGet({ request, env, next }) {
   let fotos = null
   try {
-    const row = await env.DB.prepare("SELECT html FROM cardapios WHERE id = 'capa'").first()
+    const row = await env.DB.prepare("SELECT html FROM cardapios WHERE tenant_id = ? AND id = 'capa'").bind(TENANT_PADRAO).first()
     if (row?.html) fotos = limparFotos(JSON.parse(row.html))
   } catch { /* D1 fora do ar: usa a página como está */ }
 

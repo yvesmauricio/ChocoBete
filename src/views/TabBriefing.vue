@@ -148,10 +148,8 @@
 
       </template>
 
-      <div v-else class="empty-state">
-        <i class="fas fa-clipboard"></i>
-        <p>Toque nas receitas acima para montar o pedido do dia e ver os insumos a separar.</p>
-      </div>
+      <EstadoVazio v-else variante="destaque" class="empty-state" icone="fas fa-clipboard"
+        texto="Toque nas receitas acima para montar o pedido do dia e ver os insumos a separar." />
 
     </div>
 
@@ -176,6 +174,7 @@
 
 <script setup>
 import TelaHeader from '../components/TelaHeader.vue'
+import EstadoVazio from '../components/ui/EstadoVazio.vue'
 import { ref, computed, reactive, onUnmounted } from 'vue'
 import { useStore } from '../store.js'
 import { fmtQtd as fmtQ, normalizar } from '../utils.js'
@@ -454,7 +453,7 @@ onUnmounted(() => {
 .pedido-lista { display:flex; flex-direction:column; gap:6px; }
 .pedido-item { display:flex; align-items:center; justify-content:space-between; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md); padding:10px 12px; gap:8px; }
 .pedido-info { flex:1; min-width:0; }
-.pedido-nome { display:block; font-size:var(--fs-md); font-weight:700; color:var(--brown); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pedido-nome { display:block; font-size:var(--fs-md); font-weight:700; color:var(--brown); white-space:normal; overflow-wrap:break-word; word-break:normal; hyphens:none; line-height:1.3; }
 .pedido-sub  { font-size: var(--fs-sm); color:var(--muted); }
 .qty-ctrl { display:flex; align-items:center; gap:10px; background:var(--bg); border:1px solid var(--border); border-radius:var(--r-xl); padding:3px; flex-shrink:0; }
 .btn-q { width:30px; height:30px; border:none; background:var(--surface); border-radius:50%; font-size:var(--fs-2xl); font-weight:700; color:var(--gold-dark);  cursor:pointer; display:flex; align-items:center; justify-content:center; }
@@ -494,10 +493,10 @@ onUnmounted(() => {
 /* ── Ações ── */
 .briefing-actions { display:grid; grid-template-columns:1fr 1.3fr; gap:10px; }
 
-/* ── Empty ── */
-.empty-state { display:flex; flex-direction:column; align-items:center; gap:12px; padding:48px 24px; color:var(--muted); text-align:center; }
-.empty-state i { font-size:var(--fs-7xl); opacity:.35; }
-.empty-state p { font-size:var(--fs-md); line-height:1.5; max-width:260px; }
+/* ── Empty: EstadoVazio destaque + delta (respiro maior, ícone apagado) ── */
+.empty-state.estado-vazio { gap:12px; padding:48px 24px; }
+.empty-state.estado-vazio :deep(i) { color:var(--muted); opacity:.35; margin-bottom:0; }
+.empty-state.estado-vazio :deep(p) { max-width:260px; }
 
 /* ── Stepper flutuante ── */
 .stepper-pop { position:fixed; z-index:var(--z-critical); display:flex; align-items:center; background:var(--brown-dark); border-radius:var(--r-xl); box-shadow:0 8px 24px rgba(0,0,0,.25); padding:4px; touch-action:none; }

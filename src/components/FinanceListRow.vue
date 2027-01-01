@@ -81,9 +81,11 @@ const variantClass = computed(() => ({
   font-size: var(--fs-md);
   font-weight: 500;
   color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+  line-height: 1.3;
 }
 
 .finance-row-sub {

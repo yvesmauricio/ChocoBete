@@ -119,11 +119,12 @@ import { computed } from 'vue'
 import { R$, fmtQtd as fmtQ, parseMoney } from '../utils.js'
 import { hojeLocal, dataValida } from '../modules/validade.js'
 import { dataCompraInput, validadeCompraInput } from '../composables/useModalCompra.js'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 
 const hoje = hojeLocal()
 const compraRetroativa = computed(() => dataValida(dataCompraInput.value) && dataCompraInput.value < hoje)
 
-defineProps({
+const props = defineProps({
   modalPreco: { type: Object, default: null },
   fecharModalPreco: { type: Function, required: true },
   onPrecoEmbInput: { type: Function, required: true },
@@ -141,6 +142,9 @@ const fracValor = defineModel('fracValor', { type: String, required: true })
 const fracQtd = defineModel('fracQtd', { type: String, required: true })
 const fracResultado = defineModel('fracResultado', { type: Number, required: true })
 const qtdEntradaInput = defineModel('qtdEntradaInput', { type: String, required: true })
+
+// "Voltar" do Android fecha a folha de compra, sem gravar nada.
+useVoltarAndroid(computed(() => !!props.modalPreco), () => props.fecharModalPreco())
 </script>
 
 <style scoped>

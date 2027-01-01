@@ -37,11 +37,12 @@ export async function imprimirEtiquetasProducao(s, confirm, itens) {
   const modelo = modeloAtual(s.company)
   let startPos = lerPosicao(s.company, modelo) - 1
   if (startPos > 0) {
-    const continuar = await confirm.ask(
+    const escolhaFolha = await confirm.ask(
       `A próxima etiqueta livre é a ${startPos + 1}. Toque em "Continuar" para reaproveitar a folha atual ou em "Nova folha" para recomeçar da primeira etiqueta.`,
-      { title: 'Como deseja imprimir?', icon: 'fas fa-tags', type: 'primary', confirmLabel: 'Continuar', cancelLabel: 'Nova folha' }
+      { title: 'Como deseja imprimir?', icon: 'fas fa-tags', type: 'primary', confirmLabel: 'Continuar', alternativaLabel: 'Nova folha', cancelLabel: 'Agora não' }
     )
-    if (!continuar) startPos = 0
+    if (!escolhaFolha) return { ok: false, cancelado: true } // saída neutra: não imprime
+    if (escolhaFolha !== true) startPos = 0
   }
 
   // Com template: fabricação = hoje, lote automático do dia, quantidade da linha

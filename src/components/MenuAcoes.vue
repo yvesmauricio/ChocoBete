@@ -23,7 +23,8 @@
 </template>
 
 <script setup>
-import { ref, watch, nextTick } from 'vue'
+import { ref, watch, nextTick, computed } from 'vue'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 
 const props = defineProps({
   aberto: { type: Boolean, default: false },
@@ -32,7 +33,10 @@ const props = defineProps({
   // [{ id, rotulo, icone, perigo? }]
   acoes: { type: Array, default: () => [] },
 })
-defineEmits(['fechar', 'escolher'])
+const emit = defineEmits(['fechar', 'escolher'])
+
+// "Voltar" do Android fecha a folha, sem escolher ação nenhuma.
+useVoltarAndroid(computed(() => props.aberto), () => emit('fechar'))
 
 const folha = ref(null)
 watch(() => props.aberto, async (aberto) => {
@@ -47,8 +51,8 @@ watch(() => props.aberto, async (aberto) => {
 .ma-sheet { width: min(480px,100%); max-height: 88dvh; overflow: auto; background: var(--bg); border-radius: var(--r-xl); padding: 16px; color: var(--brown-dark); outline: none; font-synthesis: none; }
 .ma-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 8px; }
 .ma-txt { min-width: 0; }
-.ma-head h3 { margin: 0; font: 400 var(--fs-4xl)/1.25 var(--font-display); overflow-wrap: anywhere; }
-.ma-head p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--ink-soft); overflow-wrap: anywhere; }
+.ma-head h3 { margin: 0; font: var(--titulo-peso) var(--titulo-tamanho)/var(--titulo-linha) var(--titulo-fonte); overflow-wrap: normal; word-break: normal; hyphens: none; }
+.ma-head p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--ink-soft); overflow-wrap: break-word; }
 .ma-close { width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--border2); background: var(--surface); color: var(--brown-dark); font-size: var(--fs-xl); cursor: pointer; }
 .ma-lista { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
 .ma-lista li + li { border-top: 1px solid var(--border); }
@@ -57,6 +61,5 @@ watch(() => props.aberto, async (aberto) => {
 .ma-acao:active { background: var(--gold-bg); }
 .ma-acao--perigo, .ma-acao--perigo i { color: var(--red); }
 .ma-close:focus-visible, .ma-acao:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: -3px; }
-@media (min-width: 700px) { .ma-backdrop { align-items: center; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>

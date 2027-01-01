@@ -1,5 +1,5 @@
 <template>
-  <BaseModal :title="kitAberto ? (kitAberto.nome || 'Novo kit') : 'Montar kit'" eyebrow="Kits" @close="voltar">
+  <BaseModal :title="kitAberto ? (kitAberto.nome || 'Novo kit') : 'Montar Kits'" @close="voltar">
     <div ref="corpoEl" class="km-corpo">
       <p v-if="!kitAberto" class="hint">Estes são os kits prontos. Toque em um para ver e ajustar, ou crie um novo no botão abaixo. O preço de venda é sempre em reais inteiros.</p>
 
@@ -39,11 +39,11 @@
           </div>
           <div v-show="passo === 'caixa'" class="km-passo">
           <div class="km-intro"><b>1 · A caixa</b><span>Como chama, quantas unidades cabem e o que pode entrar?</span></div>
-          <label class="fg"><span class="label">Nome do kit</span><input class="input" v-model="f.nome" placeholder="Ex.: Caixa 5 trufas 30g" /></label>
-        <label class="fg">
-          <span class="label">Quantas unidades cabem</span>
-          <input class="input" type="number" inputmode="decimal" min="1" max="60" v-model.number="f.capacidade" />
-        </label>
+          <CampoTexto :id="`km-nome-${f.id}`" v-model="f.nome" rotulo="Nome do kit" placeholder="Ex.: Caixa 5 trufas 30g" />
+          <CampoNumero :id="`km-capacidade-${f.id}`" v-model="f.capacidade" rotulo="Quantas unidades cabem" min="1" max="60" />
+
+          <!-- Categorias (seleção múltipla) e foto não migram: CampoSelecao/
+               BuscaChips são seleção única e não há campo de foto único. -->
 
         <div class="fg">
           <span class="label">Quais categorias podem entrar</span>
@@ -73,16 +73,11 @@
           <div v-show="passo === 'embalagem'" class="km-passo">
           <div class="km-intro"><b>2 · Quanto custa embalar</b><span>É o seu gasto com caixa e laço. Não é o que o cliente paga — isso é o próximo passo.</span></div>
 
-        <label class="fg">
-          <span class="label">{{ temItensEmbalagem(f) ? 'Outros custos de embalagem (R$/kit)' : 'Custo das embalagens (R$/kit)' }}</span>
-          <div class="input-with-prefix">
-            <span class="input-prefix">R$</span>
-            <CampoMoeda class="input input-prefixed" v-model="f.custo_embalagem" />
-          </div>
-          <span class="hint">{{ temItensEmbalagem(f)
+        <CampoNumero :id="`km-custo-embalagem-${f.id}`" v-model="f.custo_embalagem" prefixo="R$" moeda
+          :rotulo="temItensEmbalagem(f) ? 'Outros custos de embalagem (R$/kit)' : 'Custo das embalagens (R$/kit)'"
+          :dica="temItensEmbalagem(f)
             ? 'Soma com a caixa e os extras abaixo — use só pro que não está itemizado (ex.: um laço avulso).'
-            : 'Valor fechado, sem detalhar item a item. Ex.: gasta uns R$ 2,00 de caixa e laço, lança 2,00 aqui e pronto.' }}</span>
-        </label>
+            : 'Valor fechado, sem detalhar item a item. Ex.: gasta uns R$ 2,00 de caixa e laço, lança 2,00 aqui e pronto.'" />
 
         <div v-if="resumoMontagem(f)" class="km-montagem">
           <span>Cobrado do cliente <b>{{ rs(resumoMontagem(f).cobrado) }}</b></span>
@@ -90,38 +85,28 @@
           <span>= sobra <b :class="resumoMontagem(f).sobra < 0 ? 'km-neg' : 'km-pos'">{{ rs(resumoMontagem(f).sobra) }}</b></span>
         </div>
 
-        <label class="fg">
-          <span class="label">Caixa do cadastro (opcional, custo exato)</span>
-          <select class="input" v-model="f.caixa_uuid">
-            <option value="">— nenhuma —</option>
-            <option v-for="p in embalagens" :key="p.uuid" :value="p.uuid">{{ p.nome }}</option>
-          </select>
-        </label>
+        <CampoSelecao :id="`km-caixa-${f.id}`" v-model="f.caixa_uuid" rotulo="Caixa do cadastro (opcional, custo exato)" :opcoes="opcoesCaixa" />
 
         <div class="fg">
           <span class="label">Laço / fita / etiqueta (opcional, custo exato)</span>
           <div v-for="(e, ei) in f.extras" :key="ei" class="km-linha">
-            <select class="input km-flex" v-model="e.uuid"><option v-for="p in embalagens" :key="p.uuid" :value="p.uuid">{{ p.nome }}</option></select>
-            <input class="input km-qtd" type="number" inputmode="decimal" min="0" v-model.number="e.qtd" :title="'quantidade em ' + unidadeDe(e.uuid)" />
+            <CampoSelecao v-model="e.uuid" class="km-flex km-extra-sel" :opcoes="opcoesEmbalagens" />
+            <CampoNumero v-model="e.qtd" class="input km-qtd" min="0" :title="'quantidade em ' + unidadeDe(e.uuid)" />
             <span class="hint">{{ unidadeDe(e.uuid) }}</span>
             <button type="button" class="btn-icon danger km-x" title="Remover extra" @click="f.extras.splice(ei, 1)"><i class="fas fa-xmark"></i></button>
           </div>
           <button type="button" class="btn-add-outline" @click="f.extras.push({ uuid: embalagens[0]?.uuid || '', qtd: 1 })" :disabled="!embalagens.length"><i class="fas fa-plus"></i> Adicionar extra</button>
         </div>
 
-        <label class="fg">
-          <span class="label">Custo do tempo de montar (R$/kit, opcional)</span>
-          <div class="input-with-prefix">
-            <span class="input-prefix">R$</span>
-            <CampoMoeda class="input input-prefixed" v-model="f.montagem" />
-          </div>
-          <span class="hint">Só se quiser contar seu tempo como custo. Se a sobra do adicional já paga esse trabalho, deixe zerado. A mão de obra dos sabores já entra no custo deles.</span>
-        </label>
+        <CampoNumero :id="`km-montagem-${f.id}`" v-model="f.montagem" rotulo="Custo do tempo de montar (R$/kit, opcional)" prefixo="R$" moeda
+          dica="Só se quiser contar seu tempo como custo. Se a sobra do adicional já paga esse trabalho, deixe zerado. A mão de obra dos sabores já entra no custo deles." />
 
 
           </div>
           <div v-show="passo === 'preco'" class="km-passo">
           <div class="km-intro"><b>3 · Quanto cobrar</b><span>O que o cliente paga pela montagem, além dos sabores.</span></div>
+        <!-- "Como cobrar" fica em chips: o segmented do CampoSelecao
+             tem outro visual, trocar mudaria a tela. -->
         <div class="fg">
           <span class="label">Como cobrar</span>
           <div class="km-chips">
@@ -130,15 +115,9 @@
           </div>
         </div>
 
-        <label class="fg">
-          <span class="label">{{ f.preco_modo === 'soma' ? 'Adicional cobrado do cliente (R$/kit)' : 'Preço do kit (R$)' }}</span>
-          <div class="input-with-prefix">
-            <span class="input-prefix">R$</span>
-            <CampoMoeda v-if="f.preco_modo === 'soma'" class="input input-prefixed" v-model="f.adicional" />
-            <CampoMoeda v-else class="input input-prefixed" v-model="f.preco_fixo" />
-          </div>
-          <span v-if="f.preco_modo === 'soma'" class="hint">Somado ao preço dos sabores. Ex.: 2 trufas de R$ 7,00 + R$ 5,00 de adicional = kit de R$ 19,00. O custo das embalagens fica no passo 2 (Embalagem).</span>
-        </label>
+        <CampoNumero v-if="f.preco_modo === 'soma'" :id="`km-adicional-${f.id}`" v-model="f.adicional" rotulo="Adicional cobrado do cliente (R$/kit)" prefixo="R$" moeda
+          dica="Somado ao preço dos sabores. Ex.: 2 trufas de R$ 7,00 + R$ 5,00 de adicional = kit de R$ 19,00. O custo das embalagens fica no passo 2 (Embalagem)." />
+        <CampoNumero v-else :id="`km-preco-fixo-${f.id}`" v-model="f.preco_fixo" rotulo="Preço do kit (R$)" prefixo="R$" moeda />
 
         <div v-if="resumoMontagem(f)" class="km-montagem">
           <span>Cobrado do cliente <b>{{ rs(resumoMontagem(f).cobrado) }}</b></span>
@@ -146,9 +125,8 @@
           <span>= sobra <b :class="resumoMontagem(f).sobra < 0 ? 'km-neg' : 'km-pos'">{{ rs(resumoMontagem(f).sobra) }}</b></span>
         </div>
 
-        <label class="fg"><span class="label">Lucro que você quer (% da venda)</span><input class="input" type="number" inputmode="decimal" min="0" max="90" v-model.number="f.margem" />
-          <span class="hint">Mesma régua da margem das Receitas (boa: 50–65%), mas aqui é a meta do kit inteiro, já com caixa e extras. No Preço Certo a “sobra” é menor porque desconta custos fixos e fiado.</span>
-        </label>
+        <CampoNumero :id="`km-margem-${f.id}`" v-model="f.margem" rotulo="Lucro que você quer (% da venda)" min="0" max="90"
+          dica="Mesma régua da margem das Receitas (boa: 50–65%), mas aqui é a meta do kit inteiro, já com caixa e extras. No Preço Certo a “sobra” é menor porque desconta custos fixos e fiado." />
             <button v-if="analise(f).sabores.length" type="button" class="btn btn-secondary btn-full" @click="aplicar(f)">
               Usar {{ R$(analise(f).sugerido) }} {{ f.preco_modo === 'fixo' ? 'como preço' : 'de adicional' }} (garante {{ f.margem }}%)
             </button>
@@ -187,8 +165,8 @@
           </template>
 
           <div v-if="presente?.kit === f.id" class="km-res">
-            <label class="fg"><span class="label">Nome do presente</span><input class="input" v-model="presente.nome" placeholder="Ex.: Caixa de Natal" /></label>
-            <label class="fg"><span class="label">Preço de venda (R$)</span><CampoMoeda class="input" v-model="presente.preco" /></label>
+            <CampoTexto id="km-presente-nome" v-model="presente.nome" rotulo="Nome do presente" placeholder="Ex.: Caixa de Natal" />
+            <CampoNumero id="km-presente-preco" v-model="presente.preco" rotulo="Preço de venda (R$)" moeda />
             <button type="button" class="btn btn-secondary btn-full" :disabled="criando" @click="criarPresente(f)">Criar presente</button>
           </div>
           <template v-else>
@@ -202,11 +180,8 @@
         </div>
       </div>
 
-      <div v-if="!kitAberto && !lista.length" class="sheet-card km-vazio">
-        <i class="fas fa-gift" aria-hidden="true"></i>
-        <strong>Nenhum kit ainda</strong>
-        <small>Toque em "Novo kit" para criar a primeira caixa.</small>
-      </div>
+      <EstadoVazio v-if="!kitAberto && !lista.length" variante="mini" class="sheet-card km-vazio"
+        icone="fas fa-gift" titulo="Nenhum kit ainda" texto='Toque em "Novo kit" para criar a primeira caixa.' />
 
       <div v-if="!kitAberto" class="sheet-card sheet-body">
         <div class="fg">
@@ -229,6 +204,8 @@
 
     </div>
 
+    <!-- Rodapé próprio, sem RodapeSalvar: é o passo a passo
+         (Voltar/Salvar/Continuar), não Cancelar/Salvar/Excluir. -->
     <template #foot>
       <button v-if="!kitAberto" type="button" class="btn btn-primary btn-full" @click="adicionarKit"><i class="fas fa-plus"></i> Novo kit</button>
       <template v-else>
@@ -244,7 +221,10 @@
 <script setup>
 import { ref, computed } from 'vue'
 import BaseModal from './BaseModal.vue'
-import CampoMoeda from './CampoMoeda.vue'
+import CampoTexto from './ui/CampoTexto.vue'
+import CampoNumero from './ui/CampoNumero.vue'
+import CampoSelecao from './ui/CampoSelecao.vue'
+import EstadoVazio from './ui/EstadoVazio.vue'
 import { useStore } from '../store.js'
 import { R$ } from '../utils.js'
 import { useConfirm } from '../composables/useConfirm.js'
@@ -309,6 +289,8 @@ async function aoEscolherCapa(e) {
 
 const categorias = computed(() => [...new Set(props.itens.map(i => i.categoria))])
 const embalagens = computed(() => (s.produtos || []).filter(p => p.tipo === 'embalagem' && p.ativo !== false))
+const opcoesEmbalagens = computed(() => embalagens.value.map(p => ({ valor: p.uuid, rotulo: p.nome })))
+const opcoesCaixa = computed(() => [{ valor: '', rotulo: '— nenhuma —' }, ...opcoesEmbalagens.value])
 const unidadeDe = (uuid) => (s.produtos || []).find(p => p.uuid === uuid)?.unidade_base || ''
 const novo = () => ({ ...FORMATO_DEFAULT(), nome: '' })
 
@@ -524,6 +506,9 @@ const fechar = () => emit('close')
 .km-linha { display: flex; align-items: center; gap: 8px; }
 .km-flex { flex: 1; min-width: 0; }
 .km-qtd { width: 76px; flex-shrink: 0; }
+/* Select do extra sem rótulo: a raiz .fg do CampoSelecao não pode
+   empurrar a linha (a margem de campo é dos blocos com rótulo). */
+.km-extra-sel { margin-bottom: 0; }
 .km-x { flex-shrink: 0; }
 .km-capa { position: relative; height: 96px; border-radius: var(--r-md); overflow: hidden; background: linear-gradient(135deg, #7d3f42, var(--brown-dark)); }
 .km-capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -541,7 +526,7 @@ const fechar = () => emit('close')
 .km-cab-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .km-cab-txt small, .km-sabor small { color: var(--muted); font-size: var(--fs-sm); }
 .km-cab > i { flex-shrink: 0; color: var(--muted); font-size: var(--fs-sm); }
-.km-cab-txt strong { overflow-wrap: anywhere; line-height: 1.25; }
+.km-cab-txt strong { overflow-wrap: break-word; line-height: 1.25; }
 .km-cab-dir { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 .km-montagem { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--cream); font-size: var(--fs-sm); color: var(--muted); }
 .km-montagem b { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -552,9 +537,12 @@ const fechar = () => emit('close')
 .km-badge--verde { background: var(--green-bg); color: var(--green); }
 .km-badge--amarelo { background: var(--orange-bg); color: var(--orange); }
 .km-badge--vermelho { background: var(--red-bg); color: var(--red); }
-.km-vazio { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; text-align: center; color: var(--muted); }
-.km-vazio i { font-size: var(--fs-5xl); color: var(--accent); margin-bottom: 4px; }
-.km-vazio strong { color: var(--ink); }
+/* Delta sobre o EstadoVazio mini: cartão do modal, ícone accent e
+   título forte como sempre foram. */
+.km-vazio.estado-vazio { gap: 4px; padding: 24px 16px; font-size: var(--fs-xl); }
+.km-vazio.estado-vazio :deep(i) { font-size: var(--fs-5xl); color: var(--accent); opacity: 1; margin-bottom: 4px; }
+.km-vazio.estado-vazio :deep(h3) { font-size: var(--fs-xl); color: var(--ink); }
+.km-vazio.estado-vazio :deep(p) { font-size: .83em; }
 .km-off { opacity: .5; pointer-events: none; }
 .km-res-tit { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
 .km-res-tit b { color: var(--ink); }
@@ -562,7 +550,6 @@ const fechar = () => emit('close')
 .km-ponto { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .km-ponto.verde { background: var(--green); } .km-ponto.amarelo { background: var(--gold); } .km-ponto.vermelho { background: var(--red); }
 .km-dentro { display: flex; flex-direction: column; gap: 14px; padding: 0 16px 16px; }
-.km-dentro h4 { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--border); color: var(--brown); font-size: var(--fs-lg); }
 .km-sabor { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .km-sabor small { display: block; }
 .km-sabor em { margin-left: 4px; padding: 1px 7px; border-radius: var(--r-full); background: var(--orange-bg); color: var(--orange); font-size: var(--fs-sm); font-style: normal; font-weight: 800; }

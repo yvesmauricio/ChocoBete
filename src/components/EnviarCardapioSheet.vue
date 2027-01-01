@@ -193,7 +193,7 @@ async function outrosApps() {
 @keyframes ecs-sobe { from { transform: translateY(40px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
 
 .ecs-sheet {
-  width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  width: 100%; max-width: 430px; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
   background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0;
   padding: 8px 18px calc(18px + env(safe-area-inset-bottom));
   display: flex; flex-direction: column; gap: 14px;
@@ -215,7 +215,7 @@ async function outrosApps() {
   position: relative; margin-left: auto; max-width: 92%; padding: 10px 10px 8px;
   background: #dcf8c6; border-radius: var(--r-lg) var(--r-lg) var(--r-xs) var(--r-lg); box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
 }
-.ecs-balao-txt { margin: 0 2px 8px; font-size: var(--fs-lg); line-height: 1.4; color: #1f2a1f; white-space: pre-line; word-break: break-word; }
+.ecs-balao-txt { margin: 0 2px 8px; font-size: var(--fs-lg); line-height: 1.4; color: #1f2a1f; white-space: pre-line; overflow-wrap: break-word; }
 .ecs-cartao { display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: rgba(255, 255, 255, .88); border-radius: var(--r-md); }
 .ecs-cartao-ico { width: 40px; height: 40px; border-radius: var(--r-md); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: var(--fs-xl); color: var(--gold-light); background: linear-gradient(145deg, var(--brown-dark), var(--brown)); }
 .ecs-cartao-txt { min-width: 0; display: flex; flex-direction: column; }

@@ -1,9 +1,7 @@
 <template>
-  <div class="tab-hdr tela-hdr" :class="{ 'tela-hdr--solo': !$slots.default }">
+  <div ref="hdrEl" class="tab-hdr tela-hdr" :class="{ 'tela-hdr--solo': !$slots.default }">
     <div class="tab-hdr-top">
-      <button v-if="voltar" type="button" class="tela-voltar" title="Voltar" aria-label="Voltar" @click="aoClicarVoltar">
-        <i class="fas fa-arrow-left" aria-hidden="true"></i>
-      </button>
+      <BotaoVoltar v-if="voltar" @voltar="aoClicarVoltar" />
       <h2 class="tab-title tela-titulo-txt">{{ titulo }}</h2>
       <div v-if="$slots.acoes" class="tab-actions"><slot name="acoes" /></div>
       <CabecalhoAcoes v-if="!semAcoesGlobais" />
@@ -27,9 +25,15 @@
 //   semAcoesGlobais → telas embutidas/overlay (ex.: Clientes na Caderneta,
 //                     Pedidos em tela cheia) não repetem o sync
 //   slot padrão → segunda linha do cabeçalho (busca padrão, abas, chips…)
-// Ao rolar, o cabeçalho fixo encolhe e ganha divisória (.main--rolando).
+// Ao rolar, o cabeçalho fixo só ganha divisória (.main--rolando): a
+// altura é constante, senão a barra se desloca no meio do gesto.
+// A altura real vai pra --altura-cabecalho no elemento pai da tela:
+// barra secundária fixa (filtros do Financeiro, abas do Cardápio)
+// gruda ABAIXO do cabeçalho, nunca por cima dele.
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useStore } from '../store.js'
 import CabecalhoAcoes from './CabecalhoAcoes.vue'
+import BotaoVoltar from './BotaoVoltar.vue'
 
 const props = defineProps({
   titulo: { type: String, required: true },
@@ -38,6 +42,19 @@ const props = defineProps({
   semAcoesGlobais: { type: Boolean, default: false },
 })
 const s = useStore()
+const hdrEl = ref(null)
+let observador = null
+onMounted(() => {
+  const el = hdrEl.value
+  if (!el || typeof ResizeObserver === 'undefined') return
+  observador = new ResizeObserver(() => {
+    const h = el.offsetHeight
+    // Aba escondida (v-show) mede 0: não apaga a altura já conhecida.
+    if (h > 0) el.parentElement?.style.setProperty('--altura-cabecalho', h + 'px')
+  })
+  observador.observe(el)
+})
+onBeforeUnmount(() => observador?.disconnect())
 
 function aoClicarVoltar() {
   if (props.aoVoltar) return props.aoVoltar()
@@ -47,15 +64,6 @@ function aoClicarVoltar() {
 
 <style scoped>
 .tela-hdr--solo .tab-hdr-top { margin-bottom: 0; }
-.tela-titulo-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tela-voltar {
-  display: grid; place-items: center; flex-shrink: 0;
-  width: 44px; height: 44px; margin: -4px 0 -4px -10px;
-  border: 0; border-radius: 50%; background: transparent;
-  color: var(--ink); font-size: var(--fs-xl); cursor: pointer;
-  transition: background var(--t), transform var(--t);
-}
-.tela-voltar:active { background: var(--accent-soft); transform: scale(.92); }
-.tela-voltar:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.tela-titulo-txt { flex: 1; min-width: min-content; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .tab-actions { flex-shrink: 0; }
 </style>

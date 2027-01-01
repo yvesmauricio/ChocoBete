@@ -1,25 +1,26 @@
 <template>
   <div class="rd">
     <!-- Passos 2 e 3: Voltar com texto -->
-    <button v-if="passoAtual > 1 && passoAtual < 4" type="button" class="btn btn-secondary rd-voltar" @click="emit('voltar')">
+    <button v-if="passoAtual > 1 && passoAtual < 4" type="button" class="btn btn-secondary rd-voltar" :disabled="gerando" @click="emit('voltar')">
       <i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar
     </button>
     <!-- Passo 4: Voltar só com ícone, para sobrar largura aos dois botões de saída -->
-    <button v-if="passoAtual === 4" type="button" class="btn btn-secondary rd-voltar rd-voltar--ico" aria-label="Voltar" @click="emit('voltar')">
+    <button v-if="passoAtual === 4" type="button" class="btn btn-secondary rd-voltar rd-voltar--ico" aria-label="Voltar" :disabled="gerando" @click="emit('voltar')">
       <i class="fas fa-arrow-left" aria-hidden="true"></i>
     </button>
 
-    <button v-if="passoAtual < 4" type="button" class="btn btn-primary rd-main" :disabled="!podeAvancar" @click="emit('avancar')">
+    <button v-if="passoAtual < 4" type="button" class="btn btn-primary rd-main" :disabled="gerando || !podeAvancar" @click="emit('avancar')">
       {{ passoAtual === 2 ? `Continuar (${total})` : 'Continuar' }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
     </button>
 
     <template v-else>
-      <button type="button" class="btn btn-secondary rd-sec" :disabled="!podeGerar" @click="emit('gerar', outroMetodo)">
+      <button type="button" class="btn btn-secondary rd-sec" :disabled="gerando || !podeGerar" @click="emit('gerar', outroMetodo)">
         <i :class="ICONE[outroMetodo]" aria-hidden="true"></i>
         <span>{{ outroMetodo === 'pdf' ? 'PDF / Compartilhar' : 'Imprimir' }}</span>
       </button>
-      <button type="button" class="btn btn-primary rd-main" :disabled="!podeGerar" @click="emit('gerar', metodo)">
-        {{ metodo === 'pdf' ? 'Gerar PDF' : 'Imprimir' }} ({{ folhasTexto }})
+      <button type="button" class="btn btn-primary rd-main" :disabled="gerando || !podeGerar" @click="emit('gerar', metodo)">
+        <template v-if="gerando"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Gerando…</template>
+        <template v-else>{{ metodo === 'pdf' ? 'Gerar PDF' : 'Imprimir' }} ({{ folhasTexto }})</template>
       </button>
     </template>
   </div>
@@ -35,6 +36,7 @@ const props = defineProps({
   total: { type: Number, default: 0 },              // etiquetas escolhidas (aparece em "Continuar (12)")
   metodo: { type: String, default: 'direta' },      // forma lembrada neste aparelho: 'direta' | 'pdf'
   folhasTexto: { type: String, default: '1 folha' },
+  gerando: { type: Boolean, default: false },       // gerando: trava tudo (sem toque duplo)
 })
 const emit = defineEmits(['voltar', 'avancar', 'gerar'])
 

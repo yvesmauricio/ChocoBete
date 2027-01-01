@@ -385,8 +385,4 @@ async function pedirIA() {
 
 .pi-acoes { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .pi-acoes .btn { width: 100%; justify-content: center; }
-@media (min-width: 560px) {
-  .pi-acoes { flex-direction: row; }
-  .pi-acoes .btn { width: auto; flex: 1; }
-}
 </style>

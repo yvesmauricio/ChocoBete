@@ -58,7 +58,7 @@ function escolher(id) {
 .eem-card.is-ativa { border-color: var(--ink); background: var(--accent-soft); }
 .eem-ico { width: 56px; height: 40px; flex-shrink: 0; padding: 3px; border-radius: var(--r-s); background: var(--bg); display: flex; align-items: center; justify-content: center; }
 .eem-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.eem-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); line-height: 1.2; overflow-wrap: anywhere; }
+.eem-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); line-height: 1.2; overflow-wrap: break-word; }
 .eem-desc { font-size: var(--fs-xs); line-height: 1.3; color: var(--muted); }
 .eem-radio { position: relative; width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--border2); background: var(--surface); }
 .eem-card.is-ativa .eem-radio { border-color: var(--ink); }

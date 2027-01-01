@@ -24,26 +24,11 @@
             <i class="fas fa-chevron-right row-chevron"></i>
           </button>
         </div>
-        <div v-else class="empty-mini">
-          <i class="fas" :class="icone(aba)"></i>
-          <span>{{ busca ? 'Nada encontrado.' : aba === 'forma' ? 'Cadastre sua primeira forma' : 'Cadastre sua primeira embalagem' }}</span>
-        </div>
+        <EstadoVazio v-else variante="mini" :icone="'fas ' + icone(aba)"
+          :texto="busca ? 'Nada encontrado.' : aba === 'forma' ? 'Cadastre sua primeira forma' : 'Cadastre sua primeira embalagem'" />
       </template>
 
-      <!-- Consulta: cartões com respiro, um para a foto e outro para a ficha -->
-      <div v-else-if="!editando" class="cf-detalhe">
-        <div v-if="item.foto" class="sheet-card cf-foto"><img :src="item.foto" alt="" /></div>
-        <div class="sheet-card cf-bloco">
-          <div class="form-section-label"><i class="fas" :class="icone(item.tipo)"></i> Ficha técnica</div>
-          <dl class="cf-ficha">
-            <div v-if="item.codigo"><dt>Código de fábrica</dt><dd>{{ item.codigo }}</dd></div>
-            <div v-for="l in ficha" :key="l.r"><dt>{{ l.r }}</dt><dd>{{ l.v }}</dd></div>
-          </dl>
-          <p v-if="!ficha.length && !item.codigo" class="hint">Ficha ainda sem informações.</p>
-        </div>
-      </div>
-
-      <!-- Edição (mesmas seções do cadastro de receitas) -->
+      <!-- Cadastro: abre direto editando (mesmas seções do cadastro de receitas) -->
       <template v-else>
         <div class="form-section cf-sec">
           <div class="form-section-label"><i class="fas fa-tag"></i> Identificação</div>
@@ -76,7 +61,6 @@
 
     <template #foot>
       <button v-if="!item" type="button" class="btn btn-primary" @click="novo(aba)"><i class="fas fa-plus"></i> {{ aba === 'forma' ? 'Nova forma' : 'Nova embalagem' }}</button>
-      <button v-else-if="!editando" type="button" class="btn btn-primary" @click="editando = true"><i class="fas fa-pen"></i> Editar</button>
       <template v-else>
         <button v-if="salvo" type="button" class="btn btn-danger btn-icon-only" title="Excluir" @click="excluir"><i class="fas fa-trash"></i></button>
         <button type="button" class="btn btn-secondary" @click="voltar">Cancelar</button>
@@ -90,6 +74,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import BaseModal from './BaseModal.vue'
+import EstadoVazio from './ui/EstadoVazio.vue'
 import EditorFoto from './EditorFoto.vue'
 import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
@@ -103,7 +88,6 @@ const lista = ref([])
 const item = ref(null)
 const busca = ref('')
 const aba = ref('forma')
-const editando = ref(false)
 const ABAS = [{ id: 'forma', nome: 'Formas' }, { id: 'embalagem', nome: 'Embalagens' }]
 const icone = (tipo) => tipo === 'forma' ? 'fa-shapes' : 'fa-box'
 const CAMPOS = {
@@ -140,19 +124,17 @@ const blocos = computed(() => {
     { titulo: 'Montagem', campos: campos.filter(c => ['local', 'obs'].includes(c.k)) }
   ]
 })
-const ficha = computed(() => {
-  const linhas = (CAMPOS[item.value?.tipo] || []).map(c => ({ r: c.r, v: item.value[c.k] }))
-  const estoque = embalagens.value.find(p => p.uuid === item.value?.produto_uuid)?.nome
-  return [...linhas, { r: 'Item do estoque', v: estoque }].filter(l => l.v)
-})
-
-const abrirItem = (f) => { item.value = { ...f }; editando.value = false }
-const novo = (tipo) => { item.value = { id: crypto.randomUUID(), tipo, nome: '', codigo: '', foto: '', produto_uuid: '' }; editando.value = true }
-// Cancelar/voltar na edição de um item já salvo volta para a consulta, descartando o que mudou
-function voltar() {
+// Foto do item como ele abriu: sair com alteração não salva pergunta antes
+let itemInicial = null
+const abrirItem = (f) => { item.value = { ...f }; itemInicial = JSON.stringify(item.value) }
+const novo = (tipo) => { item.value = { id: crypto.randomUUID(), tipo, nome: '', codigo: '', foto: '', produto_uuid: '' }; itemInicial = JSON.stringify(item.value) }
+// Cancelar/voltar fecha a ficha e volta pra lista; se mexeu e não salvou, pergunta
+async function voltar() {
   if (!item.value) return emit('close')
-  if (editando.value && salvo.value) abrirItem(salvo.value)
-  else item.value = null
+  if (JSON.stringify(item.value) !== itemInicial &&
+      !(await confirm.ask('Você fez alterações que ainda não foram salvas. Sair agora descarta essas alterações.',
+        { title: 'Descartar alterações?', confirmLabel: 'Descartar', cancelLabel: 'Continuar editando', type: 'warning', icon: 'fas fa-pen' }))) return
+  item.value = null
 }
 
 const fotoEmEdicao = ref('')
@@ -169,8 +151,7 @@ async function gravar(nova) {
   if (!(await salvarCatalogo(nova))) return s.notify('Não foi possível salvar.', 'error')
   s.syncImediato()
   lista.value = nova
-  const atual = nova.find(f => f.id === item.value?.id)
-  if (atual) abrirItem(atual); else item.value = null
+  item.value = null // salvou (ou excluiu): volta pra lista
   emit('salvo', nova)
 }
 const salvar = () => gravar([...lista.value.filter(f => f.id !== item.value.id), { ...item.value, nome: item.value.nome.trim() }])
@@ -190,12 +171,4 @@ async function excluir() {
 .cf-foto { display: flex; align-items: center; justify-content: center; height: 220px; background: var(--surface); overflow: hidden; flex-shrink: 0; }
 .cf-foto img { width: 100%; height: 100%; object-fit: contain; }
 .cf-escolher { height: 170px; margin-bottom: 16px; border: 1.5px dashed var(--border2); border-radius: var(--r-md); background: var(--cream); color: var(--muted); cursor: pointer; }
-.cf-detalhe { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 24px; }
-.cf-detalhe > * { flex-shrink: 0; }
-.cf-detalhe .cf-foto { padding: 12px; }
-.cf-bloco { padding: 18px 18px 6px; }
-.cf-ficha { margin: 0; }
-.cf-ficha > div { padding: 10px 0; border-top: 1px solid var(--border); }
-.cf-ficha dt { font-size: var(--fs-sm); color: var(--muted); }
-.cf-ficha dd { margin: 2px 0 0; font-size: var(--fs-lg); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
 </style>

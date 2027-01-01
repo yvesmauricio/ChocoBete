@@ -9,12 +9,15 @@
     </button>
 
     <button class="nav-btn" :class="{ active: menuAberto || !itensBarra.some(n => n.id === abaAtiva) }"
-      aria-label="Abrir outras áreas"
+      :aria-label="rotuloMais"
       aria-controls="nav-overflow-menu"
       :aria-expanded="menuAberto"
       @click="menuAberto = !menuAberto">
       <i class="fas fa-ellipsis"></i>
       <span>Mais</span>
+      <!-- Urgência que antes só aparecia dentro da gaveta: número de compras
+           pendentes, ou ponto âmbar quando é só o backup atrasado. -->
+      <span v-if="urgenciaMais" class="nav-mais-badge" :class="{ 'nav-mais-badge--ponto': !comprasUrgentes }" aria-hidden="true">{{ comprasUrgentes ? (comprasPendentes > 99 ? '99+' : comprasPendentes) : '' }}</span>
     </button>
 
     <!-- Menu de overflow e backdrop são levados pro <body>: a .nav cria a própria camada
@@ -78,10 +81,13 @@ import { computed, ref } from 'vue'
 import { useStore } from '../store.js'
 import { obterGruposMais, obterBarraMobile, ABA_PAI } from '../modules/navegacao.js'
 import { insumosParaRepor } from '../modules/painelSugestoes.js'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 const s = useStore()
 // 'modulos' é a lista de ids de tela que o Admin pode ver (Ajustes → Perfis).
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
 const menuAberto = ref(false)
+// "Voltar" do Android fecha a gaveta Mais antes de navegar de aba.
+useVoltarAndroid(menuAberto, () => { menuAberto.value = false })
 
 // Gaveta "Mais" em 3 grupos pares. Os itens já respeitam as permissões do perfil (props.modulos).
 const gruposMais = computed(() => obterGruposMais(props.modulos))
@@ -94,15 +100,24 @@ const comprasPendentes = computed(() => {
 })
 // Backup: a própria store já decide se está atrasado (Drive > 2 dias ou backup manual > 7 dias).
 const backupAtrasado = computed(() => !!s.alertaBackup)
+// Badge do botão Mais: só sinaliza o que a gaveta realmente mostra para este
+// perfil (sem Compras/Backup visíveis, nada de badge apontando pro vazio).
+const idsMais = computed(() => new Set(gruposMais.value.flatMap(g => g.itens.map(n => n.id))))
+const comprasUrgentes = computed(() => idsMais.value.has('compras') && comprasPendentes.value > 0)
+const backupUrgente = computed(() => idsMais.value.has('backup') && backupAtrasado.value)
+const urgenciaMais = computed(() => comprasUrgentes.value || backupUrgente.value)
+const rotuloMais = computed(() => {
+  const partes = []
+  if (comprasUrgentes.value) partes.push(comprasPendentes.value === 1 ? '1 item para repor nas Compras' : `${comprasPendentes.value} itens para repor nas Compras`)
+  if (backupUrgente.value) partes.push('backup atrasado')
+  return partes.length ? `Abrir outras áreas (${partes.join('; ')})` : 'Abrir outras áreas'
+})
 
-// Itens "locais" (Compras, Backup) abrem uma tela já numa aba específica: a tela de destino lê s.atalhoAba.
+// Itens "locais" (Compras, Backup) abrem uma tela já numa aba específica:
+// pedido tipado (modo = aba interna) que a tela de destino consome.
 function abrirItem(n) {
-  if (n.local) {
-    s.atalhoAba = n.aba
-    s.setTab(n.destino)
-  } else {
-    s.setTab(n.id)
-  }
+  if (n.local) s.navegar(n.destino, { modo: n.aba, origem: 'mais' })
+  else s.setTab(n.id)
   menuAberto.value = false
 }
 
@@ -119,7 +134,7 @@ const abaAtiva = computed(() => ABA_PAI[s.tab] || s.tab)
   bottom: calc(72px + env(safe-area-inset-bottom));
   left: 12px;
   right: 12px;
-  max-width: 520px;
+  max-width: 430px;
   margin-inline: auto;
   background: var(--paper);
   border: 1px solid var(--border);
@@ -137,21 +152,25 @@ const abaAtiva = computed(() => ABA_PAI[s.tab] || s.tab)
 .nav-overflow-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .nav-overflow-textos { min-width: 0; }
 .nav-overflow-mark { display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-lg); }
-.nav-overflow-head h2 { margin: 0; color: var(--ink); font: 400 var(--fs-2xl)/1.2 var(--font-display); }
-.nav-overflow-head p { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nav-overflow-close { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: var(--fs-md); cursor: pointer; }
+.nav-overflow-head h2 { margin: 0; color: var(--ink); font: var(--titulo-peso) var(--titulo-tamanho)/var(--titulo-linha) var(--titulo-fonte); overflow-wrap: normal; word-break: normal; hyphens: none; }
+.nav-overflow-head p { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.3; white-space: normal; overflow-wrap: break-word; }
+.nav-overflow-close { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: var(--fs-md); cursor: pointer; }
 .nav-overflow-grupo + .nav-overflow-grupo { margin-top: 10px; }
-.nav-overflow-grupo-nome { margin: 0 2px 6px; font: 400 var(--fs-lg)/1.2 var(--font-display); color: var(--ink); font-synthesis: none; }
+.nav-overflow-grupo-nome { margin: 0 2px 6px; font: var(--titulo-secao-peso) var(--titulo-secao-tamanho)/1.25 var(--titulo-fonte); color: var(--ink); }
 .nav-overflow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 /* Se o perfil esconder um item e sobrar número ímpar, o último ocupa a linha toda (nunca fica buraco). */
 .nav-overflow-grid > .nav-overflow-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .nav-overflow-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
-  height: 52px;
-  padding: 0 10px 0 8px;
+  min-height: 52px;
+  /* Badge (Compras) fica na mesma linha do rótulo, nunca desce dobrando
+     a altura: ícone/gaps enxutos abrem espaço em 360px (coluna de 152px)
+     pra "Compras" + badge até "99+" sem partir a palavra. */
+  flex-wrap: nowrap;
+  padding: 8px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink);
@@ -164,14 +183,18 @@ const abaAtiva = computed(() => ABA_PAI[s.tab] || s.tab)
   transition: background var(--t), border-color var(--t), color var(--t), transform var(--t);
 }
 .nav-overflow-item:active { transform: scale(.98); }
-.nav-overflow-icon { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-md); }
-.nav-overflow-label { flex: 1; min-width: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-overflow-icon { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-md); }
+.nav-overflow-label { flex: 1; min-width: min-content; line-height: 1.25; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .nav-overflow-item.active { border-color: var(--accent); background: var(--accent-soft); }
 .nav-overflow-item.active .nav-overflow-icon { background: var(--accent); color: var(--surface); }
 .nav-overflow-item:focus-visible, .nav-overflow-close:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
 
-/* Badge numérico (Compras) */
-.nav-overflow-badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; flex-shrink: 0; border-radius: var(--r-full); background: var(--accent); color: var(--surface); font-size: var(--fs-xs); font-weight: 800; font-variant-numeric: tabular-nums; }
+/* Badge de urgência no botão Mais (sobre o ícone, sem empurrar o rótulo) */
+.nav-mais-badge { position: absolute; top: 4px; right: calc(50% - 24px); display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-full); background: var(--accent); color: var(--surface); font-size: var(--fs-2xs); font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
+.nav-mais-badge--ponto { min-width: 10px; width: 10px; height: 10px; padding: 0; top: 8px; right: calc(50% - 17px); background: #E0A100; box-shadow: 0 0 0 3px rgba(224,161,0,.2); }
+
+/* Badge numérico (Compras): compacto e sem quebrar, na linha do rótulo */
+.nav-overflow-badge { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; flex-shrink: 0; white-space: nowrap; border-radius: var(--r-full); background: var(--accent); color: var(--surface); font-size: var(--fs-2xs); font-weight: 800; font-variant-numeric: tabular-nums; }
 /* Indicador discreto (Backup): ✓ em dia · ponto âmbar atrasado */
 .nav-overflow-status { display: grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; }
 .nav-overflow-status--ok { background: var(--green-bg); color: var(--green); font-size: var(--fs-3xs); }

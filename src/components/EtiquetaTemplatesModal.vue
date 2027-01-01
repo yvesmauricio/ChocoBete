@@ -136,7 +136,7 @@ async function apagar(t) {
 .tm-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 10px; border: none; background: transparent; text-align: left; cursor: pointer; min-height: 60px; }
 .tm-ico { width: 52px; height: 40px; flex-shrink: 0; padding: 3px; border-radius: var(--r-s); background: var(--bg); display: flex; align-items: center; justify-content: center; }
 .tm-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.tm-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); line-height: 1.2; overflow-wrap: anywhere; }
+.tm-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); line-height: 1.2; overflow-wrap: break-word; }
 .tm-desc { font-size: var(--fs-xs); line-height: 1.3; color: var(--muted); }
 .tm-tag { align-self: flex-start; margin-top: 2px; font-size: var(--fs-2xs); font-weight: 800; color: var(--accent); background: var(--surface); border: 1px solid var(--rose-border); border-radius: var(--r-full); padding: 0 8px; }
 .tm-acoes { flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 0; }

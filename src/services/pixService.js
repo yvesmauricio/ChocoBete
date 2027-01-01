@@ -59,6 +59,20 @@ export function resolverChavePix(empresa = {}) {
   return chavePixDoWhatsapp(empresa.whatsapp_pedidos)
 }
 
+/** Mesma chave, a partir do cadastro completo da empresa (`s.company`): sem
+ *  WhatsApp de pedidos, reaproveita o telefone do contato da etiqueta —
+ *  mesmo fallback da Caderneta/Cardápio, pra Cobranças e Pagamento do pedido
+ *  cobrarem sempre pra mesma chave. */
+export function resolverChavePixEmpresa(empresa = {}) {
+  const digitosContato = apenasDigitos(empresa.contato_etiqueta)
+  const telefoneContato = digitosContato.length >= 10 && digitosContato.length <= 13 ? digitosContato : ''
+  return resolverChavePix({
+    chave_pix: empresa.chave_pix,
+    chave_pix_tipo: empresa.chave_pix_tipo,
+    whatsapp_pedidos: empresa.whatsapp_pedidos || telefoneContato,
+  })
+}
+
 /** Versão para mostrar na tela sem expor a chave inteira: "e-mail: jo***@dominio.com", "••••0023". */
 export function mascararChavePix(chave) {
   const c = String(chave || '')

@@ -2,7 +2,7 @@
 //   pedido.pagoValor          → quanto já foi recebido fora da Caderneta (null = não informado)
 //   cad_fiados.pedidoUuid     → o fiado nascido deste pedido (o saldo e a baixa ficam na Caderneta)
 // O estado é sempre calculado, então mudar na Caderneta já reflete no pedido.
-import { db } from '../db.js'
+import { db, anexarOperacao, operacaoDeRegistro } from '../db.js'
 import { centavos, getNomesLojas } from '../composables/useCaderneta.js'
 import { fiadoQuitado, validarVencimento } from './fiadoRegras.js'
 
@@ -54,7 +54,7 @@ export async function lancarNoFiado(pedido, clienteId, dataVenc) {
   const { erro } = validarVencimento(dataVenc, { hojeISO: new Date().toLocaleDateString('sv') })
   if (erro) throw new Error(erro)
   const nomes = await getNomesLojas()
-  return db.transaction('rw', db.cad_fiados, db.cad_clientes, async () => {
+  return db.transaction('rw', db.cad_fiados, db.cad_clientes, db.fila_operacoes, db.meta_sync, async () => {
     const existente = await buscarFiadoDoPedido(pedido.uuid)
     if (existente) return existente
     const cliente = await db.cad_clientes.get(clienteId)
@@ -73,6 +73,8 @@ export async function lancarNoFiado(pedido, clienteId, dataVenc) {
       dataVenc, criadoEm: agora.toISOString(),
     }
     fiado.id = await db.cad_fiados.add(fiado)
+    const gravado = await db.cad_fiados.get(fiado.id)
+    await anexarOperacao(operacaoDeRegistro('cad_fiados', 'venda_fiado.criar', gravado))
     return fiado
   })
 }
@@ -81,16 +83,27 @@ export async function lancarNoFiado(pedido, clienteId, dataVenc) {
  *  continua na Caderneta com `pedidoUuidAnterior`, e o pedido passa a guardar
  *  em `pagoValor` o que já foi recebido (senão voltaria a "faltar" tudo). */
 export async function desvincularFiadoQuitado(uuid, { pagoValor = null } = {}) {
-  return db.transaction('rw', db.cad_fiados, db.cardapio_pedidos, async () => {
+  return db.transaction('rw', db.cad_fiados, db.cardapio_pedidos, db.fila_operacoes, db.meta_sync, async () => {
     const f = await buscarFiadoDoPedido(uuid)
     if (!f) return null
     if (!fiadoQuitado(f)) throw new Error('Este fiado ainda está em aberto. Receba ou ajuste pela Caderneta.')
-    await db.cad_fiados.update(f.id, {
+    const patchFiado = {
       pedidoUuid: null,
       pedidoUuidAnterior: uuid,
       desvinculadoEm: new Date().toISOString(),
+    }
+    await db.cad_fiados.update(f.id, patchFiado)
+    await anexarOperacao({
+      tipo: 'venda_fiado.corrigir', entidade: 'venda_fiado',
+      entidade_uuid: f.uid ?? String(f.id), payload: { patch: patchFiado },
     })
-    if (pagoValor != null) await db.cardapio_pedidos.update(uuid, { pagoValor: centavos(pagoValor) })
+    if (pagoValor != null) {
+      await db.cardapio_pedidos.update(uuid, { pagoValor: centavos(pagoValor) })
+      await anexarOperacao({
+        tipo: 'pedido.corrigir', entidade: 'pedido', entidade_uuid: uuid,
+        payload: { patch: { pagoValor: centavos(pagoValor) } },
+      })
+    }
     return f
   })
 }
@@ -105,12 +118,13 @@ export async function tirarDoFiado(uuid) {
     await desvincularFiadoQuitado(uuid, { pagoValor: pedido ? totalDoPedido(pedido) : null })
     return
   }
-  return db.transaction('rw', db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const atual = await buscarFiadoDoPedido(uuid)
     if (!atual) return
     if (atual.pagamentos?.length || atual.estornos?.length) {
       throw new Error('Este fiado já tem pagamento registrado. Ajuste pela Caderneta.')
     }
     await db.cad_fiados.delete(atual.id)
+    await anexarOperacao({ tipo: 'venda_fiado.apagar', entidade: 'venda_fiado', entidade_uuid: atual.uid ?? String(atual.id), payload: {} })
   })
 }

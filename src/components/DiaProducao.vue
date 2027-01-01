@@ -4,7 +4,7 @@
       <section ref="folha" class="dp-pagina" role="dialog" aria-modal="true" aria-labelledby="dp-title" tabindex="-1" @keydown.esc="$emit('fechar')">
         <div class="dp-topo">
           <header class="dp-head">
-            <button type="button" class="dp-voltar" aria-label="Voltar" @click="$emit('fechar')"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+            <BotaoVoltar @voltar="$emit('fechar')" />
             <div class="dp-head-txt">
               <h1 id="dp-title">Dia de produção</h1>
               <p>{{ dataTexto }}</p>
@@ -100,6 +100,7 @@
 
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
+import BotaoVoltar from './BotaoVoltar.vue'
 import { fmtQtd, getNowLocal, textoEtiquetaReceita, limparApenasSabor } from '../utils.js'
 import { useStore } from '../store.js'
 import SubComposicao from './SubComposicao.vue'
@@ -306,9 +307,8 @@ function irParaEtiquetas() {
     mapa.set(texto, (mapa.get(texto) || 0) + qtd)
   }
   if (!mapa.size) return s.notify('Não há produtos para etiquetar nesta produção.', 'error')
-  s.etiquetasPreSelecao = [...mapa.entries()].map(([texto, qtd]) => ({ texto, qtd }))
   emit('fechar')
-  s.setTab('etiquetas')
+  s.navegar('etiquetas', { modo: 'pre-selecao', origem: 'producao', params: { itens: [...mapa.entries()].map(([texto, qtd]) => ({ texto, qtd })) } })
 }
 function concluirProducao() {
   if (selecionados.value.length === 1) emit('concluir', selecionados.value[0])
@@ -318,13 +318,11 @@ function concluirProducao() {
 
 <style scoped>
 .dp-tela { position: fixed; inset: 0; z-index: var(--z-popover); background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.dp-pagina { width: 100%; max-width: 520px; min-height: 100%; margin: 0 auto; box-sizing: border-box; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; color: var(--brown-dark); outline: none; }
+.dp-pagina { width: 100%; max-width: 430px; min-height: 100%; margin: 0 auto; box-sizing: border-box; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; color: var(--brown-dark); outline: none; }
 
 /* Topo fixo: título + progresso + abas */
 .dp-topo { position: sticky; top: 0; z-index: 3; margin: 0 -16px; padding: 0 16px; background: var(--bg); }
 .dp-head { display: flex; align-items: center; gap: 4px; padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px; }
-.dp-voltar { width: 48px; height: 48px; flex-shrink: 0; margin-left: -12px; border: 0; border-radius: 50%; background: transparent; color: var(--brown); font-size: var(--fs-3xl); cursor: pointer; }
-.dp-voltar:active { background: var(--gold-bg); }
 .dp-head-txt { min-width: 0; }
 .dp-head h1 { margin: 0; font: 400 var(--fs-5xl)/1.15 var(--font-display); font-synthesis: none; }
 .dp-head p { margin: 2px 0 0; font-size: var(--fs-md); color: var(--muted); }
@@ -362,7 +360,7 @@ function concluirProducao() {
   -webkit-tap-highlight-color: transparent; transition: background-color var(--t);
 }
 .dp-linha:active { background: rgba(62, 31, 27, .06); }
-.dp-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xl); font-weight: 700; line-height: 1.3; color: var(--brown-dark); overflow-wrap: anywhere; }
+.dp-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xl); font-weight: 700; line-height: 1.3; color: var(--brown-dark); overflow-wrap: break-word; }
 .dp-nome small { font-size: var(--fs-sm); font-weight: 500; line-height: 1.4; color: var(--muted); }
 .dp-qtd { flex: none; max-width: 45%; text-align: right; font-size: var(--fs-2xl); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--brown-dark); }
 
@@ -390,7 +388,7 @@ function concluirProducao() {
 .dp-sub { padding: 0 14px 12px 54px; }
 .dp-sub :deep(.sub-composicao) { margin: 0; padding: 8px 12px; gap: 4px; background: var(--cream-deep); border-radius: var(--r-md); }
 .dp-sub :deep(.plan-sub-item) { align-items: baseline; font-size: var(--fs-md); line-height: 1.4; color: var(--brown); }
-.dp-sub :deep(.plan-sub-item > span:first-child) { min-width: 0; overflow-wrap: anywhere; }
+.dp-sub :deep(.plan-sub-item > span:first-child) { min-width: 0; overflow-wrap: break-word; }
 .dp-sub :deep(.plan-sub-item > span:last-child) { flex: none; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dp-sub :deep(.c-brown) { display: none; }
 .dp-item--feito .dp-sub { opacity: .55; }
@@ -409,8 +407,8 @@ function concluirProducao() {
 .dp-btn--pri { background: var(--ink); color: var(--surface); border: 1.5px solid var(--ink); }
 .dp-btn:active:not(:disabled) { transform: scale(.97); }
 .dp-escolha { display: flex; flex-direction: column; gap: 6px; }
-.dp-escolha-btn { min-height: 48px; padding: 0 16px; border: 1px solid var(--border2); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 700 var(--fs-lg) var(--font); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.dp-escolha-btn { min-height: 48px; padding: 0 16px; border: 1px solid var(--border2); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 700 var(--fs-lg) var(--font); text-align: left; cursor: pointer; overflow-wrap: break-word; }
 
-.dp-voltar:focus-visible, .dp-btn:focus-visible, .dp-aba:focus-visible, .dp-linha:focus-visible, .dp-escolha-btn:focus-visible, .dp-lote:focus-within { outline: 3px solid var(--accent); outline-offset: -3px; }
+.dp-btn:focus-visible, .dp-aba:focus-visible, .dp-linha:focus-visible, .dp-escolha-btn:focus-visible, .dp-lote:focus-within { outline: 3px solid var(--accent); outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) { .dp-prog-barra, .dp-aba::after, .dp-box { transition: none; } }
 </style>

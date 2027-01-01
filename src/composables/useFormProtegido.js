@@ -3,17 +3,10 @@
 import { ref, computed, nextTick } from 'vue'
 import { useConfirm } from './useConfirm.js'
 
-// Fechar o diálogo de confirmação mexe no histórico de forma assíncrona
+// Fechar o diálogo de confirmação é síncrono (overlayHistory não usa
+// history.back()): basta esperar o próximo tick para a tela assentar.
 export function historicoAssentar() {
-  return new Promise(resolve => {
-    const fim = () => {
-      clearTimeout(timer)
-      window.removeEventListener('popstate', fim)
-      resolve()
-    }
-    const timer = setTimeout(fim, 300)
-    window.addEventListener('popstate', fim)
-  })
+  return nextTick()
 }
 
 /**

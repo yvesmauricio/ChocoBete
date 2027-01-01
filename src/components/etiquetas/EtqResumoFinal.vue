@@ -22,7 +22,7 @@ defineProps({
 <style scoped>
 .rf { border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
 .rf-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 12px; font-size: var(--fs-sm); border-bottom: 1px solid var(--border); }
-.rf-nome { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.rf-nome { min-width: 0; overflow-wrap: break-word; color: var(--text); }
 .rf-qtd { flex-shrink: 0; font-weight: 800; color: var(--ink); }
 .rf-total { padding: 9px 12px; background: var(--accent-soft); font-size: var(--fs-sm); font-weight: 800; color: var(--ink); }
 .rf-total i { margin-right: 6px; color: var(--accent); }

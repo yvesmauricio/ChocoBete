@@ -26,8 +26,8 @@ const s = useStore()
 const { pendencias } = usePainelPendencias(s, toRef(props, 'modulos'))
 
 function abrir(p) {
-  if (p.atalho) s.atalhoAba = p.atalho // o Painel lê o atalho e abre a lista de Compras
-  else s.setTab(p.aba)
+  // Com atalho (Compras): pedido tipado que o Painel consome e abre a lista.
+  s.navegar(p.aba, { modo: p.atalho || null, origem: 'painel' })
 }
 </script>
 

@@ -14,7 +14,7 @@
         <PainelAtencao :modulos="props.modulos" />
 
         <!-- 3. Atalho para marcar o que há para vender hoje -->
-        <CartaoHoje v-if="props.modulos.includes('cardapio')" @abrir="abrirHoje" />
+        <CartaoHoje v-if="props.modulos.includes('cardapio')" @abrir="abrirCartaoHoje" />
 
         <!-- 4. Link do cardápio digital: copiar, enviar ou abrir -->
         <PainelLinkCardapio v-if="props.modulos.includes('cardapio')" />
@@ -100,17 +100,17 @@
           <button @click="desfazerAtualizacao">Desfazer</button>
         </div>
 
-        <div v-if="!listaCompras.length" class="lc-vazio">
-          <i class="fas fa-basket-shopping" aria-hidden="true"></i>
-          <p>Lista vazia. Adicione um item ou puxe sugestões da sua produção recente.</p>
+        <EstadoVazio v-if="!listaCompras.length" variante="convite" icone="fas fa-basket-shopping"
+          texto="Lista vazia. Adicione um item ou puxe sugestões da sua produção recente.">
           <div class="lc-vazio-acoes">
             <button type="button" class="lc-vazio-btn lc-vazio-btn--pri" @click="mostrarSeletorItem = true"><i class="fas fa-plus"></i> Adicionar item</button>
             <button type="button" class="lc-vazio-btn" @click="atualizarSugestoes()"><i class="fas fa-rotate"></i> Atualizar sugestões</button>
           </div>
-        </div>
+        </EstadoVazio>
 
         <!-- Lista com menu de ações (⋯) -->
         <div v-else class="lc-lista">
+          <p class="lc-dica lc-dica--preco">Toque num item para marcar como comprado. <strong>Segure o item</strong> para ajustar o preço.</p>
           <SwipeRow
             v-for="item in listaCompras"
             :key="item.id"
@@ -124,16 +124,15 @@
               @touchstart.passive="lpStart($event, item)"
               @touchend="lpCancel"
               @touchmove.passive="lpCancel"
-              @contextmenu="abrirPrecoComMouse($event, item)"
-              title="Botão direito do mouse (ou segurar o dedo) para ajustar o preço"
+              @contextmenu.prevent
             >
               <i :class="item.checked ? 'fas fa-circle-check lc-ico-on' : 'far fa-circle lc-ico-off'"></i>
 
               <div class="lc-item-body">
                 <div class="lc-nome-row">
                   <span class="lc-nome" :class="{ riscado: item.checked }">{{ item.nome }}</span>
-                  <span v-if="item.origem === 'critico'" class="lc-tag lc-tag-critico" title="Estoque baixo"><i class="fas fa-circle-exclamation"></i></span>
-                  <span v-else-if="item.origem === 'manual'" class="lc-tag lc-tag-manual" title="Adicionado manualmente"><i class="fas fa-hand"></i></span>
+                  <span v-if="item.origem === 'critico'" class="lc-tag lc-tag-critico" aria-hidden="true"><i class="fas fa-circle-exclamation"></i></span>
+                  <span v-else-if="item.origem === 'manual'" class="lc-tag lc-tag-manual" aria-hidden="true"><i class="fas fa-hand"></i></span>
                 </div>
                 <span v-if="item.origem === 'auto'" class="lc-sub">sugestão · {{ fmtQ(item.mediaMensal, item.unidade) }}/mês</span>
                 <span v-else-if="item.origem === 'critico'" class="lc-sub">estoque baixo · atual {{ fmtQ(item.estoqueAtual, item.unidade) }}</span>
@@ -143,24 +142,24 @@
               <!-- Direita: stepper + custo -->
               <div class="lc-right" @click.stop @touchstart.stop @touchend.stop>
                 <template v-if="itemCompraPorValor(item)">
-                  <div class="lc-stepper">
-                    <button class="lc-step-btn" @click="ajustarValorCompra(item, -5)" :disabled="item.custoEstimado <= 5"><i class="fas fa-minus"></i></button>
-                    <span class="lc-step-val">
-                      {{ R$(item.custoEstimado) }}
-                      <small>peça assim</small>
-                    </span>
-                    <button class="lc-step-btn" @click="ajustarValorCompra(item, +5)"><i class="fas fa-plus"></i></button>
-                  </div>
+                  <!-- :model-value (sem v-model): quem grava é o @change por
+                       delta, igual ao clique de antes — v-model duplicaria -->
+                  <Stepper variante="compras" :model-value="item.custoEstimado" :passo="5" :min="5"
+                    rotulo="valor da compra" @change="(_novo, { delta }) => ajustarValorCompra(item, delta)">
+                    <template #menos><i class="fas fa-minus"></i></template>
+                    <template #valor>{{ R$(item.custoEstimado) }}</template>
+                    <template #sub>peça assim</template>
+                    <template #mais><i class="fas fa-plus"></i></template>
+                  </Stepper>
                 </template>
                 <template v-else>
-                  <div class="lc-stepper">
-                    <button class="lc-step-btn" @click="ajustarEmbalagens(item, -1)" :disabled="item.embalagensFinal <= 1"><i class="fas fa-minus"></i></button>
-                    <span class="lc-step-val">
-                      {{ item.embalagensFinal > 0 ? item.embalagensFinal : 1 }}
-                      <small>{{ item.embalagensFinal === 1 ? item.nomeEmb : item.nomeEmbPlural }}</small>
-                    </span>
-                    <button class="lc-step-btn" @click="ajustarEmbalagens(item, +1)"><i class="fas fa-plus"></i></button>
-                  </div>
+                  <Stepper variante="compras" :model-value="item.embalagensFinal > 0 ? item.embalagensFinal : 1" :min="1"
+                    rotulo="embalagens" @change="(_novo, { delta }) => ajustarEmbalagens(item, delta)">
+                    <template #menos><i class="fas fa-minus"></i></template>
+                    <template #valor>{{ item.embalagensFinal > 0 ? item.embalagensFinal : 1 }}</template>
+                    <template #sub>{{ item.embalagensFinal === 1 ? item.nomeEmb : item.nomeEmbPlural }}</template>
+                    <template #mais><i class="fas fa-plus"></i></template>
+                  </Stepper>
                   <span v-if="item.custoEstimado > 0" class="lc-custo-label">{{ R$(item.custoEstimado) }}</span>
                 </template>
               </div>
@@ -243,6 +242,8 @@ import PainelDia from '../components/painel/PainelDia.vue'
 import PainelLinkCardapio from '../components/painel/PainelLinkCardapio.vue'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import CartaoHoje from '../components/CartaoHoje.vue'
+import EstadoVazio from '../components/ui/EstadoVazio.vue'
+import Stepper from '../components/ui/Stepper.vue'
 import { montarItemLista, useModalCompra } from '../composables/useModalCompra.js'
 
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
@@ -250,9 +251,8 @@ const s = useStore()
 
 // "O que tenho hoje": abre o Cardápio (dia a dia) já na tela de marcar o que há para vender.
 // Ao fechar, o Cardápio devolve a pessoa para o Painel (ver TabCardapio › fecharHoje).
-function abrirHoje() {
-  try { sessionStorage.setItem('cb_admin_abrir_hoje', '1') } catch { /* sem storage: abre o Cardápio normal */ }
-  s.setTab('cardapio')
+function abrirCartaoHoje() {
+  s.navegar('cardapio', { modo: 'hoje', origem: 'painel' })
 }
 const { openSwipeId } = useSwipe()
 const aba = ref('painel')
@@ -264,14 +264,15 @@ onMounted(() => s.carregarProducoes(0))
 // plano, sem trocar de aba — é o que faz o número aparecer no seletor sem
 // precisar clicar em "Compras" antes.
 onMounted(carregarListaSalva)
-// Atalho "Compras" da gaveta Mais áreas: abre a lista direto (também quando o Painel ainda nem tinha sido aberto).
-function consumirAtalho() {
-  if (s.atalhoAba !== 'compras') return
-  s.atalhoAba = null
-  abrirLista()
+// Pedido "Compras" (gaveta Mais áreas / Atenção hoje): abre a lista
+// direto. Consome no onMounted (primeira montagem) e no watch (visitas
+// seguintes) — sem immediate porque abrirLista usa refs da lista
+// declaradas mais abaixo neste setup.
+function consumirPedidoCompras() {
+  if (s.consumirPedidoNavegacao('painel', ['compras'])) abrirLista()
 }
-onMounted(consumirAtalho)
-watch(() => s.atalhoAba, consumirAtalho)
+onMounted(consumirPedidoCompras)
+watch(() => s.pedidoNavegacao, consumirPedidoCompras)
 onMounted(carregarIgnorados)
 
 // Lista de Compras
@@ -330,6 +331,7 @@ const totalSelecionado = computed(() => listaCompras.value.filter(i => i.checked
 
 // ── Adicionar item manual / crítico à lista ───────────────────
 const mostrarSeletorItem = ref(false)
+useVoltarAndroid(mostrarSeletorItem, () => { mostrarSeletorItem.value = false })
 const buscaSeletorItem = ref('')
 
 const produtosParaSeletor = computed(() => {
@@ -425,24 +427,14 @@ function abrirPrecoDoItem(item) {
   abrirModalPreco(item)
 }
 
-let _ultimoToque = 0
 function lpStart(e, item) {
   lpCancel()
-  _ultimoToque = Date.now()
   _lpTimer = setTimeout(() => {
     _lpTimer = null
     abrirPrecoDoItem(item)
   }, 500)
 }
 
-// Desktop: botão direito faz o mesmo que o toque longo no celular. No
-// Android, segurar o dedo também dispara "contextmenu" — por isso ignora se
-// houve toque recente (o timer do toque longo já cuida desse caso).
-function abrirPrecoComMouse(e, item) {
-  if (Date.now() - _ultimoToque < 1500) return
-  e.preventDefault()
-  abrirPrecoDoItem(item)
-}
 
 function lpCancel() {
   if (_lpTimer) { clearTimeout(_lpTimer); _lpTimer = null }
@@ -624,7 +616,7 @@ async function atualizarSugestoes() {
  *  compra depois de voltar do mercado e começar a próxima do zero. */
 function limparComprados() {
   const qtd = listaCompras.value.filter(i => i.checked).length
-  if (!qtd) { s.notify('Nenhum item marcado ainda'); return }
+  if (!qtd) { s.notify('Nenhum item marcado ainda', 'warning'); return }
   listaCompras.value = listaCompras.value.filter(i => !i.checked)
   totalEstimado.value = listaCompras.value.reduce((acc, i) => acc + i.custoEstimado, 0)
   snapshotAntesSugestao.value = null
@@ -713,7 +705,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 }
 .btn-add-fab:active { transform: scale(.94); background: var(--gold); }
 .lc-menu-btn:focus-visible, .btn-add-fab:focus-visible, .lc-vazio-btn:focus-visible,
-.lc-step-btn:focus-visible, .seletor-item:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
+.lc-right :deep(.stepper-btn:focus-visible), .seletor-item:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
 
 .lc-menu-fundo { position: fixed; inset: 0; z-index: 20; }
 .lc-menu {
@@ -752,6 +744,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .proj-hidden-select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 
 .lc-dica { margin: 0 4px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; }
+.lc-dica--preco { margin-bottom: 8px; }
 
 .lc-desfazer {
   display: flex; align-items: center; gap: 10px;
@@ -765,10 +758,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
   font: 800 var(--fs-md) var(--font); text-decoration: underline; cursor: pointer; flex-shrink: 0;
 }
 
-/* Estado vazio: convite para agir */
-.lc-vazio { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 36px 20px 24px; text-align: center; color: var(--muted); }
-.lc-vazio > i { font-size: var(--fs-7xl); color: var(--brown-light); }
-.lc-vazio p { max-width: 30ch; font-size: var(--fs-lg); line-height: 1.5; }
+/* Estado vazio: EstadoVazio variante convite; aqui só as ações */
 .lc-vazio-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
 .lc-vazio-btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px;
@@ -782,8 +772,12 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .lc-lista { display: flex; flex-direction: column; }
 .lc-lista :deep(.swipe-wrap) { margin: 0 0 8px; border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
 
+/* Linha em duas faixas: nome inteiro em cima (largura toda ao lado do
+   check), stepper + preço embaixo. Antes tudo disputava uma linha só e
+   o nome sobrava numa coluna de ~60px ("Amen/Caran", captura 01/01). */
 .lc-item {
-  display: flex; align-items: center; gap: 12px;
+  display: grid; grid-template-columns: 30px minmax(0, 1fr);
+  align-items: start; column-gap: 12px; row-gap: 8px;
   padding: 12px 8px 12px 14px; min-height: 68px;
   background: var(--surface); cursor: pointer;
   border-left: 4px solid transparent;
@@ -793,19 +787,19 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .lc-item--critico { border-left-color: var(--red); }
 .lc-checked { background: var(--cream); }
 .lc-checked .lc-right { opacity: .6; }
-.lc-ico-on { font-size: var(--fs-5xl); color: var(--green); flex-shrink: 0; }
-.lc-ico-off { font-size: var(--fs-5xl); color: var(--border2); flex-shrink: 0; }
+.lc-ico-on { font-size: var(--fs-5xl); color: var(--green); flex-shrink: 0; padding-top: 1px; }
+.lc-ico-off { font-size: var(--fs-5xl); color: var(--border2); flex-shrink: 0; padding-top: 1px; }
 
 .lc-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lc-nome-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .lc-nome {
   font-size: var(--fs-xl); font-weight: 700; line-height: 1.25; color: var(--brown-dark);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none;
 }
 .lc-nome.riscado { text-decoration: line-through; color: var(--muted); }
 .lc-sub {
   font-size: var(--fs-sm); line-height: 1.3; color: var(--muted);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none;
 }
 .lc-item--critico .lc-sub { color: var(--red); font-weight: 600; }
 
@@ -814,27 +808,9 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 .lc-tag-critico { color: var(--red); }
 .lc-tag-manual { color: var(--brown-light); }
 
-/* Direita: stepper + custo */
-.lc-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
-.lc-stepper {
-  display: flex; align-items: center; gap: 2px; padding: 3px;
-  background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md);
-}
-.lc-step-btn {
-  width: 34px; height: 34px; border-radius: var(--r-sm); border: none; background: var(--surface);
-  color: var(--brown); box-shadow: var(--shadow-sm); cursor: pointer;
-  display: grid; place-items: center; font-size: var(--fs-sm);
-}
-.lc-step-btn:active { background: var(--brown); color: var(--surface); }
-.lc-step-btn:disabled { opacity: .35; box-shadow: none; cursor: default; }
-.lc-step-val {
-  min-width: 54px; max-width: 76px; padding: 0 2px; text-align: center; line-height: 1.15;
-  font-size: var(--fs-xl); font-weight: 800; font-family: var(--mono); color: var(--brown-dark);
-}
-.lc-step-val small {
-  display: block; font-size: var(--fs-sm); font-weight: 500; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+/* Controles embaixo, alinhados com o nome: stepper à esquerda, preço à direita */
+.lc-right { grid-column: 2; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+/* Stepper de Compras: Stepper variante compras (ui/Stepper.vue) */
 .lc-custo-label { font-size: var(--fs-md); font-weight: 800; font-family: var(--mono); color: var(--green); text-align: right; }
 
 /* Botões de swipe */
@@ -851,7 +827,7 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 
 /* ── Sheet (adicionar item) ── */
 .lc-modal {
-  background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0; width: 100%; max-width: 520px;
+  background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0; width: 100%; max-width: 430px;
   max-height: 82vh; overflow-y: auto; box-shadow: 0 -8px 40px rgba(63, 28, 30, .22);
 }
 .lc-modal-hdr {

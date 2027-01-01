@@ -222,7 +222,7 @@ async function usarPadrao() {
 .ai-tile--on { background: var(--green-bg); color: var(--green); }
 .ai-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ai-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); line-height: 1.3; }
-.ai-sub { font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.ai-sub { font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); overflow-wrap: break-word; }
 .ai-radio { position: relative; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--border2); background: var(--surface); }
 .ai-radio::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--surface); opacity: 0; }
 .ai-opcao.is-ativa .ai-radio { border-color: var(--brown); background: var(--brown); }

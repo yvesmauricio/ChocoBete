@@ -2,11 +2,9 @@
   <div class="gn">
     <div v-if="carregando" class="loading-box"><div class="spinner spinner-sm"></div></div>
 
-    <div v-else-if="!fiados.length" class="gn-vazio">
-      <i class="fas fa-seedling"></i>
-      <b>O guia começa quando as vendas aparecerem</b>
-      <p>Ele aprende com as vendas lançadas na Caderneta: quem paga em dia, o que cada cliente leva e o que dá mais lucro. Assim que houver algumas vendas, as dicas aparecem aqui.</p>
-    </div>
+    <EstadoVazio v-else-if="!fiados.length" variante="destaque" icone="fas fa-seedling"
+      titulo="O guia começa quando as vendas aparecerem"
+      texto="Ele aprende com as vendas lançadas na Caderneta: quem paga em dia, o que cada cliente leva e o que dá mais lucro. Assim que houver algumas vendas, as dicas aparecem aqui." />
 
     <template v-else>
       <!-- ══ 1. COMO ESTÁ O MÊS ═════════════════════════════════════ -->
@@ -284,8 +282,9 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useStore } from '../store.js'
 import { R$ as numeroBR } from '../utils.js'
-import { db } from '../db.js'
+import { db, atualizarRegistro } from '../db.js'
 import BaseModal from './BaseModal.vue'
+import EstadoVazio from './ui/EstadoVazio.vue'
 import { fmtBR, hoje, iniciais, getLojas } from '../composables/useCaderneta.js'
 import { urlWhatsapp } from '../services/contatoService.js'
 import { conciliar } from '../modules/conciliacao.js'
@@ -467,7 +466,7 @@ async function salvarAnotacao() {
   if (!selecionado.value || salvando.value) return
   salvando.value = true
   try {
-    await db.cad_clientes.update(selecionado.value.id, { perfilManual: formPerfil.value || '', obs: formObs.value.trim() })
+    await atualizarRegistro('cad_clientes', selecionado.value.id, { perfilManual: formPerfil.value || '', obs: formObs.value.trim() }, 'cliente_fiado.editar')
     s.syncImediato()
     s.notify('Anotações salvas!')
     await carregar()
@@ -502,10 +501,6 @@ function executarAcao(a) {
 .gn-titulo { display: flex; align-items: center; gap: 6px; padding: 0 2px; margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
 .gn-dica { margin: 4px 2px 10px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; }
 .gn-nada { padding: 18px 14px; text-align: center; font-size: var(--fs-md); color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--r-md); }
-.gn-vazio { text-align: center; padding: 36px 20px; color: var(--muted); }
-.gn-vazio i { font-size: var(--fs-7xl); color: var(--gold-dark); margin-bottom: 10px; }
-.gn-vazio b { display: block; color: var(--brown-dark); font-size: var(--fs-xl); margin-bottom: 6px; }
-.gn-vazio p { font-size: var(--fs-md); line-height: 1.5; margin: 0; }
 .red { color: var(--red); } .verde { color: var(--green); } .amarelo { color: var(--orange); } .mudo { color: var(--muted); }
 
 /* Mês */

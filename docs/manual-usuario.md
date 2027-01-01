@@ -57,20 +57,27 @@ ajustes do negócio.
 
 - **Painel** — o resumo do dia e a lista de compras;
   No Painel fica também o atalho **Vendas da Bete**, para consultar
-  lojas, clientes e cobranças sem editar nada (e, no modo Admin
-  temporário do aparelho vendedor, o **Sair do Admin**).
+  lojas, clientes e cobranças sem editar nada. No modo Admin
+  temporário do aparelho vendedor, uma faixa **Modo Admin temporário**
+  fica fixa no topo de qualquer tela, com **Sair** para voltar às vendas.
+  O botão **+ Novo pedido** do Painel abre o novo pedido direto;
+  finalizar cai na lista de **Pedidos** e voltar sem finalizar
+  retorna ao **Painel** (pelo **+** da lista de Pedidos, voltar
+  retorna à lista).
 - **Pedidos** e **Cardápio** — encomendas e o cardápio que o cliente vê;
 - **Receitas** — custo e preço de cada produto;
 - **Estoque** — insumos, quantidades e validade;
-- **Produções** e **Cozinha** — o que produzir e a pesagem;
+- **Produção** e **Cozinha** — o que produzir e a pesagem;
 - **Clientes** — histórico de compras de cada pessoa;
 - **Financeiro** — lançamentos, extratos do banco e resumos;
 - **Etiquetas** — etiquetas para imprimir;
 - **Inteligência** — leituras e sugestões sobre o negócio;
 - **Ajustes** — dados do negócio, Pix, backup e publicação.
 
-No celular, as telas principais ficam na barra de baixo. O resto fica
-em **Mais**.
+No celular, as telas principais ficam na barra de baixo (Painel,
+Pedidos, Produção e Estoque). O resto fica em **Mais** — o
+**Financeiro**, por exemplo, fica em **Mais › Gestão**, sempre com
+esse nome.
 
 > **Importante:** custo, margem e lucro são informações internas.
 > Eles nunca aparecem para o cliente: nem na mensagem de WhatsApp, nem
@@ -136,21 +143,19 @@ nenhuma tela depois de criado.
 
 ## Uma regra que vale para todos os cadastros
 
-Receitas, itens do estoque, clientes e itens do cardápio abrem sempre
-em **modo de leitura**: você vê os dados, mas nada muda se tocar sem
-querer.
+Receitas, itens do estoque, clientes, formas/embalagens e itens do
+cardápio abrem **direto editando** — sem tela de leitura nem botão
+**Editar** no caminho. Cadastro novo e existente usam o mesmo
+formulário.
 
-- Para alterar, toque em **Editar**. Aparece um aviso de que você está
-  editando.
 - Nada é salvo até tocar em **Salvar**.
-- **Cancelar** descarta o que foi mexido e volta para a leitura, sem
-  fechar a ficha.
-- Cadastro novo já abre pronto para preencher.
-- **Excluir** só aparece dentro da edição, para ninguém apagar sem
-  querer.
+- **Cancelar** (ou fechar a ficha) com alteração não salva pergunta
+  antes de descartar o que foi mexido.
+- **Excluir** sempre pede confirmação, para ninguém apagar sem querer.
 
 Exceção: o item do **Cardápio** salva automaticamente enquanto você
-edita, e a tela avisa isso. Ao terminar, toque em **Concluído** e
+edita (o selo **Salvo** no topo confirma). Ao terminar, toque em
+**Concluído** e
 depois **publique** para o cliente ver a mudança (veja
 [Publicar o cardápio](#publicar-o-cardápio)).
 
@@ -168,12 +173,16 @@ em aberto e o que venceu.
 
 ### Vender no fiado
 
-1. Abra a **loja** onde a venda aconteceu.
+1. Abra a **loja** onde a venda aconteceu. Se ela ainda não existe,
+   cadastre: ao salvar, o app já entra nos clientes dela.
 2. Toque na **cliente**. Se ela ainda não existe, cadastre com nome e
-   telefone (a função dela na loja ajuda a diferenciar xará).
-3. Toque em **Nova venda** / **Lançar fiado**.
-4. Monte a venda: escolha os itens e as quantidades, ou lance um
-   valor avulso quando for o caso.
+   telefone (a função dela na loja ajuda a diferenciar xará): ao salvar,
+   o app já abre o **Lançar fiado** com ela selecionada.
+3. Toque em **Lançar fiado** (na barra de baixo da Caderneta, ou no
+   **+** da fileira da cliente nas Cobranças).
+4. Monte a venda: escolha os itens e as quantidades (toque no número
+   para digitar, ou segure −/+ para repetir), ou lance um valor avulso
+   quando for o caso.
 5. Confira o total e a data combinada para pagamento.
 6. Salve. A venda entra na caderneta da cliente como **em aberto**.
 
@@ -202,10 +211,15 @@ em **Ajustes** no aparelho dele.
 
 ### Registrar um pagamento
 
-1. Abra a cliente e a venda em aberto.
-2. Toque em **Registrar pagamento** / **Receber**.
-3. Informe o valor recebido. Pode ser o total (**Quitar dívida**) ou
-   uma parte — o restante continua em aberto.
+1. Abra a cliente nas **Cobranças** (ou a venda em aberto dela).
+2. Toque em **Receber** — é a forma curta de **Registrar pagamento**,
+   o título da folha que abre. Também dá para deslizar a compra para
+   o lado e tocar em **Receber**, ou abrir o detalhe da compra.
+3. Na folha **Registrar pagamento**, escolha **Total** para quitar
+   tudo (confirma em **Quitar dívida**) ou **Parcial** e informe o
+   valor pago — o restante continua em aberto, com nova data
+   combinada. Numa compra só, informe o valor pago (o total já vem
+   preenchido) e confirme em **Registrar pagamento**.
 4. Confirme. O saldo da cliente diminui na hora.
 
 Os pagamentos já feitos ficam recolhidos atrás de uma linha de resumo
@@ -298,11 +312,17 @@ procurar:
 - pedidos em aberto e valor **a receber** do fiado;
 - o que precisa de atenção hoje (vencidos, estoque acabando etc.);
 - a aba **Compras**, com a lista do que comprar a partir do estoque
-  e das produções previstas.
+  e das produções previstas. Na lista, toque num item para marcar
+  como comprado e **segure o item** para ajustar o preço. Embaixo do
+  nome aparece a origem: **estoque baixo** (selo de exclamação),
+  **adicionado manualmente** (selo de mãozinha) ou **sugestão**.
 
 Toque num cartão para ir direto à tela daquele assunto — **Pedidos
 em aberto** abre a lista de pedidos. O botão flutuante **+**
-(Novo pedido), no canto da tela, começa um pedido manual.
+(Novo pedido), no canto da tela, começa um pedido manual. O atalho
+**Editar cardápio** abre direto a edição do cardápio (itens, preços
+e fotos), sem passar pela tela cheia de balcão; voltar retorna ao
+**Painel**.
 
 ### Pedidos e encomendas
 
@@ -313,7 +333,10 @@ Em **Pedidos** ficam as encomendas do cardápio e as lançadas à mão.
 2. Atualize a situação conforme anda: aguardando, em produção,
    pronta, entregue, concluída ou cancelada.
 3. Use os botões da encomenda para falar no WhatsApp e enviar o
-   comprovante. O comprovante mostra só valores de venda.
+   comprovante. O comprovante mostra só valores de venda. No cartão
+   **Pagamento**, **Registrar recebido** anota quanto o cliente já
+   pagou (depois vira **Alterar recebido**); **Colocar no fiado**
+   manda o que falta para a Caderneta.
 4. O cartão **Formação de custos** (recolhido) mostra custo, margem e
    lucro da encomenda, igual ao que a vendedora vê.
 
@@ -365,16 +388,25 @@ apagar o que está no ar por engano.
 
 Também existe o modo **balcão**: o cardápio em tela cheia no próprio
 aparelho, que funciona sem internet, para o cliente montar o pedido
-na loja.
+na loja. No topo da tela cheia ficam **Compartilhar** e **Editar**
+(iguais no Admin e no perfil vendedor) e, abaixo, a escolha
+**Padrão/Festa** em largura total. Com **Abrir sempre em tela cheia**
+ligado (vale pros dois cardápios), o **Editar** ganha um **cadeado**:
+**segure o botão por
+1 segundo** para destravar e abrir a edição do cardápio que está na
+tela; um toque curto só mostra o aviso “Segure 1s para editar”.
+Trocar Padrão/Festa não destrava. Ao voltar da edição (seta ou voltar
+do Android), você retorna ao cardápio em tela cheia como estava, no
+mesmo Padrão/Festa e com o cadeado de volta.
 
 ### Receitas: custo e preço
 
 Em **Receitas** fica o cadastro de tudo que você produz.
 
-1. Toque numa receita para abrir a ficha em leitura: custo, preço de
-   venda e margem aparecem no resumo.
-2. Toque em **Editar** para mexer em ingredientes, rendimento, forma,
-   embalagem, mão de obra e preço.
+1. Toque numa receita para abrir o cadastro já editando: custo, preço
+   de venda e margem aparecem no resumo do topo.
+2. Mexa em ingredientes, rendimento, forma, embalagem, mão de obra e
+   preço, e toque em **Salvar**.
 3. O custo é calculado sozinho a partir dos preços do **Estoque**.
    Ingrediente que é outra receita (base, recheio) entra na proporção
    do rendimento.
@@ -390,8 +422,8 @@ cardápio, **publique** para o cliente ver o valor novo.
 
 Em **Estoque** ficam ingredientes e embalagens.
 
-- **Adicionar e editar usam o mesmo formulário.** Item novo já abre
-  para preencher; item existente abre em leitura e pede **Editar**.
+- **Adicionar e editar usam o mesmo formulário**, que abre direto
+  editando, seja item novo ou existente.
 - Na compra, informe quanto pagou, por qual quantidade e a unidade.
   O custo por unidade é calculado na hora e alimenta as receitas.
 - Quantidade em estoque e mínimo ideal são **digitados direto** no
@@ -405,13 +437,13 @@ Em **Estoque** ficam ingredientes e embalagens.
   quebra ou perda. Compra de verdade entra editando o item.
 - Para repor rápido a partir da lista, use o toque longo no item.
 
-### Produções e Cozinha
+### Produção e Cozinha
 
-- **Produções** mostra os lotes a produzir, ligados às encomendas e
+- **Produção** mostra os lotes a produzir, ligados às encomendas e
   ao que você planejar, além do histórico do que já foi produzido.
 - Toque em **Iniciar produção** num lote para abrir a **Cozinha**.
 - Produção avulsa (pronta-entrega): botão flutuante **+** no canto
-  inferior de Produções.
+  inferior de Produção.
 - Na Cozinha, os ingredientes aparecem por receita, para pesar e
   preparar. **Total para pesar** abre recolhido: toque para ver a
   soma de tudo que vai para a balança.
@@ -447,7 +479,9 @@ teto, relatórios).
 1. Abra **Financeiro › Importar**.
 2. Escolha o **banco** e a **conta**.
 3. Envie o arquivo do extrato (CSV) baixado do banco.
-4. Confira o resultado. Lançamentos repetidos são ignorados
+4. Confira a **prévia** (conta, quantidade, período e totais) e só
+   então confirme — cancelar não grava nada. Depois, use
+   **Classificar agora** se quiser classificar na hora. Lançamentos repetidos são ignorados
    automaticamente, então importar o mesmo período duas vezes não
    duplica.
 5. Classifique o que ficar **a classificar** para os resumos ficarem
@@ -465,7 +499,8 @@ Em **Etiquetas** você monta e imprime as etiquetas dos produtos:
 1. Escolha o que imprimir e o modelo de etiqueta.
 2. Confira a prévia (**Como vai ficar**), incluindo lote e validade —
    a validade é calculada a partir da data de produção.
-3. Ajuste a impressão se a folha sair desalinhada e imprima.
+3. Imprima e responda se saiu alinhado: a seleção fica guardada até
+   você confirmar, então dá para ajustar e reimprimir o mesmo.
 
 Etiqueta mostra só informação do produto para o cliente. Custo nunca
 sai nela.

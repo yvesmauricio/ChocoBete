@@ -12,7 +12,15 @@
             <span class="label">{{ state.campoData.rotulo }}</span>
             <input v-model="state.campoData.valor" class="input" type="date" :max="state.campoData.max" />
           </label>
-          <div class="confirm-actions">
+          <!-- Escolha: as duas opções nomeadas + saída neutra. Tocar fora
+               (overlay) ou voltar responde false, igual à saída neutra:
+               nada é gravado. -->
+          <div v-if="state.alternativaLabel" class="confirm-actions confirm-actions--escolha">
+            <button class="btn" :class="btnClass" @click="respond(true)">{{ state.confirmLabel }}</button>
+            <button class="btn btn-secondary" @click="respond('alternativa')">{{ state.alternativaLabel }}</button>
+            <button class="btn btn-ghost" @click="respond(false)">{{ state.cancelLabel }}</button>
+          </div>
+          <div v-else class="confirm-actions">
             <button class="btn btn-secondary" @click="respond(false)">{{ state.cancelLabel }}</button>
             <button class="btn" :class="btnClass" @click="respond(true)">{{ state.confirmLabel }}</button>
           </div>
@@ -54,7 +62,7 @@ const btnClass = computed(() => ({
   border-radius: var(--r-xl) var(--r-xl) 0 0;
   padding: 32px 24px 28px;
   width: 100%;
-  max-width: 480px;
+  max-width: 430px;
   text-align: center;
   box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.2);
 }
@@ -91,6 +99,9 @@ const btnClass = computed(() => ({
   gap: 10px;
 }
 .confirm-actions .btn { flex: 1; }
+/* Escolha empilha em largura total: rótulos longos não cortam em 360px */
+.confirm-actions--escolha { flex-direction: column; }
+.confirm-actions--escolha .btn { width: 100%; white-space: normal; text-align: center; }
 
 /* Animação: overlay fade + box sobe do fundo */
 .confirm-fade-enter-active { transition: opacity var(--t); }

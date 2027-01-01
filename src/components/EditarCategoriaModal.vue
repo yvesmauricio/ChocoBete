@@ -26,8 +26,22 @@
       </div>
 
       <div class="modal-body-local">
+        <!-- Busca só filtra a lista exibida: não mexe na categoria já
+             escolhida nem no escopo (apenas este / mesma descrição). -->
+        <div class="cat-busca">
+          <i class="fas fa-magnifying-glass cat-busca-ico" aria-hidden="true"></i>
+          <input v-model="buscaCategoria" type="search" class="cat-busca-input"
+            placeholder="Buscar categoria…" aria-label="Buscar categoria" autocomplete="off" />
+          <button v-if="buscaCategoria" type="button" class="cat-busca-limpar"
+            aria-label="Limpar busca" @click="buscaCategoria = ''">
+            <i class="fas fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+        <p v-if="categoriaForaDaBusca" class="cat-selecionada-fora">
+          Selecionada: <strong>{{ novaCategoria }}</strong> (fora da busca — continua valendo ao salvar)
+        </p>
         <div class="cat-list">
-          <template v-for="grupo in gruposOrdenados" :key="grupo.nome">
+          <template v-for="grupo in gruposFiltrados" :key="grupo.nome">
             <div class="cat-list-grupo">
               <span class="grupo-natureza" :class="'nat-' + grupo.natureza"><i class="fas" :class="iconeNatureza(grupo.natureza)"></i> {{ labelNatureza(grupo.natureza) }}</span>
               <span v-if="normalizar(grupo.nome) !== normalizar(labelNatureza(grupo.natureza))">{{ grupo.nome }}</span>
@@ -40,6 +54,10 @@
               <i v-if="novaCategoria === cat.nome" class="fas fa-check cat-list-check"></i>
             </button>
           </template>
+          <div v-if="!gruposFiltrados.length" class="cat-vazia">
+            <p>Nenhuma categoria com “{{ buscaCategoria.trim() }}”.</p>
+            <button type="button" class="btn btn-secondary btn-sm" @click="buscaCategoria = ''">Limpar busca</button>
+          </div>
         </div>
 
         <div v-if="!modoLote && mesmaDescricaoRelacionados.length > 1" class="escopo-box">
@@ -91,6 +109,7 @@ const novaCategoria = ref('')
 const novaDescricao = ref('')
 const salvando = ref(false)
 const escopoEdicao = ref('apenas-este')
+const buscaCategoria = ref('')
 
 const modoLote = computed(() => props.ids.length > 0)
 
@@ -99,6 +118,7 @@ watch(() => props.lancamento, (l) => {
     novaCategoria.value = l.categoria || ''
     novaDescricao.value = l.descricao || ''
     escopoEdicao.value = 'apenas-este'
+    buscaCategoria.value = ''
   }
 }, { immediate: true })
 
@@ -116,6 +136,33 @@ const gruposOrdenados = computed(() => {
   }
   return [...map.values()]
 })
+
+// Filtro da busca: sem acento e sem caixa (normalizar), pelo nome da
+// categoria ou do grupo/natureza do cabeçalho. Grupo sem nenhuma
+// categoria no resultado some da lista. Só exibição — novaCategoria e
+// escopoEdicao ficam como estavam.
+const gruposFiltrados = computed(() => {
+  const termo = normalizar(buscaCategoria.value)
+  if (!termo) return gruposOrdenados.value
+  return gruposOrdenados.value
+    .map(grupo => {
+      const grupoCasa = normalizar(grupo.nome).includes(termo)
+        || normalizar(labelNatureza(grupo.natureza)).includes(termo)
+      return {
+        ...grupo,
+        categorias: grupoCasa
+          ? grupo.categorias
+          : grupo.categorias.filter(cat => normalizar(cat.nome).includes(termo)),
+      }
+    })
+    .filter(grupo => grupo.categorias.length)
+})
+
+// Categoria escolhida escondida pelo filtro continua selecionada;
+// o aviso evita a impressão de que a escolha se perdeu.
+const categoriaForaDaBusca = computed(() =>
+  !!buscaCategoria.value.trim() && !!novaCategoria.value
+  && !gruposFiltrados.value.some(g => g.categorias.some(c => c.nome === novaCategoria.value)))
 
 const descricaoMudou = computed(() =>
   !modoLote.value && novaDescricao.value.trim() && novaDescricao.value.trim() !== (props.lancamento?.descricao || '')
@@ -167,6 +214,15 @@ async function salvar() {
 
 .modal-body-local { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
 
+/* Busca de categoria: fica grudada no topo enquanto a lista rola */
+.cat-busca { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.cat-busca-ico { color: var(--muted); font-size: var(--fs-sm); flex-shrink: 0; }
+.cat-busca-input { flex: 1; min-width: 0; min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--fs-md); outline: none; }
+.cat-busca-limpar { width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--cream); color: var(--muted); cursor: pointer; }
+.cat-selecionada-fora { margin: 0; padding: 8px 16px; background: var(--gold-bg); color: var(--brown-dark); font-size: var(--fs-sm); }
+.cat-vazia { padding: 24px 16px; text-align: center; color: var(--muted); font-size: var(--fs-sm); }
+.cat-vazia p { margin: 0 0 12px; }
+
 /* Lista suspensa vertical — mesmo padrão do filtro */
 .cat-list { display: flex; flex-direction: column; }
 .cat-list-grupo {
@@ -214,7 +270,7 @@ async function salvar() {
 .escopo-btn span { flex: 1; font-size: var(--fs-sm); }
 .escopo-btn.selected { border-color: var(--brown); background: var(--gold-bg); color: var(--brown-dark); }
 .escopo-btn.selected i { color: var(--gold-dark); }
-.escopo-hint { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); word-break: break-word; }
+.escopo-hint { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); overflow-wrap: break-word; }
 
 .aprendizado-hint { margin: 14px 16px 4px; padding: 10px 12px; border-radius: var(--r-md); background: var(--gold-bg); color: var(--brown-dark); font-size: var(--fs-sm); line-height: 1.45; display: flex; gap: 8px; align-items: flex-start; }
 .aprendizado-hint i { color: var(--gold-dark); margin-top: 1px; flex-shrink: 0; }

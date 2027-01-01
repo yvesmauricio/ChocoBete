@@ -1,0 +1,15 @@
+/* Folha de opções em tela cheia (cp-fs-folha-*): a mesma folha serve o
+   "Enviar pro cliente" do balcão (BalcaoCardapio) e o "Imprimir" do
+   editor (TabCardapio) — um estilo só, importado scoped pelos dois. */
+.cp-fs-folha-ov { position: fixed; inset: 0; z-index: 2100; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+.cp-fs-folha { width: 100%; max-width: 430px; background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.cp-fs-folha-tit { font-weight: 800; font-size: var(--fs-xl); color: var(--text); padding: 2px 4px 6px; }
+.cp-fs-folha-op { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface); text-align: left; font-family: inherit; }
+.cp-fs-folha-op:active { background: var(--gold-bg); }
+.cp-fs-folha-op:disabled { opacity: .5; }
+.cp-fs-folha-ico { width: 40px; height: 40px; border-radius: 50%; background: var(--gold-bg); border: 1px solid var(--gold-light); color: var(--gold-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cp-fs-folha-txt { display: flex; flex-direction: column; min-width: 0; }
+.cp-fs-folha-txt strong { font-size: var(--fs-lg); color: var(--text); }
+.cp-fs-folha-txt small { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; }
+.cp-fs-folha-sub { margin: -2px 4px 4px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.4; }
+.cp-fs-folha-fechar { margin-top: 2px; padding: 12px; border: none; background: none; color: var(--muted); font-weight: 700; font-family: inherit; }

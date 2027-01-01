@@ -2,11 +2,9 @@
   <div class="cv">
     <div v-if="carregando" class="loading-box"><div class="spinner spinner-sm"></div></div>
 
-    <div v-else-if="!resultado.itens.length" class="cv-vazio">
-      <i class="fas fa-file-import"></i>
-      <b>Importe um extrato para ver suas vendas por aqui</b>
-      <p>Quando houver Pix recebidos no Financeiro, o app separa o que é pagamento de fiado do que é venda à vista, mesmo você não lançando as vendas à vista.</p>
-    </div>
+    <EstadoVazio v-else-if="!resultado.itens.length" variante="destaque" icone="fas fa-file-import"
+      titulo="Importe um extrato para ver suas vendas por aqui"
+      texto="Quando houver Pix recebidos no Financeiro, o app separa o que é pagamento de fiado do que é venda à vista, mesmo você não lançando as vendas à vista." />
 
     <template v-else>
       <!-- Mês -->
@@ -107,6 +105,7 @@ import { useConfirm } from '../composables/useConfirm.js'
 import { fmtBR, hoje, iniciais, receberParcialCliente } from '../composables/useCaderneta.js'
 import { conciliar } from '../modules/conciliacao.js'
 import { somaDias } from '../modules/guiaNegocio.js'
+import EstadoVazio from './ui/EstadoVazio.vue'
 
 // R$ do app devolve só o número formatado; aqui sempre queremos o símbolo
 const R$ = (v) => 'R$ ' + numeroBR(v)
@@ -186,10 +185,6 @@ async function restaurarIgnorados() {
 </script>
 
 <style scoped>
-.cv-vazio { text-align: center; padding: 36px 20px; color: var(--muted); }
-.cv-vazio i { font-size: var(--fs-7xl); color: var(--gold-dark); margin-bottom: 10px; }
-.cv-vazio b { display: block; color: var(--brown-dark); font-size: var(--fs-xl); margin-bottom: 6px; }
-.cv-vazio p { font-size: var(--fs-md); line-height: 1.5; margin: 0; }
 .cv-chips { display: flex; gap: 8px; overflow-x: auto; padding: 0 0 10px; scrollbar-width: none; }
 .cv-chips::-webkit-scrollbar { display: none; }
 .cv-kpi { padding: 14px; border-radius: var(--r-md); color: var(--surface); background: linear-gradient(135deg, var(--brown-dark), var(--brown));  margin-bottom: 16px; }

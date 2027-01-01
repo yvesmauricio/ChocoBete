@@ -6,7 +6,6 @@
         <strong id="lk-tit">Meu cardápio digital</strong>
         <small class="lk-url">{{ urlCurta }}</small>
       </div>
-      <button type="button" class="lk-editar" @click="editar">Editar</button>
     </div>
     <div class="lk-acoes">
       <button type="button" class="lk-btn lk-principal" @click="enviar"><i class="fas fa-share-nodes" aria-hidden="true"></i> Enviar</button>
@@ -28,11 +27,6 @@ onMounted(carregar)
 onActivated(carregar)
 
 const urlCurta = computed(() => url.value.replace(/^https?:\/\//, ''))
-
-function editar() {
-  s.forcarEdicaoCardapio = true
-  s.setTab('cardapio')
-}
 
 async function copiar() {
   try {
@@ -71,5 +65,4 @@ async function enviar() {
 .lk-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .lk-principal { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .lk-btn.lk-principal i { color: var(--surface); }
-.lk-editar { flex-shrink: 0; border: 0; background: transparent; padding: 8px 2px; font: 800 var(--fs-sm) var(--font); color: var(--accent); cursor: pointer; white-space: nowrap; }
 </style>

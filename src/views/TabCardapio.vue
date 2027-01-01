@@ -1,29 +1,11 @@
 <template>
-  <div class="tab-caderneta cardapio-tab" :class="{ 'cp-bete': props.standalone }">
+  <div class="cardapio-tab">
 
-    <!-- Cabeçalho: no perfil da Bete usa a identidade "caderninho" (mesma
-         do Início); no perfil do Yves mantém o cabeçalho padrão das abas.
-         O seletor de cardápio (Dia a dia/Festa) saiu daqui — competia
-         espaço com o título — e virou a faixa de abas .cp-tabs logo
-         abaixo, que também responde a swipe no conteúdo. -->
-    <template v-if="props.standalone">
-      <div class="cad-spiral">
-        <span v-for="n in 12" :key="n"></span>
-      </div>
-      <div class="cad-hdr">
-        <div class="cad-hdr-row">
-          <div class="cad-hdr-titulo-group">
-            <button class="cad-hdr-icon-btn" @click="emit('fechar')" title="Voltar">
-              <i class="fas fa-arrow-left"></i>
-            </button>
-            <div>
-              <h2 class="cad-hdr-titulo">Cardápio</h2>
-            </div>
-          </div>
-        </div>
-      </div>
-    </template>
-    <TelaHeader v-else titulo="Cardápio" voltar />
+    <!-- Cabeçalho único nos dois perfis (Admin e vendedor): mesmo
+         TelaHeader/BotaoVoltar e título sans padrão, sem identidade
+         caderninho nesta tela. O seletor Dia a dia/Festa é a faixa de
+         abas .cp-tabs logo abaixo, que também responde a swipe. -->
+    <TelaHeader titulo="Cardápio" voltar :ao-voltar="voltarDaEdicao" />
 
     <div class="cad-body cp-body">
 
@@ -75,7 +57,7 @@
           <span>{{ publicandoLink ? 'Publicando…' : (linkStatus === 'pronto' && !alteracoesPendentes ? 'Publicado' : 'Publicar') }}</span>
           <span v-if="alteracoesPendentes && !publicandoLink" class="cx-fab-ponto" aria-label="Há alterações não publicadas"></span>
         </button>
-        <button type="button" class="cx-fab-tela" title="Abrir cardápio em tela cheia" aria-label="Abrir cardápio em tela cheia" @click="telaCheiaAberta = true">
+        <button type="button" class="cx-fab-tela" title="Abrir cardápio em tela cheia" aria-label="Abrir cardápio em tela cheia" @click="abrirTelaCheiaCardapio">
           <i class="fas fa-expand"></i>
         </button>
       </div>
@@ -107,14 +89,18 @@
         <p v-if="itensSemFoto.length"><strong>Sem foto:</strong> {{ itensSemFoto.map(i => i.nome).join(', ') }}</p>
       </details>
 
-      <button v-if="cardapioAtivo === 'diaadia' && todosGrupos.length" type="button" class="cp-hoje-btn" @click="hojeAberto = true">
+      <!-- Mesmo atalho nos dois cardápios: o modal opera sobre a config do
+           cardápio aberto (todosGrupos/itemCfg já são do cardapioAtivo). -->
+      <button v-if="todosGrupos.length" type="button" class="cp-hoje-btn" @click="hojeAberto = true">
         <i class="fas fa-basket-shopping"></i> O que tenho hoje ({{ todosItensAtivos.length }})
       </button>
 
       <BaseModal v-if="hojeAberto" title="O que tenho hoje" @close="fecharHoje">
         <div class="cp-hoje">
-          <p class="cp-hoje-dica">Marque o que você tem para vender. O cliente só vê o que estiver marcado, depois de publicar.</p>
-          <label class="cp-hoje-aviso"><span>Aviso no topo do cardápio (opcional)</span>
+          <p class="cp-hoje-dica">{{ cardapioAtivo === 'diaadia' ? 'Marque o que você tem para vender.' : 'Marque o que está disponível para encomenda.' }} O cliente só vê o que estiver marcado, depois de publicar.</p>
+          <!-- O aviso no topo só é exibido no cardápio Dia a dia online;
+               na Festa o campo não teria efeito, então não aparece. -->
+          <label v-if="cardapioAtivo === 'diaadia'" class="cp-hoje-aviso"><span>Aviso no topo do cardápio (opcional)</span>
             <input class="input" v-model="config.aviso_pedidos" maxlength="70" placeholder="Ex.: Pedidos até 15h para hoje" @change="salvar">
           </label>
           <section v-for="grupo in todosGrupos" :key="grupo.categoria" class="cp-hoje-grupo">
@@ -259,10 +245,8 @@
         </span>
       </template>
 
-      <div v-if="editandoItem" class="banner-edicao"><i class="fas fa-pen" aria-hidden="true"></i> Você está editando — as mudanças salvam sozinhas.</div>
       <template v-for="r in [itemAberto]" :key="r.uuid">
-        <fieldset class="ficha-campos" :disabled="!editandoItem">
-        <div class="cx-modal" :class="{ 'modo-leitura': !editandoItem }">
+        <div class="cx-modal">
 
           <!-- Prévia fixa no topo: mostra o efeito de cada mudança -->
           <div class="cx-previa cx-previa--fixa" :class="{ 'cx-previa--oculto': estadoItem(r.uuid) === 'oculto' }">
@@ -285,7 +269,11 @@
             <span v-if="estadoItem(r.uuid) === 'oculto'" class="cx-previa-aviso"><i class="fas fa-eye-slash"></i> Oculto: o cliente não vê este item.</span>
           </div>
 
-          <!-- 1 · Situação e destaque -->
+          <!-- 1 · Situação e destaque. Não migra pro CampoSelecao
+               segmented nem pra SecaoFormulario: aqui cada estado tem
+               ícone, cor própria, destaque que desliza e dica, e o
+               cartão é o .cx-card do editor (a .form-section tem
+               margem/raio/título diferentes) — trocar mudaria o visual. -->
           <section class="cx-card">
             <h4 class="cx-card-tit"><i class="fas fa-eye"></i> Situação</h4>
             <div class="cx-estado" :data-estado="estadoItem(r.uuid)" :style="{ '--i': OPCOES_ESTADO.findIndex(o => o.id === estadoItem(r.uuid)) }" role="radiogroup" aria-label="Situação do item no cardápio">
@@ -310,18 +298,14 @@
                   <i class="fas fa-clock-rotate-left"></i>
                 </button>
               </span>
-              <div class="input-with-prefix">
-                <span class="input-prefix">R$</span>
-                <input
-                  :value="maskMoney(precoExibido(r))"
-                  @input="e => digitarPreco(r, e.target.value)"
-                  @change="confirmarPreco(r)"
-                  @blur="confirmarPreco(r)"
-                  @keyup.enter="e => e.target.blur()"
-                  @focus="e => e.target.select()"
-                  class="input input-prefixed" type="text" inputmode="numeric" placeholder="0,00"
-                >
-              </div>
+              <!-- CampoNumero moeda sem rótulo (título com histórico e
+                   notas de margem/herança ficam na tela): digitar só
+                   alimenta o rascunho precoDraft, confirmarPreco grava
+                   no change/blur como antes. mostrar-zero = preço zero
+                   aparece "0,00", igual ao maskMoney de antes. -->
+              <CampoNumero :model-value="precoExibido(r)" prefixo="R$" moeda mostrar-zero placeholder="0,00"
+                @update:model-value="v => precoDraft[r.uuid] = v"
+                @change="confirmarPreco(r)" @blur="confirmarPreco(r)" @keyup.enter="e => e.target.blur()" />
               <div v-if="infoMargem(r)" class="cx-margem-linha" :class="infoMargem(r).nivel"><i class="fas" :class="infoMargem(r).nivel === 'prejuizo' ? 'fa-triangle-exclamation' : 'fa-chart-line'"></i> {{ infoMargem(r).titulo }}</div>
               <div v-if="!r.precoPropio" class="cx-nota">Também atualiza o preço de venda da receita.</div>
               <template v-else>
@@ -339,7 +323,9 @@
             <div class="cx-detalhes-corpo">
               <label class="cp-field">
                 <span class="cx-bloco-tit"><i class="fas fa-signature"></i> Nome exibido</span>
-                <input v-model="itemCfg(r.uuid).nome_exibicao" class="input" placeholder="Automático conforme a categoria" maxlength="70" @change="salvar">
+                <!-- Sem rótulo: o título com ícone e as notas abaixo são
+                     da tela; o CampoTexto entra só como controle. -->
+                <CampoTexto v-model="itemCfg(r.uuid).nome_exibicao" class="cx-campo cx-campo-nome" placeholder="Automático conforme a categoria" maxlength="70" @change="salvar" />
                 <div class="cx-nota">Em branco, mostra “{{ r.nomeCardapio }}”. Vale só neste cardápio; pedidos e relatórios usam “{{ r.nome }}”.</div>
                 <div v-if="herdado(r, 'nome_exibicao')" class="cx-nota"><i class="fas fa-link"></i> Nome herdado do cardápio {{ outroCardapioLabel }} — preencha aqui pra usar um nome só deste cardápio.</div>
               </label>
@@ -353,6 +339,9 @@
                   <button type="button" role="radio" :aria-checked="origemUnica(r.uuid) === 'receita'" class="cx-origem-btn" :class="{ on: origemUnica(r.uuid) === 'receita' }" @click="definirOrigemDescricao(r.uuid, 'receita')">Da receita</button>
                   <button type="button" role="radio" :aria-checked="origemUnica(r.uuid) === 'cardapio'" class="cx-origem-btn" :class="{ on: origemUnica(r.uuid) === 'cardapio' }" @click="definirOrigemDescricao(r.uuid, 'cardapio')">Personalizada</button>
                 </div>
+                <!-- Descrição não migra: não há componente de textarea
+                     (CampoTexto é <input>), e o contador 140, o seletor
+                     de origem e as notas de herança são próprios daqui. -->
                 <textarea v-model="itemCfg(r.uuid).descricao" maxlength="140" rows="3" class="cx-textarea"
                   placeholder="Ex: um sabor marcante de Amarula"
                   @change="salvar"></textarea>
@@ -373,19 +362,13 @@
                   <div class="cx-origem-descricoes">
                     <label class="cp-field">
                       <span class="cx-bloco-tit"><i class="fas fa-mobile-screen"></i> Cardápio Digital</span>
-                      <select class="input" :value="origemDescricao(r.uuid, 'digital')"
-                        @change="alterarOrigemDescricao(r.uuid, 'digital', $event.target.value)">
-                        <option value="receita">Descrição de Receitas</option>
-                        <option value="cardapio">Personalizada neste cardápio</option>
-                      </select>
+                      <CampoSelecao class="cx-campo cx-campo-origem" :model-value="origemDescricao(r.uuid, 'digital')" :opcoes="OPCOES_ORIGEM_DESCRICAO"
+                        @update:model-value="v => alterarOrigemDescricao(r.uuid, 'digital', v)" />
                     </label>
                     <label class="cp-field">
                       <span class="cx-bloco-tit"><i class="fas fa-file-pdf"></i> PDF impresso</span>
-                      <select class="input" :value="origemDescricao(r.uuid, 'pdf')"
-                        @change="alterarOrigemDescricao(r.uuid, 'pdf', $event.target.value)">
-                        <option value="receita">Descrição de Receitas</option>
-                        <option value="cardapio">Personalizada neste cardápio</option>
-                      </select>
+                      <CampoSelecao class="cx-campo cx-campo-origem" :model-value="origemDescricao(r.uuid, 'pdf')" :opcoes="OPCOES_ORIGEM_DESCRICAO"
+                        @update:model-value="v => alterarOrigemDescricao(r.uuid, 'pdf', v)" />
                     </label>
                   </div>
                   <p class="cx-nota">Descrição selecionada para o PDF: {{ r.descricaoPdf || 'nenhuma' }}</p>
@@ -417,25 +400,21 @@
             </div>
           </details>
         </div>
-        </fieldset>
       </template>
 
+      <!-- Rodapé próprio, sem RodapeSalvar: o editor salva sozinho a
+           cada mudança (autosave, status no topo do modal), então
+           Cancelar sugeriria desfazer o que já gravou, Salvar seria
+           redundante e Excluir não existe aqui (o item é a receita).
+           Concluído só fecha, esperando o flush do autosave. -->
       <template #foot>
         <div class="spacer"></div>
-        <button v-if="!editandoItem" class="btn btn-secondary" @click="fecharItem">Fechar</button>
-        <button v-if="!editandoItem" class="btn btn-accent" @click="editandoItem = true"><i class="fas fa-pen" aria-hidden="true"></i> Editar</button>
-        <button v-else class="btn btn-primary" @click="fecharItem">Concluído</button>
+        <button class="btn btn-primary" @click="fecharItem">Concluído</button>
       </template>
     </BaseModal>
 
-    <KitsMontaveisModal v-if="kitsModalAberto" :itens="itensParaKits" @close="fecharKits" @salvo="(k, c) => { kitsMontaveis = k; capaKits = c || '' }" />
-    <BaseModal v-if="configModalAberto" @close="configModalAberto = false">
-      <template #title>
-        <span class="cp-modal-titulo">
-          Configurações
-          <span class="cp-modal-titulo-badge"><i class="fas" :class="cardapioAtivoObj?.icone"></i> {{ cardapioAtivoObj?.label }}</span>
-        </span>
-      </template>
+    <KitsCardapio v-if="kitsModalAberto" :itens="itensParaKits" @fechar="fecharKits" @salvo="(k, c) => { kitsMontaveis = k; capaKits = c || '' }" />
+    <BaseModal v-if="configModalAberto" :title="cardapioAtivoObj ? `Configurações · ${cardapioAtivoObj.label}` : 'Configurações'" @close="configModalAberto = false">
       <div class="cp-modal-config-body">
 
         <!-- ── 1. Capa e textos ── -->
@@ -559,9 +538,9 @@
                 <span class="cx-linha-txt"><strong><i class="fas fa-bars-progress"></i> Barra de progresso do mínimo</strong><small>Mostra quanto falta pro pedido mínimo.</small></span>
                 <span class="cp-switch" :class="{ on: !!config.barra_progresso_minimo }"><span class="cp-switch-bola"></span></span>
               </button>
-              <button type="button" class="cx-linha-switch" role="switch" :aria-checked="!!config.abrir_tela_cheia_padrao" @click="config.abrir_tela_cheia_padrao = !config.abrir_tela_cheia_padrao; salvar()">
-                <span class="cx-linha-txt"><strong><i class="fas fa-store"></i> Abrir sempre em tela cheia</strong><small>Pra balcão. Editar: segure o cadeado por 1s.</small></span>
-                <span class="cp-switch" :class="{ on: config.abrir_tela_cheia_padrao }"><span class="cp-switch-bola"></span></span>
+              <button type="button" class="cx-linha-switch" role="switch" :aria-checked="abrirTelaCheiaPadrao" @click="alternarTelaCheiaPadrao">
+                <span class="cx-linha-txt"><strong><i class="fas fa-store"></i> Abrir sempre em tela cheia</strong><small>Pra balcão, nos dois cardápios. Pra editar, segure o botão Editar com cadeado por 1s.</small></span>
+                <span class="cp-switch" :class="{ on: abrirTelaCheiaPadrao }"><span class="cp-switch-bola"></span></span>
               </button>
             </div>
 
@@ -754,411 +733,23 @@
       </div>
     </BaseModal>
 
-    <!-- ══ TELA CHEIA ══════════════════════════ -->
-    <Teleport to="body">
-      <div v-if="telaCheiaAberta" class="cp-fullscreen" :class="{ 'cp-fs-bete': props.standalone }">
-        <div class="cp-fs-topo">
-          <div class="cp-fs-colapso"><div class="cp-fs-miolo">
-        <div v-if="props.standalone" class="cad-spiral cp-fs-spiral">
-          <span v-for="n in 12" :key="n"></span>
-        </div>
-        <div class="cp-fullscreen-barra">
-          <div class="cp-fs-esquerda">
-            <button class="cp-fs-voltar" title="Voltar" aria-label="Voltar" @click="fecharTelaCheia"><i class="fas fa-arrow-left"></i></button>
-            <h2 v-if="props.standalone" class="cp-fs-titulo">Cardápio</h2>
-          </div>
-          <!-- Pílulas com ícone + nome (antes eram só dois ícones iguais): Padrão = Dia a dia, Festa = encomendas -->
-          <div class="cp-fs-switch" role="tablist" aria-label="Escolher cardápio">
-            <button v-for="c in pilulasBalcao" :key="c.id" type="button" role="tab" class="cp-fs-switch-btn" :class="{ active: cardapioAtivo === c.id }"
-              :aria-selected="cardapioAtivo === c.id" @click="trocarCardapio(c.id)">
-              <i class="fas" :class="c.icone" aria-hidden="true"></i><span>{{ c.rotulo }}</span>
-            </button>
-          </div>
-          <div class="cp-fs-acoes">
-            <button class="cp-fs-btn" title="Enviar pro cliente" aria-label="Enviar pro cliente" :disabled="gerandoPedidoInterativo" @click="compartilharAberto = true"><i class="fas" :class="gerandoPedidoInterativo ? 'fa-spinner fa-spin' : 'fa-share-nodes'"></i></button>
-            <!-- Modo balcão ("Abrir sempre em tela cheia"): o Editar some pra ninguém mexer sem querer; segure o cadeado 1 s pra liberar -->
-            <button v-if="!modoBalcaoTravado" class="cp-fs-btn cp-fs-btn--editar" @click="telaCheiaAberta = false"><i class="fas fa-pen"></i> Editar</button>
-            <button v-else type="button" class="cp-fs-btn cp-fs-btn--trava" title="Segure por 1 segundo para liberar a edição" aria-label="Edição travada. Segure por 1 segundo para liberar."
-              @pointerdown.prevent="iniciarDestrave" @pointerup="cancelarDestrave" @pointerleave="cancelarDestrave" @pointercancel="cancelarDestrave" @contextmenu.prevent>
-              <i class="fas fa-lock"></i>
-            </button>
-          </div>
-          <Teleport to="body"><div v-if="compartilharAberto" class="cp-fs-folha-ov" @click.self="compartilharAberto = false">
-            <div class="cp-fs-folha" role="dialog" aria-label="Enviar pro cliente">
-              <div class="cp-fs-folha-tit">Enviar pro cliente</div>
-              <button class="cp-fs-folha-op" @click="enviarAoCliente">
-                <span class="cp-fs-folha-ico"><i class="fas fa-paper-plane"></i></span>
-                <span class="cp-fs-folha-txt"><strong>Enviar ao cliente</strong><small>{{ publicacaoDisponivel ? 'Atualiza o cardápio e abre o WhatsApp' : 'Gera o cardápio e abre o WhatsApp' }}</small></span>
-              </button>
-              <button class="cp-fs-folha-op" @click="abrirCardapioOnline">
-                <span class="cp-fs-folha-ico"><i class="fas fa-arrow-up-right-from-square"></i></span>
-                <span class="cp-fs-folha-txt"><strong>Abrir cardápio online</strong><small>Mostra o link que o cliente recebe</small></span>
-              </button>
-              <button v-if="publicacaoDisponivel" class="cp-fs-folha-op" :disabled="publicandoLink" @click="atualizarLinkDaFolha">
-                <span class="cp-fs-folha-ico"><i class="fas" :class="publicandoLink ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i></span>
-                <span class="cp-fs-folha-txt"><strong>Atualizar link</strong><small>Publica as mudanças sem enviar a ninguém</small></span>
-              </button>
-              <button class="cp-fs-folha-fechar" @click="compartilharAberto = false">Cancelar</button>
-            </div>
-          </div></Teleport>
-        </div>
-          </div></div>
-        </div>
-        <iframe class="cp-fullscreen-iframe" :key="`${telaCheiaRecarga}-${htmlBalcao}`" :srcdoc="htmlBalcao"></iframe>
-      </div>
+    <!-- ══ TELA CHEIA (balcão) ══════════════════════════
+         Apresentação em BalcaoCardapio (props/emits); origem, retorno,
+         publicação e navegação continuam aqui. -->
+    <BalcaoCardapio v-if="telaCheiaAberta" :cardapio-ativo="cardapioAtivo" :html="htmlBalcao"
+      :travado="modoBalcaoTravado" :gerando="gerandoPedidoInterativo"
+      :publicacao-disponivel="publicacaoDisponivel" :publicando="publicandoLink"
+      @voltar="fecharTelaCheia" @editar="editarDaTelaCheia" @trocar="trocarCardapio"
+      @enviar="enviarAoCliente" @abrir-online="abrirCardapioOnline" @atualizar-link="atualizarLinkDaFolha" />
 
-      <component :is="telaPedidos ? TelaPedidos : BaseModal" v-if="pedidosPainelAberto" title="Pedidos" @close="fecharPainelPedidos">
-        <template #acao>
-          <button v-if="publicandoNoServidor" class="cp-pedidos-sync" :class="{ 'cp-girando': buscandoPedidosSite }" title="Buscar pedidos do site" aria-label="Buscar pedidos do site" :disabled="buscandoPedidosSite" @click="buscarPedidosDoSiteAgora(true)">
-            <i class="fas fa-rotate"></i>
-          </button>
-        </template>
-        <div class="cp-pedidos-corpo cp-pedidos-corpo--lista">
-          <div class="vc-topo">
-            <!-- Números do momento (mesmo bloco da consulta de vendas e das Cobranças) -->
-            <div class="vc-kpis">
-              <div class="vc-kpi vc-kpi--main">
-                <div class="vc-kpi-topo">
-                  <div>
-                    <div class="vc-kpi-rot">A entregar</div>
-                    <div class="vc-kpi-val">{{ R$(kpiPedidos.total) }}</div>
-                  </div>
-                  <div class="vc-kpi-pilulas">
-                    <span class="vc-kpi-pilula"><i class="fas fa-clipboard-list"></i><b>{{ kpiPedidos.qtd }}</b> {{ kpiPedidos.qtd === 1 ? 'pedido' : 'pedidos' }}</span>
-                    <span v-if="kpiPedidos.qtdSemData > 0" class="vc-kpi-pilula"><i class="fas fa-calendar-xmark"></i><b>{{ kpiPedidos.qtdSemData }}</b> sem data</span>
-                  </div>
-                </div>
-                <div v-if="kpiPedidos.qtdAtrasados || kpiPedidos.qtdHoje" class="vc-kpi-sub">
-                  <div class="vc-kpi-sub-item vc-kpi-sub-item--vencido" :class="{ ativo: kpiPedidos.qtdAtrasados > 0 }">
-                    <div class="vc-kpi-sub-rot"><i class="fas fa-triangle-exclamation"></i> Atrasados</div>
-                    <div class="vc-kpi-sub-linha">
-                      <b>{{ R$(kpiPedidos.totalAtrasados) }}</b>
-                      <small>{{ kpiPedidos.qtdAtrasados }} {{ kpiPedidos.qtdAtrasados === 1 ? 'pedido' : 'pedidos' }}</small>
-                    </div>
-                  </div>
-                  <div class="vc-kpi-sub-item vc-kpi-sub-item--hoje" :class="{ ativo: kpiPedidos.qtdHoje > 0 }">
-                    <div class="vc-kpi-sub-rot"><i class="fas fa-calendar-day"></i> Para hoje</div>
-                    <div class="vc-kpi-sub-linha">
-                      <b>{{ R$(kpiPedidos.totalHoje) }}</b>
-                      <small>{{ kpiPedidos.qtdHoje }} {{ kpiPedidos.qtdHoje === 1 ? 'pedido' : 'pedidos' }}</small>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="ped-abas" role="tablist" aria-label="Pedidos">
-              <button v-for="a in abasPedidos" :key="a.id" type="button" role="tab" :aria-selected="abaPedidos === a.id"
-                class="ped-aba" :class="{ 'ped-aba--ativa': abaPedidos === a.id }" @click="abaPedidos = a.id">
-                {{ a.nome }}<span v-if="a.id === 'abertos'" class="ped-aba-n"> ({{ kpiPedidos.qtd }})</span>
-              </button>
-            </div>
-
-            <div class="vc-barra">
-              <label class="vc-busca">
-                <i class="fas fa-magnifying-glass"></i>
-                <input v-model="buscaPedidos" type="search" placeholder="Buscar cliente, item ou nº..." aria-label="Buscar por cliente, item ou número do pedido" autocomplete="off">
-                <button v-if="buscaPedidos" type="button" class="vc-busca-x" aria-label="Limpar busca" @click="buscaPedidos = ''"><i class="fas fa-xmark"></i></button>
-              </label>
-              <button
-                type="button" class="vc-filtro-btn" :class="{ aberto: filtrosPedidosAbertos, ativo: filtroPedidosAtivo }"
-                :aria-expanded="filtrosPedidosAbertos" aria-controls="vc-filtros-pedidos"
-                :aria-label="filtroPedidosAtivo ? 'Filtros (um filtro ativo)' : 'Filtros'" @click="filtrosPedidosAbertos = !filtrosPedidosAbertos"
-              >
-                <i class="fas fa-sliders"></i>
-                <span v-if="filtroPedidosAtivo" class="ped-filtro-badge" aria-hidden="true">1</span>
-              </button>
-            </div>
-
-            <div id="vc-filtros-pedidos" class="vc-painel" :class="{ aberto: filtrosPedidosAbertos }" :aria-hidden="!filtrosPedidosAbertos">
-              <div class="vc-painel-inner">
-                <div class="vc-painel-card">
-                  <div class="vc-painel-rot">{{ abaPedidos === 'historico' ? 'Mostrar pedidos' : 'Mostrar a entregar' }}</div>
-                  <div class="vc-seg" role="radiogroup">
-                    <button
-                      v-for="f in filtrosListaPedidos" :key="f.id" type="button" role="radio" class="vc-seg-btn"
-                      :aria-checked="filtroPedidosSel === f.id" :class="{ sel: filtroPedidosSel === f.id }"
-                      :tabindex="filtrosPedidosAbertos ? 0 : -1" @click="escolherFiltroPedidos(f.id)"
-                    >
-                      <span class="vc-seg-nome">{{ f.nome }}</span>
-                      <span class="vc-seg-n">{{ f.n }}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <button v-if="filtroPedidosAtivo && !filtrosPedidosAbertos" type="button" class="vc-filtro-ativo" @click="escolherFiltroPedidos('todos')">
-              <i class="fas fa-filter"></i> {{ rotuloFiltroPedidos }} <i class="fas fa-xmark vc-filtro-ativo-x"></i>
-            </button>
-          </div>
-
-          <div v-if="!pedidosSalvos.length" class="cp-pedidos-vazio">
-            <i class="fas fa-clipboard-list"></i>
-            <p>Nenhum pedido ainda.<br>Pedidos feitos no site chegam aqui sozinhos. Para vender no balcão, abra a "Tela cheia", monte o pedido com o cliente e toque em "Finalizar pedido".</p>
-          </div>
-
-          <template v-else>
-            <div v-if="pedidosFiltrados.length" class="vc-lista ped-lista">
-              <PedidoCard v-for="p in pedidosFiltrados" :key="p.uuid" :info="infoCardPedido(p)" @abrir="abrirPedidoDetalhe(p)" />
-            </div>
-            <div v-else class="vc-vazio">Nenhum pedido encontrado.</div>
-            <p v-if="pedidosFiltrados.length && pedidosOrdenados.length > LIMITE_PEDIDOS && !buscaPedidos.trim()" class="vc-mais">Mostrando os {{ LIMITE_PEDIDOS }} mais recentes. Use a busca para achar os antigos.</p>
-          </template>
-        </div>
-
-        <button type="button" class="ped-fab" title="Novo pedido" aria-label="Novo pedido" @click="novoPedido"><i class="fas fa-plus"></i></button>
-      </component>
-
-        <!-- Folha de detalhes do pedido (as ações ficam aqui, não na lista) -->
-        <div v-if="pedidoDetalhe" class="vc-ov cp-ov-acima" @click.self="fecharPedidoDetalhe">
-          <div class="vc-folha" role="dialog" aria-modal="true">
-            <div class="vc-folha-topo">
-              <div class="vc-folha-titulo">Pedido<template v-if="pedidoDetalhe.codigo"> nº {{ pedidoDetalhe.codigo }}</template></div>
-              <button class="vc-folha-x" aria-label="Fechar" @click="fecharPedidoDetalhe"><i class="fas fa-xmark"></i></button>
-            </div>
-
-            <div class="vc-folha-corpo pd-corpo">
-              <!-- Quem / situação -->
-              <div class="pd-hero">
-                <span class="vc-av pd-hero-av" :class="{ 'vc-av--pago': pedidoDetalhe.status === 'entregue', 'pd-av--atraso': pedidoAtrasado(pedidoDetalhe), 'pd-av--cancelado': pedidoDetalhe.status === 'cancelado' }">
-                  <i class="fas" :class="pedidoDetalhe.status === 'entregue' ? 'fa-check' : pedidoDetalhe.status === 'cancelado' ? 'fa-ban' : pedidoDetalhe.origem === 'site' ? 'fa-globe' : 'fa-store'"></i>
-                </span>
-                <div class="pd-hero-txt">
-                  <b>{{ nomePedido(pedidoDetalhe) }}</b>
-                  <span>{{ pedidoDetalhe.origem === 'site' ? 'Pedido do site' : 'Venda de balcão' }}</span>
-                </div>
-                <span class="pd-chip pd-chip--grande" :class="'is-' + (pedidoAtrasado(pedidoDetalhe) ? 'atrasado' : pedidoDetalhe.status)">{{ rotuloStatusPedido(pedidoDetalhe) }}</span>
-              </div>
-
-              <PagamentoPedido
-                :key="'pg-' + pedidoDetalhe.uuid"
-                :pedido="pedidoDetalhe" :fiado="fiadosPorPedido[pedidoDetalhe.uuid] || null"
-                :nome="nomePedido(pedidoDetalhe)" :telefone="telefoneDoCliente(pedidoDetalhe) || ''"
-                @receber="v => salvarRecebido(pedidoDetalhe, v)" @mudou="sincronizarDepois(true)"
-              />
-
-              <!-- Contato -->
-              <div v-if="telefoneDoCliente(pedidoDetalhe)" class="pd-card pd-contato">
-                <div class="pd-contato-info">
-                  <small>WhatsApp</small>
-                  <b>{{ telefoneBonito(telefoneDoCliente(pedidoDetalhe)) }}</b>
-                </div>
-                <a class="pd-zap" :href="linkWhatsAppCliente(pedidoDetalhe)" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Conversar</a>
-              </div>
-
-              <!-- Datas (registro do pedido, do combinado e da entrega) -->
-              <div class="pd-card">
-                <div class="pd-card-tit"><i class="fas fa-clock-rotate-left"></i> Datas</div>
-                <div class="pd-linha"><span>Pedido feito</span><b>{{ formatarDataPedido(pedidoDetalhe.criadoEm) }}</b></div>
-                <div class="pd-linha">
-                  <span>Combinado para</span>
-                  <b v-if="pedidoDetalhe.agendadoPara">{{ formatarDataAgendada(pedidoDetalhe.agendadoPara) }}<template v-if="pedidoDetalhe.horaAgendada"> às {{ pedidoDetalhe.horaAgendada }}</template></b>
-                  <b v-else class="pd-vazio">Sem data combinada</b>
-                </div>
-                <div v-if="pedidoDetalhe.status === 'entregue'" class="pd-linha pd-linha--destaque">
-                  <span>{{ isEntrega(pedidoDetalhe) ? 'Entregue em' : 'Retirado em' }}</span>
-                  <b v-if="pedidoDetalhe.entregueEm" class="pd-verde">{{ formatarDataHoraISO(pedidoDetalhe.entregueEm) }}</b>
-                  <b v-else class="pd-vazio">Data não registrada</b>
-                </div>
-                <div v-if="pedidoDetalhe.status === 'entregue' && prazoEntrega(pedidoDetalhe)" class="pd-linha">
-                  <span>Prazo</span>
-                  <span class="pd-prazo" :class="prazoEntrega(pedidoDetalhe).cls">{{ prazoEntrega(pedidoDetalhe).txt }}</span>
-                </div>
-                <div v-if="pedidoDetalhe.status === 'cancelado' && pedidoDetalhe.canceladoEm" class="pd-linha">
-                  <span>Cancelado em</span><b>{{ formatarDataHoraISO(pedidoDetalhe.canceladoEm) }}</b>
-                </div>
-              </div>
-
-              <!-- Entrega: só com endereço (retirada sem conteúdo não vira cartão vazio) -->
-              <div v-if="isEntrega(pedidoDetalhe) && pedidoDetalhe.endereco" class="pd-card">
-                <div class="pd-card-tit"><i class="fas" :class="isEntrega(pedidoDetalhe) ? 'fa-motorcycle' : 'fa-bag-shopping'"></i> {{ isEntrega(pedidoDetalhe) ? 'Entrega' : 'Retirada' }}</div>
-                <div class="pd-bloco">
-                  <small>Endereço</small>
-                  <span>{{ pedidoDetalhe.endereco }}</span>
-                </div>
-              </div>
-
-              <!-- Itens -->
-              <div class="pd-card">
-                <div class="pd-card-tit"><i class="fas fa-basket-shopping"></i> Itens <em>{{ qtdTotalItens(pedidoDetalhe) }}</em></div>
-                <div v-for="(item, idx) in pedidoDetalhe.itens" :key="item.nome + idx" class="pd-item">
-                  <span class="pd-item-qtd">{{ item.qtd }}×</span>
-                  <span class="pd-item-nome">
-                    {{ nomeExibicaoItemPedido(item) }}
-                    <small v-if="precoUnitItem(item) !== null">{{ R$(precoUnitItem(item)) }} cada</small>
-                    <small v-if="detalheKit(item, idx)" class="pd-item-kit">Trufas {{ R$(detalheKit(item, idx).trufasPorKit) }} + adicional {{ R$(detalheKit(item, idx).adicionalPorKit) }} por kit</small>
-                    <small v-if="prontasDoItem(item)" class="pd-item-pronta"><i class="fas fa-box-open"></i> {{ prontasDoItem(item) }} já {{ prontasDoItem(item) === 1 ? 'pronta' : 'prontas' }}, fora da produção</small>
-                    <span v-if="componentesKitPedido(item).length" class="pd-item-subitens">
-                      <span v-for="(sub, subIdx) in componentesKitPedido(item)" :key="sub.nome + subIdx"><b>{{ sub.qtd }}×</b> {{ sub.nome }}<em v-if="prontasDoComponente(item, subIdx, sub.qtd)" class="pd-item-pronta"> · {{ prontasDoComponente(item, subIdx, sub.qtd) }} já prontas</em></span>
-                    </span>
-                  </span>
-                  <b class="pd-item-val">{{ R$(subtotalItem(item)) }}</b>
-                </div>
-              </div>
-
-              <!-- Observação -->
-              <div v-if="pedidoDetalhe.obs" class="pd-card">
-                <div class="pd-card-tit"><i class="fas fa-comment"></i> Observação</div>
-                <div class="pd-obs">{{ pedidoDetalhe.obs }}</div>
-              </div>
-
-              <!-- Valores -->
-              <div class="pd-card pd-totais">
-                <div class="pd-card-tit"><i class="fas fa-receipt"></i> Valores</div>
-                <div class="pd-linha"><span>Itens</span><b>{{ R$(subtotalPedido(pedidoDetalhe)) }}</b></div>
-                <div class="pd-linha"><span>Taxa de entrega</span><b>{{ R$(pedidoDetalhe.entregaValor) }}</b></div>
-                <div class="pd-linha pd-linha--total"><span>Total</span><b>{{ R$(pedidoDetalhe.total) }}</b></div>
-                <div v-if="pedidoDetalhe.valorPix" class="pd-linha"><span>{{ pedidoDetalhe.cobrarSinal ? 'Sinal pedido no site (Pix)' : 'Pix pedido no site' }}</span><b>{{ R$(pedidoDetalhe.valorPix) }}</b></div>
-              </div>
-
-
-              <!-- Formação de custos: detalhe pra quem vende (Bete) e pro Admin -->
-              <div v-if="formacaoCustos" class="pd-card pd-custos">
-                <button type="button" class="pd-prod-cab" :aria-expanded="custosAbertos" @click="custosAbertos = !custosAbertos">
-                  <i class="fas fa-calculator"></i> <span>Formação de custos</span>
-                  <em>custo {{ R$(formacaoCustos.custoTotal) }}{{ formacaoCustos.parcial ? ' (parcial)' : '' }} · margem {{ formacaoCustos.margemPct.toFixed(0) }}%{{ formacaoCustos.parcial ? '*' : '' }}</em>
-                  <i class="fas pd-prod-seta" :class="custosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-                </button>
-                <div v-if="custosAbertos" class="pd-custos-corpo">
-                  <div v-for="(l, idx) in formacaoCustos.linhas" :key="l.nome + idx" class="pd-linha">
-                    <span>{{ l.qtd }}× {{ l.nome }}<small v-if="l.custoUnit !== null"> · custo {{ R$(l.custoUnit) }} cada</small><small v-else> · sem receita cadastrada</small></span>
-                    <b>{{ l.custo === null ? '—' : R$(l.custo) }}</b>
-                  </div>
-                  <template v-if="formacaoCustos.insumos.length">
-                    <button type="button" class="pd-custos-ver" :aria-expanded="insumosAbertos" @click="insumosAbertos = !insumosAbertos">
-                      {{ insumosAbertos ? 'Esconder insumos consumidos' : 'Ver insumos e embalagens consumidos' }}
-                      <i class="fas" :class="insumosAbertos ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-                    </button>
-                    <template v-if="insumosAbertos">
-                      <div v-for="i in formacaoCustos.insumos" :key="i.id" class="pd-linha pd-linha--insumo">
-                        <span>{{ i.nome }}<small> · {{ fmtQtdCusto(i.total) }} {{ i.unidade }}</small></span>
-                        <b>{{ R$(i.custo) }}</b>
-                      </div>
-                    </template>
-                  </template>
-                  <div v-if="formacaoCustos.maoDeObra > 0.005" class="pd-linha"><span>Mão de obra</span><b>{{ R$(formacaoCustos.maoDeObra) }}</b></div>
-                  <div v-if="formacaoCustos.outros > 0.005" class="pd-linha"><span>Sub-receitas e outros custos</span><b>{{ R$(formacaoCustos.outros) }}</b></div>
-                  <div class="pd-linha pd-linha--total"><span>Custo total da encomenda{{ formacaoCustos.parcial ? ' (parcial)' : '' }}</span><b>{{ R$(formacaoCustos.custoTotal) }}</b></div>
-                  <div class="pd-linha"><span>Lucro bruto</span><b class="pd-verde">{{ R$(formacaoCustos.lucro) }} · {{ formacaoCustos.margemPct.toFixed(0) }}%</b></div>
-                  <p class="pd-vazio pd-prod-nota">{{ formacaoCustos.doSnapshot ? 'Custos gravados na venda (não mudam com reajuste de insumo ou preço).' : 'Custos calculados com os preços atuais dos insumos e das receitas.' }} A taxa de entrega não entra na margem.<template v-if="formacaoCustos.parcial"> Custo parcial: falta receita, caixa ou extra de algum item.</template></p>
-                </div>
-              </div>
-
-              <!-- Entrega junto: acréscimos do mesmo cliente saem numa entrega só -->
-              <div v-if="grupoDetalhe.length > 1 || candidatosJuntar.length" class="pd-card pd-junto">
-                <div class="pd-card-tit"><i class="fas fa-link"></i> Entrega junto</div>
-                <template v-if="grupoDetalhe.length > 1">
-                  <div v-for="m in grupoDetalhe" :key="m.uuid" class="pd-linha">
-                    <span>{{ m.uuid === raizDoGrupo(m) ? 'Pedido principal' : 'Acréscimo' }}<template v-if="m.codigo"> nº {{ m.codigo }}</template> · {{ rotuloStatusPedido(m) }}<small v-if="m.uuid === pedidoDetalhe.uuid"> (este)</small></span>
-                    <b>{{ R$(m.total) }}</b>
-                  </div>
-                  <div class="pd-linha pd-linha--total"><span>Total da entrega</span><b>{{ R$(soma(grupoDetalhe)) }}</b></div>
-                  <p class="pd-vazio pd-prod-nota">Uma só entrega: a taxa vale uma vez, a data e a hora andam juntas e "entregue" fecha todos.</p>
-                  <button type="button" class="cp-acao" @click="desfazerEntregaJunta(pedidoDetalhe)"><i class="fas fa-link-slash"></i> Desfazer entrega conjunta</button>
-                </template>
-                <template v-else>
-                  <p class="pd-vazio pd-prod-nota">Esse cliente tem outro pedido em aberto. Quer entregar tudo junto?</p>
-                  <button v-for="c in candidatosJuntar" :key="c.uuid" type="button" class="cp-acao" @click="juntarEntrega(pedidoDetalhe, c)"><i class="fas fa-link"></i> Juntar com {{ resumoCandidato(c) }}</button>
-                </template>
-              </div>
-
-              <!-- Editor: combinar data -->
-              <!-- Produção: véspera (ou o próprio dia, se a entrega é hoje), somando todos os pedidos do mesmo dia -->
-              <div v-if="pedidoEmAberto(pedidoDetalhe)" class="pd-card">
-                <button type="button" class="pd-prod-cab" :aria-expanded="producaoAberta" @click="producaoAberta = !producaoAberta">
-                  <i class="fas fa-fire-burner"></i> <span>Produção</span>
-                  <em>{{ resumoProducao }}</em>
-                  <i class="fas pd-prod-seta" :class="producaoAberta ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-                </button>
-                <div v-if="producaoAberta" class="pd-prod-corpo">
-                  <div v-if="pedidoDetalhe.status !== 'pronto' && trufasDoPedido.length" class="pd-prontas">
-                    <div class="pd-prontas-tit"><i class="fas fa-box-open"></i> Trufas que já tenho prontas <small>(some o pedido todo por sabor)</small></div>
-                    <div v-for="t in trufasDoPedido" :key="t.chave" class="pd-pronta-linha">
-                      <span>{{ t.nome }}<small>{{ t.detalhe }}</small></span>
-                      <span class="pd-pronta-ctl">
-                        <button type="button" :disabled="!t.pronta" aria-label="Menos uma" @click="ajustarProntas(t, -1)"><i class="fas fa-minus"></i></button>
-                        <b>{{ t.pronta }}</b>
-                        <button type="button" :disabled="t.pronta >= t.max" aria-label="Mais uma" @click="ajustarProntas(t, 1)"><i class="fas fa-plus"></i></button>
-                      </span>
-                    </div>
-                    <p v-if="trufasDoPedido.some(t => t.pronta)" class="pd-aviso-prontas"><i class="fas fa-triangle-exclamation"></i> As trufas marcadas aqui (inclusive as de dentro dos kits) ficam registradas no pedido, mas não entram na produção nem na pesagem. Confira se elas estão mesmo prontas.</p>
-                  </div>
-                  <p v-if="pedidoDetalhe.status === 'pronto'" class="pd-pronto-nota"><i class="fas fa-circle-check"></i> Produção deste pedido já feita. Mudar a data da entrega não cria nova produção.</p>
-                  <p v-else-if="!planoDoDia" class="pd-vazio">Agende a data do pedido pra ver o que produzir.</p>
-                  <template v-else>
-                    <div class="pd-linha"><span>Produzir em</span><b>{{ formatarDataAgendada(planoDoDia.dia) }}</b></div>
-                    <p class="pd-vazio pd-prod-nota">Você pode produzir a mais, nunca menos que o pedido; sem mexer, o sistema fecha a forma inteira. {{ planoDoDia.pedidos === 1 ? 'Só este pedido.' : 'Soma dos ' + planoDoDia.pedidos + ' pedidos desse dia.' }}</p>
-                    <div v-for="l in planoDoDia.linhas" :key="l.uuid" class="pd-linha pd-prod-linha">
-                      <span>{{ l.nome }}<small>pedido {{ l.pedido }}<template v-if="l.sobra > 0">, sobra {{ l.sobra }}</template><template v-else-if="l.sobra < 0">, <strong class="pd-falta">faltam {{ -l.sobra }}</strong></template><template v-if="l.formas"> · {{ l.formas }} {{ l.formas === 1 ? 'forma' : 'formas' }}</template></small></span>
-                      <span class="pd-pronta-ctl">
-                        <button type="button" :disabled="l.produzir <= l.minimo" aria-label="Produzir uma a menos" @click="definirProduzir(l, l.produzir - 1)"><i class="fas fa-minus"></i></button>
-                        <input type="number" :min="l.minimo" inputmode="numeric" class="pd-produzir-input" :value="l.produzir" :aria-label="'Quantas ' + l.nome + ' produzir'" @change="digitarProduzir(l, $event.target)" />
-                        <button type="button" aria-label="Produzir uma a mais" @click="definirProduzir(l, l.produzir + 1)"><i class="fas fa-plus"></i></button>
-                      </span>
-                      <button v-if="l.manual" type="button" class="pd-auto-btn" @click="definirProduzir(l, l.automatico)">voltar ao automático ({{ l.automatico }})</button>
-                    </div>
-                    <p v-if="planoDoDia.semReceita.length" class="pd-vazio pd-prod-nota">Sem receita encontrada: {{ planoDoDia.semReceita.join(', ') }}</p>
-                    <div v-if="pedidoDetalhe.status !== 'pronto'" class="pd-prod-acoes">
-                      <button type="button" class="cp-acao cp-acao--principal" @click="atualizarProducaoNaCozinha(pedidoDetalhe.agendadoPara)"><i class="fas fa-fire-burner"></i> Atualizar produção</button>
-                      <button type="button" class="cp-acao" aria-label="Colocar no calendário" @click="agendarProducao"><i class="fas fa-calendar-plus"></i> Calendário</button>
-                    </div>
-                  </template>
-                </div>
-              </div>
-
-              <div v-if="pedidoAgendando === pedidoDetalhe.uuid" class="pd-card pd-editor">
-                <div class="pd-card-tit"><i class="fas fa-calendar-days"></i> Combinar com o cliente</div>
-                <div class="pd-editor-campos">
-                  <label><span>Data</span><input type="date" class="cp-pedido-agenda-input" v-model="dataAgendamentoEdicao"></label>
-                  <label><span>Hora <em>(opcional)</em></span><input type="time" class="cp-pedido-agenda-input" v-model="horaAgendamentoEdicao"></label>
-                </div>
-                <div class="pd-editor-acoes">
-                  <button class="cp-acao cp-acao--principal" :disabled="!dataAgendamentoEdicao" @click="confirmarAgendamento(pedidoDetalhe)"><i class="fas fa-check"></i> Confirmar</button>
-                  <button class="cp-acao" @click="cancelarEdicaoAgendamento">Cancelar</button>
-                </div>
-              </div>
-
-              <!-- Editor: registrar data da entrega -->
-              <div v-else-if="entregaEditando === pedidoDetalhe.uuid" class="pd-card pd-editor">
-                <div class="pd-card-tit"><i class="fas fa-circle-check"></i> {{ isEntrega(pedidoDetalhe) ? 'Quando foi entregue?' : 'Quando foi retirado?' }}</div>
-                <div class="pd-editor-campos">
-                  <label><span>Data</span><input type="date" class="cp-pedido-agenda-input" v-model="dataEntregaEdicao" :max="hojeISO()"></label>
-                  <label><span>Hora</span><input type="time" class="cp-pedido-agenda-input" v-model="horaEntregaEdicao"></label>
-                </div>
-                <fieldset v-if="faltaNaEntrega(pedidoDetalhe) > 0 && pedidoEmAberto(pedidoDetalhe)" class="pd-receber">
-                  <legend>Falta receber {{ R$(faltaNaEntrega(pedidoDetalhe)) }}</legend>
-                  <label><input type="radio" value="recebi" v-model="pagamentoNaEntrega"> Recebi agora</label>
-                  <label><input type="radio" value="fiado" v-model="pagamentoNaEntrega"> Fiado</label>
-                  <label><input type="radio" value="depois" v-model="pagamentoNaEntrega"> Ainda vou receber</label>
-                  <template v-if="pagamentoNaEntrega === 'fiado'">
-                    <p class="pd-vazio">Toque em "Colocar no fiado" no quadro Pagamento, no topo, e depois entregue.</p>
-                  </template>
-                </fieldset>
-                <div class="pd-editor-acoes">
-                  <button class="cp-acao cp-acao--entregue" :disabled="!dataEntregaEdicao || !horaEntregaEdicao || (pedidoEmAberto(pedidoDetalhe) && faltaNaEntrega(pedidoDetalhe) > 0 && ['', 'fiado'].includes(pagamentoNaEntrega))" @click="confirmarEntrega(pedidoDetalhe)"><i class="fas fa-check"></i> Salvar</button>
-                  <button class="cp-acao" @click="cancelarEdicaoEntrega">Cancelar</button>
-                </div>
-              </div>
-
-              <!-- Ações -->
-              <div v-else class="pd-acoes">
-                <button type="button" class="cp-acao cp-acao--principal pd-acao-principal" @click="acaoDoPedido(acaoPrincipal(pedidoDetalhe).id)">
-                  <i :class="acaoPrincipal(pedidoDetalhe).icone"></i> {{ acaoPrincipal(pedidoDetalhe).rotulo }}
-                </button>
-                <button v-if="pedidoEmAberto(pedidoDetalhe) && acaoPrincipal(pedidoDetalhe).id !== 'entregar'" type="button" class="cp-acao pd-acao-principal" @click="iniciarEntrega(pedidoDetalhe)">
-                  <i class="fas fa-circle-check"></i> {{ rotuloEntregar(pedidoDetalhe) }}
-                </button>
-                <p v-if="pedidoDetalhe.status === 'pronto'" class="pd-pronto-nota">{{ notaPronto(pedidoDetalhe) }}</p>
-                <button type="button" class="cp-acao pd-acao-principal" aria-haspopup="dialog" @click="menuPedido = true"><i class="fas fa-ellipsis"></i> Mais ações</button>
-              </div>
-              <EditarPedido v-if="editandoPedido" :pedido="pedidoDetalhe" :fiado="fiadosPorPedido[pedidoDetalhe.uuid] || null"
-                @fechar="editandoPedido = false" @salvar="c => salvarEdicao(pedidoDetalhe, c)" />
-              <MenuAcoes :aberto="menuPedido" titulo="Mais ações" :acoes="acoesDoPedido(pedidoDetalhe)" @fechar="menuPedido = false" @escolher="acaoDoPedido" />
-            </div>
-          </div>
-        </div>
-    </Teleport>
+    <!-- ══ PEDIDOS (só Bete standalone) ═════════════════
+         No Admin, Pedidos é tela própria (TabPedidos). Aqui a lista
+         só abre como janela dentro da Caderneta da Bete.
+         Lista/detalhe/ações em PedidosCardapio (props/emits). -->
+    <PedidosCardapio v-if="pedidosPainelAberto" ref="pedidosRef"
+      :publicando-no-servidor="publicandoNoServidor" :kits="kitsMontaveis"
+      @fechar="fecharPainelPedidos" @novo-pedido="novoPedido('pedidos')"
+      @ver-producao="verProducao" @sincronizar="sincronizarDepois(true)" />
 
     <!-- ─── Modal Histórico de Preço de Venda ──────────────────── -->
     <Teleport to="body">
@@ -1217,21 +808,8 @@
 </template>
 
 <script setup>
-import { planoDeProducao, diaDeProducao, eventoDeProducao, ehLotePedido, acharReceita, cavidades, prontasDoItem, prontasDoComponente } from '../modules/producaoPedidos.js'
-import { sincronizarProducaoAgendada } from '../services/producaoAgendada.js'
-import { montarClientes } from '../modules/clientesPedidos.js'
-import { nomeExibicaoItemPedido, componentesKitPedido, componentesOriginaisKitPedido } from '../modules/pedidoItens.js'
-import PedidoCard from '../components/pedidos/PedidoCard.vue'
-import PagamentoPedido from '../components/pedidos/PagamentoPedido.vue'
-import TelaPedidos from '../components/pedidos/TelaPedidos.vue'
-import EditarPedido from '../components/pedidos/EditarPedido.vue'
 import { useConfirm } from '../composables/useConfirm.js'
-import MenuAcoes from '../components/MenuAcoes.vue'
-import { estadoPagamento, fiadoQuitado, fiadoAberto, registroDestinoRecebido, desvincularFiadoQuitado } from '../modules/pagamentoPedido.js'
 import { montarSnapshotCustoPedido } from '../modules/snapshotCustoPedido.js'
-import { zerarTaxaComplemento, restaurarTaxaComplemento } from '../modules/entregaConjunta.js'
-import { liveQuery } from 'dexie'
-import { gerarImagemComprovante } from '../modules/comprovante.js'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useStore } from '../store.js'
 import { normalizar, maskMoney, parseMoney, logoLeve } from '../utils.js'
@@ -1239,7 +817,7 @@ import {
   carregarConfigCardapio, carregarConfigOutroCardapio, configExibicaoComHeranca, salvarConfigCardapio, ITEM_DEFAULT, CARDAPIOS,
   carregarAbaPadraoCardapio, salvarAbaPadraoCardapio,
   montarItensCardapio, agruparPorCategoria, CATEGORIA_19G_DIAADIA, redimensionarImagem, pesoUnitarioDaReceita,
-  gerarPdfCardapioCompacto, montarMarkdownCardapio, numeroWhatsAppFormatado,
+  gerarPdfCardapioCompacto, montarMarkdownCardapio,
   gerarHtmlPedidoInterativo, dadosPixDoCardapio, compartilharArquivo, extrairTelefoneDeTexto,
   garantirFontesCarregadas,
 } from '../composables/useCardapio.js'
@@ -1248,16 +826,19 @@ import { carregarConfigD1, d1Configurado, publicarCardapioD1 } from '../services
 import { caberNoServidor } from '../services/htmlLeve.js'
 import { externalizarImagensCardapio } from '../services/fotosCardapioR2.js'
 import { carregarPrefsEtiquetas, lerCalibracao } from '../composables/useEtiquetasPdf.js'
-import { importarPedidosDoSite, apagarPedidoNoServidor, atualizarPedidoNoServidor, editarPedidoNoServidor } from '../services/pedidosSite.js'
-import { db, salvarPedidoCardapio, listarPedidosCardapio, atualizarStatusPedidoCardapio, excluirPedidoCardapio, configGet, configSet } from '../db.js'
+import { db, salvarPedidoCardapio } from '../db.js'
 import BaseModal from '../components/BaseModal.vue'
-import KitsMontaveisModal from '../components/KitsMontaveisModal.vue'
+import BalcaoCardapio from '../components/cardapio/BalcaoCardapio.vue'
+import KitsCardapio from '../components/cardapio/KitsCardapio.vue'
+import PedidosCardapio from '../components/cardapio/PedidosCardapio.vue'
 import { useCapaFotos } from '../composables/useCapaFotos.js'
 import TelaHeader from '../components/TelaHeader.vue'
-import { carregarKits, carregarCapaKits, custoFixoKit, quebraPrecoKit } from '../modules/kitsMontaveis.js'
+import CampoTexto from '../components/ui/CampoTexto.vue'
+import CampoNumero from '../components/ui/CampoNumero.vue'
+import CampoSelecao from '../components/ui/CampoSelecao.vue'
+import { carregarKits, carregarCapaKits } from '../modules/kitsMontaveis.js'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import { nivelMargem, MARGEM_NIVEIS } from '../modules/margem.js'
-import '../assets/lista-padrao.css'
 
 const s = useStore()
 
@@ -1266,43 +847,43 @@ const s = useStore()
 // diferente do perfil "ym", onde fica sempre montado (v-show) e a aba ativa
 // é controlada por s.tab. standalone=true avisa que "montou = a pessoa
 // acabou de entrar aqui agora", sem precisar checar s.tab.
+// Só `standalone` continua prop (contexto de montagem, não intenção):
+// COMO abrir — edição, hoje, pedidos, kits, novo pedido, publicar —
+// chega como pedido tipado da store (s.navegar / consumirPedidoNavegacao),
+// consumido uma vez em receberPedidoCardapio, na primeira montagem e nas
+// visitas seguintes pelo mesmo caminho.
 const props = defineProps({
   standalone: { type: Boolean, default: false },
-  // true = ignora "abrir sempre em tela cheia" e vai direto pro editor —
-  // usado quando a pessoa toca em "Editar no Cardápio" a partir de outra
-  // tela (ex: Lançar novo fiado), onde a intenção é claramente editar.
-  forcarEdicao: { type: Boolean, default: false },
-  // true = ao montar, pula direto pro painel "Pedidos do balcão" — usado
-  // pelo atalho de acesso rápido do dashboard da Bete.
-  abrirPedidos: { type: Boolean, default: false },
-  // true = ao montar, abre direto "O que tenho hoje" (cartão do painel)
-  abrirHoje: { type: Boolean, default: false },
-  // true = ao montar, abre direto o passo a passo de kits (atalho "Montar kit" da Bete)
-  abrirKits: { type: Boolean, default: false },
 })
 const emit = defineEmits(['fechar'])
+const confirmar = useConfirm()
 
 const R$ = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const config = reactive({ nome_cardapio: '', subtitulo: 'Chocolates Artesanais', mensagem_rodape: 'Peça já e encomende o seu! 🍫', abrir_tela_cheia_padrao: false, pedido_direto_whatsapp: false, pagamento_ativo: true, antecedencia_dias: 2, sinal_ativo: true, sinal_texto: 'Encomendas confirmadas mediante pagamento de um sinal. Após a confirmação, o sinal não é reembolsável, pois é usado para a compra dos insumos da sua encomenda.', taxa_entrega: 0, categorias_min: {}, categorias_img: {}, mostrar_foto_itens: true, mostrar_descricao_itens: true, mostrar_peso: false, destacar_lucrativos: true, barra_progresso_minimo: false, itens: {} })
 const cardapioAtivo = ref('festa') // 'festa' | 'diaadia' — cada um é um cardápio 100% independente (itens, capa, regras, link)
 const abaPadrao = ref('festa') // qual dos dois abre por padrão ao entrar aqui (configurável em "Mais opções")
+// Outro cardápio, só pra herança de exibição (descrição/foto/nome vazios aqui
+// herdam de lá; preço nunca) e pra trava do balcão, que vale pros dois.
+// Recarregado junto com o cardápio aberto (carregarCardapioAtivo).
+const configOutro = ref(null)
 const cardapioAtivoIndex = computed(() => Math.max(0, CARDAPIOS.findIndex(c => c.id === cardapioAtivo.value)))
 // Objeto completo (label + ícone) do cardápio ativo — usado pra deixar
 // claro, no título do modal de Configurações, qual dos dois está sendo
 // editado (cada um tem capa/prazo/sinal/link totalmente independentes).
 const cardapioAtivoObj = computed(() => CARDAPIOS.find(c => c.id === cardapioAtivo.value))
-const kitsModalAberto = ref(!!props.abrirKits)
-// Admin: o item "Kits" do menu abre este mesmo cadastro direto. Ao fechar, volta para onde a pessoa estava
-// (Painel, Cardápio...). Sem origem conhecida (app aberto direto em Kits), cai no Painel.
+const kitsModalAberto = ref(false)
+// Veio pelo atalho "Montar kit" (pedido modo 'kits' da Bete): fechar
+// volta direto pra Caderneta, sem cair no editor nesta visita.
+let kitsVeioDeAtalho = false
+// Fechar o cadastro de kits daqui: botão Kits do editor só fecha a
+// janela e volta ao editor; atalho da Bete volta direto pra Caderneta.
+// (No Admin, o item "Montar Kits" do menu é a tela TabKits, que fecha
+// com o voltar comum — não passa por aqui.)
 function fecharKits() {
   kitsModalAberto.value = false
-  if (!props.standalone && s.tab === 'kits') s.voltar()
-  // Veio pelo atalho "Montar kit" da Bete: fechar volta direto pra Caderneta dela.
-  else if (props.standalone && props.abrirKits) emit('fechar')
+  if (props.standalone && kitsVeioDeAtalho) { kitsVeioDeAtalho = false; emit('fechar') }
 }
-watch(() => s.tab, (aba) => { if (!props.standalone && aba === 'kits') kitsModalAberto.value = true })
-onMounted(() => { if (!props.standalone && s.tab === 'kits') kitsModalAberto.value = true })
 const kitsMontaveis = ref([])
 carregarKits().then(k => { kitsMontaveis.value = k }).catch(() => {})
 const capaKits = ref('')
@@ -1415,6 +996,11 @@ const OPCOES_ESTADO = [
   { id: 'oculto',    label: 'Oculto',        icone: 'fa-eye-slash', dica: 'Não aparece para o cliente (continua cadastrado).' },
 ]
 const EMOJIS_ITEM = ['🍫', '🍬', '🍰', '🧁', '🍪', '🎂', '🍓', '🥜', '🍯', '☕', '🥥', '🎁']
+// Origem da descrição no Avançado (Digital/PDF): opções dos dois selects
+const OPCOES_ORIGEM_DESCRICAO = [
+  { valor: 'receita', rotulo: 'Descrição de Receitas' },
+  { valor: 'cardapio', rotulo: 'Personalizada neste cardápio' },
+]
 
 // Margem de qualquer item (preço do cardápio x custo da receita): verde ok, âmbar baixa, vermelho prejuízo
 function infoMargem(r) {
@@ -1443,52 +1029,85 @@ function definirEstadoItem(uuid, estado) {
   salvar()
 }
 const telaCheiaAberta = ref(false)
-
-// Pílulas do seletor da tela cheia: "Padrão" (Dia a dia) primeiro, depois "Festa".
-const pilulasBalcao = computed(() => {
-  const rotulos = { diaadia: 'Padrão', festa: 'Festa' }
-  return [...CARDAPIOS]
-    .sort((a, b) => (a.id === 'diaadia' ? -1 : 0) - (b.id === 'diaadia' ? -1 : 0))
-    .map(c => ({ ...c, rotulo: rotulos[c.id] || c.label }))
-})
-
-// Proteção do modo balcão: com "Abrir sempre em tela cheia" ligado, o Editar fica escondido atrás de um cadeado de toque longo.
-const modoBalcaoTravado = computed(() => !!config.abrir_tela_cheia_padrao && !editarLiberado.value)
-const editarLiberado = ref(false)
-let timerDestrave = null
-let timerRetrava = null
-function iniciarDestrave() {
-  cancelarDestrave()
-  timerDestrave = setTimeout(() => {
-    editarLiberado.value = true
-    clearTimeout(timerRetrava)
-    timerRetrava = setTimeout(() => { editarLiberado.value = false }, 20000) // volta a travar sozinho
-  }, 1000)
+// Intenção da entrada atual (modo do último pedido consumido): quem
+// chegou por atalho — Editar/Hoje do Painel, Pedidos/Kits da Bete —
+// NÃO quer o balcão automático por cima. Registrada em
+// receberPedidoCardapio no ato do consumo e consultada pela abertura
+// automática (watch da aba e decisão do onMounted): sem isso, a
+// abertura dependia da ordem em que os watchers disparam e de o
+// onMounted terminar de carregar — se a carga demorava/falhava, o
+// pedido ficava aguardando e o balcão abria no lugar da edição
+// (bug relatado: "Editar cardápio" chamava o cardápio). Limpa ao
+// sair da aba, fechar a tela cheia ou fechar o Hoje.
+let intencaoEntrada = null
+const MODOS_SEM_BALCAO_AUTOMATICO = ['edicao', 'hoje', 'pedidos', 'kits', 'novo-pedido']
+function intencaoBloqueiaBalcao() {
+  if (MODOS_SEM_BALCAO_AUTOMATICO.includes(intencaoEntrada)) return true
+  // Pedido ainda pendente (watch do destino ainda não disparou): o
+  // navegar registra o pedido ANTES de trocar de aba, então ele já
+  // está aqui quando o watch da aba roda.
+  const pendente = s.pedidoNavegacao
+  return pendente?.destino === 'cardapio' && MODOS_SEM_BALCAO_AUTOMATICO.includes(pendente.modo)
 }
-function cancelarDestrave() { clearTimeout(timerDestrave); timerDestrave = null }
-watch(telaCheiaAberta, () => { editarLiberado.value = false; cancelarDestrave() })
-onUnmounted(() => { clearTimeout(timerDestrave); clearTimeout(timerRetrava) })
+// true enquanto a tela cheia é um NOVO PEDIDO (FAB do Painel ou "+" da
+// lista de Pedidos). A ORIGEM fica guardada junto: voltar sem finalizar
+// retorna pra onde chamou (Painel → Painel, Pedidos → Pedidos) — sem
+// isso o FAB do Painel caía em Pedidos e o "+" de lá reabria o balcão
+// num vai-e-volta sem fim. Finalizar, esse sim, sempre cai na lista de
+// Pedidos (é onde o pedido recém-salvo aparece). Tela cheia aberta como
+// cardápio (mostrar pro cliente) não entra aqui e continua voltando pro
+// Painel/dashboard, como antes.
+const novoPedidoEmAndamento = ref(false)
+const origemNovoPedido = ref(null) // 'painel' | 'pedidos' | null
+// Origem da EDIÇÃO aberta pelo "Editar" da tela cheia do cardápio
+// (balcão mostrando pro cliente, não novo pedido): voltar da edição —
+// seta do cabeçalho ou voltar do Android — reabre a tela cheia como
+// estava (mesmo cardápio ativo, trava de volta), em vez de cair no
+// Painel pelo histórico. Edição aberta por outro caminho (aba Cardápio
+// direto, novo pedido do FAB/"+", Bete standalone) não registra nada
+// aqui e mantém o retorno de sempre.
+const origemEdicao = ref(null) // 'balcao' | null
+// A origem de retorno também vive FORA do componente, na store
+// (s.origemRetorno, registrada pelo navegar modo 'edicao' origem
+// 'balcao'): no Admin, trocar de perfil/aba pode desmontar e remontar
+// esta tela e as refs locais se perdem — era o voltar da edição caindo
+// no Painel só no Admin. Guarda cardápio ativo e o novo pedido em curso
+// pra voltar reabrir a tela cheia exatamente como estava.
+function limparOrigemEdicao() {
+  origemEdicao.value = null
+  s.limparOrigemRetorno()
+}
+function restaurarOrigemEdicao() {
+  const retorno = s.origemRetorno
+  if (retorno?.destino !== 'cardapio' || retorno.origem !== 'balcao') return false
+  const dados = retorno.params || {}
+  origemEdicao.value = 'balcao'
+  if (dados.cardapio) cardapioAtivo.value = dados.cardapio
+  novoPedidoEmAndamento.value = !!dados.novoPedido
+  origemNovoPedido.value = dados.origemNovoPedido || null
+  return true
+}
+let timerRetornoPedidos = null
+function cancelarRetornoPedidos() {
+  clearTimeout(timerRetornoPedidos)
+  timerRetornoPedidos = null
+}
+
+// Proteção do modo balcão: com "Abrir sempre em tela cheia" ligado, o
+// botão continua chamando Editar, mas com cadeado — segurar 1s destrava
+// e já abre a edição; toque curto só mostra o aviso, sem destravar.
+// A preferência é do APARELHO, não de cada cardápio: vale se estiver
+// ligada em qualquer um dos dois. Antes ela era lida só da config do
+// cardápio ativo — trocar Padrão → Festa (config sem a trava) destravava
+// o Editar sem segurar 1s. Ligar/desligar grava nos dois (ver
+// alternarTelaCheiaPadrao), então os dois nunca divergem de novo.
+const abrirTelaCheiaPadrao = computed(() =>
+  !!(config.abrir_tela_cheia_padrao || configOutro.value?.abrir_tela_cheia_padrao))
+// A trava é só esta preferência: segurar 1s no componente emite
+// "editar" e abre a edição; voltar da edição reabre o balcão com a
+// trava de volta (a preferência não muda).
+const modoBalcaoTravado = computed(() => abrirTelaCheiaPadrao.value)
 const hojeAberto = ref(false)
-const compartilharAberto = ref(false) // folha de opções do botão "Enviar pro cliente" (tela cheia)
-useVoltarAndroid(compartilharAberto, () => { compartilharAberto.value = false })
-
-
-// ── Recuperação da tela cheia após um tempo em segundo plano ──
-// No celular, se o app fica minimizado (ou processando algo pesado, tipo
-// gerar um PDF/imagem em outra tela) por um tempo, o navegador às vezes
-// libera a memória do <iframe> da tela cheia pra aliviar o app — e ele não
-// volta sozinho, fica em branco até algo forçar o Vue a recriar o elemento
-// do zero (foi o que "trocar de perfil e voltar" estava fazendo without
-// querer). Esse contador força a mesma recriação sempre que o app volta a
-// ficar visível, sem precisar trocar de perfil.
-const telaCheiaRecarga = ref(0)
-function aoVoltarVisivel() {
-  if (document.visibilityState === 'visible' && telaCheiaAberta.value) {
-    telaCheiaRecarga.value++
-  }
-}
-document.addEventListener('visibilitychange', aoVoltarVisivel)
-onUnmounted(() => document.removeEventListener('visibilitychange', aoVoltarVisivel))
 
 // "Fechar" (X) sai de vez da tela cheia — direto pro painel/dashboard, sem
 // passar pela edição do cardápio. "Editar" (o outro botão) só fecha a tela
@@ -1498,10 +1117,93 @@ function sairDaTelaCheia() {
   else s.setTab('painel')
 }
 
-// Botão voltar da barra (seta).
+// Botão voltar da barra (seta) e voltar do Android. Novo pedido volta
+// pra ORIGEM real (Painel → Painel, Pedidos → lista); cardápio em tela
+// cheia sai pro Painel/dashboard, como antes.
 function fecharTelaCheia() {
+  intencaoEntrada = null // saiu do balcão: próxima entrada normal abre como sempre
+  limparOrigemEdicao() // saiu do balcão: nenhuma edição pendente de retorno
+  if (novoPedidoEmAndamento.value) {
+    if (!props.standalone && origemNovoPedido.value === 'painel') {
+      cancelarRetornoPedidos()
+      novoPedidoEmAndamento.value = false
+      origemNovoPedido.value = null
+      telaCheiaAberta.value = false
+      s.setTab('painel')
+      return
+    }
+    voltarParaPedidos()
+    return
+  }
   telaCheiaAberta.value = false
   sairDaTelaCheia()
+}
+
+// "Editar" fecha a tela cheia e cai na edição do cardápio ATIVO (se
+// estava na Festa, edita a Festa). Não basta fechar: quando a tela cheia
+// abriu pelo FAB do Painel ou pelo "+" de Pedidos, a aba por baixo NÃO é
+// 'cardapio' (o componente fica montado escondido, só a tela cheia via
+// Teleport aparece) — fechar sem trocar a aba caía no Painel. Na Bete
+// (standalone) o editor já está por baixo, é só fechar. O novo pedido
+// acaba aqui (voltar depois não deve cair em Pedidos por origem velha).
+// Vindo do balcão (cardápio em tela cheia, não novo pedido), registra a
+// origem: voltar da edição reabre a tela cheia em vez de ir ao Painel.
+let suprimirAberturaAutomatica = false // Editar trocando a aba não reabre a tela cheia
+function editarDaTelaCheia() {
+  // Veio da tela cheia — balcão ou novo pedido (FAB do Painel no Admin,
+  // caminho em que a origem não era registrada e o voltar caía no
+  // Painel): registra sempre, como pedido modo 'edicao' origem 'balcao'
+  // (a store retém a origem de retorno fora do componente). O novo
+  // pedido em curso vai nos params e volta junto ao reabrir a tela cheia.
+  cancelarRetornoPedidos()
+  origemEdicao.value = 'balcao'
+  pedidosPainelAberto.value = false
+  telaCheiaAberta.value = false
+  if (!props.standalone && s.tab !== 'cardapio') suprimirAberturaAutomatica = true
+  s.navegar('cardapio', {
+    modo: 'edicao',
+    origem: 'balcao',
+    params: {
+      cardapio: cardapioAtivo.value,
+      novoPedido: novoPedidoEmAndamento.value,
+      origemNovoPedido: origemNovoPedido.value,
+      standalone: props.standalone,
+    },
+  })
+}
+
+// Voltar da edição (seta do cabeçalho e voltar do Android): quem entrou
+// pelo "Editar" do balcão retorna à tela cheia como estava — mesmo
+// cardápio ativo (cardapioAtivo não muda) e com a trava de volta
+// (a preferência continua ligada: pra editar de novo, segurar 1s). Sem origem
+// registrada, é o voltar de sempre (um passo do histórico / Painel).
+function voltarDaEdicao() {
+  if (origemEdicao.value !== 'balcao') {
+    if (props.standalone) return emit('fechar') // Bete: dashboard
+    return s.voltar()
+  }
+  limparOrigemEdicao()
+  telaCheiaAberta.value = true
+}
+// O voltar do Android na edição vinda do balcão faz o mesmo que a seta.
+// Registrado como camada: modal/folha aberto por cima fecha primeiro.
+useVoltarAndroid(
+  computed(() => origemEdicao.value === 'balcao' && !telaCheiaAberta.value && (props.standalone || s.tab === 'cardapio')),
+  voltarDaEdicao
+)
+// Saiu da aba Cardápio por outro caminho (barra de baixo, atalho): a
+// origem do balcão não fica pendurada pra um voltar futuro reabrir a
+// tela cheia do nada.
+watch(() => s.tab, (aba) => {
+  if (!props.standalone && aba !== 'cardapio') { limparOrigemEdicao(); intencaoEntrada = null }
+})
+
+function abrirTelaCheiaCardapio() {
+  cancelarRetornoPedidos()
+  novoPedidoEmAndamento.value = false
+  origemNovoPedido.value = null
+  limparOrigemEdicao()
+  telaCheiaAberta.value = true
 }
 
 // "Voltar" do Android = mesmo que a seta da barra, sem precisar abrir a barra.
@@ -1509,31 +1211,51 @@ function fecharTelaCheia() {
 useVoltarAndroid(telaCheiaAberta, fecharTelaCheia)
 
 onMounted(async () => {
+  // Pedido de navegação da primeira montagem: já foi consumido uma vez
+  // por receberPedidoCardapio (watch immediate no setup) e está
+  // aguardando a tela ficar pronta. Captura SÍNCRONA antes de qualquer
+  // await — a decisão de abrir o balcão no fim deste onMounted usa o
+  // modo capturado, não relê estado já consumido (era o bug do atalho
+  // "Editar cardápio" caindo no balcão só na primeira vez).
+  const pedidoInicial = pedidoAguardandoPronto
   garantirFontesCarregadas() // dispara em paralelo, sem bloquear — só "esquenta" o cache
-  abaPadrao.value = await carregarAbaPadraoCardapio()
-  const irHoje = pediuHoje()
-  cardapioAtivo.value = irHoje ? 'diaadia' : abaPadrao.value
-  const [, publicacao] = await Promise.all([carregarCardapioAtivo(), carregarConfigPublicacao(), carregarPedidosSalvos()])
-  let abrirPedidosAdmin = false
-  try { abrirPedidosAdmin = sessionStorage.getItem('cb_admin_abrir_pedidos') === '1' } catch {}
-  if (abrirPedidosAdmin && !props.standalone && s.tab === 'cardapio') {
-    try { sessionStorage.removeItem('cb_admin_abrir_pedidos') } catch {}
-    pedidosPainelAberto.value = true
-    buscarPedidosDoSiteAgora()
+  // try/finally: se qualquer carga falhar, a tela ainda fica "pronta" e
+  // o pedido aguardando é aplicado — sem isso cardapioPronto ficava
+  // false pra sempre, todo atalho seguinte (Editar/Hoje) caía no
+  // aguardando sem aplicar e o watch da aba abria o balcão no lugar.
+  try {
+    abaPadrao.value = await carregarAbaPadraoCardapio()
+    const irHoje = pedidoInicial?.modo === 'hoje' || intencaoEntrada === 'hoje'
+    cardapioAtivo.value = irHoje ? 'diaadia' : abaPadrao.value
+    // Remontou no meio de uma edição vinda do balcão (Admin): restaura a
+    // origem/cardápio e NÃO reabre a tela cheia por cima da edição.
+    // Atalho "Editar cardápio" do Painel (modo 'edicao', outra origem)
+    // vence origem velha: edição direta e voltar retorna ao Painel.
+    const edicaoDireta = pedidoInicial?.modo === 'edicao' && pedidoInicial.origem !== 'balcao'
+    const edicaoDoBalcao = !edicaoDireta && (props.standalone || s.tab === 'cardapio') && restaurarOrigemEdicao()
+    if (edicaoDireta) limparOrigemEdicao()
+    const [, publicacao] = await Promise.all([carregarCardapioAtivo(), carregarConfigPublicacao()])
+    configPublicacao.value = publicacao
+    configD1.value = await carregarConfigD1().catch(() => null)
+    await nextTick()
+    // Modo "mostrar pro cliente": abre direto na tela cheia. Pedido com
+    // intenção pula esse modo — a pessoa veio de outra tela justamente
+    // pra editar/ver pedidos/hoje/kits ou lançar um novo pedido. A
+    // intenção registrada (ou pedido ainda pendente) barra a abertura,
+    // tenha o pedido chegado antes ou durante os awaits acima.
+    if (abrirTelaCheiaPadrao.value && !edicaoDoBalcao && (props.standalone || s.tab === 'cardapio')
+      && !intencaoBloqueiaBalcao()) {
+      telaCheiaAberta.value = true
+    }
+  } finally {
+    // Pronta: aplica o pedido aguardando (mesmo aplicarPedidoCardapio
+    // das visitas seguintes — um caminho só pra primeira vez e pras
+    // outras), mesmo se a carga acima falhou.
+    cardapioPronto = true
+    const aguardando = pedidoAguardandoPronto
+    pedidoAguardandoPronto = null
+    if (aguardando) aplicarPedidoCardapio(aguardando)
   }
-  configPublicacao.value = publicacao
-  configD1.value = await carregarConfigD1().catch(() => null)
-  await nextTick()
-  // Modo "mostrar pro cliente": abre direto na tela cheia. Pra editar o
-  // cardápio, é só tocar em "Editar cardápio" — volta pra esta tela normalmente.
-  // forcarEdicao pula esse modo — a pessoa veio de outra tela justamente
-  // pra editar (ex: "Editar no Cardápio" ao lançar um fiado). abrirPedidos
-  // também pula — a intenção ali é ver os pedidos salvos, não o cardápio.
-  if (config.abrir_tela_cheia_padrao && (props.standalone || s.tab === 'cardapio') && !props.forcarEdicao && !props.abrirPedidos && !props.abrirKits && !irHoje) {
-    telaCheiaAberta.value = true
-  }
-  if (props.abrirPedidos) { pedidosPainelAberto.value = true; buscarPedidosDoSiteAgora() }
-  if (irHoje) abrirHojeDoPainel()
 })
 
 // ── Pedidos do balcão ───────────────────────────────────────────────────
@@ -1542,54 +1264,16 @@ onMounted(async () => {
 // postMessage pro app pai — é assim que o pedido chega até aqui pra ser
 // salvo no banco local (o iframe não tem acesso direto ao IndexedDB do app).
 const pedidosPainelAberto = ref(false)
-// No celular, a aba Pedidos é uma tela normal; aberto por cima do Cardápio segue como janela.
-const telaPedidos = computed(() => !props.standalone && s.tab === 'pedidos')
-// Tocou em outro item da barra: a tela de Pedidos sai junto.
-watch(() => s.tab, (aba, antes) => {
-  if (antes !== 'pedidos' || aba === 'pedidos') return
-  fecharPedidoDetalhe()
-  pedidosPainelAberto.value = false
-})
-const pedidosSalvos = ref([])
-// Fiados nascidos de pedidos (uuid do pedido → fiado); acompanha o que muda na Caderneta.
-const fiadosPorPedido = ref({})
-const assinaturaFiados = liveQuery(() => db.cad_fiados.filter(f => !!f.pedidoUuid).toArray())
-  .subscribe({ next: l => { fiadosPorPedido.value = Object.fromEntries(l.map(f => [f.pedidoUuid, f])) }, error: () => {} })
-onUnmounted(() => assinaturaFiados.unsubscribe())
-
-// Cadastro de Clientes (nome/telefone corrigidos ou mesclados lá). O pedido guarda o que foi digitado
-// na hora; aqui na tela de Pedidos mostramos o do cadastro, sem alterar o pedido em si.
-const clientesSalvos = ref([])
-async function carregarClientesSalvos() {
-  try { clientesSalvos.value = await db.clientes_pedidos.toArray() } catch { clientesSalvos.value = [] }
-}
-// Quantidade a produzir escolhida à mão: { 'AAAA-MM-DD' (entrega): { receitaUuid: quantidade } }
-const ajustesProducao = ref({})
-async function carregarPedidosSalvos() {
-  const [lista] = await Promise.all([listarPedidosCardapio(), carregarClientesSalvos()])
-  pedidosSalvos.value = lista
-  ajustesProducao.value = (await configGet('producao_ajustes', {})) || {}
-}
-// uuid do pedido → cadastro do cliente (só quem tem cadastro; o resto cai no que está no pedido)
-const clientePorPedido = computed(() => {
-  const mapa = new Map()
-  if (!clientesSalvos.value.length) return mapa
-  for (const c of montarClientes(pedidosSalvos.value, clientesSalvos.value)) {
-    if (!c.salvo) continue
-    for (const p of c.pedidos) mapa.set(p.uuid, c)
-  }
-  return mapa
-})
-const nomeDoCliente = (p) => clientePorPedido.value.get(p.uuid)?.nome || p.clienteNome || ''
-const telefoneDoCliente = (p) => clientePorPedido.value.get(p.uuid)?.telefone || p.clienteTelefone || ''
-// Voltou de Clientes (ou o sync trouxe dados novos): relê o cadastro sem mexer na lista de pedidos
-watch([() => s.tab, () => s.dadosVersao], () => { if (pedidosPainelAberto.value) carregarClientesSalvos() })
+// Chegou direto pelo atalho "Pedidos" da Bete (pedido modo 'pedidos'
+// standalone): fechar volta pra Caderneta, não pro editor.
+let pedidosVeioDeAtalho = false
+const pedidosRef = ref(null) // PedidosCardapio montado (recarregar a lista)
 
 // Custo + quebra do kit gravados na venda (snapshot aditivo; pedido antigo
 // sem ele usa o cálculo atual na tela). Nunca vai pro cliente.
 async function snapshotCusto(pedido) {
   try {
-    if (!kitsMontaveis.value.length) kitsMontaveis.value = await carregarKits().catch(() => [])
+    kitsMontaveis.value = await carregarKits().catch(() => kitsMontaveis.value)
     return montarSnapshotCustoPedido(pedido, {
       receitas: s.receitas || [],
       custoReceita: (r, qtd) => s.getCustoProducaoReceita(r, qtd),
@@ -1608,967 +1292,82 @@ async function onMensagemJanela(event) {
     if (!pedido.custoSnapshot) pedido.custoSnapshot = await snapshotCusto(pedido)
     await salvarPedidoCardapio(pedido)
     sincronizarDepois(true)
-    s.notify?.(`Pedido de ${pedido.clienteNome || 'balcão'} salvo!`, 'success')
-    if (pedidosPainelAberto.value) await carregarPedidosSalvos()
+    s.notify?.(`Pedido de ${pedido.clienteNome || 'balcão'} salvo!`, 'success', 2500)
+    if (novoPedidoEmAndamento.value) {
+      // Deixa a tela de sucesso do balcão aparecer e volta pra lista de
+      // Pedidos (voltar/Editar nesse meio cancela o retorno agendado).
+      cancelarRetornoPedidos()
+      timerRetornoPedidos = setTimeout(() => {
+        if (novoPedidoEmAndamento.value) voltarParaPedidos()
+      }, 1700)
+    } else if (pedidosPainelAberto.value) await pedidosRef.value?.atualizarLista() // janela local (Bete); no Admin a TabPedidos remonta/recarrega ao entrar
   } catch {
-    s.notify?.('Não deu pra salvar o pedido — tente de novo.')
+    s.notify?.('Não deu pra salvar o pedido — tente de novo.', 'error')
   }
 }
 window.addEventListener('message', onMensagemJanela)
 onUnmounted(() => window.removeEventListener('message', onMensagemJanela))
 
-// Pedidos do site: chegam sozinhos (monitor no App.vue); aqui só recarregamos a lista quando isso acontece
-// e oferecemos o botão de atualizar na hora.
-const buscandoPedidosSite = ref(false)
-async function buscarPedidosDoSiteAgora(avisar = false) {
-  if (buscandoPedidosSite.value) return
-  buscandoPedidosSite.value = true
-  try {
-    const r = await importarPedidosDoSite()
-    if (r.novos > 0 || r.atualizados > 0 || r.removidos > 0) {
-      await carregarPedidosSalvos()
-      if (avisar && r.novos > 0) s.notify?.(r.novos === 1 ? '1 pedido novo do site.' : `${r.novos} pedidos novos do site.`, 'success')
-      else if (avisar) s.notify?.('Lista de pedidos atualizada.', 'success')
-      sincronizarDepois(true)
-    } else if (avisar) {
-      s.notify?.(r.erro ? `Não consegui buscar agora: ${r.erro}` : r.ativo ? 'Nenhum pedido novo do site.' : 'Ligue o servidor em Ajustes para receber pedidos do site.')
-    }
-  } finally {
-    buscandoPedidosSite.value = false
-  }
-}
-const aoChegarPedidosSite = () => carregarPedidosSalvos()
-window.addEventListener('pedidos-site:novos', aoChegarPedidosSite)
-window.addEventListener('pedidos:atualizados', aoChegarPedidosSite)
-onUnmounted(() => {
-  window.removeEventListener('pedidos-site:novos', aoChegarPedidosSite)
-  window.removeEventListener('pedidos:atualizados', aoChegarPedidosSite)
-})
-
-async function abrirPainelPedidos() {
+// Abrir monta o PedidosCardapio, que carrega a lista e busca os pedidos
+// do site ao montar; já aberto (atalho tocado de novo), pede recarregar.
+function abrirPainelPedidos() {
+  const jaAberto = pedidosPainelAberto.value
   pedidosPainelAberto.value = true
-  await carregarPedidosSalvos()
-  buscarPedidosDoSiteAgora() // em segundo plano: mostra o que já tem e traz o que chegou
+  if (jaAberto) pedidosRef.value?.recarregar()
 }
 
-function aoAbrirPedidosAdmin() {
-  if (s.tab !== 'cardapio' || props.standalone) return
-  try { sessionStorage.removeItem('cb_admin_abrir_pedidos') } catch {}
-  abrirPainelPedidos()
+// Fim do novo pedido finalizado (ou voltar vindo de Pedidos): fecha a
+// tela cheia e cai na lista de Pedidos já recarregada. Na Bete
+// (standalone) reabre a janela local; no Admin cai na tela Pedidos
+// (TabPedidos) — vindo de outra aba ela remonta e recarrega sozinha;
+// já estando nela ("+" da lista, a aba não trocou), o aviso faz a
+// lista reler o banco e o pedido recém-salvo aparece sem remontar.
+// Voltar vindo do Painel não passa por aqui.
+function voltarParaPedidos() {
+  cancelarRetornoPedidos()
+  novoPedidoEmAndamento.value = false
+  origemNovoPedido.value = null
+  limparOrigemEdicao()
+  telaCheiaAberta.value = false
+  if (props.standalone) { abrirPainelPedidos(); return }
+  if (s.tab === 'pedidos') window.dispatchEvent(new Event('pedidos:atualizados'))
+  else s.setTab('pedidos')
 }
-window.addEventListener('admin:abrir-pedidos', aoAbrirPedidosAdmin)
-onUnmounted(() => window.removeEventListener('admin:abrir-pedidos', aoAbrirPedidosAdmin))
 
-// Se chegou aqui direto pelo atalho "Pedidos" (dashboard da Bete), "Voltar"
-// deve levar de volta pro dashboard — a pessoa nunca esteve no editor do
-// cardápio nesta visita, então cair lá seria confuso. Se abriu a partir do
-// editor (link "Ver" em Configurações → Avançado), volta só pro editor.
+// Se chegou aqui direto pelo atalho "Pedidos" da Bete, "Voltar" leva
+// de volta pra Caderneta — a pessoa nunca esteve no editor nesta
+// visita, então cair lá seria confuso. Sem atalho, só fecha a janela.
+// (No Admin este painel nem abre: Pedidos é a tela TabPedidos, e o
+// voltar dela é o guard comum da pilha — sem registro duplicado aqui,
+// porque pedidosPainelAberto nunca liga fora do standalone.)
 function fecharPainelPedidos() {
   pedidosPainelAberto.value = false
-  if (props.abrirPedidos) {
-    emit('fechar')
-    // Admin: a aba "Pedidos" é este mesmo painel — ao fechar, volta pro Painel.
-    if (!props.standalone && s.tab === 'pedidos') s.voltar()
-  }
+  if (!pedidosVeioDeAtalho) return
+  pedidosVeioDeAtalho = false
+  if (props.standalone) emit('fechar') // Bete: dashboard
 }
 useVoltarAndroid(pedidosPainelAberto, fecharPainelPedidos)
 
-// Admin: tocar em "Pedidos" no menu quando o Cardápio já estava montado
-// (o onMounted só cobre a primeira vez) abre o painel também.
-watch(() => s.tab, (aba) => {
-  if (!props.standalone && aba === 'pedidos' && !pedidosPainelAberto.value) abrirPainelPedidos()
-})
-
-// ── Agendamento e entrega do pedido do balcão ──
-// A data aqui é o COMBINADO COM O CLIENTE; a produção é outra coisa (aba Produção).
-// Status possíveis:
-//   'pendente'  → ainda sem data combinada
-//   'agendado'  → tem data (e opcionalmente hora) combinada com o cliente
-//   'pronto'    → o produto já foi feito (lote concluído em Produção, produção da Cozinha ou marcado à mão).
-//                 Mudar a data ou limpá-la NÃO mexe na produção feita nem no estoque.
-//   'entregue'  → já foi retirado/entregue (fim de linha)
-//   'cancelado'
-// Pedidos do mesmo cliente podem sair numa entrega só: o complemento aponta para o principal em
-// `entregaJuntoCom` (a taxa e o endereço ficam no principal).
-const pedidoAgendando = ref(null) // uuid do pedido com o editor de data/hora aberto agora, ou null
-const dataAgendamentoEdicao = ref('')
-const horaAgendamentoEdicao = ref('')
-
-function hojeISO() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-function iniciarAgendamento(pedido) {
-  pedidoAgendando.value = pedido.uuid
-  dataAgendamentoEdicao.value = pedido.agendadoPara || hojeISO()
-  horaAgendamentoEdicao.value = pedido.horaAgendada || ''
-}
-
-function cancelarEdicaoAgendamento() {
-  pedidoAgendando.value = null
-  dataAgendamentoEdicao.value = ''
-  horaAgendamentoEdicao.value = ''
-}
-
-async function confirmarAgendamento(pedido) {
-  if (!dataAgendamentoEdicao.value) return
-  const data = dataAgendamentoEdicao.value
-  const hora = horaAgendamentoEdicao.value || null
-  const datas = new Set()
-  // Pedidos da mesma entrega andam juntos. Pronto continua pronto: só o combinado muda.
-  for (const m of membrosAbertosDoGrupo(pedido)) {
-    const novoStatus = m.status === 'pronto' ? 'pronto' : 'agendado'
-    if (m.status !== 'pronto') { if (m.agendadoPara) datas.add(m.agendadoPara); datas.add(data) }
-    m.status = novoStatus // otimista — atualiza a tela na hora
-    m.agendadoPara = data
-    m.horaAgendada = hora
-    await atualizarStatusPedidoCardapio(m.uuid, novoStatus, { agendadoPara: data, horaAgendada: hora })
-    if (m.origem === 'site') atualizarPedidoNoServidor(m.uuid, novoStatus, { agendadoPara: data, horaAgendada: hora })
-  }
-  sincronizarDepois(true)
-  cancelarEdicaoAgendamento()
-  if (datas.size) await atualizarProducaoNaCozinha(...datas)
-}
-
-// "Sem data": agendado volta para pendente; pronto continua pronto (só perde a data combinada).
-async function desmarcarAgendamento(pedido) {
-  const datas = new Set()
-  for (const m of membrosAbertosDoGrupo(pedido)) {
-    const novoStatus = m.status === 'pronto' ? 'pronto' : 'pendente'
-    if (m.status !== 'pronto' && m.agendadoPara) datas.add(m.agendadoPara)
-    m.status = novoStatus // otimista
-    m.agendadoPara = null
-    m.horaAgendada = null
-    await atualizarStatusPedidoCardapio(m.uuid, novoStatus, { agendadoPara: null, horaAgendada: null })
-    if (m.origem === 'site') atualizarPedidoNoServidor(m.uuid, novoStatus)
-  }
-  sincronizarDepois(true)
-  if (datas.size) await atualizarProducaoNaCozinha(...datas)
-}
-
-// Marca à mão que o pedido está pronto (produção feita fora do fluxo, pedido sem data...).
-// Não mexe em estoque: só diz que o produto existe. Sai do plano de produção.
-async function marcarPronto(pedido) {
-  const dataAnterior = pedido.agendadoPara
-  const prontoEm = new Date().toISOString()
-  pedido.status = 'pronto' // otimista
-  pedido.prontoEm = prontoEm
-  await atualizarStatusPedidoCardapio(pedido.uuid, 'pronto', { prontoEm })
-  if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, 'pronto', pedido)
-  sincronizarDepois(true)
-  if (dataAnterior) await atualizarProducaoNaCozinha(dataAnterior)
-}
-
-// Desfaz um "pronto" marcado à mão. Pronto vindo de lote só se desfaz estornando o lote em Produção.
-async function desfazerPronto(pedido) {
-  if (ehLotePedido(pedido.producaoData)) {
-    s.notify?.('Este pedido ficou pronto pelo lote de produção. Para desfazer, estorne o lote em Produção.', 'error')
-    return
-  }
-  const novoStatus = pedido.agendadoPara ? 'agendado' : 'pendente'
-  pedido.status = novoStatus // otimista
-  pedido.prontoEm = null
-  pedido.producaoData = null
-  await atualizarStatusPedidoCardapio(pedido.uuid, novoStatus, { prontoEm: null, producaoData: null })
-  if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, novoStatus, { ...pedido, producaoData: null })
-  sincronizarDepois(true)
-  if (pedido.agendadoPara) await atualizarProducaoNaCozinha(pedido.agendadoPara)
-}
-
-// Marca como entregue/retirado — não mexe na data/hora combinada, só no
-// status, então o histórico de quando ficou combinado continua salvo.
-async function marcarEntregue(pedido, entregueEm = new Date().toISOString()) {
-  pedido.status = 'entregue' // otimista
-  pedido.entregueEm = entregueEm
-  await atualizarStatusPedidoCardapio(pedido.uuid, 'entregue', { entregueEm })
-  if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, 'entregue', pedido)
-  sincronizarDepois(true)
-}
-
-// Reabre um pedido marcado como entregue por engano — volta pra "agendado"
-// se já tinha data combinada, senão volta pra "pendente".
-async function reabrirPedido(pedido) {
-  // Já foi produzido (lote ou marcado pronto)? Reabrir devolve para "Pronto", sem mexer na produção.
-  const estavaPronto = !!pedido.producaoData || !!pedido.prontoEm
-  const novoStatus = estavaPronto ? 'pronto' : (pedido.agendadoPara ? 'agendado' : 'pendente')
-  pedido.status = novoStatus // otimista
-  pedido.entregueEm = null
-  pedido.canceladoEm = null
-  await atualizarStatusPedidoCardapio(pedido.uuid, novoStatus, { entregueEm: null, canceladoEm: null })
-  if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, novoStatus, pedido)
-  sincronizarDepois(true)
-  if (novoStatus !== 'pronto') await atualizarProducaoNaCozinha(pedido.agendadoPara) // pedido reaberto volta para o lote do dia
-}
-
-const menuPedido = ref(false)
-const confirmar = useConfirm()
-const editandoPedido = ref(false)
-useVoltarAndroid(editandoPedido, () => { editandoPedido.value = false })
-// (o editor é fechado ao abrir outro pedido, em abrirPedidoDetalhe)
-async function salvarEdicao(pedido, campos) {
-  campos.editadoEm = new Date().toISOString()
-  const fiado = fiadosPorPedido.value[pedido.uuid]
-  const mudouValor = campos.total != null && Math.abs(Number(campos.total) - Number(pedido.total || 0)) > 0.005
-  if (mudouValor && fiadoQuitado(fiado)) {
-    // Fiado quitado não trava a edição (P3): desvincula mantendo o histórico
-    // na Caderneta e o já recebido vira pagoValor (excedente fica registrado).
-    const recebidoAntes = Number(pedido.total) || 0
-    const pagoValor = Math.min(recebidoAntes, Number(campos.total) || 0)
-    campos.pagoValor = pagoValor
-    campos.edicaoAposFiadoQuitado = {
-      em: campos.editadoEm, totalAnterior: recebidoAntes, totalNovo: Number(campos.total) || 0,
-      excedente: Math.max(0, Math.round((recebidoAntes - (Number(campos.total) || 0)) * 100) / 100),
-    }
-    try { await desvincularFiadoQuitado(pedido.uuid, { pagoValor }) } catch { /* segue: fiado quitado não bloqueia */ }
-  }
-  if (campos.itens) {
-    // Itens mudaram: snapshot de custo novo, guardando o anterior (aditivo).
-    const snap = await snapshotCusto({ ...pedido, ...campos })
-    if (snap) {
-      if (pedido.custoSnapshot) campos.custoSnapshotAnterior = pedido.custoSnapshot
-      campos.custoSnapshot = snap
-    }
-  }
-  Object.assign(pedido, campos)
-  editandoPedido.value = false
-  await atualizarStatusPedidoCardapio(pedido.uuid, pedido.status, campos)
-  if (pedido.origem === 'site') {
-    await atualizarPedidoNoServidor(pedido.uuid, pedido.status, pedido) // status em dia antes de a edição carimbar o pedido
-    // Custo é interno: snapshot nunca sobe pro servidor.
-    const camposServidor = { ...campos }
-    delete camposServidor.custoSnapshot
-    delete camposServidor.custoSnapshotAnterior
-    editarPedidoNoServidor(pedido.uuid, camposServidor)
-  }
-  sincronizarDepois(true)
-  if (campos.itens && pedido.agendadoPara) await atualizarProducaoNaCozinha(pedido.agendadoPara)
-  s.notify('Pedido atualizado.')
-}
-function acaoPrincipal(p) {
-  if (p.status === 'entregue' || p.status === 'cancelado') return { id: 'reabrir', rotulo: 'Reabrir pedido', icone: 'fas fa-rotate-left' }
-  if (p.status === 'pronto') return { id: 'entregar', rotulo: rotuloEntregar(p), icone: 'fas fa-circle-check' }
-  if (!p.agendadoPara) return { id: 'agendar', rotulo: 'Combinar data', icone: 'fas fa-calendar-plus' }
-  return { id: 'producao', rotulo: 'Ver produção', icone: 'fas fa-industry' }
-}
-function acoesDoPedido(p) {
-  const aberto = p.status !== 'entregue' && p.status !== 'cancelado'
-  const item = (id, rotulo, icone, perigo) => ({ id, rotulo, icone, perigo })
-  return [
-    aberto && item('editar', 'Editar pedido', 'fas fa-pen-to-square'),
-    aberto && item('resumo', 'Enviar resumo pra cliente confirmar', 'fab fa-whatsapp'),
-    p.status !== 'cancelado' && item('comprovante', 'Enviar comprovante em imagem', 'fas fa-receipt'),
-    aberto && p.agendadoPara && item('agendar', 'Alterar data', 'fas fa-calendar'),
-    aberto && p.agendadoPara && item('semData', 'Tirar a data', 'fas fa-calendar-xmark'),
-    aberto && p.status !== 'pronto' && item('pronto', 'Já estava pronto (não baixa estoque)', 'fas fa-box-open'),
-    p.status === 'pronto' && !ehLotePedido(p.producaoData) && item('desfazerPronto', 'Desfazer pronto', 'fas fa-box'),
-    p.status === 'entregue' && item('corrigirEntrega', 'Corrigir data da entrega', 'fas fa-pen'),
-    aberto && item('cancelar', 'Cancelar pedido (fica no histórico)', 'fas fa-ban', true),
-    item('excluir', 'Excluir (apaga de vez)', 'fas fa-trash', true),
-  ].filter(Boolean)
-}
-function acaoDoPedido(id) {
-  menuPedido.value = false
-  const p = pedidoDetalhe.value
-  if (!p) return
-  const acoes = {
-    editar: () => { editandoPedido.value = true },
-    entregar: () => iniciarEntrega(p),
-    corrigirEntrega: () => iniciarEntrega(p, true),
-    agendar: () => iniciarAgendamento(p),
-    semData: () => desmarcarAgendamento(p),
-    pronto: () => marcarPronto(p),
-    desfazerPronto: () => desfazerPronto(p),
-    reabrir: () => reabrirPedido(p),
-    cancelar: () => cancelarPedido(p),
-    excluir: () => removerPedido(p),
-    resumo: () => window.open(linkNotaPedido(p), '_blank', 'noopener'),
-    comprovante: () => enviarComprovante(p),
-    producao: () => {
-      fecharPedidoDetalhe()
-      fecharPainelPedidos()
-      s.producaoVisao = 'pendentes'
-      s.setTab('producao')
-    },
-  }
-  acoes[id]?.()
-}
-// Só fiado ABERTO trava cancelar/excluir; quitado é histórico e não trava (P3).
-function temFiadoAberto(p) {
-  if (!fiadoAberto(fiadosPorPedido.value[p.uuid])) return false
-  s.notify('Este pedido tem fiado em aberto. Receba ou tire do fiado antes de cancelar ou excluir.', 'error')
-  return true
-}
-
-async function cancelarPedido(pedido) {
-  if (temFiadoAberto(pedido)) return
-  const fiado = fiadosPorPedido.value[pedido.uuid]
-  const recebido = estadoPagamento(pedido, fiado).recebido
-  const avisoPronto = pedido.status === 'pronto' ? '\n\nO pedido já está pronto: o produto continua feito e vira sobra (venda avulsa, doação ou perda).' : ''
-  const avisoRecebido = recebido > 0 ? `\n\nJá foram recebidos ${R$(recebido)}${fiadoQuitado(fiado) ? ' (fiado quitado — o histórico fica na Caderneta)' : ''}.` : ''
-  const ok = await confirmar.ask(`Cancelar o pedido ${pedido.codigo ? `nº ${pedido.codigo}` : ''} de ${nomeDoCliente(pedido) || 'cliente'}? Ele continua no histórico.${avisoPronto}${avisoRecebido}`,
-    { title: 'Cancelar pedido', confirmLabel: 'Cancelar pedido', cancelLabel: 'Manter' })
-  if (!ok) return
-  // Destino do valor recebido: só registro aditivo no pedido, sem mexer no fiado.
-  let destino = 'sem_recebimento'
-  if (recebido > 0) {
-    const devolvido = await confirmar.ask(`O que foi feito com os ${R$(recebido)} já recebidos? Isso fica registrado no pedido cancelado.`,
-      { title: 'Destino do valor recebido', confirmLabel: 'Devolvido ao cliente', cancelLabel: 'Ficou retido / crédito' })
-    destino = devolvido ? 'devolvido' : 'retido_credito'
-  }
-  const canceladoEm = new Date().toISOString()
-  const cancelamentoDestino = registroDestinoRecebido(pedido, fiado, destino, canceladoEm)
-  pedido.status = 'cancelado'
-  pedido.canceladoEm = canceladoEm
-  pedido.cancelamentoDestino = cancelamentoDestino
-  await atualizarStatusPedidoCardapio(pedido.uuid, 'cancelado', { canceladoEm, cancelamentoDestino })
-  if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, 'cancelado', pedido)
-  sincronizarDepois(true)
-  await atualizarProducaoNaCozinha(pedido.agendadoPara)
-}
-
-async function removerPedido(pedido) {
-  if (temFiadoAberto(pedido)) return
-  const avisoFiado = fiadoQuitado(fiadosPorPedido.value[pedido.uuid])
-    ? ' O fiado quitado continua no histórico da Caderneta.' : ''
-  const ok = await confirmar.ask(`Excluir o pedido de ${nomeDoCliente(pedido) || (pedido.origem === 'site' ? 'site' : 'balcão')}? Ele é apagado de vez.${avisoFiado}`,
-    { title: 'Excluir pedido', confirmLabel: 'Excluir', cancelLabel: 'Manter' })
-  if (!ok) return
-  await excluirPedidoCardapio(pedido.uuid)
-  if (pedido.origem === 'site') apagarPedidoNoServidor(pedido.uuid) // tira do servidor também (com retentativa se estiver sem internet)
-  sincronizarDepois(true)
-  pedidosSalvos.value = pedidosSalvos.value.filter(p => p.uuid !== pedido.uuid)
-  if (pedidoEmAberto(pedido)) await atualizarProducaoNaCozinha(pedido.agendadoPara)
-}
-
-// Produção AGENDADA na Cozinha (sem baixar estoque) na véspera de cada entrega.
-// O horário fixo identifica o lote criado pelos pedidos, pra atualizar sem duplicar.
-async function atualizarProducaoNaCozinha(...datas) {
-  await sincronizarProducaoAgendada(s, datas, { pedidos: pedidosSalvos.value, nomeDe: nomeDoCliente })
-}
-
-// Badge do atalho "Pedidos": conta o que ainda está em aberto (não
-// entregue ainda) — inclui pendente e agendado, já que os dois ainda
-// precisam de alguma ação da Bete.
-
-// ── Lista de Pedidos: mesmo padrão da consulta de vendas / Cobranças ──
-const LIMITE_PEDIDOS = 200
-const abasPedidos = [
-  { id: 'abertos',   nome: 'A entregar' },
-  { id: 'historico', nome: 'Histórico' }
-]
-const abaPedidos = ref('abertos')
-const buscaPedidos = ref('')
-const filtrosPedidosAbertos = ref(false)
-const filtroPedidosAbertosSel = ref('todos')   // A entregar: 'todos' | 'semdata' | 'agendados'
-const filtroPedidosHistSel = ref('todos')      // Histórico: 'todos' | 'entregues' | 'cancelados'
-const pedidoDetalheUuid = ref(null)
-
-const pedidoEmAberto = (p) => p.status !== 'entregue' && p.status !== 'cancelado'
-const pedidoAtrasado = (p) => (p.status === 'agendado' || p.status === 'pronto') && !!p.agendadoPara && p.agendadoPara < hojeISO()
-const pedidoTotal = (p) => Number(p.total) || 0
-const soma = (l) => l.reduce((t, p) => t + pedidoTotal(p), 0)
-
-const kpiPedidos = computed(() => {
-  const hj = hojeISO()
-  const abertos = pedidosSalvos.value.filter(pedidoEmAberto)
-  const atrasados = abertos.filter(pedidoAtrasado)
-  const hoje = abertos.filter(p => (p.status === 'agendado' || p.status === 'pronto') && p.agendadoPara === hj)
-  return {
-    total: soma(abertos), qtd: abertos.length,
-    qtdSemData: abertos.filter(p => p.status === 'pendente').length,
-    totalAtrasados: soma(atrasados), qtdAtrasados: atrasados.length,
-    totalHoje: soma(hoje), qtdHoje: hoje.length
-  }
-})
-
-const termoPedidos = computed(() => normalizar(buscaPedidos.value.trim()))
-const casaPedido = (p) => !termoPedidos.value || normalizar([
-  p.clienteNome, p.clienteTelefone, nomeDoCliente(p), telefoneDoCliente(p), p.codigo, p.obs, p.endereco, (p.itens || []).map(i => i.nome).join(' ')
-].join(' ')).includes(termoPedidos.value)
-
-// A entregar: agendados primeiro (data mais próxima/atrasada no topo), depois os sem data (mais recentes primeiro).
-const pedidosAbertosOrdenados = computed(() => {
-  const chave = (p) => ['agendado', 'pronto'].includes(p.status) && p.agendadoPara ? `0${p.agendadoPara || ''}${p.horaAgendada || '00:00'}` : null
-  return pedidosSalvos.value.filter(pedidoEmAberto).sort((a, b) => {
-    const ka = chave(a), kb = chave(b)
-    if (ka && kb) return ka.localeCompare(kb)
-    if (ka) return -1
-    if (kb) return 1
-    return String(b.criadoEm).localeCompare(String(a.criadoEm))
-  })
-})
-const pedidosOrdenados = computed(() => abaPedidos.value === 'historico'
-  ? [...pedidosSalvos.value].sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)))
-  : pedidosAbertosOrdenados.value)
-
-const pedidosFiltrados = computed(() => {
-  const hist = abaPedidos.value === 'historico'
-  const sel = hist ? filtroPedidosHistSel.value : filtroPedidosAbertosSel.value
-  const lista = pedidosOrdenados.value.filter(p => {
-    if (!casaPedido(p)) return false
-    if (sel === 'todos') return true
-    if (hist) return sel === 'entregues' ? p.status === 'entregue' : p.status === 'cancelado'
-    return sel === 'agendados' ? p.status === 'agendado' : sel === 'prontos' ? p.status === 'pronto' : p.status === 'pendente'
-  })
-  return termoPedidos.value ? lista : lista.slice(0, LIMITE_PEDIDOS)
-})
-
-const filtrosListaPedidos = computed(() => {
-  const t = pedidosSalvos.value
-  if (abaPedidos.value === 'historico') return [
-    { id: 'todos',      nome: 'Todos',      n: t.length },
-    { id: 'entregues',  nome: 'Entregues',  n: t.filter(p => p.status === 'entregue').length },
-    { id: 'cancelados', nome: 'Cancelados', n: t.filter(p => p.status === 'cancelado').length }
-  ]
-  const ab = t.filter(pedidoEmAberto)
-  return [
-    { id: 'todos',     nome: 'Todos',     n: ab.length },
-    { id: 'semdata',   nome: 'Sem data',  n: ab.filter(p => p.status === 'pendente').length },
-    { id: 'prontos',   nome: 'Prontos',   n: ab.filter(p => p.status === 'pronto').length },
-    { id: 'agendados', nome: 'Agendados', n: ab.filter(p => p.status === 'agendado').length }
-  ]
-})
-const filtroPedidosSel = computed(() => abaPedidos.value === 'historico' ? filtroPedidosHistSel.value : filtroPedidosAbertosSel.value)
-const filtroPedidosAtivo = computed(() => filtroPedidosSel.value !== 'todos')
-const rotuloFiltroPedidos = computed(() => filtrosListaPedidos.value.find(f => f.id === filtroPedidosSel.value)?.nome || '')
-function escolherFiltroPedidos(id) {
-  if (abaPedidos.value === 'historico') filtroPedidosHistSel.value = id
-  else filtroPedidosAbertosSel.value = id
-}
-watch(abaPedidos, () => { buscaPedidos.value = ''; filtrosPedidosAbertos.value = false })
-
-// Dados prontos para o PedidoCard (a regra de negócio continua aqui).
-function dataCurtaPedido(iso) {   // "2026-12-21" → "Seg., 21 dez"
-  const [a, m, d] = String(iso || '').split('-').map(Number)
-  const dt = new Date(a, (m || 1) - 1, d || 1)
-  if (Number.isNaN(dt.getTime())) return ''
-  const sem = dt.toLocaleDateString('pt-BR', { weekday: 'short' })
-  const mes = dt.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
-  return `${sem.charAt(0).toUpperCase()}${sem.slice(1)}, ${String(d).padStart(2, '0')} ${mes}`
-}
-function quandoPedido(p) {
-  if (p.status === 'entregue' || p.status === 'cancelado') {
-    const iso = p.status === 'entregue' ? p.entregueEm : p.canceladoEm
-    const d = iso ? new Date(iso) : null
-    if (d && !Number.isNaN(d.getTime())) return `${p.status === 'entregue' ? (isEntrega(p) ? 'Entregue' : 'Retirado') : 'Cancelado'} ${d.toLocaleDateString('pt-BR')}`
-    return p.status === 'entregue' ? 'Entregue' : 'Cancelado'
-  }
-  if (!p.agendadoPara) return 'Sem data combinada'
-  return dataCurtaPedido(p.agendadoPara) + (p.horaAgendada ? ` • ${p.horaAgendada}` : '')
-}
-function resumoItensPedido(p) {
-  return (p.itens || []).map(i => `${i.qtd}x ${nomeExibicaoItemPedido(i)}`).join(' + ')
-}
-function detalheRapidoPedido(p) {
-  if (!isEntrega(p)) return '' // o selo "Retirada" do cartão já informa
-  const taxa = Number(p.entregaValor) > 0 ? `Taxa ${R$(p.entregaValor)}` : ''
-  const fim = String(p.endereco || '').split(/[,\n-]/)[0].trim()
-  return [fim, taxa].filter(Boolean).join(' • ') || 'Entrega'
-}
-function rotuloPagamentoLista(p) {
-  if (p.status === 'cancelado') return ''
-  const e = estadoPagamento(p, fiadosPorPedido.value[p.uuid])
-  return { pago: 'Pago', receber: `Receber ${R$(e.falta)}`, fiado: `Fiado ${R$(e.falta)}`, indefinido: '' }[e.id]
-}
-function infoCardPedido(p) {
-  const atrasado = pedidoAtrasado(p)
-  const tel = telefoneDoCliente(p)
-  return {
-    nome: nomePedido(p), entrega: isEntrega(p), valor: R$(p.total),
-    quando: quandoPedido(p), semData: pedidoEmAberto(p) && !p.agendadoPara, atrasado,
-    status: p.status, statusClasse: atrasado ? 'atrasado' : p.status, statusRotulo: rotuloStatusPedido(p),
-    itens: resumoItensPedido(p), zapHref: tel ? linkWhatsAppCliente(p) : '', detalhe: detalheRapidoPedido(p),
-    junto: textoEntregaJunto(p),
-    pagamento: rotuloPagamentoLista(p)
-  }
-}
-// "+" da lista: venda de balcão (tela cheia do cardápio), como antes.
-function novoPedido() {
+// Novo pedido: venda de balcão (tela cheia do cardápio), como antes —
+// vindo do "+" da lista ('pedidos') ou do FAB do Painel ('painel').
+// Voltar sem finalizar retorna à origem; finalizar cai em Pedidos.
+function novoPedido(origem = 'pedidos') {
+  cancelarRetornoPedidos()
+  novoPedidoEmAndamento.value = true
+  origemNovoPedido.value = origem
+  limparOrigemEdicao()
+  // Fechar o painel desmonta PedidosCardapio (detalhe fecha junto).
   pedidosPainelAberto.value = false
   telaCheiaAberta.value = true
 }
 
-const nomePedido = (p) => nomeDoCliente(p) || (p.origem === 'site' ? 'Pedido do site' : 'Venda de balcão')
-function rotuloStatusPedido(p) {
-  if (pedidoAtrasado(p)) return p.status === 'pronto' ? 'Pronto · atrasado' : 'Atrasado'
-  return p.status === 'pronto' ? 'Pronto' : p.status === 'agendado' ? 'Agendado' : p.status === 'entregue' ? 'Entregue' : p.status === 'cancelado' ? 'Cancelado' : 'Sem data'
+// "Ver produção" do detalhe do pedido (janela da Bete): fecha e cai na Produção.
+// No Admin quem trata é a TabPedidos, com o mesmo destino.
+function verProducao() {
+  fecharPainelPedidos()
+  s.producaoVisao = 'pendentes'
+  s.setTab('producao')
 }
-
-// ── Entrega conjunta: mais de um pedido do mesmo cliente na mesma entrega ──
-function raizDoGrupo(p) {
-  return pedidosSalvos.value.some(x => x.uuid === p.entregaJuntoCom) ? p.entregaJuntoCom : p.uuid
-}
-function membrosDoGrupo(p) {
-  const raiz = raizDoGrupo(p)
-  return pedidosSalvos.value.filter(x => x.uuid === raiz || x.entregaJuntoCom === raiz)
-}
-// Pedidos em aberto que saem juntos com este (só ele, se já foi entregue/cancelado)
-const membrosAbertosDoGrupo = (p) => pedidoEmAberto(p) ? membrosDoGrupo(p).filter(pedidoEmAberto) : [p]
-// Principal primeiro, depois os acréscimos na ordem em que chegaram
-function membrosOrdenados(p) {
-  const raiz = raizDoGrupo(p)
-  return [...membrosAbertosDoGrupo(p)].sort((a, b) => (b.uuid === raiz) - (a.uuid === raiz) || String(a.criadoEm).localeCompare(String(b.criadoEm)))
-}
-function textoEntregaJunto(p) {
-  if (!pedidoEmAberto(p)) return ''
-  const m = membrosAbertosDoGrupo(p)
-  if (m.length < 2) return ''
-  const prontos = m.filter(x => x.status === 'pronto').length
-  return `Entrega junto: ${m.length} pedidos · ${R$(soma(m))}` + (prontos && prontos < m.length ? ` · ${prontos} de ${m.length} prontos` : '')
-}
-function candidatosParaJuntar(p) {
-  if (!pedidoEmAberto(p)) return []
-  const nome = normalizar(nomeDoCliente(p) || '')
-  const fone = (x) => String(telefoneDoCliente(x) || '').replace(/\D/g, '')
-  const meuFone = fone(p)
-  const meus = new Set(membrosAbertosDoGrupo(p).map(x => x.uuid))
-  return pedidosSalvos.value.filter(x => pedidoEmAberto(x) && !meus.has(x.uuid) && (
-    (meuFone.length >= 8 && fone(x).length >= 8 && fone(x).slice(-8) === meuFone.slice(-8)) ||
-    (nome && normalizar(nomeDoCliente(x) || '') === nome)
-  ))
-}
-const grupoDetalhe = computed(() => pedidoDetalhe.value && pedidoEmAberto(pedidoDetalhe.value) ? membrosOrdenados(pedidoDetalhe.value) : [])
-const candidatosJuntar = computed(() => pedidoDetalhe.value ? candidatosParaJuntar(pedidoDetalhe.value) : [])
-const resumoCandidato = (c) => `${R$(c.total)} · ${c.agendadoPara ? dataCurtaPedido(c.agendadoPara) : 'sem data'} · ${resumoItensPedido(c).slice(0, 38)}`
-
-// Junta os pedidos numa entrega só. O principal é o que já tem a taxa (ou é entrega); os outros herdam
-// tipo de recebimento, endereço, data e hora e deixam de cobrar taxa.
-const semUndefined = (o) => { for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k]; return o }
-async function juntarEntrega(pedido, alvo) {
-  const todos = [...new Map([...membrosAbertosDoGrupo(pedido), ...membrosAbertosDoGrupo(alvo)].map(x => [x.uuid, x])).values()]
-  const raiz = todos.find(x => Number(x.entregaValor) > 0) || todos.find(isEntrega) || todos.find(x => x.uuid === raizDoGrupo(alvo)) || todos[0]
-  const complementos = todos.filter(x => x.uuid !== raiz.uuid)
-  // Zerar a taxa do complemento desencontraria fiado (saldo continua com a
-  // taxa) ou pagamento já feito acima do novo total: nesses casos não junta.
-  for (const m of complementos) {
-    if (Number(m.entregaValor) > 0 && fiadosPorPedido.value[m.uuid]) {
-      s.notify?.('Um dos pedidos tem fiado com a taxa incluída. Ajuste o fiado na Caderneta antes de juntar a entrega.', 'error')
-      return
-    }
-    const novoTotal = zerarTaxaComplemento(m).total
-    if (m.pagoValor != null && Number(m.pagoValor) > novoTotal + 0.005) {
-      s.notify?.('Um dos pedidos já foi pago acima do total sem a taxa. Confira o recebimento antes de juntar a entrega.', 'error')
-      return
-    }
-  }
-  const comData = raiz.agendadoPara ? raiz : todos.find(x => x.agendadoPara)
-  const datas = new Set()
-  if (raiz.entregaJuntoCom) {
-    // Principal que era acréscimo volta a cobrar a taxa guardada.
-    const camposRaiz = semUndefined({ entregaJuntoCom: null, ...restaurarTaxaComplemento(raiz) })
-    Object.assign(raiz, camposRaiz)
-    await atualizarStatusPedidoCardapio(raiz.uuid, raiz.status, camposRaiz)
-    if (raiz.origem === 'site') editarPedidoNoServidor(raiz.uuid, { entregaValor: camposRaiz.entregaValor, total: camposRaiz.total, valorRestante: camposRaiz.valorRestante })
-  }
-  for (const m of complementos) {
-    const data = comData?.agendadoPara || null
-    const hora = comData?.horaAgendada || null
-    const novoStatus = m.status === 'pendente' && data ? 'agendado' : m.status
-    if (m.status !== 'pronto') { if (m.agendadoPara) datas.add(m.agendadoPara); if (data) datas.add(data) }
-    const campos = semUndefined({
-      entregaJuntoCom: raiz.uuid, recebimento: isEntrega(raiz) ? 'entrega' : (m.recebimento || null),
-      endereco: raiz.endereco || m.endereco || '', agendadoPara: data, horaAgendada: hora,
-      // Taxa uma vez só: complemento zera e guarda a original pra desfazer.
-      ...zerarTaxaComplemento(m)
-    })
-    Object.assign(m, { status: novoStatus }, campos)
-    await atualizarStatusPedidoCardapio(m.uuid, novoStatus, campos)
-    if (m.origem === 'site') {
-      atualizarPedidoNoServidor(m.uuid, novoStatus, { agendadoPara: data, horaAgendada: hora })
-      editarPedidoNoServidor(m.uuid, { entregaValor: campos.entregaValor, total: campos.total, valorRestante: campos.valorRestante })
-    }
-  }
-  sincronizarDepois(true)
-  if (datas.size) await atualizarProducaoNaCozinha(...datas)
-  s.notify?.('Pedidos ligados: saem na mesma entrega, com a taxa cobrada uma vez só.', 'success')
-}
-
-async function desfazerEntregaJunta(pedido) {
-  for (const m of membrosDoGrupo(pedido)) {
-    if (!m.entregaJuntoCom) continue
-    // Restaura a taxa guardada ao juntar; pedido juntado antes da regra não
-    // tem a original guardada e fica como está (sem reescrever histórico).
-    const campos = semUndefined({ entregaJuntoCom: null, ...restaurarTaxaComplemento(m) })
-    Object.assign(m, campos)
-    await atualizarStatusPedidoCardapio(m.uuid, m.status, campos)
-    if (m.origem === 'site') editarPedidoNoServidor(m.uuid, { entregaValor: campos.entregaValor, total: campos.total, valorRestante: campos.valorRestante })
-  }
-  sincronizarDepois(true)
-}
-
-const rotuloEntregar = (p) => {
-  const base = isEntrega(p) ? 'Marcar como entregue' : 'Marcar como retirado'
-  const n = membrosAbertosDoGrupo(p).length
-  return n > 1 ? `${base} (${n} pedidos juntos)` : base
-}
-function notaPronto(p) {
-  const desde = p.prontoEm && !Number.isNaN(new Date(p.prontoEm).getTime()) ? ' desde ' + new Date(p.prontoEm).toLocaleDateString('pt-BR') : ''
-  return `Pronto para ${isEntrega(p) ? 'entrega' : 'retirada'}${desde}. Mudar ou limpar a data não mexe na produção já feita.`
-    + (ehLotePedido(p.producaoData) ? ' Para desfazer o pronto, estorne o lote em Produção.' : '')
-}
-
-// A folha lê o pedido da lista (não uma cópia): marcar entregue/agendar atualiza na hora; se for removido, fecha sozinha.
-const pedidoDetalhe = computed(() => pedidosSalvos.value.find(p => p.uuid === pedidoDetalheUuid.value) || null)
-function abrirPedidoDetalhe(p) { editandoPedido.value = false; custosAbertos.value = false; insumosAbertos.value = false; pedidoDetalheUuid.value = p.uuid }
-function fecharPedidoDetalhe() { pedidoDetalheUuid.value = null; cancelarEdicaoAgendamento(); cancelarEdicaoEntrega() }
-// "Voltar" do Android fecha só a folha de detalhes e deixa a lista de Pedidos aberta.
-useVoltarAndroid(computed(() => !!pedidoDetalhe.value), fecharPedidoDetalhe)
-
-// ── Registro da entrega: data e hora em que foi entregue/retirado ──
-const entregaEditando = ref(null)       // uuid do pedido com o editor da data de entrega aberto
-const dataEntregaEdicao = ref('')
-const horaEntregaEdicao = ref('')
-const dataISODe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const horaDe = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-function iniciarEntrega(pedido, corrigindo = false) {
-  const base = corrigindo && pedido.entregueEm ? new Date(pedido.entregueEm) : new Date()
-  const d = Number.isNaN(base.getTime()) ? new Date() : base
-  entregaEditando.value = pedido.uuid
-  pagamentoNaEntrega.value = ''
-  dataEntregaEdicao.value = dataISODe(d)
-  horaEntregaEdicao.value = horaDe(d)
-}
-function cancelarEdicaoEntrega() { entregaEditando.value = null }
-const pagamentoNaEntrega = ref('')
-const faltaNaEntrega = (p) => Math.round(membrosAbertosDoGrupo(p)
-  .reduce((t, m) => t + (fiadosPorPedido.value[m.uuid] ? 0 : estadoPagamento(m).falta), 0) * 100) / 100
-
-async function salvarRecebido(pedido, valor) {
-  pedido.pagoValor = valor
-  await atualizarStatusPedidoCardapio(pedido.uuid, pedido.status, { pagoValor: valor })
-  sincronizarDepois(true)
-}
-
-async function confirmarEntrega(pedido) {
-  if (!dataEntregaEdicao.value || !horaEntregaEdicao.value) return
-  const quando = new Date(`${dataEntregaEdicao.value}T${horaEntregaEdicao.value}`)
-  if (Number.isNaN(quando.getTime())) return
-  const quandoISO = quando.toISOString()
-  // Entrega conjunta: um "entregue" fecha todos os pedidos da mesma entrega
-  for (const m of membrosAbertosDoGrupo(pedido)) {
-    if (pagamentoNaEntrega.value === 'recebi' && !fiadosPorPedido.value[m.uuid]) await salvarRecebido(m, Number(m.total) || 0)
-    if (pagamentoNaEntrega.value === 'depois' && m.pagoValor == null && !fiadosPorPedido.value[m.uuid]) await salvarRecebido(m, 0)
-    await marcarEntregue(m, quandoISO)
-  }
-  cancelarEdicaoEntrega()
-}
-
-// ── Dados exibidos no detalhe ──
-const isEntrega = (p) => p.recebimento === 'entrega' || Number(p.entregaValor) > 0
-const subtotalItem = (i) => i.subtotal != null ? Number(i.subtotal) : (Number(i.preco) || 0) * (Number(i.qtd) || 0)
-const precoUnitItem = (i) => i.preco != null ? Number(i.preco) : (Number(i.qtd) > 0 && i.subtotal != null ? Number(i.subtotal) / Number(i.qtd) : null)
-const subtotalPedido = (p) => p.itensTotal != null ? Number(p.itensTotal) : (p.itens || []).reduce((t, i) => t + subtotalItem(i), 0)
-
-// ── Formação de custos da encomenda (detalhe visível também no perfil vendedor) ──
-const custosAbertos = ref(false)
-const insumosAbertos = ref(false)
-const fmtQtdCusto = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 })
-
-// Quebra do preço do kit: quanto foi cobrado pelas trufas (preço de venda de
-// cada sabor) e quanto é o adicional (caixa, laço, montagem), por kit e no total.
-function detalheKit(item, idx) {
-  const comps = componentesOriginaisKitPedido(item)
-  if (!comps.length) return null
-  // Quebra gravada na venda vale mais que o preço atual dos sabores.
-  const gravado = pedidoDetalhe.value?.custoSnapshot?.itens?.[idx]?.kit
-  if (gravado && gravado.trufasPorKit != null && gravado.adicionalPorKit != null && gravado.adicionalPorKit >= 0) return gravado
-  // Sem snapshot: sabor não achado ou adicional negativo (preço atual acima
-  // do cobrado) esconde a quebra em vez de mostrar número que confunde.
-  const qtdKits = Number(item.qtd) || 1
-  return quebraPrecoKit({
-    precoKit: subtotalItem(item) / qtdKits,
-    componentes: comps.map(c => {
-      const r = acharReceita(c, s.receitas || [])
-      return { precoUnit: r ? Number(r.preco_sugerido) || 0 : null, qtd: Number(c.qtd) || 0 }
-    }),
-  })
-}
-
-const formacaoCustos = computed(() => {
-  const ped = pedidoDetalhe.value
-  if (!ped?.itens?.length) return null
-  // Snapshot da venda: custo congelado (inclui caixa/extras do kit).
-  // Pedido antigo sem snapshot cai no cálculo atual abaixo.
-  const snap = ped.custoSnapshot
-  if (snap?.itens?.length) {
-    const vendaSnap = subtotalPedido(ped)
-    const lucroSnap = vendaSnap - (Number(snap.custoTotal) || 0)
-    return {
-      linhas: snap.itens, insumos: [], maoDeObra: Number(snap.maoDeObra) || 0,
-      custoTotal: Number(snap.custoTotal) || 0, venda: vendaSnap, lucro: lucroSnap,
-      outros: Math.max(0, (Number(snap.custoTotal) || 0) - (Number(snap.maoDeObra) || 0)),
-      margemPct: vendaSnap > 0 ? (lucroSnap / vendaSnap) * 100 : 0,
-      doSnapshot: true, parcial: !!snap.parcial,
-    }
-  }
-  const linhas = [], mapaInsumos = {}
-  let custoTotal = 0, maoDeObra = 0, parcial = false
-  const somarReceita = (r, qtd) => {
-    if (!r || !(qtd > 0)) { parcial = true; return null }
-    if (!s.getCustoInfo(r).completo) parcial = true
-    const custo = s.getCustoProducaoReceita(r, qtd)
-    custoTotal += custo
-    maoDeObra += s.getCustoMaoDeObra(r) * (qtd / (Number(r.rendimento) || 1))
-    s.expandirIngredientes(r.ingredientes || [], qtd / (Number(r.rendimento) || 1), mapaInsumos)
-    return custo
-  }
-  for (const item of ped.itens) {
-    const comps = componentesKitPedido(item)
-    if (comps.length) {
-      let custoKit = 0, achou = false
-      for (const c of comps) {
-        const custo = somarReceita(acharReceita(c, s.receitas || []), c.qtd)
-        if (custo !== null) { custoKit += custo; achou = true }
-      }
-      // C1: caixa + extras + montagem do formato entram no custo do kit.
-      // Formato não achado (kit antigo/excluído) marca custo parcial.
-      const formato = (kitsMontaveis.value || []).find(k => k.id === item.kit?.formatoId)
-      const qtdKits = Number(item.qtd) || 1
-      if (formato) {
-        const fixo = custoFixoKit(formato, {
-          custoProduto: (uuid) => s.getPrecoUnitarioInsumo((s.produtos || []).find(x => x.uuid === uuid)) || 0,
-          existeProduto: (uuid) => (s.produtos || []).some(x => x.uuid === uuid),
-        })
-        if (fixo.faltando.length) parcial = true
-        custoKit += fixo.custo * qtdKits
-        custoTotal += fixo.custo * qtdKits
-        maoDeObra += fixo.montagem * qtdKits
-        for (const e of [...(formato.caixa_uuid ? [{ uuid: formato.caixa_uuid, qtd: 1 }] : []), ...(formato.extras || [])]) {
-          const prod = (s.produtos || []).find(x => x.uuid === e.uuid)
-          if (!prod) continue
-          if (!mapaInsumos[prod.uuid]) mapaInsumos[prod.uuid] = { id: prod.uuid, nome: prod.nome, total: 0, unidade: prod.unidade_base }
-          mapaInsumos[prod.uuid].total += (Number(e.qtd) || 0) * qtdKits
-        }
-      } else {
-        parcial = true
-      }
-      linhas.push({ nome: nomeExibicaoItemPedido(item), qtd: item.qtd, custo: achou ? custoKit : null, custoUnit: achou && item.qtd ? custoKit / item.qtd : null })
-    } else {
-      const custo = somarReceita(acharReceita(item, s.receitas || []), Number(item.qtd) || 0)
-      linhas.push({ nome: nomeExibicaoItemPedido(item), qtd: item.qtd, custo, custoUnit: custo !== null && item.qtd ? custo / item.qtd : null })
-    }
-  }
-  const insumos = Object.values(mapaInsumos).map(i => {
-    const prod = (s.produtos || []).find(x => x.uuid === i.id)
-    return { ...i, custo: s.getPrecoUnitarioInsumo(prod) * i.total }
-  }).filter(i => i.custo > 0.0005).sort((a, b) => b.custo - a.custo)
-  const custoInsumos = insumos.reduce((t, i) => t + i.custo, 0)
-  const venda = subtotalPedido(ped)
-  const lucro = venda - custoTotal
-  return {
-    linhas, insumos, maoDeObra, custoTotal, venda, lucro, parcial,
-    outros: Math.max(0, custoTotal - custoInsumos - maoDeObra),
-    margemPct: venda > 0 ? (lucro / venda) * 100 : 0
-  }
-})
-
-function qtdTotalItens(p) { const n = (p.itens || []).reduce((t, i) => t + (Number(i.qtd) || 0), 0); return n + (n === 1 ? ' item' : ' itens') }
-function formatarDataHoraISO(iso) {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR') + ' às ' + horaDe(d)
-}
-// Entrega em relação ao combinado: no prazo, adiantada ou atrasada (só quando havia data combinada e a entrega foi registrada).
-function prazoEntrega(p) {
-  if (!p.entregueEm || !p.agendadoPara) return null
-  const e = new Date(p.entregueEm); if (Number.isNaN(e.getTime())) return null
-  const t = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) }
-  const dias = Math.round((t(dataISODe(e)) - t(p.agendadoPara)) / 86400000)
-  if (dias === 0) return { txt: 'No dia combinado', cls: 'ok' }
-  if (dias > 0) return { txt: `${dias} ${dias === 1 ? 'dia' : 'dias'} depois do combinado`, cls: 'atraso' }
-  return { txt: `${-dias} ${-dias === 1 ? 'dia' : 'dias'} antes do combinado`, cls: 'ok' }
-}
-
-function formatarDataPedido(iso) {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-}
-
-// pedido.agendadoPara vem de <input type="date"> no formato "YYYY-MM-DD".
-// Monta a data local "na unha" (em vez de `new Date(string)`) pra não
-// correr risco do fuso horário empurrar um dia pra trás/frente.
-function formatarDataAgendada(dataStr) {
-  if (!dataStr) return ''
-  const [ano, mes, dia] = dataStr.split('-').map(Number)
-  const d = new Date(ano, (mes || 1) - 1, dia || 1)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' })
-}
-
-// 21999430023 → (21) 99943-0023 (aceita com 55 na frente)
-function telefoneBonito(t) {
-  let d = String(t || '').replace(/\D/g, '')
-  if (d.length > 11 && d.startsWith('55')) d = d.slice(2)
-  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
-  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
-  return String(t || '')
-}
-
-// Resumo do pedido (itens e valores de venda) pra cliente conferir e confirmar.
-// Sem telefone no pedido, o WhatsApp abre pedindo pra escolher o contato.
-function linkNotaPedido(p) {
-  const ps = membrosOrdenados(p)
-  const varios = ps.length > 1
-  const raiz = raizDoGrupo(p)
-  const linhasItens = ps.flatMap((m, idx) => [
-    ...(varios ? [`*Pedido ${idx + 1}${m.uuid === raiz ? '' : ' (acréscimo)'}:*`] : []),
-    ...(m.itens || []).flatMap(i => [
-      `• ${i.qtd}× ${nomeExibicaoItemPedido(i)} — ${R$(subtotalItem(i))}`,
-      ...componentesKitPedido(i).map(c => `   ↳ ${c.qtd}× ${c.nome}`),
-    ]),
-  ])
-  const somar = (f) => ps.reduce((t, m) => t + (Number(f(m)) || 0), 0)
-  const taxa = somar(m => m.entregaValor)
-  const linhas = [
-    `Olá${nomeDoCliente(p) ? ', ' + nomeDoCliente(p) : ''}! Segue o resumo do seu pedido${s.company.nome ? ' na ' + s.company.nome : ''}:`,
-    '',
-    varios ? '*Itens da entrega:*' : '*Itens do pedido:*',
-    ...linhasItens,
-    '',
-    `Itens: ${R$(somar(m => subtotalPedido(m)))}`,
-  ]
-  if (taxa > 0) linhas.push(`Taxa de entrega: ${R$(taxa)}`)
-  linhas.push(`*Total: ${R$(somar(m => m.total))}*`)
-  const sinal = ps.filter(m => m.cobrarSinal && Number(m.valorPix) > 0)
-  if (sinal.length) {
-    linhas.push(`Sinal para confirmar: ${R$(sinal.reduce((t, m) => t + Number(m.valorPix), 0))}`, `Restante: ${R$(sinal.reduce((t, m) => t + Number(m.valorRestante || 0), 0))}`)
-  }
-  if (p.agendadoPara) linhas.push('', `${isEntrega(p) ? 'Entrega' : 'Retirada'}: ${formatarDataAgendada(p.agendadoPara)}${p.horaAgendada ? ' às ' + p.horaAgendada : ''}`)
-  const obs = [...new Set(ps.map(m => m.obs).filter(Boolean))]
-  if (obs.length) linhas.push(`Observação: ${obs.join(' / ')}`)
-  linhas.push('', 'Está tudo certo? Responda *CONFIRMO* para fecharmos o pedido. 🍫')
-  return `https://wa.me/${numeroWhatsAppFormatado(telefoneDoCliente(p)) || ''}?text=${encodeURIComponent(linhas.join('\n'))}`
-}
-
-async function enviarComprovante(p) {
-  const ps = membrosOrdenados(p)
-  const somar = (f) => ps.reduce((t, m) => t + (Number(f(m)) || 0), 0)
-  const itens = ps.flatMap(m => (m.itens || []).map(i => ({
-    qtd: i.qtd, nome: nomeExibicaoItemPedido(i), subitens: componentesKitPedido(i), total: R$(subtotalItem(i)),
-    unit: R$(precoUnitItem(i) ?? 0),
-  })))
-  const totais = [['Itens', R$(somar(m => subtotalPedido(m)))]]
-  if (somar(m => m.entregaValor) > 0) totais.push(['Taxa de entrega', R$(somar(m => m.entregaValor))])
-  const sinal = ps.filter(m => m.cobrarSinal && Number(m.valorPix) > 0)
-  const extras = sinal.length
-    ? [['Sinal', R$(sinal.reduce((t, m) => t + Number(m.valorPix), 0))], ['Restante', R$(sinal.reduce((t, m) => t + Number(m.valorRestante || 0), 0))]] : []
-  if (p.agendadoPara) extras.push([isEntrega(p) ? 'Entrega' : 'Retirada', formatarDataAgendada(p.agendadoPara) + (p.horaAgendada ? ' ' + p.horaAgendada : '')])
-  const obs = [...new Set(ps.map(m => m.obs).filter(Boolean))].join(' / ')
-  try {
-    const blob = await gerarImagemComprovante({
-      loja: s.company.nome, logo: s.logoMarca, mostrarNome: s.company.mostrar_nome_logo, cnpj: s.company.cnpj,
-      pix: s.company.chave_pix || s.company.whatsapp_pedidos, telefone: s.company.whatsapp_pedidos, data: formatarDataPedido(p.criadoEm),
-      cliente: nomeDoCliente(p), itens, totais, total: R$(somar(m => m.total)), extras, obs,
-    })
-    const r = await compartilharArquivo(blob, { nomeArquivo: 'comprovante-pedido.png', tipo: 'image/png', titulo: 'Comprovante do pedido' })
-    if (r === 'baixado') s.notify?.('Imagem salva nos downloads. Anexe na conversa do WhatsApp.', 'success')
-  } catch (err) {
-    s.notify?.(err.message || 'Não deu pra gerar o comprovante.', 'error')
-  }
-}
-
-// Card "Produção" do detalhe do pedido: começa fechado (a folha é longa); a barra já mostra o resumo.
-const producaoAberta = ref(false)
-const resumoProducao = computed(() => {
-  const pl = planoDoDia.value
-  if (!pl) return 'sem data'
-  const n = pl.linhas.length
-  return `${formatarDataAgendada(pl.dia)} · ${n} ${n === 1 ? 'item' : 'itens'}`
-})
-const planoDoDia = computed(() => {
-  const data = pedidoDetalhe.value?.agendadoPara
-  if (!data) return null
-  const doDia = pedidosSalvos.value.filter(p => pedidoEmAberto(p) && p.status !== 'pronto' && p.agendadoPara === data)
-  return { dia: diaDeProducao(data, hojeISO()), pedidos: doDia.length, ...planoDeProducao(doDia, s.receitas, ajustesProducao.value[data] || {}) }
-})
-// Trufas do pedido que podem já estar prontas (sobra de outra produção): ficam no pedido, fora da produção.
-// Uma linha por SABOR: soma o que o pedido todo precisa daquela trufa (avulsa e dentro de kits).
-const trufasDoPedido = computed(() => {
-  const ped = pedidoDetalhe.value
-  if (!ped) return []
-  const grupos = new Map()
-  const juntar = (r, nome, linha, origem) => {
-    if (!grupos.has(r.uuid)) grupos.set(r.uuid, { chave: r.uuid, nome, max: 0, pronta: 0, linhas: [], origens: [] })
-    const g = grupos.get(r.uuid)
-    g.max += linha.max
-    g.pronta += linha.pronta
-    g.linhas.push(linha)
-    g.origens.push(`${linha.max} ${origem}`)
-  }
-  ;(ped.itens || []).forEach((item, idx) => {
-    const comps = componentesKitPedido(item)
-    if (comps.length) {
-      comps.forEach((c, i) => {
-        const base = ped.cardapioId === 'festa' && !c.uuid && !c.categoria ? { ...c, categoria: 'Festa' } : c
-        const r = acharReceita(base, s.receitas || [])
-        if (!r || !cavidades(r)) return
-        juntar(r, c.nome, { idx, comp: i, max: Number(c.qtd) || 0, pronta: prontasDoComponente(item, i, c.qtd) }, `no ${nomeExibicaoItemPedido(item)}`)
-      })
-      return
-    }
-    const r = acharReceita(item, s.receitas || [])
-    if (!r || !cavidades(r)) return
-    juntar(r, nomeExibicaoItemPedido(item), { idx, comp: null, max: Number(item.qtd) || 0, pronta: prontasDoItem(item) }, 'avulsas')
-  })
-  return [...grupos.values()].map(g => ({ ...g, detalhe: `${g.max} no pedido todo (${g.origens.join(' + ')})` }))
-})
-// Muda a quantidade pronta do sabor e reparte entre os itens do pedido, na ordem em que aparecem.
-async function ajustarProntas(grupo, delta) {
-  const ped = pedidoDetalhe.value
-  if (!ped) return
-  let resta = Math.max(0, Math.min(grupo.max, grupo.pronta + delta))
-  const itens = JSON.parse(JSON.stringify(ped.itens || []))
-  for (const l of grupo.linhas) {
-    const q = Math.min(l.max, resta)
-    resta -= q
-    const alvo = itens[l.idx]
-    if (l.comp === null) {
-      if (q) alvo.qtdPronta = q; else delete alvo.qtdPronta
-    } else {
-      alvo.prontasKit = { ...(alvo.prontasKit || {}), [l.comp]: q }
-      if (!q) delete alvo.prontasKit[l.comp]
-      if (!Object.keys(alvo.prontasKit).length) delete alvo.prontasKit
-    }
-  }
-  ped.itens = itens // atualiza a tela na hora (otimista), como as outras ações do pedido
-  await atualizarStatusPedidoCardapio(ped.uuid, ped.status, { itens: JSON.parse(JSON.stringify(itens)) })
-  sincronizarDepois(true)
-  if (ped.agendadoPara) await atualizarProducaoNaCozinha(ped.agendadoPara)
-}
-// Define quantas unidades produzir de um sabor naquele dia (valor igual ao automático volta ao automático).
-function digitarProduzir(l, campo) {
-  const n = Math.floor(Number(campo.value) || 0)
-  if (n < l.minimo) s.notify(`Os pedidos precisam de ${l.minimo} de ${l.nome}.`, 'error')
-  campo.value = Math.max(l.minimo, n)
-  definirProduzir(l, campo.value)
-}
-async function definirProduzir(l, valor) {
-  const data = pedidoDetalhe.value?.agendadoPara
-  if (!data) return
-  const n = Math.max(l.minimo, Math.floor(Number(valor) || 0))
-  const todos = JSON.parse(JSON.stringify(ajustesProducao.value || {}))
-  const dia = { ...(todos[data] || {}) }
-  if (!Number.isFinite(n) || n < 0 || n === l.automatico) delete dia[l.uuid]
-  else dia[l.uuid] = n
-  if (Object.keys(dia).length) todos[data] = dia; else delete todos[data]
-  ajustesProducao.value = todos
-  await configSet('producao_ajustes', todos)
-  sincronizarDepois(true)
-  await atualizarProducaoNaCozinha(data)
-}
-async function agendarProducao() {
-  const { dia, linhas } = planoDoDia.value
-  const blob = new Blob([eventoDeProducao(dia, linhas)], { type: 'text/calendar' })
-  const r = await compartilharArquivo(blob, { nomeArquivo: `producao-${dia}.ics`, tipo: 'text/calendar', titulo: 'Produção' })
-  if (r === 'baixado') s.notify?.('Arquivo salvo. Abra-o para adicionar ao calendário.', 'success')
-}
-
-function linkWhatsAppCliente(pedido) {
-  const numero = numeroWhatsAppFormatado(telefoneDoCliente(pedido))
-  return numero ? `https://wa.me/${numero}` : '#'
-}
-
 // As abas do perfil "ym" usam v-show (montam uma única vez quando o app
 // abre), então onMounted() acima só cobre o primeiro carregamento — não toda
 // vez que a pessoa toca em "Cardápio" no menu. Esse watch cobre as próximas
@@ -2578,8 +1377,16 @@ function linkWhatsAppCliente(pedido) {
 // remontado a cada visita, então o onMounted acima já cobre tudo.)
 watch(() => s.tab, (aba) => {
   if (!props.standalone && aba === 'cardapio') {
-    if (pediuHoje()) abrirHojeDoPainel()
-    else if (config.abrir_tela_cheia_padrao) telaCheiaAberta.value = true
+    // Veio do "Editar" da tela cheia (aberta pelo FAB do Painel ou pelo
+    // "+" de Pedidos): a intenção é editar, não reabrir o balcão.
+    if (suprimirAberturaAutomatica) { suprimirAberturaAutomatica = false; return }
+    // Pedido com intenção (Editar/Hoje do Painel, Pedidos/Kits): NÃO
+    // abre o balcão — nem por um instante. Antes esta abertura ligava
+    // a tela cheia e confiava que o watch do pedido fecharia logo em
+    // seguida; se ele não aplicava (tela ainda carregando), o balcão
+    // ficava no lugar da edição. A intenção/pedido pendente barra aqui.
+    if (intencaoBloqueiaBalcao()) return
+    if (abrirTelaCheiaPadrao.value) telaCheiaAberta.value = true
   }
 })
 
@@ -2609,10 +1416,17 @@ function grupoEstadoLabel(grupo) {
 // Enquanto houver qualquer item ligado (ativa OU parcial), o botão oculta
 // tudo de uma vez. Só quando a categoria já estiver 100% oculta é que o
 // botão passa a ligar tudo de novo.
-function alternarGrupo(grupo) {
+async function alternarGrupo(grupo) {
   const estaOculta = grupoEstado(grupo) === 'oculta'
-  const ligar = estaOculta
-  grupo.itens.forEach(i => { itemCfg(i.uuid).ativo = ligar })
+  if (!estaOculta) {
+    const ativos = grupo.itens.filter(i => itemCfg(i.uuid).ativo).length
+    const ok = await confirmar.ask(
+      `Ocultar a categoria "${grupo.categoria}"? Os ${ativos} ${ativos === 1 ? 'item ligado fica desligado' : 'itens ligados ficam desligados'} neste cardápio e ${ativos === 1 ? 'some' : 'somem'} do site na próxima publicação. Religar pelo mesmo interruptor liga todos os itens da categoria.`,
+      { title: 'Ocultar categoria', icon: 'fas fa-eye-slash', type: 'warning', confirmLabel: 'Ocultar categoria', cancelLabel: 'Manter como está' }
+    )
+    if (!ok) return
+  }
+  grupo.itens.forEach(i => { itemCfg(i.uuid).ativo = estaOculta })
   salvar()
 }
 
@@ -2765,9 +1579,9 @@ function alterarOrigemDescricao(uuid, formato, origem) {
   salvar()
 }
 
-// Edição do item em modal: `expandido` guarda o uuid do item aberto (null = fechado)
-const editandoItem = ref(false)
-function abrirItem(uuid) { editandoItem.value = false; expandido.value = uuid }
+// Edição do item em modal (abre editando, salva sozinha a cada mudança):
+// `expandido` guarda o uuid do item aberto (null = fechado)
+function abrirItem(uuid) { expandido.value = uuid }
 const itemAberto = computed(() => {
   if (!expandido.value) return null
   for (const g of todosGrupos.value) {
@@ -2818,10 +1632,6 @@ function precoExibido(r) {
 // um preço "pela metade" (ex: só o primeiro dígito digitado) no histórico.
 const precoDraft = reactive({})
 
-function digitarPreco(r, valor) {
-  precoDraft[r.uuid] = valor === '' ? 0 : parseMoney(valor)
-}
-
 async function confirmarPreco(r) {
   const preco = precoDraft[r.uuid]
   delete precoDraft[r.uuid]
@@ -2859,6 +1669,16 @@ async function aplicarPrecoCategoria(grupo) {
     s.notify?.('Digite um preço válido antes de aplicar.')
     return
   }
+  const mudam = grupo.itens.filter(item => precoExibido(item) !== preco)
+  if (!mudam.length) {
+    s.notify?.(`Todos os itens de "${grupo.categoria}" já estão a ${R$(preco)}.`)
+    return
+  }
+  const ok = await confirmar.ask(
+    `Aplicar ${R$(preco)} a todos os ${grupo.itens.length} ${grupo.itens.length === 1 ? 'item' : 'itens'} de "${grupo.categoria}"? O preço atual de ${mudam.length} ${mudam.length === 1 ? 'item é substituído' : 'itens é substituído'} (dá pra ajustar algum item específico depois).`,
+    { title: 'Preço em massa', icon: 'fas fa-tags', type: 'warning', confirmLabel: `Aplicar a ${grupo.itens.length} ${grupo.itens.length === 1 ? 'item' : 'itens'}`, cancelLabel: 'Voltar' }
+  )
+  if (!ok) return
   await Promise.all(grupo.itens.filter(item => !item.precoPropio).map(item => s.sincronizarPrecoReceita(item.uuid, preco, `cardapio:${cardapioAtivo.value}`)))
   let mudouConfig = false
   for (const item of grupo.itens) {
@@ -2923,7 +1743,9 @@ onUnmounted(() => {
 let salvando = null
 
 // Feedback discreto de salvamento (aparece no topo do painel do item)
-const alteracoesPendentes = ref(false) // mexeu em algo desde a última publicação
+// Pendência de publicação é global (store): edição em Receitas ou preço
+// dentro do item também marca, não só salvar aqui no Cardápio.
+const alteracoesPendentes = computed(() => s.publicacaoPendente)
 const statusSalvo = ref('') // '' | 'salvando' | 'salvo' | 'erro'
 let _timerStatus = null
 function salvar() {
@@ -2938,7 +1760,7 @@ function salvar() {
       await salvarConfigCardapio(idAlvo, configCopia)
       sincronizarDepois()
       statusSalvo.value = 'salvo'
-      alteracoesPendentes.value = true
+      s.marcarPublicacaoPendente()
       _timerStatus = setTimeout(() => { statusSalvo.value = '' }, 2200)
     } catch (err) {
       statusSalvo.value = 'erro'
@@ -3015,6 +1837,25 @@ function onSwipeEnd(e) {
   const proximoIndex = cardapioAtivoIndex.value + (dx < 0 ? 1 : -1)
   const alvo = CARDAPIOS[proximoIndex]
   if (alvo) trocarCardapio(alvo.id)
+}
+
+// "Abrir sempre em tela cheia" é do aparelho, não de cada cardápio:
+// ligar/desligar grava a mesma escolha nos dois, pra trava do Editar
+// não sumir ao trocar Padrão ⇄ Festa.
+async function alternarTelaCheiaPadrao() {
+  const novo = !abrirTelaCheiaPadrao.value
+  config.abrir_tela_cheia_padrao = novo
+  salvar()
+  const outroId = CARDAPIOS.find(c => c.id !== cardapioAtivo.value)?.id
+  if (outroId && configOutro.value) {
+    configOutro.value = { ...configOutro.value, abrir_tela_cheia_padrao: novo }
+    try {
+      await salvarConfigCardapio(outroId, JSON.parse(JSON.stringify(configOutro.value)))
+      sincronizarDepois()
+    } catch {
+      s.notify?.('Não foi possível salvar nos dois cardápios. Tente de novo.', 'error')
+    }
+  }
 }
 
 async function definirAbaPadrao(id) {
@@ -3121,13 +1962,17 @@ const todosItensAtivos = computed(() => montarItensCardapio(s.receitas, config, 
 // Kits montáveis aceitam as trufas de festa (19g) em qualquer aba. No Dia a dia elas não
 // entram no cardápio, então vêm direto da configuração do cardápio Festa (ativas lá).
 const configFesta = ref(null)
-// Outro cardápio, só pra herança de exibição (descrição/foto/nome vazios aqui
-// herdam de lá; preço nunca). Recarregado junto com o cardápio aberto.
-const configOutro = ref(null)
+// configOutro é declarado junto do config (topo do script): a trava do
+// balcão e a herança leem ele.
 const outroCardapioLabel = computed(() => CARDAPIOS.find(c => c.id !== cardapioAtivo.value)?.label || 'outro cardápio')
 const configEfetiva = computed(() => configExibicaoComHeranca(config, configOutro.value))
 const herdado = (r, campo) => !!r?.herdados?.includes(campo)
 watch([cardapioAtivo, kitsModalAberto, telaCheiaAberta], carregarConfigFesta, { immediate: true })
+watch(telaCheiaAberta, (aberta) => {
+  if (!aberta) return
+  carregarKits().then(k => { kitsMontaveis.value = k }).catch(() => {})
+  carregarCapaKits().then(c => { capaKits.value = c }).catch(() => {})
+})
 const itensParaKits = computed(() => {
   const daAba = todosItensAtivos.value.filter(i => i.categoria !== CATEGORIA_SO_FESTA && i.categoria !== CATEGORIA_19G_DIAADIA && normalizar(i.categoria) !== 'presentes')
   const cfg = cardapioAtivo.value === 'festa' ? config : configFesta.value
@@ -3169,12 +2014,21 @@ function podeMover(r, direcao) {
   return idx + direcao >= 0 && idx + direcao < grupo.itens.length
 }
 
-function ordenarPorPreco(grupo) {
+async function ordenarPorPreco(grupo) {
   const grupoCompleto = todosGrupos.value.find(g => g.categoria === grupo.categoria)
   if (!grupoCompleto) return
   const itens = [...grupoCompleto.itens].sort((a, b) =>
     precoExibido(a) - precoExibido(b) || a.nome.localeCompare(b.nome, 'pt-BR')
   )
+  if (itens.every((item, i) => item.uuid === grupoCompleto.itens[i].uuid)) {
+    s.notify?.(`"${grupo.categoria}" já está do menor ao maior preço.`)
+    return
+  }
+  const ok = await confirmar.ask(
+    `Ordenar "${grupo.categoria}" do menor ao maior preço? A ordem atual dos ${itens.length} itens é substituída.`,
+    { title: 'Ordenar por preço', icon: 'fas fa-arrow-down-1-9', type: 'warning', confirmLabel: 'Ordenar por preço', cancelLabel: 'Manter ordem' }
+  )
+  if (!ok) return
   salvarOrdemGrupo(itens)
 }
 
@@ -3296,24 +2150,31 @@ async function compartilharLinkCardapio(url, { title, text } = {}) {
 }
 
 async function enviarAoCliente() {
-  compartilharAberto.value = false
   await gerarCardapioInterativo()
 }
 
 // Abre a página que o cliente vê, em outra aba (não tira o balcão da tela cheia)
 function abrirCardapioOnline() {
-  compartilharAberto.value = false
   const url = urlLinkAtual.value || LINK_PEDIDO_PADRAO
   window.open(url, '_blank', 'noopener')
 }
 
-// ── "O que tenho hoje": marca de uma vez o que vai para o cardápio do Dia a dia ──
+// ── "O que tenho hoje": marca de uma vez o que vai para o cardápio aberto
+// (Dia a dia ou Festa — config/itemCfg/todosGrupos já são do cardapioAtivo,
+// então é a mesma lógica nos dois, sem duplicar). ──
 function alternarHoje(uuid) {
   const c = itemCfg(uuid)
   c.ativo = !c.ativo
   salvar()
 }
-function desmarcarTudoHoje() {
+async function desmarcarTudoHoje() {
+  const ativos = todosItensAtivos.value.length
+  if (!ativos) return
+  const ok = await confirmar.ask(
+    `Desmarcar tudo? Os ${ativos} ${ativos === 1 ? 'item marcado fica desligado' : 'itens marcados ficam desligados'} neste cardápio e ${ativos === 1 ? 'some' : 'somem'} do site na próxima publicação.`,
+    { title: 'Desmarcar tudo', icon: 'fas fa-eye-slash', type: 'warning', confirmLabel: 'Desmarcar tudo', cancelLabel: 'Manter marcados' }
+  )
+  if (!ok) return
   todosGrupos.value.forEach(g => g.itens.forEach(i => { itemCfg(i.uuid).ativo = false }))
   salvar()
 }
@@ -3321,20 +2182,13 @@ async function publicarHoje() {
   await publicarAlteracoes()
   await fecharHoje()
 }
-// Veio do cartão do painel: abre a tela e, ao fechar, volta pra lá
+// Veio do cartão "O que tenho hoje" (Painel do Admin ou dashboard da
+// Bete, pedido modo 'hoje'): ao fechar, volta pra origem.
 let hojeVeioDoPainel = false
-function pediuHoje() {
-  if (props.standalone) return props.abrirHoje
-  try {
-    const sim = sessionStorage.getItem('cb_admin_abrir_hoje') === '1'
-    sessionStorage.removeItem('cb_admin_abrir_hoje')
-    return sim
-  } catch { return false }
-}
-async function abrirHojeDoPainel() {
+async function abrirModalHoje() {
   hojeVeioDoPainel = true
+  telaCheiaAberta.value = false // fecha já: trocar de cardápio não mostra o balcão no caminho
   if (cardapioAtivo.value !== 'diaadia') await trocarCardapio('diaadia')
-  telaCheiaAberta.value = false
   hojeAberto.value = true
 }
 async function fecharHoje() {
@@ -3353,22 +2207,89 @@ async function publicarAlteracoes() {
   await publicarLinkCardapioInterativo()
 }
 
-async function atualizarLinkDaFolha() {
+// A folha do balcão fica aberta mostrando o andamento e só fecha
+// quando a publicação termina (aoTerminar vem do componente).
+async function atualizarLinkDaFolha(aoTerminar) {
   await publicarLinkCardapioInterativo()
-  compartilharAberto.value = false
+  aoTerminar?.()
 }
 
-// Ponte do botão "Publicar" de outras telas (Receitas): o App monta esta
-// tela escondida ao receber a solicitação; aqui a gente publica de verdade
-// e conclui — sem isto o botão ficava em "Publicando…" para sempre.
-watch(() => s.solicitacaoPublicacaoCardapio, async (solicitacao) => {
-  if (!solicitacao || !s.publicacaoCardapioEmAndamento) return
-  try {
-    await publicarAlteracoes()
-  } finally {
-    s.concluirPublicacaoCardapio()
+// ── Pedido de navegação pro Cardápio (um caminho só) ─────────────────
+// Toda intenção de abrir esta tela de um jeito específico chega como
+// pedido tipado da store e é consumida UMA vez aqui: immediate cobre a
+// primeira montagem (pedido já pendente quando a tela nasce — fica
+// aguardando o onMounted terminar de carregar), o watch cobre as
+// visitas seguintes (aba montada escondida no Admin; na Bete, cada
+// visita remonta e o immediate resolve). Antes eram props booleanas +
+// flags + chaves de sessão, cada um com seu watch/onMounted — e a
+// primeira vez divergia das outras.
+let cardapioPronto = false
+let pedidoAguardandoPronto = null
+
+async function aplicarPedidoCardapio(pedido) {
+  switch (pedido.modo) {
+    case 'edicao':
+      // Origem 'balcao': voltar reabre a tela cheia (origem retida na
+      // store). Outra origem (atalho do Painel): edição direta, limpa
+      // origem de balcão velha e voltar retorna pelo histórico.
+      if (pedido.origem === 'balcao') origemEdicao.value = 'balcao'
+      else { limparOrigemEdicao(); suprimirAberturaAutomatica = false }
+      telaCheiaAberta.value = false
+      break
+    case 'hoje':
+      abrirModalHoje()
+      break
+    case 'pedidos':
+      // Bete: janela dentro do standalone. Admin: tela própria.
+      if (props.standalone) { pedidosVeioDeAtalho = true; abrirPainelPedidos() }
+      else s.setTab('pedidos')
+      break
+    case 'kits':
+      if (props.standalone) { kitsVeioDeAtalho = true; kitsModalAberto.value = true }
+      else s.setTab('kits')
+      break
+    case 'novo-pedido':
+      // FAB do Painel (Admin): origem vai no pedido — voltar sem
+      // finalizar retorna a ela; finalizar cai em Pedidos. Na Bete
+      // (standalone) não abre: o FAB é do Admin (pedido já consumido,
+      // não vaza pra uma visita futura).
+      if (!props.standalone) novoPedido(pedido.origem || 'painel')
+      break
+    case 'publicar':
+      // Botão "Publicar" de Receitas: o App monta esta tela escondida
+      // ao ver o pedido; publica de verdade e conclui — sem isto o
+      // botão ficava em "Publicando…" para sempre.
+      try {
+        await publicarAlteracoes()
+      } finally {
+        s.concluirPublicacaoCardapio()
+      }
+      break
   }
-}, { immediate: true })
+}
+
+function receberPedidoCardapio() {
+  const pedido = s.consumirPedidoNavegacao('cardapio')
+  if (!pedido) return
+  // Publicar não aguarda a tela ficar pronta (como antes): se outro
+  // pedido chegasse durante a carga e substituísse o aguardando, a
+  // publicação se perderia com o botão preso em "Publicando…".
+  if (pedido.modo === 'publicar') { aplicarPedidoCardapio(pedido); return }
+  // Registra a intenção já no consumo: a abertura automática do
+  // balcão consulta isto, mesmo se aplicar só depois da carga.
+  // Edição/Hoje fecham a tela cheia na hora (aplicar repete, sem
+  // efeito colateral) — atalho nunca mostra o balcão no caminho.
+  intencaoEntrada = pedido.modo
+  if (pedido.modo === 'edicao' || pedido.modo === 'hoje') telaCheiaAberta.value = false
+  if (!cardapioPronto) {
+    pedidoAguardandoPronto = pedido
+    // Kits da Bete já nasce aberto na primeira pintura, como antes.
+    if (pedido.modo === 'kits' && props.standalone) { kitsVeioDeAtalho = true; kitsModalAberto.value = true }
+    return
+  }
+  aplicarPedidoCardapio(pedido)
+}
+watch(() => s.pedidoNavegacao, receberPedidoCardapio, { immediate: true })
 
 
 /**
@@ -3450,6 +2371,9 @@ async function publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero }
 // Depois de publicar: com o servidor ligado o link já está atualizado na hora (sem deploy);
 // pelo GitHub ainda leva um tempinho pra propagar, então mostra a contagem — sem travar o botão.
 function marcarLinkPublicado(usarServidor) {
+  // Só é chamada depois de publicar Festa + Dia a dia com sucesso:
+  // é aqui que a pendência global se apaga (nos dois caminhos de publicar).
+  s.limparPublicacaoPendente()
   if (usarServidor) { pararContagemLink(); linkStatus.value = 'pronto' } else { iniciarContagemLink() }
 }
 
@@ -3543,7 +2467,6 @@ async function publicarLinkCardapioInterativo() {
     configPublicacao.value = cfgPub
     configD1.value = cfgD1
     marcarLinkPublicado(usarServidor)
-    alteracoesPendentes.value = false
     s.notify?.(textoResultadoPublicacao(publicacao), 'success')
   } catch (err) {
     linkStatus.value = 'idle'
@@ -3561,10 +2484,9 @@ useVoltarAndroid(computed(() => !!copiarDeAberto.value), () => { copiarDeAberto.
 useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHistoricoPreco.value = null })
 </script>
 
+<style scoped src="../components/cardapio/folha-opcoes-cardapio.css"></style>
+<style scoped src="../components/cardapio/acao-cardapio.css"></style>
 <style scoped>
-.pd-receber { display: flex; flex-direction: column; gap: 2px; margin: 10px 0; border: 0; padding: 0; }
-.pd-receber legend { font-weight: 800; margin-bottom: 4px; }
-.pd-receber label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 /* ── Base do corpo da aba ──────────────────────────────
    As classes "cad-body", "cad-search-bar/wrap/input" e "cad-empty*" vêm do
    padrão visual da Caderneta, mas o CSS delas está definido só dentro do
@@ -3573,40 +2495,6 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
    valer aqui. Resultado: corpo sem padding, busca e estado vazio sem
    estilo nenhum. Redefinindo localmente para esta aba. */
 .cad-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
-
-/* ── Identidade "caderninho" (perfil da Bete) ──────────
-   Mesmos elementos de assinatura visual do Início (TabCaderneta.vue):
-   lombada perfurada + cabeçalho com fonte manuscrita. Redefinidos aqui
-   pelo mesmo motivo do bloco de comentário acima — \3c style scoped> não
-   atravessa componentes. Só aparecem quando standalone (perfil da Bete);
-   no perfil do Yves o Cardápio continua com o cabeçalho .tab-hdr padrão. */
-.cad-spiral {
-  display: flex; justify-content: space-evenly; align-items: center;
-  padding: 8px 22px 0; background: var(--surface); flex-shrink: 0;
-}
-.cad-spiral span {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--bg); border: 1.5px solid var(--border2);
-  box-shadow: inset 0 1px 2px rgba(95,45,47,.15);
-}
-.cad-hdr {
-  background: var(--surface); padding: 4px 16px 14px; flex-shrink: 0;
-  border-bottom: 1.5px dashed var(--border2);
-}
-.cad-hdr-titulo {
-  font-size: var(--fs-4xl); font-weight: 800; letter-spacing: -.02em; color: var(--ink);
-  margin: 0; display: flex; align-items: center; gap: 8px;
-}
-.cad-hdr-date { font-size: var(--fs-sm); color: var(--muted); font-weight: 700; margin: 3px 0 0; }
-.cad-hdr-titulo-group { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
-.cad-hdr-titulo-group > div { min-width: 0; }
-.cad-hdr-titulo-group .cad-hdr-titulo { white-space: normal; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
-.cad-hdr-titulo-group .cad-hdr-date { text-transform: none; white-space: normal; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
-.cad-hdr-icon-btn {
-  width: 36px; height: 36px; border-radius: var(--r-sm); border: 1.5px solid var(--border2);
-  background: var(--surface); color: var(--brown-mid); display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-md); cursor: pointer; padding: 0; flex-shrink: 0;
-}
 
 /* ── Abas do cardápio (Dia a dia / Festa) ──
    Faixa fina e full-width logo abaixo do cabeçalho — troca de lugar com o
@@ -3632,19 +2520,6 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 }
 .cp-tab i { font-size: var(--fs-sm); opacity: .8; }
 .cp-tab.active { color: var(--brown-dark); }
-.cp-bete .cp-tab.active { color: var(--gold-dark); }
-
-/* Título do modal "Configurações" com o badge do cardápio ativo — deixa
-   claro, mesmo depois de aberto por cima da tela, se é Dia a dia ou
-   Festa que está sendo editado. */
-.cp-modal-titulo { display: inline-flex; align-items: center; gap: 7px; }
-.cp-modal-titulo-badge {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: var(--fs-sm); font-weight: 700; color: var(--gold-dark);
-  background: var(--gold-bg); border: 1px solid var(--gold-light); border-radius: var(--r-full);
-  padding: 3px 9px 3px 8px;
-}
-.cp-modal-titulo-badge i { font-size: var(--fs-sm); }
 
 /* CTA "Enviar cardápio" no perfil da Bete — mesmo canhoto/ticket do CTA
    "Lançar novo fiado" do Início, pra manter a mesma linguagem visual. */
@@ -3694,28 +2569,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-fab-tela { width: var(--fab-size); height: var(--fab-size); border-radius: 50%; border: none; background: var(--brown-dark); color: var(--surface); font-size: var(--fs-3xl); display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 12px rgba(95,45,47, .3); touch-action: manipulation; transition: transform var(--t); }
 .cx-fab-tela:active { transform: scale(.92); }
 .cp-conteudo { display: flex; flex-direction: column; gap: 14px; }
-.cp-tabs--sticky { position: sticky; top: -14px; z-index: 3; margin: 0 -16px; flex-shrink: 0; }
-
-
-/* Ação principal do dia a dia: abrir o cardápio em tela cheia (modo balcão).
-   Fica sozinha, grande e sem disputar espaço com o resto — é o botão que
-   quem atende o cliente (ex: a esposa) precisa achar de primeira. */
-
-.cp-acao {
-  flex: 1; min-width: 104px; display: flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 11px 10px; border-radius: var(--r-lg); border: 1px solid var(--border2);
-  background: var(--surface); color: var(--brown); font-weight: 700; font-size: var(--fs-sm);
-  transition: var(--t);
-}
-.cp-acao:disabled { opacity: .6; }
-.cp-acao--principal { background: var(--brown); color: var(--surface); border-color: var(--brown); }
-/* "Atualizar link online" e a engrenagem de Configurações formam a dupla
-   secundária/terciária ao lado do CTA principal — antes usavam estilos
-   sem relação entre si (um contorno sólido, outro tracejado), o que dava
-   uma sensação de "três botões de apps diferentes" na mesma barra. Agora
-   os dois dividem a mesma linguagem (contorno + peso), só distinguindo
-   por conteúdo: texto+ícone vs. só ícone. */
-.cp-acao--icone { flex: 0 0 auto; min-width: 0; width: 44px; padding: 11px; }
+.cp-tabs--sticky { position: sticky; top: var(--altura-cabecalho, 0px); z-index: 3; margin: 0 -16px; flex-shrink: 0; background: var(--bg); }
 
 
 
@@ -3744,8 +2598,10 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
   width: 100%; font: inherit; font-size: var(--fs-md); color: var(--text); padding: 9px 10px; border-radius: var(--r-md);
   border: 1px solid var(--border2); background: var(--bg); resize: vertical; box-sizing: border-box;
 }
-.cp-field .input-with-prefix { min-height: 40px; }
-.cp-field .input-with-prefix input { font-size: var(--fs-md); padding: 9px 10px; min-height: auto; }
+/* Preço do editor é CampoNumero: a caixa com prefixo mora dentro do
+   componente, por isso :deep (mesmas medidas de antes) */
+.cp-field :deep(.input-with-prefix) { min-height: 40px; }
+.cp-field :deep(.input-with-prefix input) { font-size: var(--fs-md); padding: 9px 10px; min-height: auto; }
 .cp-field-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .cp-field-cabecalho-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cp-ia-btn {
@@ -3778,7 +2634,6 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 }
 
 /* seletor de cardápio agora usa .seg-control/.seg-btn globais (main.css) */
-.cad-hdr-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 
 .cp-grupos { display: flex; flex-direction: column; gap: 18px; }
 .cp-grupo-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
@@ -3891,7 +2746,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cp-item-mover-btn:active:not(:disabled) { background: var(--gold-bg); color: var(--brown-dark); }
 .cp-item-mover-btn:disabled { opacity: .3; cursor: default; }
 .cp-item-linha1 { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
-.cp-item-nome { font-weight: 700; font-size: var(--fs-md); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-item-nome { font-weight: 700; color: var(--text); }
 .cp-item-selos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
 .cp-item-selo-destaque {
   display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-sm); font-weight: 700;
@@ -3913,198 +2768,6 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 
 .cp-remover-foto { font-size: var(--fs-sm); color: var(--red); font-weight: 700; padding: 6px 8px; border: none; background: none; }
 
-
-
-/* ── Tela cheia ──
-   Usa as variáveis do design system do app — o cardápio interativo
-   (CSS_PEDIDO) agora usa essa mesma paleta, então a moldura já bate com o
-   conteúdo do iframe desde o primeiro carregamento. */
-.cp-fullscreen { position: fixed; inset: 0; z-index: 2000; background: var(--bg); display: flex; flex-direction: column; }
-.cp-fullscreen-barra {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: max(10px, env(safe-area-inset-top)) 10px 10px; background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-.cp-fs-esquerda { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.cp-fs-acoes { display: flex; gap: 6px; flex-shrink: 0; }
-.cp-fs-btn {
-  width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: var(--gold-bg); border: 1px solid var(--gold-light); color: var(--gold-dark); font-size: var(--fs-md);
-  flex-shrink: 0;
-}
-.cp-fs-btn--editar {
-  width: auto; height: 36px; border-radius: var(--r-full); padding: 0 12px; gap: 6px;
-  font-size: var(--fs-sm); font-weight: 700; white-space: nowrap;
-}
-.cp-fs-btn:disabled { opacity: .5; }
-/* Folha de opções do "Enviar pro cliente" */
-.cp-fs-folha-ov { position: fixed; inset: 0; z-index: 2100; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
-.cp-fs-folha { width: 100%; max-width: 520px; background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
-.cp-fs-folha-tit { font-weight: 800; font-size: var(--fs-xl); color: var(--text); padding: 2px 4px 6px; }
-.cp-fs-folha-op { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface); text-align: left; font-family: inherit; }
-.cp-fs-folha-op:active { background: var(--gold-bg); }
-.cp-fs-folha-op:disabled { opacity: .5; }
-.cp-fs-folha-ico { width: 40px; height: 40px; border-radius: 50%; background: var(--gold-bg); border: 1px solid var(--gold-light); color: var(--gold-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.cp-fs-folha-txt { display: flex; flex-direction: column; min-width: 0; }
-.cp-fs-folha-txt strong { font-size: var(--fs-lg); color: var(--text); }
-.cp-fs-folha-txt small { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; }
-.cp-fs-folha-sub { margin: -2px 4px 4px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.4; }
-.cp-fs-folha-fechar { margin-top: 2px; padding: 12px; border: none; background: none; color: var(--muted); font-weight: 700; font-family: inherit; }
-/* Botão Voltar único das telas cheias (cardápio e pedidos) — mesmo gesto e
-   tamanho do `modal-back` dos modais do sistema: seta à esquerda, 44px. */
-.cp-fs-voltar {
-  width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
-  color: var(--brown-dark); font-size: var(--fs-xl); padding: 0; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center; cursor: pointer;
-}
-.cp-fs-voltar:active { background: var(--cream); transform: scale(.94); }
-.cp-fs-bete .cp-fs-voltar { color: var(--gold-dark); }
-.cp-fs-topo { position: relative; z-index: 3; flex-shrink: 0; background: var(--surface); }
-.cp-fs-bete .cp-fs-topo { background: var(--surface); }
-
-/* Pedidos agora é um modal padrão (BaseModal); a folha de detalhes sobe acima dele */
-.cp-ov-acima { z-index: var(--z-popover); }
-.pd-nota { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
-.cp-pedidos-sync {
-  width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
-  color: rgba(255,255,255,.85); font-size: var(--fs-xl); padding: 0;
-  display: flex; align-items: center; justify-content: center;
-}
-.cp-pedidos-sync:active { background: rgba(255,255,255,.12); }
-.cp-pedidos-sync:disabled { opacity: .5; }
-.tab-actions .cp-pedidos-sync { color: var(--brown-dark); }
-.cp-fs-switch {
-  position: relative; display: flex; gap: 2px;
-  background: var(--gold-bg); border: 1px solid var(--gold-light); border-radius: var(--r-full); padding: 3px;
-  flex-shrink: 0;
-}
-.cp-fs-switch-thumb {
-  position: absolute; top: 3px; bottom: 3px; left: 3px;
-  width: calc((100% - 6px) / var(--cp-seg-count, 2));
-  background: var(--surface); border-radius: var(--r-full); box-shadow: 0 1px 3px rgba(0,0,0,.15);
-  transform: translateX(calc(var(--cp-seg-index, 0) * 100%));
-  transition: transform .22s cubic-bezier(.4,0,.2,1);
-}
-.cp-fs-switch-btn {
-  position: relative; z-index: 1; height: 34px; padding: 0 11px; border: none; border-radius: var(--r-full); background: transparent;
-  color: var(--gold-dark); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px;
-  transition: background var(--t), color var(--t);
-}
-.cp-fs-switch-btn i { font-size: var(--fs-xs); }
-.cp-fs-switch-btn.active, .cp-fs-bete .cp-fs-switch-btn.active { background: var(--ink); color: var(--surface); }
-.cp-fs-btn--trava { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-@media (max-width: 420px) { .cp-fs-titulo { display: none; } }
-.cp-fullscreen-iframe { flex: 1; width: 100%; border: none; background: var(--bg); }
-
-.cp-badge {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px;
-  border-radius: var(--r-full); background: var(--red); color: var(--surface); font-size: var(--fs-2xs); font-weight: 700; padding: 0 5px; margin-left: 4px;
-}
-
-/* "Pedidos do balcão" usa o tema claro normal do app — é uma tela interna,
-   não o cardápio que o cliente vê — só reaproveita a estrutura de overlay
-   em tela cheia. */
-.cp-fullscreen--claro { background: var(--surface); }
-.cp-fullscreen-barra--clara {
-  background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.cp-fullscreen-barra--clara .cp-fs-btn--editar { background: transparent; border: 1px solid var(--border); color: var(--brown-dark); }
-.cp-pedidos-titulo { font-weight: 700; font-size: var(--fs-md); color: var(--brown-dark); }
-.cp-pedidos-corpo { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-
-/* ── Identidade "caderninho" na barra da Tela cheia (perfil da Bete) ──
-   A barra é controle da Bete (fechar/trocar cardápio/enviar/editar), não
-   parte do que o cliente vê dentro do iframe — por isso recebe a mesma
-   linguagem visual do resto do perfil dela. No perfil do Yves a barra
-   mantém a paleta neutra original. */
-.cp-fs-bete .cp-fullscreen-barra:not(.cp-fullscreen-barra--clara) {
-  background: var(--surface); border-bottom: 1.5px dashed var(--border2);
-}
-.cp-fs-bete .cp-fs-btn { background: var(--gold-bg); border-color: var(--gold); color: var(--gold-dark); }
-.cp-fs-bete .cp-fs-btn--editar { background: var(--brown); border-color: var(--brown); color: var(--surface); }
-.cp-fs-bete .cp-fs-switch { background: var(--cream); border-color: var(--border2); }
-.cp-fs-bete .cp-fs-switch-thumb { background: var(--surface); }
-.cp-fs-bete .cp-fs-switch-btn { color: var(--brown-mid); }
-.cp-fs-bete .cp-fs-switch-btn.active { color: var(--gold-dark); }
-.cp-fs-bete .cp-pedidos-titulo {
-  font-family: var(--font-hand); font-size: var(--fs-4xl); font-weight: 700; color: var(--brown-dark);
-}
-
-/* Título "Cardápio" na barra da Tela cheia — mesma fonte manuscrita e o
-   mesmo botão quadrado-arredondado usados nos cabeçalhos das outras telas
-   (Lojas, Resumo, Cardápio editor), pra fechar a identidade visual. */
-.cp-fs-spiral { background: var(--surface); padding-top: max(6px, env(safe-area-inset-top)); }
-.cp-fs-titulo {
-  font-family: var(--font-hand); font-size: var(--fs-4xl); font-weight: 700; color: var(--brown-dark);
-  margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw;
-}
-.cp-fs-bete .cp-fs-btn {
-  border-radius: var(--r-s);
-}
-
-.cp-pedidos-vazio { text-align: center; color: var(--muted); padding: 60px 24px; font-size: var(--fs-sm); line-height: 1.6; }
-.cp-pedidos-vazio i { font-size: var(--fs-6xl); opacity: .5; display: block; margin-bottom: 10px; }
-
-.cp-pedido-card { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); padding: 12px 14px; transition: opacity var(--t); }
-.cp-pedido-card.is-agendado { border-color: var(--blue); border-left-width: 3px; }
-.cp-pedido-card.is-entregue { opacity: .62; }
-.cp-pedido-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.cp-pedido-cliente { display: flex; flex-direction: column; }
-.cp-pedido-cliente strong { font-size: var(--fs-md); color: var(--brown-dark); }
-.cp-pedido-data { font-size: var(--fs-sm); color: var(--muted); }
-.cp-pedido-site { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 1px 7px; border-radius: var(--r-full); background: var(--cream); color: var(--brown-dark); font-weight: 700; }
-.cp-pedido-site i { font-size: var(--fs-sm); }
-.cp-pedido-extra { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; }
-.cp-pedido-extra i { width: 14px; text-align: center; }
-.cp-girando i { animation: cp-giro 1s linear infinite; }
-@keyframes cp-giro { to { transform: rotate(360deg); } }
-.cp-pedido-status {
-  display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); font-weight: 700;
-  padding: 4px 9px; border-radius: var(--r-full); white-space: nowrap; flex-shrink: 0;
-}
-.cp-pedido-status i { font-size: var(--fs-sm); }
-.cp-pedido-status.is-pendente { background: var(--orange-bg); color: var(--orange); }
-.cp-pedido-status.is-agendado { background: var(--blue-bg); color: var(--blue); }
-.cp-pedido-status.is-entregue { background: var(--green-bg); color: var(--green); }
-.cp-pedido-status.is-cancelado { background: var(--red-bg); color: var(--red); }
-.cp-pedido-itens { font-size: var(--fs-sm); color: var(--brown-mid); margin-top: 8px; line-height: 1.6; }
-.cp-pedido-pagamento { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-sm); color: var(--muted); margin-top: 8px; }
-.cp-pedido-acoes { display: flex; gap: 8px; margin-top: 10px; }
-.cp-pedido-acoes .cp-acao { flex: 1; justify-content: center; padding: 8px 10px; font-size: var(--fs-sm); }
-.cp-pedido-acoes--secundarias .cp-acao { background: transparent; }
-.cp-acao--perigo { color: var(--red); border-color: var(--red-dim); }
-.cp-pedido-acoes .cp-acao--icone { flex: 0 0 auto !important; width: 38px; padding: 8px; }
-.cp-acao--entregue { background: var(--green) !important; border-color: var(--green) !important; color: var(--surface) !important; font-weight: 700; }
-.cp-acao--entregue:active { background: #145c35 !important; }
-
-/* ── Agendamento do pedido — data/hora combinada com o cliente (não tem
-     relação nenhuma com produção, é só "pra quando ficou combinado"). ── */
-.cp-pedido-agenda-info {
-  display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: var(--fs-sm);
-  color: var(--blue); background: var(--blue-bg); border-radius: var(--r-sm);
-  padding: 9px 11px;
-}
-.cp-pedido-agenda-info i { font-size: var(--fs-sm); flex-shrink: 0; }
-.cp-pedido-agenda-editor {
-  margin-top: 10px; padding: 12px; border-radius: var(--r-sm); background: var(--blue-bg);
-  border: 1px solid #cfe0fb;
-}
-.cp-pedido-agenda-editor-titulo {
-  display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 700;
-  color: var(--blue); margin-bottom: 10px;
-}
-.cp-pedido-agenda-editor-campos { display: flex; gap: 8px; }
-.cp-pedido-agenda-campo { display: flex; flex-direction: column; gap: 4px; flex: 1.3; font-size: var(--fs-sm); color: var(--muted); font-weight: 700; }
-.cp-pedido-agenda-campo--hora { flex: 1; }
-.cp-pedido-agenda-campo em { font-weight: 500; font-style: normal; opacity: .75; }
-.cp-pedido-agenda-input {
-  width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--r-sm);
-  font-size: var(--fs-md); font-family: var(--font); color: var(--text); background: var(--surface);
-}
-.cp-pedido-agenda-input:focus { outline: none; border-color: var(--blue); }
-.cp-pedido-agenda-editor-acoes { display: flex; gap: 8px; margin-top: 10px; }
-.cp-pedido-agenda-editor-acoes .cp-acao { flex: 1; justify-content: center; padding: 9px 14px; font-size: var(--fs-sm); }
-.cp-pedido-agenda-editor-acoes .cp-acao--principal { flex: 1.4; }
 
 /* Prévia do banner da categoria (modal de opções) */
 .cp-capa-previa { position: relative; height: 112px; border-radius: var(--r-md); overflow: hidden; background: linear-gradient(135deg, #7d3f42, var(--brown-dark)); margin-top: 8px; }
@@ -4132,12 +2795,8 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-balcao-seta { font-size: var(--fs-sm); opacity: .65; }
 
 /* Cartões */
-.cx-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl);  padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-.cx-card-cab { display: flex; align-items: center; gap: 12px; }
 .cx-tile { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--cream); color: var(--brown-mid); font-size: var(--fs-xl); }
 .cx-tile--ouro { background: var(--gold-bg); color: var(--gold-dark); }
-.cx-card-tit h3 { margin: 0; font-size: var(--fs-xl); font-weight: 800; line-height: 1.25; color: var(--brown-dark); }
-.cx-card-tit p { margin: 2px 0 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
 
 /* Botões */
 .cx-btn-enviar { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; border: none; border-radius: var(--r-lg); background: var(--brown-dark); color: var(--surface); font-family: var(--font); font-size: var(--fs-xl); font-weight: 800; cursor: pointer; transition: transform var(--t); }
@@ -4228,15 +2887,9 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cp-item-avatar img { border-radius: var(--r-md); }
 .cx-avatar { position: relative; cursor: pointer; }
 .cx-avatar-cam { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--brown-dark); color: var(--surface); font-size: var(--fs-3xs); border: 2px solid var(--surface); }
-/* ── Painel de edição do item ──
+/* ── Editor do item (modal) ──
    Escala: título .95rem · corpo .86rem · apoio .78rem · legenda .72rem
    Raios: 12 (controles) · 16 (cartões) · pílula (etiquetas)  |  Alvos de toque: 44px */
-.cx-painel { --cx-ctl: 12px; --cx-card: 16px; --cx-apoio: #6b5a48; gap: 12px; padding: 12px 12px 14px; animation: cx-abrir .2s ease-out; }
-@keyframes cx-abrir { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.cx-bloco { gap: 8px; }
-.cx-textarea { min-height: 58px; }
-.cx-painel-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 22px; }
-.cx-painel-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cx-salvo { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); font-weight: 700; color: var(--cx-apoio); }
 .cx-salvo.salvo { color: var(--green); }
 .cx-salvo.erro { color: var(--red); }
@@ -4272,7 +2925,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-estado-btn.encomenda.on { color: var(--amber-ink); }
 .cx-estado-btn.oculto.on { color: #4a4a4a; }
 .cx-estado-dica { margin: 0; font-size: var(--fs-sm); color: var(--cx-apoio); text-align: center; }
-@media (prefers-reduced-motion: reduce) { .cx-painel, .cx-estado::before { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cx-estado::before { animation: none; transition: none; } }
 
 /* "Mais pedido": neutro; só a estrela é dourada. Marcado = contorno e fundo dourado suave */
 .cx-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: var(--r-full); border: 1.5px solid var(--border2); background: var(--surface); color: var(--brown-dark); font-family: inherit; font-weight: 700; font-size: var(--fs-sm); touch-action: manipulation; }
@@ -4325,21 +2978,8 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-bloco-tit { font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); display: flex; align-items: center; gap: 7px; }
 .cx-bloco-tit > i { color: var(--gold-dark); font-size: var(--fs-md); }
 .cx-origem-descricoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-.cx-origem-descricoes select { width: 100%; min-width: 0; min-height: 40px; }
-.cx-foto { display: flex; align-items: center; gap: 14px; }
-.cx-foto-prev { width: 92px; height: 92px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--r-lg); background: var(--gold-bg); border: 1px solid var(--gold-light); font-size: var(--fs-7xl); }
-.cx-foto-prev img { width: 100%; height: 100%; object-fit: cover; }
-.cx-foto-btns { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.cx-foto-btns .cx-btn-sec { width: 100%; flex: none; }
-.cx-emoji-campo input { width: 88px; text-align: center; }
 .cx-contador { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 .cx-textarea { width: 100%; font: inherit; padding: 12px; min-height: 76px; border-radius: var(--r-md); border: 1.5px solid var(--border2); background: var(--bg); color: var(--text); resize: vertical; box-sizing: border-box; }
-.cx-painel .input-with-prefix { min-height: 48px; border: 1.5px solid var(--border2); border-radius: var(--r-md); }
-.cx-painel .input-with-prefix input { min-height: 46px; }
-.cx-ordem { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.cx-ordem-lbl { font-size: var(--fs-md); font-weight: 700; color: var(--muted); }
-.cx-ordem-btns { display: flex; gap: 8px; }
-.cx-ordem-btns .cx-btn-sec { flex: 0 0 auto; }
 
 /* Lista por categoria: título legível, alvos de toque maiores */
 .cp-grupos { gap: 20px; }
@@ -4350,148 +2990,16 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cp-switch { width: 46px; height: 28px; padding: 3px; }
 .cp-switch-bola { width: 22px; height: 22px; }
 .cp-switch.on .cp-switch-bola { transform: translateX(18px); }
-.cp-item-nome { font-size: var(--fs-xl); max-width: 100%; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
+.cp-item-nome { font-size: var(--fs-xl); max-width: 100%; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 .cp-item-preco { font-size: var(--fs-lg); }
 .cp-item-desc { font-size: var(--fs-sm); white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; }
 .cp-tab { padding: 14px 6px; font-size: var(--fs-lg); }
 .cp-aba-padrao-btn { min-height: 40px; font-size: var(--fs-sm); padding: 0 14px; }
 @media (prefers-reduced-motion: reduce) { .cx-switch, .cx-switch::after, .cx-balcao, .cx-btn-enviar { transition: none; } }
 
-/* Pedidos: abas sublinhadas (mesmo padrão de Receitas), badge do filtro, FAB */
-.ped-abas { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
-.ped-aba {
-  position: relative; min-height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer;
-  font: inherit; font-size: var(--fs-md); font-weight: 700; color: var(--muted); white-space: nowrap; transition: color var(--t);
-}
-.ped-aba-n { font-weight: 600; opacity: .8; }
-.ped-aba::after {
-  content: ''; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 2px; border-radius: var(--r-xs) var(--r-xs) 0 0;
-  background: var(--ink); transform: scaleX(0); transition: transform var(--t);
-}
-.ped-aba--ativa { color: var(--ink); }
-.ped-aba--ativa::after { transform: scaleX(1); }
-.ped-aba:active { background: rgba(62, 31, 27, .05); }
-.ped-aba:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: var(--r-s); }
-.ped-filtro-badge {
-  position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-s);
-  display: grid; place-items: center; background: var(--accent); color: var(--surface); font-size: var(--fs-2xs); font-weight: 800; line-height: 1;
-  border: 2px solid var(--bg);
-}
-.ped-lista { gap: 12px; padding-bottom: 80px; }   /* respiro para o FAB não cobrir o último card */
-.ped-fab {
-  position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); right: var(--fab-right);
-  z-index: 5; width: var(--fab-size); height: var(--fab-size); border-radius: 50%; border: 0; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; font-size: var(--fs-3xl);
-  background: var(--accent); color: var(--surface); box-shadow: 0 4px 14px rgba(62, 31, 27, .25); transition: transform var(--t);
-}
-.tp-corpo .ped-fab { bottom: var(--fab-bottom); }
-.ped-fab:active { transform: scale(.92); }
-.ped-fab:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .ped-aba::after, .ped-fab { transition: none; } }
-
-/* Pedidos: lista no padrão do sistema (o restante vem de assets/lista-padrao.css) */
-.cp-pedidos-corpo--lista { display: block; padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); }
-.pd-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
-.pd-chip { padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; background: var(--gold-bg); color: var(--gold-dark); white-space: nowrap; }
-.pd-chip.is-agendado { background: var(--blue-bg); color: var(--blue); }
-.pd-chip.is-pronto { background: var(--green-bg); color: var(--green); }
-.pd-junto .cp-acao { width: 100%; margin-top: 8px; justify-content: center; text-align: left; }
-.pd-pronto-nota { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--green-bg); color: var(--green); font-size: var(--fs-sm); font-weight: 700; line-height: 1.45; }
-.pd-chip.is-entregue { background: var(--green-bg); color: var(--green); }
-.pd-chip.is-atrasado { background: var(--red-bg); color: var(--red); }
-.pd-chip.is-cancelado { background: var(--cream-deep); color: var(--muted); }
-.pd-av--atraso { background: var(--red-bg); color: var(--red); }
-.pd-av--cancelado { background: var(--cream-deep); color: var(--muted); }
-.pd-sub--atraso { color: var(--red); }
-
-/* Detalhe do pedido */
-.pd-corpo { padding: 2px 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
-.pd-hero { display: flex; align-items: center; gap: 12px; padding: 4px 2px 0; }
-.pd-hero-av { width: 48px; height: 48px; font-size: var(--fs-3xl); flex-shrink: 0; }
-.pd-hero-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pd-hero-txt b { font-size: var(--fs-3xl); font-weight: 900; color: var(--brown-dark); line-height: 1.2; overflow-wrap: anywhere; }
-.pd-hero-txt span { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-.pd-chip--grande { padding: 5px 12px; font-size: var(--fs-sm); align-self: flex-start; }
-.pd-card { padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
-.pd-card-tit { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--brown-mid); }
-.pd-card-tit em { margin-left: auto; font-style: normal; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); }
-.pd-contato { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.pd-contato-info { display: flex; flex-direction: column; gap: 1px; }
-.pd-contato-info small { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
-.pd-contato-info b { font-family: var(--mono); font-size: var(--fs-lg); color: var(--brown-dark); }
-.pd-zap { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: var(--r-full); background: var(--green-bg); color: var(--green); font-size: var(--fs-sm); font-weight: 800; text-decoration: none; white-space: nowrap; }
-.pd-linha { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: var(--fs-md); font-weight: 600; color: var(--muted); }
-.pd-linha:last-child { border-bottom: 0; padding-bottom: 2px; }
-.pd-linha > b { font-weight: 800; color: var(--text); text-align: right; }
-.pd-linha--destaque { background: var(--green-bg); margin: 2px -8px; padding: 10px 8px; border-radius: var(--r-sm); border-bottom: 0; }
-.pd-linha--total { border-bottom: 0; padding-top: 12px; }
-.pd-linha--total span { font-weight: 800; color: var(--brown-dark); }
-.pd-linha--total b { font-family: var(--mono); font-size: var(--fs-3xl); color: var(--brown); }
-.pd-totais .pd-linha > b { font-family: var(--mono); }
-.pd-vazio { color: var(--muted) !important; font-weight: 600 !important; }
-.pd-verde { color: var(--green) !important; }
-.pd-prazo { font-size: var(--fs-sm); font-weight: 800; padding: 3px 10px; border-radius: var(--r-full); }
-.pd-prazo.ok { background: var(--green-bg); color: var(--green); }
-.pd-prazo.atraso { background: var(--red-bg); color: var(--red); }
-.pd-bloco { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; font-size: var(--fs-md); color: var(--text); }
-.pd-bloco small { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
-.pd-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
-.pd-item:last-child { border-bottom: 0; padding-bottom: 2px; }
-.pd-item-qtd { min-width: 30px; font-family: var(--mono); font-size: var(--fs-md); font-weight: 800; color: var(--brown); }
-.pd-item-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: var(--fs-lg); font-weight: 800; color: var(--text); }
-.pd-item-nome small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-.pd-item-subitens { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0 10px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-.pd-item-subitens b { margin-right: 4px; }
-.pd-item-val { font-family: var(--mono); font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); white-space: nowrap; }
-.pd-obs { font-size: var(--fs-md); line-height: 1.45; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
-.pd-editor-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-.pd-editor-campos label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
-.pd-editor-campos em { font-style: normal; font-weight: 600; }
-.pd-editor-acoes { display: flex; gap: 8px; }
-.pd-editor-acoes .cp-acao { flex: 1; justify-content: center; min-height: 44px; }
-.pd-acoes { display: flex; flex-direction: column; gap: 8px; }
-.pd-acao-principal { width: 100%; justify-content: center; min-height: 48px; font-size: var(--fs-lg); }
-.pd-acoes-linha { display: flex; gap: 8px; }
-.pd-prod-cab { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--brown-mid); }
-.pd-prod-cab em { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); }
-.pd-prod-seta { flex: 0 0 auto; font-size: var(--fs-sm); color: var(--muted); }
-.pd-prod-corpo { margin-top: 10px; }
-.pd-prod-nota { margin: 0 0 4px; font-size: var(--fs-sm); }
-.pd-prod-acoes { display: flex; gap: 8px; margin-top: 12px; }
-.pd-prod-linha { flex-wrap: wrap; align-items: center; }
-.pd-prod-linha > span:first-child { flex: 1; min-width: 0; color: var(--text); }
-.pd-prod-linha small { display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 600; }
-.pd-falta { color: var(--red); }
-.pd-produzir-input { width: 58px; height: 34px; text-align: center; border: 1px solid var(--border); border-radius: var(--r-sm); font: 800 var(--fs-xl) var(--mono); color: var(--brown); background: var(--surface); }
-.pd-auto-btn { flex-basis: 100%; text-align: right; background: none; border: 0; padding: 2px 0 0; font-size: var(--fs-xs); font-weight: 700; color: var(--brown); text-decoration: underline; }
-
-.pd-item-pronta { color: var(--green); font-weight: 700; }
-.pd-prontas { margin-bottom: 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--green-bg); }
-.pd-prontas-tit { font-size: var(--fs-sm); font-weight: 800; color: var(--green); margin-bottom: 4px; }
-.pd-pronta-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: var(--fs-md); font-weight: 600; }
-.pd-pronta-linha small { display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 600; }
-.pd-pronta-ctl { display: flex; align-items: center; gap: 10px; }
-.pd-pronta-ctl button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--brown); }
-.pd-pronta-ctl button:disabled { opacity: .35; }
-.pd-pronta-ctl b { min-width: 22px; text-align: center; font-family: var(--mono); font-size: var(--fs-xl); }
-.pd-aviso-prontas { margin: 8px 0 0; font-size: var(--fs-xs); font-weight: 700; line-height: 1.45; color: var(--brown-dark); }
-
-.pd-prod-acoes .cp-acao { min-height: 46px; min-width: 0; font-size: var(--fs-md); white-space: nowrap; }
-.pd-prod-acoes .cp-acao--principal { flex: 1.5; }
-.pd-acoes-linha .cp-acao { flex: 1; justify-content: center; min-height: 44px; }
-.pd-acoes-linha--perigo { margin-top: 4px; }
-
 /* ── Modal de edição do item ── */
-.modo-leitura .cx-estado-btn:not(.on), .modo-leitura .cx-origem-btn:not(.on),
-.modo-leitura .cx-emojis, .modo-leitura .cx-mini-btn, .modo-leitura .cx-icon-btn,
-.modo-leitura .cp-copiar-btn, .modo-leitura .cp-ia-btn, .modo-leitura .cp-hist-preco-btn { display: none; }
-.modo-leitura .cx-estado { display: block; border: 0; background: transparent; padding: 0; }
-.modo-leitura .cx-estado::before { display: none; }
-.modo-leitura .cx-estado-btn.on { flex-direction: row; justify-content: flex-start; min-height: 0; padding: 1px 0; font-size: var(--fs-lg); color: var(--ink); }
-.modo-leitura .cx-chip:not(.on) { display: none; }
-.modo-leitura .cx-chip.on { background: transparent; border-color: transparent; padding: 1px 0; min-height: 0; }
 .cx-modal { --cx-ctl: 12px; --cx-card: 16px; --cx-apoio: #6b5a48; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
-.cx-previa--fixa { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 8px; }
+.cx-previa--fixa { position: sticky; top: calc(var(--altura-cabecalho, 0px) + 52px); z-index: 2; background: var(--bg); padding: 10px 0 8px; }
 .cx-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--cx-card); background: var(--surface); }
 .cx-card-tit { display: flex; align-items: center; gap: 7px; margin: 0; font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); }
 .cx-card-tit > i { color: var(--gold-dark); font-size: var(--fs-md); }
@@ -4500,13 +3008,10 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-origem-btn.on { background: var(--brown-dark); color: var(--cream); }
 .cx-avancado { margin-top: 4px; }
 .cx-avancado > summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 700; color: var(--cx-apoio); min-height: 36px; display: flex; align-items: center; }
-
-.pd-custos-corpo { margin-top: 6px; }
-.pd-custos-sub { margin: 12px 0 2px; font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
-.pd-linha--insumo { font-size: var(--fs-sm); padding: 7px 0; }
-.pd-custos .pd-linha small { font-weight: 600; color: var(--muted); }
-
-.pd-item-kit { color: var(--accent) !important; font-weight: 700 !important; }
-
-.pd-custos-ver { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; padding: 0; background: none; border: 0; font: inherit; font-size: var(--fs-sm); font-weight: 800; color: var(--accent); cursor: pointer; }
+/* Campos únicos sem rótulo dentro do editor: .fg sem a margem de
+   formulário (quem espaça é o gap do cartão/detalhes) e controle na
+   medida de antes — nome igual ao .cp-field > input, origem 40px */
+.cx-campo { margin: 0; }
+.cx-campo-nome :deep(.input) { font-size: var(--fs-md); padding: 9px 10px; border-color: var(--border2); background: var(--bg); }
+.cx-campo-origem :deep(.input) { min-width: 0; min-height: 40px; }
 </style>

@@ -7,6 +7,7 @@
 // gerado do mesmo CSS consolidado + camada legada — pra ficar com a cara
 // atual sem republicar. O <link> entra DEPOIS do <style> inline e prevalece.
 import { CSP_CARDAPIO } from './csp.js'
+import { TENANT_PADRAO } from './tenant.js'
 
 const LINK_TEMA = '<link rel="stylesheet" href="/tema-atelier.css">'
 
@@ -19,7 +20,7 @@ export function injetarTema(html) {
 
 export async function servirCardapio(id, { env, next }) {
   let row = null
-  try { row = await env.DB.prepare('SELECT html FROM cardapios WHERE id = ?').bind(id).first() } catch { /* D1 fora do ar: usa o estático */ }
+  try { row = await env.DB.prepare('SELECT html FROM cardapios WHERE tenant_id = ? AND id = ?').bind(TENANT_PADRAO, id).first() } catch { /* D1 fora do ar: usa o estático */ }
   // _headers não vale pra resposta de Function: a CSP vai aqui, na mão.
   // No fallback (next) o arquivo estático já traz a CSP do _headers, mas
   // garantimos mesmo assim — se um dia a regra sair de lá, a página do

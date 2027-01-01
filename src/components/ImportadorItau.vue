@@ -9,8 +9,11 @@
     :loading="importando"
     :fileName="arquivoNome"
     :resultado="resultadoImportacao"
+    :previa="previa"
     @file-change="onFileChange"
-    @desfazer="onDesfazer"
+    @confirmar-previa="confirmarPrevia"
+    @cancelar-previa="cancelarPrevia"
+    @classificar-agora="$emit('classificar-agora')"
   >
   </ImportadorBase>
 </template>
@@ -18,19 +21,18 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useStore } from '../store.js'
-import { useConfirm } from '../composables/useConfirm.js'
 import { parseValorBr, parseDataBr } from '../utils.js'
 import { extrairTextoPdf } from '../services/pdfService.js'
+import { useImportacaoExtrato } from '../composables/useImportacaoExtrato.js'
 import ImportadorBase from './ImportadorBase.vue'
 
-const confirmar = useConfirm()
+defineEmits(['classificar-agora'])
 
 const s = useStore()
-const importando = ref(false)
-const arquivoNome = ref('')
-const resultadoImportacao = ref(null)
 const contaSelecionadaId = ref('')
 const contasItau = computed(() => s.getContasFinanceirasPorBanco('itau'))
+const { importando, arquivoNome, resultadoImportacao, previa, prepararPrevia, cancelarPrevia, confirmarPrevia } =
+  useImportacaoExtrato({ bancoLabel: 'Itaú', contas: contasItau, contaSelecionadaId })
 
 watch(contasItau, (contas) => {
   if (!contaSelecionadaId.value && contas.length === 1) {
@@ -104,7 +106,6 @@ async function onFileChange(event) {
     return
   }
 
-  arquivoNome.value = arquivo.name
   importando.value = true
   resultadoImportacao.value = null
 
@@ -116,45 +117,15 @@ async function onFileChange(event) {
       conta_id: contaSelecionadaId.value
     }))
 
-    if (!lancamentos.length) {
+    // Prévia resumida primeiro: só grava quando confirmar (confirmarPrevia).
+    if (!prepararPrevia(lancamentos, arquivo.name)) {
       s.notify('Nenhum lançamento encontrado no PDF. Verifique se é o extrato conta corrente.', 'error')
-      return
     }
-
-    const resumo = await s.importarLancamentosFinanceiros(lancamentos)
-    resultadoImportacao.value = resumo
-
-    if (!resumo.validos) {
-      s.notify('Nenhum lançamento válido encontrado.', 'warning')
-      return
-    }
-    if (resumo.gemeasNaoImportadas) {
-      s.notify(`${resumo.gemeasNaoImportadas} possível(is) gêmea(s) ficou(aram) de fora, como você escolheu.`, 'warning')
-      if (resumo.importadosCount === 0) return
-    }
-    if (resumo.importadosCount === 0) {
-      s.notify('Todos os lançamentos já estavam registrados.', 'warning')
-      return
-    }
-    s.notify(`Itaú: ${resumo.importadosCount} lançamento(s) importado(s)!`, 'success')
   } catch (error) {
     console.error(error)
     s.notify(error?.message || 'Erro ao ler o PDF do Itaú.', 'error')
   } finally {
     importando.value = false
-  }
-}
-
-async function onDesfazer() {
-  const ok = await confirmar.ask(
-    'Isso remove os lançamentos que acabaram de ser importados neste extrato. Deseja continuar?',
-    { title: 'Desfazer importação', icon: 'fas fa-rotate-left', confirmLabel: 'Desfazer', type: 'danger' }
-  )
-  if (!ok) return
-  const sucesso = await s.desfazerUltimaImportacao()
-  if (sucesso) {
-    resultadoImportacao.value = null
-    arquivoNome.value = ''
   }
 }
 </script>

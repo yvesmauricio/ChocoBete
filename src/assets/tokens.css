@@ -94,6 +94,18 @@
   --fs-7xl: 34px;
   --fs-8xl: 40px;
 
+  /* Título único do app: barra de tela, modal e folha usam exatamente
+     esta fonte/tamanho/peso; seção/cartão usa o segundo nível, também
+     único. Título nunca quebra dentro da palavra (main.css). */
+  --titulo-fonte: var(--font);
+  --titulo-tamanho: var(--fs-4xl);
+  --titulo-peso: 800;
+  --titulo-linha: 1.15;
+  --titulo-secao-tamanho: var(--fs-xl);
+  --titulo-secao-peso: 800;
+  --rotulo-tamanho: var(--fs-sm);
+  --rotulo-peso: 700;
+
   /* ── Espaçamento (grade de 4px) ───────────────────────────── */
   --sp-1: 4px;
   --sp-2: 8px;
@@ -134,6 +146,7 @@
   --fab-right: 16px;
 }
 
-@media (min-width: 600px) {
-  :root { --fab-right: calc(50% - 176px); }
+/* Coluna mobile de 430px: FAB acompanha a borda da coluna em tela larga */
+@media (min-width: 431px) {
+  :root { --fab-right: calc(50% - 199px); }
 }

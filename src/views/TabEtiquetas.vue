@@ -9,11 +9,12 @@
     />
 
     <div class="etq-content">
-      <!-- Depois de imprimir: confirma se saiu certo, ou leva direto ao ajuste -->
-      <div v-if="aposImpressao && passoAtual === 1" class="etq-apos" role="status">
+      <!-- Depois de imprimir: a seleção fica até responder se saiu alinhado.
+           "Sim" limpa e volta ao início; "Ajustar" mantém tudo para reimprimir. -->
+      <div v-if="aposImpressao" class="etq-apos" role="status">
         <i class="fas fa-circle-check" aria-hidden="true"></i>
         <span class="etq-apos-txt">Saiu alinhado na folha?</span>
-        <button type="button" class="btn btn-secondary btn-sm" @click="aposImpressao = false">Sim</button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="confirmarImpressaoOk">Sim</button>
         <button type="button" class="btn btn-secondary btn-sm" @click="abrirAjusteDaImpressao">Ajustar</button>
       </div>
 
@@ -92,16 +93,6 @@
               </button>
             </div>
             <p v-if="modoManual" class="etq-seg-dica">Marque {{ totalEtiquetasSelecionadas }} posição{{ totalEtiquetasSelecionadas > 1 ? 'ões' : '' }}; as etiquetas saem na ordem das marcas.</p>
-
-            <!-- Resumo dos sabores escolhidos (só no layout de desktop, ao lado da folha) -->
-            <div class="etq-sabores-resumo">
-              <div class="etq-sabores-resumo-tit"><i class="fas fa-tags"></i> Etiquetas escolhidas</div>
-              <div v-for="r in receitasParaEtiqueta.filter(x => etqQtds[x._textoSabor] > 0)" :key="r._textoSabor" class="etq-sabores-resumo-item">
-                <span class="etq-sabores-resumo-nome">{{ r._textoSabor }}</span>
-                <span class="etq-sabores-resumo-qtd">{{ etqQtds[r._textoSabor] }}</span>
-              </div>
-              <div class="etq-sabores-resumo-total"><span>Total</span><strong>{{ totalEtiquetasSelecionadas }}</strong></div>
-            </div>
 
             <!-- Mapa da folha: o "Início" mora no cabeçalho do próprio card -->
             <EtqFolhaMapa
@@ -206,7 +197,7 @@
     <div class="etq-passo-nav">
       <EtqRodape
         :passo-atual="passoAtual" :pode-avancar="podeAvancar" :pode-gerar="podeGerar" :total="totalEtiquetasSelecionadas"
-        :metodo="metodo" :folhas-texto="folhasTexto"
+        :metodo="metodo" :folhas-texto="folhasTexto" :gerando="gerando"
         @voltar="voltarPasso" @avancar="avancarPasso" @gerar="gerarEtiquetasAvulsas"
       />
     </div>
@@ -219,6 +210,7 @@ import { useStore } from '../store.js'
 import { textoEtiquetaReceita } from '../utils.js'
 import { useConfirm as useAppConfirm } from '../composables/useConfirm.js'
 import { useModalStack } from '../composables/useModalStack.js'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import { normalizarEstilo, estiloEhPadrao } from '../composables/etiquetasEstilo.js'
 import EtiquetaPreview from '../components/EtiquetaPreview.vue'
 import EtiquetaModelosModal from '../components/EtiquetaModelosModal.vue'
@@ -398,6 +390,7 @@ const PASSO_POSICAO = 3
 const PASSO_FINAL = 4
 const passoAtual = ref(1)
 const passoMaximoAlcancado = ref(1)
+const gerando = ref(false) // trava o gerar (sem toque duplo) até a impressão responder
 
 function irParaPasso(n) {
   if (folhaCheiaSelecionada.value && n === PASSO_POSICAO) return
@@ -405,7 +398,7 @@ function irParaPasso(n) {
 }
 
 function avancarPasso() {
-  if (!podeAvancar.value) return
+  if (gerando.value || !podeAvancar.value) return
   if (passoAtual.value === 2 && folhaCheiaSelecionada.value) {
     // Se já ocupa uma folha inteira, não precisa escolher posição.
     modoManual.value = false
@@ -420,10 +413,19 @@ function avancarPasso() {
 }
 
 function voltarPasso() {
+  if (gerando.value) return // gerando: nem o rodapé nem o "Voltar" mudam de passo
   let n = passoAtual.value - 1
   if (n === PASSO_POSICAO && folhaCheiaSelecionada.value) n-- // sem tela de posição quando a folha está cheia
   passoAtual.value = Math.max(1, n)
 }
+
+// "Voltar" do Android volta um passo do wizard (igual ao Voltar do rodapé),
+// em vez de sair do fluxo. No passo 1 não registra: aí o "Voltar" é o da
+// navegação de abas. Só vale com a aba Etiquetas visível (ela fica montada).
+useVoltarAndroid(
+  computed(() => s.tab === 'etiquetas' && passoAtual.value > 1),
+  voltarPasso
+)
 
 const podeAvancar = computed(() => {
   if (passoAtual.value === 1) return true // sempre há um modelo escolhido
@@ -536,6 +538,7 @@ const receitasFiltradas = computed(() => {
 
 watch(uso, () => {
   buscaSabor.value = ''
+  aposImpressao.value = false // trocar o tipo já apaga as quantidades (com confirmação)
   Object.keys(etqQtds).forEach(k => delete etqQtds[k])
   posicoesManualMarcadas.clear()
   folhaPreviewAtual.value = 1
@@ -565,9 +568,8 @@ async function aplicarPreSelecao(preSelecao) {
     algumEncontrado = true
   }
 
-  s.etiquetasPreSelecao = null // consome o sinal — não reaplica em próximas visitas
-
   if (algumEncontrado) {
+    aposImpressao.value = false // seleção nova da Produção substitui a pendente de conferência
     // Já sabe o que imprimir: vai direto para a posição na folha (ou para o final, se ocupa a folha inteira).
     const destino = folhaCheiaSelecionada.value ? PASSO_FINAL : PASSO_POSICAO
     passoMaximoAlcancado.value = destino
@@ -577,15 +579,20 @@ async function aplicarPreSelecao(preSelecao) {
   }
 }
 
-// A aba agora é montada sob demanda: ao vir de Produção, o sinal já está
-// preenchido quando esta tela monta. Aplicamos em onMounted (e não com
-// `immediate`) porque aplicarPreSelecao usa computeds declarados mais abaixo.
-watch(() => s.etiquetasPreSelecao, (val) => {
-  if (val && val.length) aplicarPreSelecao(val)
-})
+// A aba é montada sob demanda: ao vir de Produção, o pedido já está
+// pendente quando esta tela monta. Consumimos em onMounted (e não com
+// `immediate`) porque aplicarPreSelecao usa computeds declarados mais
+// abaixo; o watch cobre as visitas seguintes (aba montada escondida).
+// Consumir é uma vez só — não reaplica em próximas visitas.
+function consumirPreSelecao() {
+  const pedido = s.consumirPedidoNavegacao('etiquetas', ['pre-selecao'])
+  if (pedido?.params?.itens?.length) aplicarPreSelecao(pedido.params.itens)
+}
+watch(() => s.pedidoNavegacao, consumirPreSelecao)
 onMounted(() => {
-  preselecionarModelo(uso.value)
-  if (s.etiquetasPreSelecao?.length) aplicarPreSelecao(s.etiquetasPreSelecao)
+  // finally: se pré-selecionar o modelo falhar, o pedido de
+  // pré-seleção vindo de Produção ainda é consumido/aplicado.
+  try { preselecionarModelo(uso.value) } finally { consumirPreSelecao() }
 })
 
 const totalEtiquetasSelecionadas = computed(() =>
@@ -727,8 +734,16 @@ const metodo = ref(lerMetodo())
 const calStatus = ref(false)
 const aposImpressao = ref(false)  // "Saiu alinhado?" depois de imprimir
 function abrirAjusteDaImpressao() {
-  aposImpressao.value = false
+  // Mantém aposImpressao e a seleção: ao fechar o ajuste, dá para reimprimir
+  // o mesmo ou responder "Sim" e só então limpar.
   abrirModal('ajuste-impressao')
+}
+// Só o "Sim" (saiu alinhado) limpa seleção/quantidades e reinicia o wizard.
+function confirmarImpressaoOk() {
+  aposImpressao.value = false
+  Object.keys(etqQtds).forEach(k => delete etqQtds[k])
+  posicoesManualMarcadas.clear()
+  resetarWizard()
 }
 function aoFecharAjusteImpressao() {
   fecharModal()
@@ -743,7 +758,19 @@ carregarPrefsEtiquetas().then(atualizarPreferencias) // relê quando o banco do 
 // A aba fica montada: relê quando volta para cá (a pessoa pode ter mudado em Ajustes)
 watch(() => s.tab, (t) => { if (t === 'etiquetas') atualizarPreferencias() })
 
+// Trava durante gerar: toque duplo (ou nos dois botões) não gera duas vezes.
+// A trava cobre também a pergunta "Continuar/Nova folha" e só solta no fim.
 async function gerarEtiquetasAvulsas(formato) {
+  if (gerando.value) return
+  gerando.value = true
+  try {
+    await gerarEtiquetas(formato)
+  } finally {
+    gerando.value = false
+  }
+}
+
+async function gerarEtiquetas(formato) {
   const forma = ['direta', 'pdf'].includes(formato) ? formato : metodo.value
   const gerar = forma === 'pdf' ? gerarPdfEtiquetas : imprimirEtiquetas
   // Sem o loader global ("Carregando dados…"): impressão direta e Compartilhar abrem telas do
@@ -782,10 +809,7 @@ async function gerarEtiquetasAvulsas(formato) {
     if (resultado.ok) {
       registrarUsoCampos()
       s.notify(`${verbo}! ${mapaPosicoes.size} posição${mapaPosicoes.size > 1 ? 'ões' : ''} marcada${mapaPosicoes.size > 1 ? 's' : ''} impressa${mapaPosicoes.size > 1 ? 's' : ''}.${avisoForma}`)
-      lembrarForma()
-      Object.keys(etqQtds).forEach(k => delete etqQtds[k])
-      posicoesManualMarcadas.clear()
-      resetarWizard()
+      lembrarForma() // mostra "Saiu alinhado?"; seleção/posições ficam até o "Sim"
     } else {
       s.notify(resultado.erro, 'error')
     }
@@ -798,17 +822,19 @@ async function gerarEtiquetasAvulsas(formato) {
 
   let startPos = folhaCheiaSelecionada.value ? 0 : posicaoProxima.value - 1
   if (!folhaCheiaSelecionada.value && startPos > 0) {
-    const continuar = await confirmar.ask(
+    const escolhaFolha = await confirmar.ask(
       `A próxima etiqueta livre é a ${startPos + 1}. Toque em "Continuar" para reaproveitar a folha atual ou em "Nova folha" para recomeçar da primeira etiqueta.`,
       {
         title: 'Como deseja imprimir?',
         icon: 'fas fa-tags',
         type: 'primary',
         confirmLabel: 'Continuar',
-        cancelLabel: 'Nova folha'
+        alternativaLabel: 'Nova folha',
+        cancelLabel: 'Agora não'
       }
     )
-    startPos = continuar ? startPos : 0
+    if (!escolhaFolha) return // saída neutra: não imprime e mantém as quantidades
+    startPos = escolhaFolha === true ? startPos : 0
   }
 
   const resultado = await executar(etiquetas, contato, startPos, 'etiquetas-avulsas', null, estilo, folha, opcoes)
@@ -818,9 +844,7 @@ async function gerarEtiquetasAvulsas(formato) {
     registrarUsoCampos()
     s.saveCompany({ ...company })
     s.notify(`${verbo}! ${resultado.totalFolhas} folha${resultado.totalFolhas > 1 ? 's' : ''}. Próxima posição: ${resultado.novaPosicao}.${avisoForma}`)
-    lembrarForma()
-    Object.keys(etqQtds).forEach(k => delete etqQtds[k])
-    resetarWizard()
+    lembrarForma() // mostra "Saiu alinhado?"; seleção/quantidades ficam até o "Sim"
   } else {
     s.notify(resultado.erro, 'error')
   }
@@ -842,7 +866,7 @@ async function gerarEtiquetasAvulsas(formato) {
    Fica acima da AppNav inferior (~64px) e respeita a largura/centralização do "shell" do app. */
 .etq-passo-nav {
   position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom));
-  max-width: 480px; margin: 0 auto; display: flex;
+  max-width: 430px; margin: 0 auto; display: flex;
   padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--border);
   box-shadow: 0 -6px 18px rgba(95,45,47,.08); z-index: calc(var(--z-header) + 1);
 }
@@ -878,7 +902,7 @@ async function gerarEtiquetasAvulsas(formato) {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 10px; padding: 6px 12px;
   border: 1px solid var(--border); border-radius: var(--r-md); background: var(--cream); cursor: pointer; text-align: left;
 }
-.etq-modelo-linha-txt { min-width: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ink); overflow-wrap: anywhere; line-height: 1.25; }
+.etq-modelo-linha-txt { min-width: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ink); overflow-wrap: break-word; line-height: 1.25; }
 .etq-modelo-linha-txt i { color: var(--accent); margin-right: 6px; }
 
 /* ── Depois de imprimir ── */

@@ -34,7 +34,7 @@
           </button>
         </div>
         <p v-if="modo === 'verificar'" class="pin-dica">
-          Esqueceu? No aparelho Admin, abra Ajustes › Sistema › PIN do Admin e defina um novo.
+          Esqueceu o PIN? Num aparelho Admin, abra Ajustes › Aparelho › PIN do Admin e toque em Trocar PIN para definir um novo — não precisa do PIN antigo.
         </p>
       </div>
     </div>
@@ -44,6 +44,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { verificarPin, definirPin, pinValido, segundosTravado } from '../store/aparelho.js'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 
 // modo 'verificar': pede o PIN e avisa `ok` quando confere.
 // modo 'criar': pede o PIN duas vezes, grava e avisa `ok`.
@@ -54,6 +55,9 @@ const props = defineProps({
   rotuloCancelar: { type: String, default: 'Cancelar' }
 })
 const emit = defineEmits(['ok', 'cancelar'])
+
+// "Voltar" do Android cancela, igual ao botão Cancelar (nunca confirma PIN).
+useVoltarAndroid(ref(true), () => emit('cancelar'))
 
 const campo = ref(null)
 const valor = ref('')

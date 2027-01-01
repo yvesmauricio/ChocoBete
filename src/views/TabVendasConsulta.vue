@@ -7,9 +7,7 @@
   -->
   <div class="vc">
     <header class="vc-hdr">
-      <button class="vc-hdr-btn" title="Voltar ao Admin" aria-label="Voltar ao Admin" @click="emit('voltar')">
-        <i class="fas fa-arrow-left"></i>
-      </button>
+      <BotaoVoltar @voltar="emit('voltar')" />
       <div class="vc-hdr-txt">
         <div class="vc-hdr-titulo">Vendas</div>
         <div class="vc-hdr-sub">
@@ -272,6 +270,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import BotaoVoltar from '../components/BotaoVoltar.vue'
 import { useStore } from '../store.js'
 import { useModalStack } from '../composables/useModalStack.js'
 // Só funções de LEITURA — nada que grave está importado aqui.
@@ -722,7 +721,7 @@ function statusClasse(f) {
 .vc-painel-rot { margin: 0 2px 8px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .vc-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--cream-deep); border-radius: var(--r-md); }
 /* Celulares estreitos (ex.: Galaxy A15/A22): com 4 opções, 2 por linha — o texto não é cortado. */
-@media (max-width: 480px) {
+@media (max-width: 430px) {
   .vc-seg--muitos { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-columns: auto; }
 }
 .vc-seg-btn {
@@ -809,12 +808,11 @@ function statusClasse(f) {
 }
 @keyframes vc-fade { from { opacity: 0 } to { opacity: 1 } }
 .vc-folha {
-  width: 100%; max-width: 560px; max-height: 88vh; display: flex; flex-direction: column;
+  width: 100%; max-width: 430px; max-height: 88vh; display: flex; flex-direction: column;
   background: var(--bg); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: 0 -10px 40px rgba(43,21,22, .25);
   animation: vc-sobe .22s cubic-bezier(.34, 1.3, .64, 1);
 }
 @keyframes vc-sobe { from { transform: translateY(40px); opacity: .6 } to { transform: none; opacity: 1 } }
-@media (min-width: 700px) { .vc-ov { align-items: center; } .vc-folha { border-radius: var(--r-xl); } }
 .vc-folha-topo { display: flex; align-items: center; padding: 16px 16px 8px 20px; }
 .vc-folha-titulo { flex: 1; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .vc-folha-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--cream-deep); color: var(--brown-mid); font-size: var(--fs-lg); cursor: pointer; }

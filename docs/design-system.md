@@ -88,34 +88,37 @@ SaaS limpo com alma de confeitaria, desenhado para 360px (Galaxy A22/A14):
   `--border`), 15% chocolate (`--brown` ação principal, `--ink` texto
   forte), 5% framboesa (`--accent`: salvar, alerta, aba ativa).
   `--caramel` só para gráfico/destaque quente.
-- **Hierarquia sempre igual**: título de tela de trabalho sans
-  `--fs-4xl` (22px) semibold; serifada (`--font-display`) só onde a
-  marca aparece — Painel, fichas/modais e números de KPI. Depois:
-  seção → texto `--fs-md`/`--fs-lg` → secundário `--fs-sm` em
+- **Hierarquia sempre igual**: título de tela, modal e folha é um
+  só — tokens `--titulo-*` (sans `--fs-4xl`/22px, peso 800);
+  título de seção/cartão é o segundo nível único (`--titulo-secao-*`,
+  16px/800). Serifada (`--font-display`) só onde a marca aparece —
+  saudação do Painel/Bete e números de KPI, nunca título de barra.
+  Depois: texto `--fs-md`/`--fs-lg` → secundário `--fs-sm` em
   `--muted`. Valor à direita, número tabular.
 - **Plano, sem sombra pesada**: cartão branco, borda fina, raio
   `--r-lg`; campo raio `--r-md`, altura 50px; toque mínimo 48px.
-- **Sem quebra de linha desnecessária**: título com `text-wrap: balance`,
-  texto com `text-wrap: pretty`, botão/selo/valor numa linha só
-  (reticências se não couber), campo curto dois por linha (`.grid-2`).
+- **Sem quebra dentro da palavra**: título, botão, tag, chip,
+  segmented e aba usam `overflow-wrap/word-break: normal` e
+  `hyphens: none` — quebra só entre palavras, e o vizinho (badge)
+  desce de linha antes de partir "Configurações" ou "Compras".
+  `overflow-wrap: anywhere` é proibido no app (encolhe o
+  min-content a 1 letra e flex/grid parte a palavra); nome de
+  pessoa/produto usa `break-word` e nunca corta com reticências.
+  Título com `text-wrap: balance`, texto com `text-wrap: pretty`,
+  campo curto dois por linha (`.grid-2`).
 
-### Ficha de cadastro: leitura primeiro
+### Ficha de cadastro: abre editando
 
-Cadastro existente **abre em modo leitura** — tocar num campo não edita
-nada. O padrão (Receitas, Insumos, Clientes e item do Cardápio):
-
-```html
-<div v-if="editando && form.uuid" class="banner-edicao">…</div>
-<fieldset class="ficha-campos" :disabled="!editando">
-  <div :class="{ 'modo-leitura': !editando }"> …campos… </div>
-</fieldset>
-<!-- rodapé: leitura = Fechar/Editar · edição = Cancelar/Salvar -->
-```
-
-Cadastro novo abre já editando. Cancelar a edição restaura a foto do
-formulário tirada na abertura e volta para leitura; excluir só aparece
-em modo edição. No item do Cardápio (salva sozinho a cada mudança) a
-faixa avisa isso, e o rodapé vira Fechar/Editar → Concluído.
+Cadastro **abre direto editando** (decisão do Yves, 2027-01-01) — sem
+pré-visualização/modo leitura, sem botão Editar para habilitar os
+campos e sem faixa "você está editando". O padrão (Receitas, Insumos,
+Clientes, formas/embalagens e item do Cardápio): mesmo formulário para
+novo e existente, rodapé **Cancelar/Salvar**, e fechar/cancelar com
+alteração não salva pergunta antes de descartar (`useFormProtegido`
+em Receitas/Insumos; confirmação própria em Clientes e no catálogo de
+formas). Excluir pede confirmação. No item do Cardápio não há
+Cancelar/Salvar: salva sozinho a cada mudança (selo Salvo no topo) e
+o rodapé é só **Concluído**.
 
 ### Composição em todas as telas
 
@@ -134,7 +137,7 @@ faixa avisa isso, e o rodapé vira Fechar/Editar → Concluído.
   (consulta) e "Sair do Admin" são cartão de atalho no Painel.
   **Marca só na entrada**: logo + nome da empresa + saudação serifada
   no Painel; logo pequena + saudação na tela inicial da Bete.
-  Fichas/modais mantêm título serifado com o nome do item.
+  Fichas/modais usam o mesmo título único das telas.
   Etiquetas mantém os passos (são navegação). Telas
   embutidas/overlay não repetem o sync (`sem-acoes-globais`).
   **Ao rolar**, o cabeçalho fixo encolhe (título 22→20px, respiro

@@ -3,11 +3,9 @@
     <div class="modal-bg" @click.self="!persistent && emit('close')">
       <div class="modal-box">
         <div class="modal-hdr">
-          <button class="modal-back" @click="emit('close')">
-            <i class="fas fa-arrow-left"></i>
-          </button>
-          <span class="modal-title"><small v-if="eyebrow" class="modal-eyebrow">{{ eyebrow }}</small><slot name="title">{{ title }}</slot></span>
-          <div class="modal-hdr-end"><slot name="acao" /></div>
+          <BotaoVoltar @voltar="emit('close')" />
+          <span class="modal-title"><slot name="title">{{ title }}</slot></span>
+          <div v-if="$slots.acao" class="modal-hdr-end"><slot name="acao" /></div>
         </div>
         <div class="modal-body"><slot /></div>
         <div v-if="$slots.foot" class="modal-foot"><slot name="foot" /></div>
@@ -17,8 +15,17 @@
 </template>
 
 <script setup>
-defineProps({ title: String, eyebrow: String, persistent: Boolean })
+import { ref } from 'vue'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
+import BotaoVoltar from './BotaoVoltar.vue'
+
+defineProps({ title: String, persistent: Boolean })
 const emit = defineEmits(['close'])
+
+// O BaseModal só existe aberto (v-if de quem chama): o "Voltar" do Android
+// faz o mesmo que a seta do cabeçalho. Se quem chama vetar o fechamento
+// (confirmação de descarte, passo interno), o registro rearma sozinho.
+useVoltarAndroid(ref(true), () => emit('close'))
 </script>
 
 <style scoped>
@@ -38,7 +45,7 @@ const emit = defineEmits(['close'])
 
 .modal-box {
   width: 100%;
-  max-width: 480px;
+  max-width: 430px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -62,50 +69,23 @@ const emit = defineEmits(['close'])
   flex-shrink: 0;
 }
 
-.modal-back {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--brown-dark);
-  font-size: var(--fs-xl);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background var(--t), transform var(--t);
-}
-.modal-back:active {
-  background: var(--gold-bg);
-  transform: scale(.92);
-}
-.modal-back:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 1px; }
 
-.modal-eyebrow {
-  display: block;
-  font-size: var(--fs-2xs);
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--accent);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* Mesmo título das telas (.tab-title): fonte de título, 1.5rem */
+/* Título único das telas (.tab-title): sans 22px, uma cor só, sem
+   eyebrow/contexto colorido acima. Nome longo quebra entre palavras:
+   min-width:min-content impede espremer/partir a palavra, e a ponta
+   direita só existe com ação (sem reservar 44px vazios ao lado). */
 .modal-title {
   flex: 1;
-  min-width: 0;
-  font: 400 var(--fs-5xl)/1.15 var(--font-display);
-  letter-spacing: -.01em;
+  min-width: min-content;
+  font: var(--titulo-peso) var(--titulo-tamanho)/var(--titulo-linha) var(--titulo-fonte);
+  letter-spacing: -.02em;
   font-synthesis: none;
-  color: var(--brown-dark);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--ink);
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 .modal-hdr-end {
@@ -119,7 +99,6 @@ const emit = defineEmits(['close'])
 .modal-body {
   flex: 1;
   overflow-y: auto;
-  overflow-x: hidden;
   padding: 0;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;

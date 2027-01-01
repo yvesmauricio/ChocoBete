@@ -68,23 +68,15 @@
           </span>
 
           <!-- Já no lote: ajuste de quantidade no próprio card -->
-          <div v-if="qtdItem(r)" class="qa-ctrl" @click.stop>
-            <div class="qa-stepper">
-              <button type="button" class="qa-step-btn" :aria-label="`Diminuir ${getPassoProducao(r)}`" @click="diminuirPasso(r)">−{{ getPassoProducao(r) }}</button>
-              <div class="qa-qtd">
-                <input
-                  type="number"
-                  class="qa-qtd-input"
-                  :value="qtdItem(r)"
-                  inputmode="decimal"
-                  :aria-label="`Quantidade de ${r.nome}`"
-                  @focus="$event.target.select()"
-                  @change="e => editarQtdCard(r, e.target.value)"
-                />
-                <small>{{ r.unidade_rendimento || 'un' }}</small>
-              </div>
-              <button type="button" class="qa-step-btn qa-step-btn--mais" :aria-label="`Aumentar ${getPassoProducao(r)}`" @click="aumentarPasso(r, $event)">+{{ getPassoProducao(r) }}</button>
-            </div>
+          <!-- capture guarda o clique pro feedback +N do aumentarPasso:
+               o @change do Stepper não carrega o evento do botão -->
+          <div v-if="qtdItem(r)" class="qa-ctrl" @click.stop @click.capture="eventoCliqueStepper = $event">
+            <Stepper :model-value="qtdItem(r)" variante="cozinha" editavel="decimal"
+              :passo="getPassoProducao(r)" :unidade="r.unidade_rendimento || 'un'" :rotulo="r.nome"
+              @change="(novo, detalhe) => mudarQtdStepper(r, detalhe)">
+              <template #menos>−{{ getPassoProducao(r) }}</template>
+              <template #mais>+{{ getPassoProducao(r) }}</template>
+            </Stepper>
             <!-- Ajuste fino: tirar uma unidade por vez -->
             <button v-if="getPassoProducao(r) > 1" type="button" class="qa-fine" aria-label="Diminuir 1 unidade" @click="diminuirUm(r)">
               <i class="fas fa-minus"></i> Tirar 1 {{ r.unidade_rendimento || 'un' }}
@@ -93,9 +85,8 @@
           <div v-else class="qa-add"><i class="fas fa-plus"></i> Adicionar</div>
         </div>
 
-        <div v-if="!receitasFiltradas.length" class="qa-vazio">
-          {{ busca ? 'Nenhuma receita encontrada.' : catAtiva === 'No lote' ? 'Nenhuma receita no lote ainda.' : 'Nenhuma receita nesta categoria.' }}
-        </div>
+        <EstadoVazio v-if="!receitasFiltradas.length" variante="simples" class="qa-vazio"
+          :texto="busca ? 'Nenhuma receita encontrada.' : catAtiva === 'No lote' ? 'Nenhuma receita no lote ainda.' : 'Nenhuma receita nesta categoria.'" />
       </div>
 
       <div v-if="s.cozinhaLote.length" class="batch-content">
@@ -200,11 +191,8 @@
         </button>
 
       </div>
-      <div v-else class="app-empty">
-        <i class="fas fa-mortar-pestle"></i>
-        <h3>Lote vazio</h3>
-        <p>Toque nas receitas para adicionar ao lote e calcular o preparo total.</p>
-      </div>
+      <EstadoVazio v-else icone="fas fa-mortar-pestle" titulo="Lote vazio"
+        texto="Toque nas receitas para adicionar ao lote e calcular o preparo total." />
     </div>
 
     <!-- ── Ações do lote — fixas no rodapé, sempre visíveis (sem depender de rolagem) ── -->
@@ -276,6 +264,8 @@ import SubComposicao from '../components/SubComposicao.vue'
 import TelaHeader from '../components/TelaHeader.vue'
 import PainelPesagem from '../components/PainelPesagem.vue'
 import MenuAcoes from '../components/MenuAcoes.vue'
+import Stepper from '../components/ui/Stepper.vue'
+import EstadoVazio from '../components/ui/EstadoVazio.vue'
 import { ordenarParaPesagem } from '../modules/ordemPesagem.js'
 import { infoDoLote } from '../modules/loteInfo.js'
 import { fmtQtd as fmtQ, getNowLocal, normalizar, dataHoraBR } from '../utils.js' // Corrected import
@@ -302,7 +292,7 @@ function escolherAcaoCabecalho(id) {
   menuCabecalho.value = false
   if (id === 'pesagem') painelPesagemAberto.value = true
   else if (id === 'producoes') s.setTab('producao')
-  else if (id === 'limpar') limparLote()
+  else if (id === 'limpar') confirmarLimparLote()
 }
 
 // Descrição e valor da encomenda do lote que está sendo montado (rascunho fica no aparelho)
@@ -549,6 +539,15 @@ function editarQtdCard(r, valor) {
   if (idx >= 0) atualizarQtdManual(idx, valor)
 }
 
+// Stepper do card: passo (−/+ forma) mantém feedback/vibrar e zerar sai do
+// lote; número digitado vai cru pra edição manual (zero/inválido também sai).
+let eventoCliqueStepper = null
+function mudarQtdStepper(r, { origem, delta, texto }) {
+  if (origem === 'digitado') editarQtdCard(r, texto)
+  else if (delta < 0) diminuirPasso(r)
+  else aumentarPasso(r, eventoCliqueStepper)
+}
+
 // Aparência do card por categoria
 function catClasse(r) {
   if (ehTrufa(r)) return ehFesta(r) ? 'cat-festa' : 'cat-trufa'
@@ -583,7 +582,12 @@ function toggleItemProducao(item) {
   item.aberto = !item.aberto
 }
 
-function handleDescartar() {
+async function handleDescartar() {
+  const ok = await confirm.ask(
+    'Descartar a correção deste lote? As quantidades montadas aqui são apagadas e o lote original continua como estava.',
+    { title: 'Descartar correção', icon: 'fas fa-trash-alt', type: 'warning', confirmLabel: 'Descartar correção', cancelLabel: 'Continuar corrigindo' }
+  )
+  if (!ok) return
   limparLote()
   s.setTab('producao')
 }
@@ -910,6 +914,17 @@ async function oferecerMarcarProntos(itens, dataLote) {
   }
 }
 
+async function confirmarLimparLote() {
+  const n = s.cozinhaLote.length
+  if (!n) return
+  const ok = await confirm.ask(
+    `Limpar o lote com ${n} ${n === 1 ? 'item' : 'itens'}? As quantidades montadas são apagadas.`,
+    { title: 'Limpar lote', icon: 'fas fa-trash-alt', type: 'warning', confirmLabel: 'Limpar lote', cancelLabel: 'Manter lote' }
+  )
+  if (!ok) return
+  limparLote()
+}
+
 function limparLote() {
   s.cozinhaLote = []
   s.cozinhaChecklist = {}
@@ -940,7 +955,7 @@ watch(catAtiva, () => {
   position: fixed;
   left: 0; right: 0;
   bottom: calc(64px + env(safe-area-inset-bottom));
-  max-width: 480px; margin: 0 auto;
+  max-width: 430px; margin: 0 auto;
   padding: 10px 16px;
   background: var(--surface);
   border-top: 1px solid var(--border);
@@ -963,7 +978,6 @@ watch(catAtiva, () => {
 
 /* ── Grid de adição rápida ── */
 .quick-add-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:14px 14px 18px; border-bottom:1px solid var(--border); }
-@media (min-width: 520px) { .quick-add-grid { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); } }
 
 .qa-card { --tint:var(--gold-bg); --cor:var(--gold-dark);
   position:relative; display:flex; flex-direction:column; gap:8px; padding:10px;
@@ -990,9 +1004,8 @@ watch(catAtiva, () => {
 .qa-passo { position:absolute; top:8px; left:8px; max-width:calc(100% - 16px); min-width:0; padding:5px 9px; border:1px solid rgba(255,255,255,.8); border-radius:var(--r-full); background:rgba(255,255,255,.94); color:var(--cor); box-shadow:var(--shadow-sm); font-size: var(--fs-sm); font-weight:800; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .qa-card--inlote .qa-passo { background:rgba(255,255,255,.96); }
 
-/* Nome: até 2 linhas sem reservar espaço quando fica em uma linha. */
-.qa-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;
-  font-size:var(--fs-md); font-weight:800; line-height:1.25; min-height:1.25em; color:var(--brown); overflow-wrap:anywhere; }
+/* Nome inteiro: quebra entre palavras, sem clamp/reticências. */
+.qa-name { font-size:var(--fs-md); font-weight:800; line-height:1.25; min-height:1.25em; color:var(--brown); overflow-wrap:break-word; word-break:normal; hyphens:none; }
 
 /* Adicionar (ainda fora do lote): mesma altura do controle de quantidade */
 .qa-add  { display:flex; flex:0 0 44px; align-items:center; justify-content:center; gap:6px; height:44px; min-height:44px; box-sizing:border-box; border:1.5px dashed var(--border2); border-radius:var(--r-full); font-size: var(--fs-sm); font-weight:800; color:var(--cor); }
@@ -1000,22 +1013,11 @@ watch(catAtiva, () => {
 
 /* Controle de quantidade dentro do card */
 .qa-ctrl    { display:flex; flex-direction:column; gap:8px; cursor:default; }
-.qa-stepper { display:flex; align-items:center; justify-content:space-between; gap:4px; }
-.qa-step-btn { flex:none; min-width:48px; height:44px; padding:0 8px; border:1.5px solid var(--border2); border-radius:var(--r-full); background:var(--surface); color:var(--brown-mid); font-family:var(--mono); font-size:var(--fs-md); font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-.qa-step-btn:active { background:var(--cream-deep); }
-.qa-step-btn--mais { background:var(--gold-dark); border-color:var(--gold-dark); color:var(--surface); }
-.qa-step-btn--mais:active { background:var(--brown-mid); }
-.qa-qtd { display:flex; flex-direction:column; align-items:center; min-width:0; flex:1; line-height:1.1; }
-.qa-qtd small { font-size: var(--fs-sm); font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.3px; }
-.qa-qtd-input { width:100%; max-width:60px; border:none; background:transparent; text-align:center; font-family:var(--mono); font-size:var(--fs-2xl); font-weight:800; color:var(--brown-dark); padding:0; appearance:none; -moz-appearance:textfield; }
-.qa-qtd-input::-webkit-outer-spin-button,
-.qa-qtd-input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
-.qa-qtd-input:focus { outline:none; border-bottom:2px solid var(--gold-dark); }
 /* Ajuste fino: largura total do card, fácil de tocar */
 .qa-fine { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; height:38px; border:1px dashed var(--border2); border-radius:var(--r-full); background:transparent; color:var(--muted); font-size: var(--fs-sm); font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .qa-fine i { font-size: var(--fs-sm); }
 .qa-fine:active { background:var(--red-bg); color:var(--red); border-color:var(--red-dim); }
-.qa-vazio { grid-column:1 / -1; text-align:center; padding:28px 12px; font-size:var(--fs-md); color:var(--muted); }
+.qa-vazio { grid-column:1 / -1; }
 
 .cz-busca { margin:0 0 8px; }
 
@@ -1124,7 +1126,7 @@ watch(catAtiva, () => {
 .pz-check { flex:none; width:30px; height:30px; border-radius:50%; border:2px solid var(--border2); background:var(--surface); color:transparent; display:flex; align-items:center; justify-content:center; font-size: var(--fs-sm); transition:all var(--t); }
 .pz-corpo { flex:1; min-width:0; }
 .pz-linha { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:30px; }
-.pz-nome  { min-width:0; font-size:var(--fs-xl); font-weight:700; line-height:1.25; color:var(--brown); overflow-wrap:anywhere; }
+.pz-nome  { min-width:0; font-size:var(--fs-xl); font-weight:700; line-height:1.25; color:var(--brown); overflow-wrap:break-word; }
 .pz-nome-ico { font-size: var(--fs-sm); margin-right:6px; color:var(--gold-dark); opacity:.85; }
 .pz-qtd   { flex:none; display:inline-flex; align-items:baseline; gap:4px; font-family:var(--mono); font-variant-numeric:tabular-nums; }
 .pz-qtd b { font-size:var(--fs-3xl); font-weight:800; color:var(--brown-dark); }

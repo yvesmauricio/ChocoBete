@@ -26,6 +26,9 @@ ativo é pulado, para não apagar o que está no ar.
 Quando uma entrega muda o servidor ou os arquivos públicos (functions,
 assets do cardápio, imagens no R2), a ordem importa:
 
+0. **Exceção — migration nova no D1 vem antes do código** (ver "D1 e
+   migrations" abaixo): aplicar a migration primeiro, só depois subir o
+   zip. É o caso da `0003` (fundação multi-tenant).
 1. **Primeiro o deploy do código** (subir o zip/projeto no Cloudflare Pages).
 2. **Depois republicar os cardápios** pelo app.
 
@@ -128,10 +131,62 @@ rodadas em ordem num banco novo:
   `pedido_itens` (dinheiro sempre INTEGER em centavos, ids uuid em TEXT,
   exclusão lógica com `apagado_em`).
 - `0002_remove_registros.sql` — remove tabela antiga nunca usada.
+- `0003_fundacao_tenant.sql` — fundação multi-tenant (etapa 1, invisível):
+  cria o tenant nº 1 (`id='1'`, slug `chocobete` — a confeitaria do Yves)
+  e adiciona `tenant_id TEXT NOT NULL DEFAULT '1'` em `cardapios`,
+  `itens`, `pedidos` e `pedido_itens`. Toda consulta do servidor já
+  filtra por `tenant_id` e todo insert grava o tenant explicitamente
+  (`functions/_lib/tenant.js`); como só existe o tenant nº 1, nada muda
+  para quem usa.
 
-No banco atual elas já rodaram; os arquivos ficam como histórico e como
-roteiro para recriar o banco (ou instalar para outra confeitaria).
-**Não apagar.**
+**ORDEM ao publicar a etapa 1: aplicar a migration `0003` no D1 ANTES de
+publicar o zip com este código.** O código novo consulta `tenant_id` em
+toda leitura/escrita; se o zip subir antes da migration, essas consultas
+falham (coluna inexistente) e cardápio/pedidos param. Com a migration
+aplicada antes, o código antigo continua funcionando normalmente (a
+coluna nova tem `DEFAULT '1'`), então não há janela de quebra: migration
+primeiro, zip depois, republicar os cardápios por último, como sempre.
+
+**Flag `LOGIN_NOVO`**: variável de ambiente do Pages (Settings →
+Environment variables, Production; vale só após redeploy, como o
+`ADMIN_TOKEN`). Com o valor `'1'`, liga o login novo; **sem a variável
+(ou com outro valor), nada muda** — o acesso continua como hoje
+(Cloudflare Access + `ADMIN_TOKEN`). Não ligar antes da hora: ela é a
+chave de virada da etapa 1, não um ajuste do dia a dia.
+
+No banco atual a `0001` e a `0002` já rodaram; a `0003` entra na ordem
+acima, junto da publicação da etapa 1. Os arquivos ficam como histórico
+e como roteiro para recriar o banco (ou instalar para outra
+confeitaria). **Não apagar.**
+
+- `0004_sync_servidor.sql` — sync offline-first (etapa 3, piloto): estado
+  por tenant (`registros_sync`), conflitos para decisão humana
+  (`conflitos_sync`) e cursor/baseline (`sync_estado`). Aplicar **depois da
+  `0003`** e antes de ligar as flags do piloto. Com as flags desligadas,
+  as tabelas ficam vazias e nada muda.
+
+**Piloto de sync pelo servidor (etapa 3)** — só nos aparelhos do Yves e da
+Bete, com o Drive continuando em paralelo como backup/transporte:
+
+1. Aplicar `0003` e depois `0004` no D1 (uma vez cada).
+2. Publicar o zip com este código.
+3. No Pages, ligar `LOGIN_NOVO=1` **e** `SYNC_NOVO=1` (vale após redeploy).
+   Sem as duas, `/api/sync` responde 404 e o app segue como hoje.
+4. Criar os usuários Admin e Vendedor (`POST /api/auth/usuarios` com o
+   `ADMIN_TOKEN` atual, como na etapa 1).
+5. **Primeiro no aparelho Admin**: Ajustes → Dados e backup → “Piloto:
+   sincronização pelo servidor” → entrar. Ele envia o snapshot inicial
+   (baseline) uma única vez e depois a fila de operações.
+6. **Depois no aparelho da Bete**: folha “Este aparelho” → mesmo piloto →
+   entrar como Vendedor. Ela recebe o snapshot filtrado pelo papel (custo
+   só na encomenda; financeiro não desce) e passa a enviar a fila dela.
+7. Conferir por uma semana contra o Drive antes de pensar em desligar
+   qualquer coisa: venda/cancelamento offline, pagamento nos dois
+   aparelhos e a contagem de conflitos no cartão do piloto. Conflito
+   (ex.: cancelar venda já recebida) não some em silêncio: fica registrado
+   para decisão do Admin. Para sair do piloto num aparelho, “Desligar
+   piloto” no mesmo cartão; para desligar para todos, remover `SYNC_NOVO`
+   no Pages e redeployar.
 
 ## CSP (Content-Security-Policy)
 

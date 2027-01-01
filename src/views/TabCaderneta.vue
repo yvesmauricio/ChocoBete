@@ -1,5 +1,15 @@
 <template>
   <div class="tab-caderneta">
+    <!-- Componentes únicos, etapa 6 (só listas simples): busca de
+         lojas/clientes, estados vazios, steppers de quantidade e a
+         descrição de "outro valor" usam ui/. O resto fica como estava,
+         de propósito: linhas com ⋯/saldo/comprovante (CadernetaSwipeItem),
+         cartão de cobranças, histórico, arquivadas/repetidos, recibo e
+         detalhe têm desenho próprio que a LinhaLista mudaria; busca e
+         filtros do resumo, chips de categoria/vencimento/função e os
+         campos dos modais (loja, cliente, receber, quitar, preços,
+         calculadora, datas) têm semântica/desenho próprios que
+         BuscaChips/Campo* mudariam. Fluxo da Bete intacto. -->
 
     <!-- ══ TELA: DASHBOARD ══════════════════════════════════ -->
     <div v-if="tela === 'dashboard'" class="cad-tela cd-tela">
@@ -45,7 +55,7 @@
           </div>
 
           <!-- Pedidos do cardápio esperando -->
-          <button v-if="pedidosBalcaoPendentes" class="cd-aviso cd-aviso--pedidos" :class="{ 'cd-aviso--urgente': pedidosBalcaoUrgentes }" @click="irPara('cardapio', { abrirPedidos: true })">
+          <button v-if="pedidosBalcaoPendentes" class="cd-aviso cd-aviso--pedidos" :class="{ 'cd-aviso--urgente': pedidosBalcaoUrgentes }" @click="irPara('cardapio', { modo: 'pedidos' })">
             <i class="fas fa-clipboard-list"></i>
             <span>{{ pedidosBalcaoPendentes }} {{ pedidosBalcaoPendentes === 1 ? 'pedido do cardápio aguardando' : 'pedidos do cardápio aguardando' }}</span>
             <i class="fas fa-chevron-right cd-aviso-seta"></i>
@@ -64,7 +74,7 @@
           </button>
 
           <!-- O que tenho hoje: marca o que há para vender e publica o cardápio do dia a dia -->
-          <CartaoHoje compacto @abrir="irPara('cardapio', { abrirHoje: true })" />
+          <CartaoHoje compacto @abrir="irPara('cardapio', { modo: 'hoje' })" />
         </div>
 
         <!-- ══ Cobrar com Pix: por padrão, QR aberto (sem valor); "Definir valor" é opcional ══ -->
@@ -137,7 +147,7 @@
             <button class="cd-atalho" @click="irPara('cardapio')">
               <i class="fas fa-utensils"></i><span>Cardápio</span>
             </button>
-            <button class="cd-atalho" @click="irPara('cardapio', { abrirPedidos: true })">
+            <button class="cd-atalho" @click="irPara('cardapio', { modo: 'pedidos' })">
               <i class="fas fa-clipboard-list"></i><span>Pedidos</span>
             </button>
             <button class="cd-atalho" @click="irPara('cadastroClientes')">
@@ -155,7 +165,7 @@
       <nav class="cd-barra" aria-label="Ações principais">
         <button class="cd-acao cd-acao--fiado" @click="irParaNovaVenda">
           <span class="cd-acao-topo"><i class="fas fa-plus"></i><strong>Lançar fiado</strong></span>
-          <small>Nova venda a prazo</small>
+          <small>Venda a prazo</small>
         </button>
         <button class="cd-acao cd-acao--cobrar" @click="irParaResumo()">
           <span class="cd-acao-topo"><i class="fas fa-book-bookmark"></i><strong>Cobranças</strong></span>
@@ -170,12 +180,12 @@
          Cardápio Digital foi feito pra rolar junto com o scroll ambiente da
          página (mesmo esquema do perfil do Yves), não com scroll interno
          próprio como as outras telas da Bete. -->
-    <TabCardapio v-else-if="tela === 'cardapio'" standalone :forcar-edicao="cardapioForcarEdicao" :abrir-pedidos="cardapioAbrirPedidos" :abrir-hoje="cardapioAbrirHoje" :abrir-kits="cardapioAbrirKits" @fechar="irPara('dashboard')" />
+    <TabCardapio v-else-if="tela === 'cardapio'" standalone @fechar="irPara('dashboard')" />
 
     <!-- Cadastro de clientes (atalho do dashboard). Tem nome próprio de propósito: 'clientes' é a
          lista de clientes DA LOJA no fluxo do fiado (Loja → Cliente → Venda) e os dois não podem
          dividir o mesmo nome, senão o primeiro v-else-if engole o outro. -->
-    <TabClientes v-else-if="tela === 'cadastroClientes'" embutido @voltar="irPara('dashboard')" />
+    <ClientesCaderneta v-else-if="tela === 'cadastroClientes'" @voltar="irPara('dashboard')" />
 
     <!-- ══ TELA: LOJAS ══════════════════════════════════════ -->
     <div v-else-if="tela === 'lojas'" class="cad-tela">
@@ -185,9 +195,7 @@
       <div class="cad-hdr">
         <div class="cad-hdr-row">
           <div class="cad-hdr-titulo-group">
-            <button class="cad-hdr-icon-btn" @click="irPara('dashboard')" title="Voltar">
-              <i class="fas fa-arrow-left"></i>
-            </button>
+            <BotaoVoltar @voltar="irPara('dashboard')" />
             <div>
               <h2 class="cad-hdr-titulo">Lojas</h2>
               <p class="cad-hdr-date">Escolha onde a venda foi realizada</p>
@@ -199,17 +207,14 @@
           </div>
         </div>
       </div>
-      <div class="cad-search-bar">
-        <div class="cad-search-wrap">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input class="cad-search-input" placeholder="Buscar loja..." :value="buscaLojas" @input="buscaLojas = $event.target.value">
-        </div>
-      </div>
+      <BuscaChips v-model:busca="buscaLojas" variante="caderneta" placeholder="Buscar loja..." />
       <div class="cad-scroll-list">
-        <div v-if="!lojasFiltradas.length" class="cad-empty">
-          <div class="cad-empty-ico"><i class="fas fa-store"></i></div>
-          <p>{{ buscaLojas ? 'Nenhuma loja encontrada' : 'Nenhuma loja cadastrada.\nToque em + para adicionar.' }}</p>
-        </div>
+        <EstadoVazio v-if="!lojasFiltradas.length" variante="caderneta" icone="fas fa-store"
+          :texto="buscaLojas ? 'Nenhuma loja encontrada' : 'Nenhuma loja cadastrada.\nToque em + para adicionar.'" />
+        <!-- LinhaLista não coube aqui (nem em clientes/compras): a linha da
+             Caderneta é mais alta, nome maior, ações dividem a folha ⋯ em
+             partes iguais com ícones próprios e cliente ainda mostra o
+             painel de saldo — a LinhaLista mudaria esse desenho. -->
         <CadernetaSwipeItem
           v-for="l in lojasFiltradas" :key="l.id" :id="l.id" scope="lojas" :titulo="l.nome"
           @click="escolherLoja(l)"
@@ -251,9 +256,7 @@
       <div class="cad-hdr">
         <div class="cad-hdr-row">
           <div class="cad-hdr-titulo-group">
-            <button class="cad-hdr-icon-btn" @click="irPara('lojas')" title="Voltar">
-              <i class="fas fa-arrow-left"></i>
-            </button>
+            <BotaoVoltar @voltar="irPara('lojas')" />
             <div>
               <h2 class="cad-hdr-titulo">{{ lojaAtual?.nome }}</h2>
               <p class="cad-hdr-date">{{ localBairro(lojaAtual) || 'Lista de clientes da Loja selecionada' }}</p>
@@ -265,17 +268,10 @@
           </div>
         </div>
       </div>
-      <div class="cad-search-bar">
-        <div class="cad-search-wrap">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input class="cad-search-input" placeholder="Buscar cliente..." :value="buscaClientes" @input="buscaClientes = $event.target.value">
-        </div>
-      </div>
+      <BuscaChips v-model:busca="buscaClientes" variante="caderneta" placeholder="Buscar cliente..." />
       <div class="cad-scroll-list">
-        <div v-if="!clientesFiltrados.length" class="cad-empty">
-          <div class="cad-empty-ico"><i class="fas fa-user"></i></div>
-          <p>{{ buscaClientes ? 'Nenhum cliente encontrado' : 'Nenhuma cliente nesta loja.\nToque em + para adicionar.' }}</p>
-        </div>
+        <EstadoVazio v-if="!clientesFiltrados.length" variante="caderneta" icone="fas fa-user"
+          :texto="buscaClientes ? 'Nenhum cliente encontrado' : 'Nenhuma cliente nesta loja.\nToque em + para adicionar.'" />
         <CadernetaSwipeItem
           v-for="c in clientesFiltrados" :key="c.id" :id="c.id" scope="clientes" :titulo="c.nome"
           :saldo="saldoPorCliente[c.id] || 0"
@@ -286,7 +282,7 @@
           <div class="cad-list-icon pessoa"><i class="fas fa-user"></i></div>
           <div class="cad-list-info">
             <div class="cad-list-nome">{{ c.nome }}<span v-if="c.funcao" class="cad-funcao-tag">{{ c.funcao }}</span></div>
-            <div class="cad-list-sub">{{ c.telefone || 'Sem telefone' }}</div>
+            <div class="cad-list-sub">{{ c.telefone || 'Sem telefone' }}<template v-if="(saldoPorCliente[c.id] || 0) > 0.01"> · deve R$ {{ fmt(saldoPorCliente[c.id]) }}</template></div>
           </div>
         </CadernetaSwipeItem>
 
@@ -318,11 +314,9 @@
       <div class="cad-hdr">
         <div class="cad-hdr-row">
           <div class="cad-hdr-titulo-group">
-            <button class="cad-hdr-icon-btn" @click="voltarDeLancar" title="Voltar">
-              <i class="fas fa-arrow-left"></i>
-            </button>
+            <BotaoVoltar @voltar="voltarDeLancar" />
             <div>
-              <h2 class="cad-hdr-titulo">Nova Venda</h2>
+              <h2 class="cad-hdr-titulo">Lançar fiado</h2>
               <p class="cad-hdr-date">{{ clienteAtual?.nome }}<template v-if="clienteAtual?.funcao"> ({{ clienteAtual.funcao }})</template> · {{ lojaAtual?.nome || '—' }}</p>
             </div>
           </div>
@@ -346,6 +340,7 @@
             <span class="cad-nv-perfil-badge">{{ ROTULO_STATUS[perfilCliente.status] }}</span>
             <span class="cad-nv-perfil-resumo">
               <template v-if="perfilCliente.saldoAtrasado > 0">Vencido: R$ {{ fmt(perfilCliente.saldoAtrasado) }} ({{ perfilCliente.diasAtrasoAtual }}d)</template>
+              <template v-else-if="perfilCliente.saldoAberto > 0">Deve R$ {{ fmt(perfilCliente.saldoAberto) }}<template v-if="perfilCliente.pctEmDia !== null"> · {{ perfilCliente.pctEmDia }}% pago no prazo</template></template>
               <template v-else-if="perfilCliente.pctEmDia !== null">{{ perfilCliente.pctEmDia }}% pago no prazo · {{ perfilCliente.compras }} {{ perfilCliente.compras === 1 ? 'compra' : 'compras' }}</template>
               <template v-else>{{ perfilCliente.compras }} {{ perfilCliente.compras === 1 ? 'compra' : 'compras' }} · R$ {{ fmt(perfilCliente.totalComprado) }}</template>
             </span>
@@ -420,11 +415,11 @@
                     <i class="fas fa-circle-exclamation"></i> Definir preço
                   </button>
                 </div>
-                <div class="cad-stepper cad-stepper--linha">
-                  <button class="cad-stepper-btn" :disabled="!qtds[c.id]" @click="dec(c)" :aria-label="`Remover ${c.nome}`">−</button>
-                  <div class="cad-stepper-qty">{{ qtds[c.id] || 0 }}</div>
-                  <button class="cad-stepper-btn" @click="inc(c)" :aria-label="`Adicionar ${c.nome}`">+</button>
-                </div>
+                <Stepper variante="caderneta" editavel="inteiro" repetir
+                  :model-value="qtds[c.id] || 0" :min="0" :max="QTD_MAXIMA" :rotulo="c.nome"
+                  :disabled="!(c.preco > 0)"
+                  @change="(novo, { delta }) => definirQtdCategoria(c, novo, delta)"
+                  @invalido="({ motivo, atual }) => avisarQtd(c.nome, motivo, atual)" />
               </div>
 
               <!-- Variantes: sabores/produtos com preço diferente do padrão (vêm do Cardápio) + valores avulsos -->
@@ -436,11 +431,11 @@
                     <template v-else>R$ {{ fmt(l.preco) }}</template>
                   </div>
                 </div>
-                <div class="cad-stepper cad-stepper--mini">
-                  <button class="cad-stepper-btn" :disabled="!qtds[l.id]" @click="decExtra(l)" :aria-label="`Remover ${l.descricao || l.nome} a ${fmt(l.preco)}`">−</button>
-                  <div class="cad-stepper-qty">{{ qtds[l.id] || 0 }}</div>
-                  <button class="cad-stepper-btn" @click="incExtra(l)" :aria-label="`Adicionar ${l.descricao || l.nome} a ${fmt(l.preco)}`">+</button>
-                </div>
+                <Stepper variante="caderneta-mini" editavel="inteiro" repetir
+                  :model-value="qtds[l.id] || 0" :min="0" :max="QTD_MAXIMA"
+                  :rotulo="`${l.descricao || l.nome} a ${fmt(l.preco)}`"
+                  @change="novo => definirQtdExtra(l, novo)"
+                  @invalido="({ motivo, atual }) => avisarQtd(l.descricao || l.nome, motivo, atual)" />
               </div>
 
               <!-- Rodapé do cartão: total da categoria + "outro valor" -->
@@ -458,7 +453,7 @@
                   </button>
                 </div>
                 <div class="cad-nv-outro-sub">{{ c.nome }} por outro valor:</div>
-                <input type="text" class="input" style="min-width:0" placeholder="Descrição (opcional)" v-model="extraNomeDigitado">
+                <CampoTexto v-model="extraNomeDigitado" class="cad-outro-desc" style="min-width:0" placeholder="Descrição (opcional)" />
                 <div class="cad-nv-outro-linha">
                   <div class="cad-nv-preco-campo">
                     <span>R$</span>
@@ -495,11 +490,14 @@
                     </template>
                     <div v-else class="cad-nv-cat-defpreco">Preço não cadastrado</div>
                   </div>
-                  <div class="cad-stepper cad-stepper--linha">
-                    <button class="cad-stepper-btn" :disabled="!qtdProdutos[p.id]" @click="decProduto(p)" :aria-label="`Remover ${p.nome}`">−</button>
-                    <div class="cad-stepper-qty">{{ qtdProdutos[p.id] || 0 }}</div>
-                    <button class="cad-stepper-btn" :disabled="!(p.preco > 0)" @click="incProduto(p)" :aria-label="`Adicionar ${p.nome}`">+</button>
-                  </div>
+                  <!-- Sem preço, o teto é a quantidade atual: o + desabilita
+                       (como antes) e o − continua tirando o que já entrou. -->
+                  <Stepper variante="caderneta" editavel="inteiro" repetir
+                    :model-value="qtdProdutos[p.id] || 0" :min="0"
+                    :max="p.preco > 0 ? QTD_MAXIMA : (qtdProdutos[p.id] || 0)" :rotulo="p.nome"
+                    :disabled="!(p.preco > 0)"
+                    @change="novo => { qtdProdutos[p.id] = novo }"
+                    @invalido="({ motivo, atual }) => avisarQtd(p.nome, motivo, atual)" />
                 </div>
               </div>
             </div>
@@ -662,9 +660,7 @@
       <div class="cad-hdr">
         <div class="cad-hdr-row">
           <div class="cad-hdr-titulo-group">
-            <button class="cad-hdr-icon-btn" @click="irPara('dashboard')" title="Voltar">
-              <i class="fas fa-arrow-left"></i>
-            </button>
+            <BotaoVoltar @voltar="irPara('dashboard')" />
             <h2 class="cad-hdr-titulo">{{ modoResumo === 'historico' ? 'Histórico' : 'Cobranças' }}</h2>
           </div>
         </div>
@@ -711,6 +707,9 @@
               class="vc-aba" :class="{ sel: modoResumo === a.id }" @click="modoResumo = a.id">{{ a.nome }}</button>
           </div>
 
+          <!-- Busca/filtros do resumo ficam próprios: botão de filtros fora
+               da pílula com ponto de ativo, limpar ✕ e painel segmentado —
+               BuscaChips mudaria desenho e semântica das Cobranças. -->
           <div class="vc-barra">
             <label class="vc-busca">
               <i class="fas fa-magnifying-glass"></i>
@@ -775,16 +774,14 @@
               </template>
             </button>
           </div>
-          <div v-else class="vc-vazio">{{ filtroHist === 'recebimentos' ? 'Nenhum pagamento encontrado.' : 'Nenhuma venda encontrada.' }}</div>
+          <EstadoVazio v-else variante="consulta"
+            :texto="filtroHist === 'recebimentos' ? 'Nenhum pagamento encontrado.' : 'Nenhuma venda encontrada.'" />
           <p v-if="movimentosFiltrados.length && movimentosOrdenados.length > LIMITE_HIST && !buscaResumo.trim()" class="vc-mais">Mostrando as {{ LIMITE_HIST }} mais recentes. Use a busca para achar as antigas.</p>
         </template>
 
         <!-- COBRANÇAS: loja → cliente, tudo recolhido (o card já mostra total e vencidos) -->
         <template v-else>
-          <div v-if="!gruposResumo.length" class="cad-empty">
-            <div class="cad-empty-ico"><i class="fas fa-inbox"></i></div>
-            <p>{{ textoVazioResumo }}</p>
-          </div>
+          <EstadoVazio v-if="!gruposResumo.length" variante="caderneta" icone="fas fa-inbox" :texto="textoVazioResumo" />
 
           <div v-for="g in gruposResumo" :key="g.lojaId" class="cad-grupo-loja">
             <div class="cad-loja-header" :class="{ colapsado: lojaColapsada(g) }" @click="!lojaUnica && alternarLoja(g)" :style="lojaUnica ? 'cursor: default' : null">
@@ -819,27 +816,33 @@
                   <svg class="cad-cli-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
                 </div>
 
-                <div class="cad-cli-btns" :class="{ colapsado: clienteColapsado(g, c) }" @click.stop>
-                  <button v-if="c.saldo > 0.01" class="cad-btn-quitar" @click="abrirQuitarTudo(c)">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                    Quitar
+                <!-- Ações sempre visíveis, mesmo com o cliente recolhido (expandir só
+                     mostra as compras — a mesma fileira, sem duplicar). Rótulo de texto
+                     em Receber/Cobrar/Pix; Pix também sem telefone (QR presencial).
+                     "Receber" é a forma curta de "Registrar pagamento" (o título do
+                     modal que ele abre): na fileira de 360px o nome cheio não cabe,
+                     e "Quitar" prometeria o total, mas o modal oferece Total/Parcial. -->
+                <div class="cad-cli-btns" @click.stop>
+                  <button v-if="c.saldo > 0.01" type="button" class="cad-btn-quitar" aria-label="Receber — registrar pagamento" @click="abrirQuitarTudo(c)">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                    Receber
                   </button>
                   <button
                     v-if="c.telefone"
-                    type="button" class="cad-btn-zap-icone cad-btn-icone" aria-label="Cobrar pelo WhatsApp" title="Cobrar pelo WhatsApp"
+                    type="button" class="cad-btn-zap" aria-label="Cobrar pelo WhatsApp" title="Cobrar pelo WhatsApp"
                     @click="abrirWhatsapp(c)"
-                  ><i class="fab fa-whatsapp" aria-hidden="true"></i></button>
-                  <button class="cad-btn-venda cad-btn-icone" aria-label="Nova venda" title="Nova venda" @click="iniciarVendaResumo(g, c)">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                  </button>
+                  ><i class="fab fa-whatsapp" aria-hidden="true"></i> Cobrar</button>
                   <button
-                    v-if="c.telefone && c.saldo > 0.01"
-                    class="cad-btn-pix cad-btn-icone"
-                    aria-label="Enviar Pix copia e cola"
-                    title="Enviar Pix copia e cola"
+                    v-if="c.saldo > 0.01"
+                    type="button" class="cad-btn-pix"
+                    :aria-label="`Pix de R$ ${fmt(c.saldo)}`"
+                    :title="`Pix de R$ ${fmt(c.saldo)}`"
                     @click="abrirPixCopiaECola(c)"
                   >
-                    <i class="fas fa-qrcode"></i>
+                    <i class="fas fa-qrcode" aria-hidden="true"></i> Pix
+                  </button>
+                  <button type="button" class="cad-btn-venda cad-btn-icone" aria-label="Lançar fiado" title="Lançar fiado" @click="iniciarVendaResumo(g, c)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   </button>
                 </div>
 
@@ -906,7 +909,7 @@
           <div class="cad-modal-header"><div class="cad-modal-titulo"><i class="fas fa-tag"></i> Categorias e preços</div><button class="cad-btn-fechar" @click="modalPrecos=false"><i class="fas fa-xmark"></i></button></div>
           <p class="cad-nv-precos-dica">O preço de cima é o padrão e vale pra todos os sabores. Produtos do Cardápio com preço diferente do padrão (ex.: um sabor mais caro) já aparecem sozinhos dentro da categoria. Aqui você cadastra outros valores que quiser ter como atalho.</p>
           <div v-for="c in categoriasVenda" :key="c.id" class="cad-nv-preco-bloco">
-            <label class="cad-nv-extras-rot"><input v-model="categoriasOcultas" type="checkbox" :value="c.id"> Ocultar {{ c.nome }} na nova venda</label>
+            <label class="cad-nv-extras-rot"><input v-model="categoriasOcultas" type="checkbox" :value="c.id"> Ocultar {{ c.nome }} ao lançar fiado</label>
             <div class="cad-nv-preco-linha">
               <span class="cad-nv-preco-emoji">{{ c.emoji }}</span>
               <span class="cad-nv-preco-nome">{{ c.nome }}</span>
@@ -937,6 +940,10 @@
         </div>
       </div>
 
+      <!-- Modal Loja: campos próprios (cad-form-*) de propósito — desenho
+           diferente do .fg/.input dos Campo* e cadastro que avança o
+           fluxo da Bete ao salvar; não forçar a troca aqui. Idem cliente,
+           receber/quitar, preços e calculadora. -->
       <!-- Modal Loja -->
       <div v-if="modalLoja" class="cad-modal-overlay cad-modal-overlay--top" @click.self="modalLoja=null">
         <div class="cad-modal-sheet">
@@ -990,13 +997,20 @@
               <div v-else class="cad-pix-qr-erro"><i class="fas fa-triangle-exclamation"></i> Não deu pra gerar o QR</div>
             </div>
             <p class="cad-pix-hint">
-              Cliente paga exatamente <strong>R$ {{ fmt(pixSegundaMsg.valor) }}</strong> ao apontar a câmera ou abrir o Pix no banco e escanear.
+              <template v-if="pixSegundaMsg.tel">Cliente paga exatamente <strong>R$ {{ fmt(pixSegundaMsg.valor) }}</strong> ao apontar a câmera ou abrir o Pix no banco e escanear.</template>
+              <template v-else>Sem telefone cadastrado: mostre este QR para o cliente pagar <strong>R$ {{ fmt(pixSegundaMsg.valor) }}</strong> na hora, escaneando com o banco dele.</template>
             </p>
             <p class="cad-pix-recebe"><i class="fas fa-building-columns"></i> Recebe em {{ chavePixMascarada }}</p>
           </div>
-          <button class="cad-btn-primary" style="margin-top:14px" @click="enviarCodigoPixWhatsapp">
-            <i class="fab fa-whatsapp"></i> Enviar Pix copia e cola
-          </button>
+          <div class="cad-pix-acoes">
+            <button type="button" class="cad-pix-copiar cad-pix-copiar--modal" :class="{ copiado: pixCopiaCopiado }" aria-live="polite" @click="copiarCodigoPixModal">
+              <i class="fas" :class="pixCopiaCopiado ? 'fa-check' : 'fa-copy'" aria-hidden="true"></i>
+              {{ pixCopiaCopiado ? 'Copiado!' : 'Copiar código' }}
+            </button>
+            <button v-if="pixSegundaMsg.tel" type="button" class="cad-btn-primary cad-pix-enviar" @click="enviarCodigoPixWhatsapp">
+              <i class="fab fa-whatsapp" aria-hidden="true"></i> Enviar no WhatsApp
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1515,7 +1529,7 @@
           <div class="cad-dialog-btns" style="margin-top:16px">
             <button
               v-if="fiadoDetalhe.saldo > 0.01"
-              class="cad-btn-confirm"
+              class="cad-btn-confirm" aria-label="Receber — registrar pagamento"
               @click="abrirReceber(fiadoDetalhe); fiadoDetalhe=null"
             ><i class="fas fa-hand-holding-dollar"></i> Receber</button>
             <button
@@ -1652,11 +1666,14 @@
                         <span v-if="qtdsEditar[p.id] > 0" class="cad-prod-linha-subtotal"> · {{ qtdsEditar[p.id] }}x</span>
                       </div>
                     </div>
-                    <div class="cad-stepper cad-stepper--linha">
-                      <button class="cad-stepper-btn" :disabled="!qtdsEditar[p.id] || !!fiadoEditar.pedidoUuid" @click="decEditar(p)">−</button>
-                      <div class="cad-stepper-qty">{{ qtdsEditar[p.id] || 0 }}</div>
-                      <button class="cad-stepper-btn" :disabled="!!fiadoEditar.pedidoUuid" @click="incEditar(p)">+</button>
-                    </div>
+                    <!-- Compra de pedido é só leitura: piso = teto = atual
+                         desabilita − e + (como antes), sem travar a tela. -->
+                    <Stepper variante="caderneta-linha"
+                      :model-value="qtdsEditar[p.id] || 0"
+                      :min="fiadoEditar.pedidoUuid ? (qtdsEditar[p.id] || 0) : 0"
+                      :max="fiadoEditar.pedidoUuid ? (qtdsEditar[p.id] || 0) : undefined"
+                      :rotulo="p.nome"
+                      @change="novo => { qtdsEditar[p.id] = novo }" />
                   </div>
                 </div>
               </div>
@@ -1745,13 +1762,18 @@
 
 <script setup>
 import { ref, computed, reactive, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import BotaoVoltar from '../components/BotaoVoltar.vue'
 import CadernetaSwipeItem from '../components/CadernetaSwipeItem.vue'
 import CabecalhoLogo from '../components/CabecalhoLogo.vue'
 import DescontoCampo from '../components/DescontoCampo.vue'
 import TabCardapio from './TabCardapio.vue'
 import CartaoHoje from '../components/CartaoHoje.vue'
 import CampoQuandoPagou from '../components/CampoQuandoPagou.vue'
-import TabClientes from './TabClientes.vue'
+import ClientesCaderneta from '../components/clientes/ClientesCaderneta.vue'
+import BuscaChips from '../components/ui/BuscaChips.vue'
+import CampoTexto from '../components/ui/CampoTexto.vue'
+import EstadoVazio from '../components/ui/EstadoVazio.vue'
+import Stepper from '../components/ui/Stepper.vue'
 import EnviarCardapioSheet from '../components/EnviarCardapioSheet.vue'
 import {
   getLojas, salvarLojaValidada, excluirLoja as dbExcluirLoja, resumoLoja, arquivarLoja,
@@ -1773,6 +1795,7 @@ import {
 } from '../composables/useCaderneta.js'
 import { analisarClientes, ROTULO_STATUS } from '../modules/guiaNegocio.js'
 import { sugerirVencimento } from '../modules/padraoPagamento.js'
+import { QTD_MAXIMA } from '../modules/quantidadeStepper.js'
 import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import {
@@ -1780,9 +1803,9 @@ import {
   extrairTelefoneDeTexto, compartilharArquivo
 } from '../composables/useCardapio.js'
 import { gerarCupomVenda, nomeArquivoCupom } from '../services/cupomService.js'
-import { maskTelefone, maskMoney, parseMoney } from '../utils.js'
+import { maskTelefone, maskMoney, parseMoney, copiarTexto } from '../utils.js'
 import { listarPedidosCardapio } from '../db.js'
-import { resolverChavePix, mascararChavePix, montarPayloadPix } from '../services/pixService.js'
+import { resolverChavePixEmpresa, mascararChavePix, montarPayloadPix } from '../services/pixService.js'
 import { gerarQrSvg } from '../services/qrCodeService.js'
 import { normalizarInstagram, telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
 import { carregarConfigPublicacao, urlPublicaFinal } from '../services/githubPublish.js'
@@ -1796,26 +1819,18 @@ const calcInputRef = ref(null)
 // true = a calculadora de taxas abriu como modal por cima da tela atual
 // (ver abrirCalculadora/fecharCalculadora) — não é mais uma tela própria.
 const calculadoraAberta = ref(false)
-// true = a próxima vez que a tela 'cardapio' montar deve ir direto pro
-// editor, ignorando o modo "abrir sempre em tela cheia". Fica sempre em
-// sincronia com o destino da navegação (ver irPara), pra não "vazar" pra
-// outras visitas ao Cardápio feitas pelo menu de baixo.
-const cardapioForcarEdicao = ref(false)
-// true = a próxima vez que a tela 'cardapio' montar deve pular direto pro
-// painel "Pedidos do balcão" — atalho de acesso rápido do dashboard.
-const cardapioAbrirPedidos = ref(false)
-// true = a próxima vez que a tela 'cardapio' montar deve abrir direto "O que tenho hoje"
-// (botão do dashboard). Ao fechar/publicar, o Cardápio emite 'fechar' e volta pro dashboard.
-const cardapioAbrirHoje = ref(false)
-// true = ao montar, abre direto o passo a passo de kits (atalho "Montar kit" do dashboard)
-const cardapioAbrirKits = ref(false)
-
 function irPara(dest, opts = {}) {
+  // Cardápio da Bete: a intenção (modo 'pedidos' | 'hoje' | 'kits' |
+  // 'edicao', ou nenhuma) vai como pedido tipado na store, registrado
+  // ANTES de montar a tela — ela consome uma vez ao montar. standalone:
+  // quem monta é a Caderneta, sem mexer nas abas do Admin. Ir pra outra
+  // tela cancela pedido do Cardápio que ninguém consumiu (não vaza).
+  if (dest === 'cardapio') {
+    s.navegar('cardapio', { modo: opts.modo || null, origem: 'dashboard', params: { standalone: true } })
+  } else {
+    s.cancelarPedidoNavegacao('cardapio')
+  }
   tela.value = dest
-  cardapioForcarEdicao.value = dest === 'cardapio' ? !!opts.forcarEdicao : false
-  cardapioAbrirPedidos.value = dest === 'cardapio' ? !!opts.abrirPedidos : false
-  cardapioAbrirHoje.value = dest === 'cardapio' ? !!opts.abrirHoje : false
-  cardapioAbrirKits.value = dest === 'cardapio' ? !!opts.abrirKits : false
 
   // Garante o carregamento dos dados ao trocar de tela
   if (dest === 'lojas')       carregarLojas()
@@ -1950,7 +1965,7 @@ const valorCobrancaNum = computed(() => parseMoney(valorCobrancaTexto.value))
 // numeroEfetivoPedido em TabCardapio.vue), pra não pedir o dado de novo.
 const numeroContatoSugerido  = computed(() => extrairTelefoneDeTexto(s.company.contato_etiqueta))
 const numeroWhatsappEfetivo  = computed(() => s.company.whatsapp_pedidos || numeroContatoSugerido.value)
-const chavePixVendedor       = computed(() => resolverChavePix({ chave_pix: s.company.chave_pix, chave_pix_tipo: s.company.chave_pix_tipo, whatsapp_pedidos: numeroWhatsappEfetivo.value }))
+const chavePixVendedor       = computed(() => resolverChavePixEmpresa(s.company))
 // Só leitura no aparelho de vendas: mostra onde o Pix cai, sem expor a chave inteira (quem altera é o Admin).
 const chavePixMascarada        = computed(() => mascararChavePix(chavePixVendedor.value))
 
@@ -1978,35 +1993,12 @@ const urlCardapioQr = computed(() => {
 })
 const urlCardapioEnvio = urlCardapioQr
 const modalEnviarCardapio = ref(false)
-// Copia qualquer texto pro clipboard (com fallback pra contextos sem Clipboard API).
-async function copiarTexto(texto) {
-  if (!texto) return false
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(texto)
-      return true
-    }
-    throw new Error('sem clipboard API')
-  } catch {
-    const campo = document.createElement('textarea')
-    campo.value = texto
-    campo.style.position = 'fixed'
-    campo.style.opacity = '0'
-    document.body.appendChild(campo)
-    campo.focus()
-    campo.select()
-    let ok = false
-    try { ok = document.execCommand('copy') } catch { /* sem fallback possível */ }
-    document.body.removeChild(campo)
-    return ok
-  }
-}
 
 async function copiarCodigoPixCobranca() {
   if (!payloadPixCobranca.value) return
-  await copiarTexto(payloadPixCobranca.value)
-  pixCopiado.value = true
-  setTimeout(() => { pixCopiado.value = false }, 2500)
+  // "Copiado!" só se copiou de verdade (copiarTexto devolve o resultado real).
+  pixCopiado.value = await copiarTexto(payloadPixCobranca.value)
+  if (pixCopiado.value) setTimeout(() => { pixCopiado.value = false }, 2500)
 }
 
 // ── Lojas ────────────────────────────────────────────────
@@ -2204,6 +2196,12 @@ async function gravarLoja(obj) {
       await carregarResumo()
       carregarDashboard()
     }
+    // Cadastrada no meio da venda: já seleciona e avança pros clientes
+    // dela, sem voltar à lista pra procurar a recém-criada. Editar não avança.
+    if (!editou && tela.value === 'lojas') {
+      const nova = lojas.value.find(l => l.id === r.id)
+      if (nova) { buscaLojas.value = ''; escolherLoja(nova) }
+    }
   } catch (err) {
     console.error(err)
     s.notify(
@@ -2223,6 +2221,12 @@ async function reativarLoja(l, fecharModal = false) {
   s.notify(`Loja "${l.nome}" reativada!`)
   s.syncImediato()
   await carregarLojas()
+  // Reativada no meio da venda (cadastro ou arquivadas da tela de Lojas):
+  // seleciona e avança pros clientes, igual à loja recém-cadastrada.
+  if (tela.value === 'lojas') {
+    const reativada = lojas.value.find(x => x.id === l.id)
+    if (reativada) { buscaLojas.value = ''; escolherLoja(reativada) }
+  }
 }
 
 // Sem clientes nem vendas → exclui de vez. Com histórico → arquiva (nada se perde).
@@ -2361,12 +2365,18 @@ function abrirModalCliente(c = null) {
   modalCliente.value = true
 }
 
-async function finalizarSalvarCliente(msg) {
+async function finalizarSalvarCliente(msg, clienteId = null, avancar = false) {
   modalCliente.value = null
   s.notify(msg)
   s.syncImediato()   // sync imediato no Drive
   await carregarClientes()
   await carregarResumo()
+  // Cadastrada no meio da venda: já seleciona e abre a Nova Venda com
+  // ela, sem voltar à lista pra procurar a recém-criada.
+  if (avancar && clienteId != null && tela.value === 'clientes') {
+    const nova = clientes.value.find(c => c.id === clienteId)
+    if (nova) { buscaClientes.value = ''; escolherCliente(nova) }
+  }
 }
 
 async function salvarCliente_() {
@@ -2414,7 +2424,8 @@ async function salvarCliente_() {
 async function gravarCliente(obj, moverAbertos, msgOk) {
   try {
     const r = await salvarClienteValidado(obj, { moverAbertos })
-    if (r.ok) { await finalizarSalvarCliente(msgOk); return }
+    // Só cadastro novo avança; edição (obj.id) fica onde estava.
+    if (r.ok) { await finalizarSalvarCliente(msgOk, r.id, !obj.id); return }
     const dup = r.dup.cliente
     const nomeLojaDup = (lojas.value.concat(lojasArquivadas.value).find(l => l.id === dup.lojaId) || {}).nome
     const outraLoja = dup.lojaId !== obj.lojaId
@@ -2427,7 +2438,8 @@ async function gravarCliente(obj, moverAbertos, msgOk) {
           rotulo: dup.arquivado ? 'Reativar aqui' : 'Mover para esta loja',
           fn: async () => {
             const r2 = await salvarClienteValidado({ id: dup.id, lojaId: obj.lojaId, arquivado: false }, { moverAbertos: true })
-            if (r2.ok) await finalizarSalvarCliente('Cliente movida para esta loja!')
+            // Veio de uma tentativa de cadastro na venda: avança com ela.
+            if (r2.ok) await finalizarSalvarCliente('Cliente movida para esta loja!', dup.id, true)
           },
         }],
       }
@@ -2451,6 +2463,11 @@ async function reativarCliente(c) {
   s.notify(`${c.nome} reativada!`)
   s.syncImediato()
   await carregarClientes()
+  // Reativada na tela de clientes da venda: seleciona e abre a Nova Venda.
+  if (tela.value === 'clientes') {
+    const reativada = clientes.value.find(x => x.id === c.id)
+    if (reativada) { buscaClientes.value = ''; escolherCliente(reativada) }
+  }
 }
 
 // Sem nenhuma venda → exclui de vez. Com histórico → arquiva (nada se perde).
@@ -2890,13 +2907,37 @@ async function iniciarLancar() {
   await carregarCategoriasVenda()
 }
 
-function inc(c) {
-  if (!(c.preco > 0)) { abrirModalPrecos(c.id); return }
-  qtds[c.id] = (qtds[c.id] || 0) + 1
+// Quantidade no lançar fiado (Stepper ui/, etapa 6): segurar −/+ repete
+// e tocar no número digita — a montagem mora no componente, a regra fica
+// aqui. Categoria sem preço: o + não soma, abre o modal de Preços (o −
+// continua tirando o que já entrou); segurar com o modal aberto não
+// reabre nem soma por trás dele.
+function definirQtdCategoria(c, novo, delta) {
+  if (delta > 0 && !(c.preco > 0)) {
+    if (!modalPrecos.value) abrirModalPrecos(c.id)
+    return
+  }
+  qtds[c.id] = novo
 }
-function dec(c) { if (qtds[c.id] > 0) qtds[c.id]-- }
-function incProduto(p) { if (p.preco > 0) qtdProdutos[p.id] = (qtdProdutos[p.id] || 0) + 1 }
-function decProduto(p) { if (qtdProdutos[p.id] > 0) qtdProdutos[p.id]-- }
+
+// Variante de outro valor: zerar pelo − some com a linha avulsa desta
+// venda (a automática, vinda do Cardápio, fica com zero).
+function definirQtdExtra(l, novo) {
+  if (novo === 0 && !l.auto) {
+    delete qtds[l.id]
+    linhasExtras.value = linhasExtras.value.filter(x => x.id !== l.id)
+    return
+  }
+  qtds[l.id] = novo
+}
+
+// Quantidade digitada inválida ou zero com item lançado: o Stepper
+// mantém o valor e avisa aqui — nunca tira o item em silêncio.
+function avisarQtd(nome, motivo, atual) {
+  s.notify(motivo === 'zero'
+    ? `Quantidade zero não tira ${nome} da venda — mantive ${atual}. Use o − para tirar.`
+    : `Quantidade inválida para ${nome} — mantive ${atual}. Digite um número inteiro de 1 a ${QTD_MAXIMA}.`, 'warning')
+}
 
 // ── Outros valores (mesma categoria, preço diferente) ──────
 function abrirExtra(c) {
@@ -2947,15 +2988,6 @@ async function guardarAtalhoExtra(catId, preco, nome = '') {
   }
   s.syncImediato()
 }
-function incExtra(l) { qtds[l.id] = (qtds[l.id] || 0) + 1 }
-function decExtra(l) {
-  if (l.auto) { if ((qtds[l.id] || 0) > 0) qtds[l.id]--; return }
-  if ((qtds[l.id] || 0) > 1) { qtds[l.id]--; return }
-  // chegou a zero: a linha some (é só um valor avulso desta venda)
-  delete qtds[l.id]
-  linhasExtras.value = linhasExtras.value.filter(x => x.id !== l.id)
-}
-
 // ── Preços das categorias (modal) ─────────────────────────
 const modalPrecos = ref(false)
 const formPrecos  = reactive({})
@@ -3642,8 +3674,11 @@ function abrirWhatsapp(c) {
 }
 
 const pixSegundaMsg = ref(null)
+const pixCopiaCopiado = ref(false)
 // Botão "Pix" da lista: abre direto o card do copia e cola, sem reenviar a cobrança.
-function abrirPixCopiaECola(c) {
+// Funciona também sem telefone: o QR presencial é o caminho (enviar no
+// WhatsApp só aparece quando há número).
+async function abrirPixCopiaECola(c) {
   const tel = (c.telefone || '').replace(/\D/g, '')
   const abertos = c.fiados.filter(f => f.saldo > 0.01)
   const total = abertos.reduce((soma, f) => soma + Number(f.saldo || 0), 0)
@@ -3652,8 +3687,13 @@ function abrirPixCopiaECola(c) {
     s.notify('Pix não configurado. Peça ao Admin para cadastrar a chave Pix.', 'warning')
     return
   }
-  copiarTexto(pix)
+  pixCopiaCopiado.value = await copiarTexto(pix)
   pixSegundaMsg.value = { tel, pix, nome: c.clienteNome, valor: total, cliente: c }
+}
+async function copiarCodigoPixModal() {
+  if (!pixSegundaMsg.value?.pix) return
+  pixCopiaCopiado.value = await copiarTexto(pixSegundaMsg.value.pix)
+  if (!pixCopiaCopiado.value) s.notify('Não consegui copiar o código Pix.', 'error')
 }
 // QR Code do Pix (copia e cola com o valor exato) pra o cliente escanear na hora.
 const pixSegundaQrSvg = computed(() =>
@@ -3661,7 +3701,7 @@ const pixSegundaQrSvg = computed(() =>
 )
 function enviarCodigoPixWhatsapp() {
   const d = pixSegundaMsg.value
-  if (!d) return
+  if (!d?.tel) return
   window.open(urlWhatsapp(d.tel, d.pix), '_blank')
   pixSegundaMsg.value = null
 }
@@ -4074,8 +4114,6 @@ function adicionarExtraEditar() {
   }
   editarExtraValor.value = ''
 }
-function incEditar(p) { qtdsEditar[p.id] = (qtdsEditar[p.id] || 0) + 1 }
-function decEditar(p) { if (qtdsEditar[p.id] > 0) qtdsEditar[p.id]-- }
 const gruposProdutosEditar = computed(() => agruparPorCategoria(produtosEditar.value || []))
 const totalEditar = computed(() =>
   (produtosEditar.value || []).reduce((s, p) => s + (qtdsEditar[p.id] || 0) * p.preco, 0)
@@ -4470,19 +4508,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-nav-chip.ativo { background: var(--brown); color: var(--surface); border-color: var(--brown); }
 .cad-nav-chip:active { opacity: .8; }
 
-/* ── Search / Scroll ─────────────────────────────────── */
-.cad-search-bar { padding: 10px 14px; flex-shrink: 0; }
-.cad-search-wrap {
-  display: flex; align-items: center; gap: 8px;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-full); padding: 0 14px; height: 44px;
-  color: var(--muted); transition: border-color var(--t), box-shadow var(--t);
-}
-.cad-search-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.cad-search-input {
-  flex: 1; border: none; background: transparent; font-size: var(--fs-lg);
-  color: var(--text); outline: none; font-family: var(--font);
-}
+/* ── Scroll das listas (busca é BuscaChips variante caderneta) ── */
 .cad-scroll-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 0 calc(16px + env(safe-area-inset-bottom)); }
 
 /* ── List items ──────────────────────────────────────── */
@@ -4575,29 +4601,12 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-prod-linha-nome { font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
 .cad-prod-linha-preco { font-size: var(--fs-sm); color: var(--muted); font-family: var(--mono); margin-top: 2px; }
 .cad-prod-linha-subtotal { color: var(--green); font-weight: 700; }
-.cad-nv-produto-nome { display: -webkit-box; min-height: 2.5em; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.cad-nv-produto-nome { display: -webkit-box; min-height: 2.5em; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
 .cad-nv-produto-lista { gap: 6px; }
 .cad-nv-produto-linha { gap: 10px; padding: 10px 12px; min-height: 60px; }
 .cad-nv-produto-linha .cad-prod-linha-avatar { width: 40px; height: 40px; font-size: var(--fs-3xl); }
 .cad-nv-produto-info { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
 .cad-nv-produto-info .cad-prod-linha-preco { margin-top: 0; line-height: 1.3; }
-.cad-nv-produto-linha .cad-stepper { margin-top: 0; }
-.cad-stepper--linha { flex-shrink: 0; }
-.cad-stepper--linha .cad-stepper-btn { width: 38px; height: 38px; font-size: var(--fs-3xl); }
-.cad-stepper--linha .cad-stepper-qty { min-width: 26px; font-size: var(--fs-lg); }
-
-.cad-stepper {
-  display: flex; align-items: center; margin-top: 6px;
-  background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-full); overflow: hidden;
-}
-.cad-stepper-btn {
-  width: 44px; height: 44px; border: none; background: transparent;
-  color: var(--brown); font-size: var(--fs-5xl); font-weight: 700; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; font-family: var(--font);
-}
-.cad-stepper-btn:active { background: var(--border); }
-.cad-stepper-btn:disabled { color: var(--muted); }
-.cad-stepper-qty { min-width: 34px; text-align: center; font-size: var(--fs-2xl); font-weight: 800; color: var(--text); font-family: var(--mono); }
 .cad-nv-sugestao { margin: 0 0 8px; font-size: var(--fs-xs); color: var(--brown); opacity: .85; display: flex; align-items: center; gap: 6px; }
 .cad-chip-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
 
@@ -4858,10 +4867,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-cli-header.colapsado .cad-cli-chevron { transform: rotate(-90deg); }
 .cad-cli-btns {
   display: flex; gap: 8px; align-items: center; justify-content: center; padding: 0 12px 10px 12px; flex-wrap: wrap;
-  overflow: hidden; transition: max-height .28s cubic-bezier(.4,0,.2,1), opacity .22s ease, padding .22s ease;
-  max-height: 160px; opacity: 1;
 }
-.cad-cli-btns.colapsado { max-height: 0 !important; opacity: 0; padding-top: 0; padding-bottom: 0; }
 .cad-btn-venda, .cad-btn-quitar {
   min-height: 40px; padding: 0 12px; border-radius: var(--r-full); border: none;
   color: var(--surface); font-size: var(--fs-sm); font-weight: 800; cursor: pointer;
@@ -4956,7 +4962,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   background: var(--surface); border-top: 1px solid var(--border);
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 12px; z-index: 110;
-  max-width: 480px; margin: 0 auto;
+  max-width: 430px; margin: 0 auto;
   box-shadow: 0 -8px 24px rgba(95,45,47,.12);
 }
 
@@ -5015,12 +5021,12 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-modal-sheet {
   background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0;
   padding: 0 20px calc(20px + env(safe-area-inset-bottom));
-  width: 100%; max-width: 480px; max-height: 80vh; overflow-y: auto;
+  width: 100%; max-width: 430px; max-height: 80vh; overflow-y: auto;
   -webkit-overflow-scrolling: touch; scroll-behavior: smooth;
   display: flex;
   flex-direction: column;
 }
-.cad-dialog { background: var(--surface); border-radius: var(--r-lg); padding: 20px; width: 100%; max-width: 480px; }
+.cad-dialog { background: var(--surface); border-radius: var(--r-lg); padding: 20px; width: 100%; max-width: 430px; }
 .cad-overlay .cad-dialog { margin: 20px; max-height: unset; align-self: center; }
 .cad-modal-sheet--tall {
   overflow-y: auto;
@@ -5089,7 +5095,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 
 /* SwipeItem layout — SwipeRow compartilhado: o "cartão" (borda, cantos
    arredondados, sombra, espaçamento entre itens) já vem do padrão do
-   componente .swipe-wrap (mesmo usado no Estoque via AppListRow). Aqui só
+   componente .swipe-wrap (mesmo usado no Estoque via LinhaLista). Aqui só
    definimos o layout interno do conteúdo (.swipe-front). */
 :deep(.swipe-front) {
   position: relative; z-index: 2; background: var(--surface);
@@ -5411,7 +5417,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   background: var(--cream); display: flex; align-items: center; justify-content: center; font-size: var(--fs-5xl);
 }
 .cad-nv-cat-emoji img { width: 100%; height: 100%; object-fit: cover; }
-.cad-nv-cat-nome--produto { font-size: var(--fs-xl); line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.cad-nv-cat-nome--produto { font-size: var(--fs-xl); line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
 .cad-nv-cat.ativo .cad-nv-cat-emoji { background: var(--surface); }
 .cad-nv-cat-info { flex: 1; min-width: 0; }
 .cad-nv-cat-nome { font-size: var(--fs-2xl); font-weight: 800; color: var(--brown-dark); }
@@ -5422,8 +5428,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; color: var(--red);
   display: inline-flex; align-items: center; gap: 5px;
 }
-.cad-nv-cat .cad-stepper-btn { width: 44px; height: 44px; font-size: var(--fs-4xl); }
-.cad-nv-cat .cad-stepper-qty { min-width: 30px; font-size: var(--fs-2xl); }
 
 
 
@@ -5456,20 +5460,15 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-nv-card.ativo { border-color: var(--green); background: var(--green-bg); }
 .cad-nv-card.ativo .cad-nv-cat-emoji { background: var(--surface); }
 .cad-nv-card-main { display: flex; align-items: center; gap: 12px; }
-.cad-nv-card .cad-stepper-btn { width: 44px; height: 44px; font-size: var(--fs-4xl); }
-.cad-nv-card .cad-stepper-qty { min-width: 30px; font-size: var(--fs-2xl); }
 .cad-nv-cat-sub-inline { color: var(--green); font-weight: 800; }
 .cad-nv-var {
   display: flex; align-items: center; gap: 10px; margin: 8px 0 0 58px; padding-top: 8px;
   border-top: 1px dashed var(--border);
 }
 .cad-nv-var-info { flex: 1; min-width: 0; }
-.cad-nv-var-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); line-height: 1.25; overflow-wrap: anywhere; }
+.cad-nv-var-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); line-height: 1.25; overflow-wrap: break-word; }
 .cad-nv-var-preco { font-size: var(--fs-sm); color: var(--muted); font-family: var(--mono); margin-top: 1px; }
 .cad-nv-var-preco b { color: var(--green); font-weight: 800; }
-.cad-stepper--mini { flex-shrink: 0; }
-.cad-nv-card .cad-stepper--mini .cad-stepper-btn { width: 36px; height: 36px; font-size: var(--fs-3xl); }
-.cad-nv-card .cad-stepper--mini .cad-stepper-qty { min-width: 24px; font-size: var(--fs-lg); }
 .cad-nv-card-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 0 58px; }
 .cad-nv-card-rodape .cad-nv-outro-btn { margin: 0; padding: 6px 0; font-size: var(--fs-sm); color: var(--muted); }
 .cad-nv-card-total { font-size: var(--fs-sm); font-weight: 800; color: var(--green); font-family: var(--mono); }
@@ -5497,6 +5496,8 @@ button.cad-nv-perfil-topo { cursor: pointer; }
   flex: 1; min-width: 0; height: 46px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm);
   background: var(--surface); font-family: var(--font); font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark);
 }
+/* CampoTexto da descrição: sem a margem do .fg (o painel já tem gap) */
+.cad-outro-desc { margin-bottom: 0; }
 .cad-nv-outro-guardar { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--brown-mid); }
 
 /* Modal de preços */
@@ -5637,16 +5638,18 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-cli-kpis small { display: block; font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
 .cad-cli-kpis b { font-size: var(--fs-sm); font-weight: 800; font-family: var(--mono); color: var(--brown); white-space: nowrap; }
 
+/* Receber/Cobrar/Pix com texto + Lançar fiado (+) numa fileira só em 360px:
+   os três de texto dividem o espaço (min-width 0, sem estourar o cartão). */
 .cad-cli-btns { flex-wrap: nowrap; gap: 6px; }
-.cad-btn-quitar { min-height: 44px; }
-.cad-btn-zap { min-height: 44px; background: var(--surface); color: var(--green); border: 1.5px solid var(--green-dim); }
-.cad-btn-venda.cad-btn-icone, .cad-btn-pix.cad-btn-icone, .cad-btn-zap-icone.cad-btn-icone {
+.cad-cli-btns .cad-btn-quitar, .cad-cli-btns .cad-btn-zap, .cad-cli-btns .cad-btn-pix {
+  flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px;
+}
+.cad-btn-zap { background: var(--surface); color: var(--green); border: 1.5px solid var(--green-dim); }
+.cad-btn-zap:active { background: var(--green-bg); }
+.cad-btn-venda.cad-btn-icone {
   flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px; padding: 0;
   background: var(--surface); border: 1.5px solid var(--border2); color: var(--brown); font-size: var(--fs-lg);
 }
-.cad-btn-pix.cad-btn-icone { color: var(--teal); }
-.cad-btn-zap-icone.cad-btn-icone { color: var(--green); border-color: var(--green-dim); font-size: var(--fs-3xl); cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: var(--r-full); }
-.cad-btn-zap-icone.cad-btn-icone:active { background: var(--green-bg); }
 
 .cad-mes {
   font-size: var(--fs-sm); font-weight: 700; color: var(--muted); padding: 6px 12px; margin-top: 4px;
@@ -5729,7 +5732,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-cli-kpis b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: clamp(11px, 3.4vw, 13px); }
 .cad-cli-nome { min-width: 0; }
 .cad-hist-meio, .cad-hist-row { min-width: 0; }
-.cad-hist-meio { overflow-wrap: anywhere; }
+.cad-hist-meio { overflow-wrap: break-word; }
 .cad-hist-dir { max-width: 48%; }
 .cad-hist-dir .cad-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .cad-hist-dir .cad-compra-valor { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -5738,6 +5741,8 @@ button.cad-nv-perfil-topo { cursor: pointer; }
   .cad-cli-header { gap: 8px; padding: 10px; }
   .cad-cli-avatar { width: 36px; height: 36px; }
   .cad-cli-valor b { font-size: var(--fs-lg); }
+  .cad-cli-btns { gap: 5px; padding: 0 10px 10px; }
+  .cad-cli-btns .cad-btn-quitar, .cad-cli-btns .cad-btn-zap, .cad-cli-btns .cad-btn-pix { padding: 0 6px; }
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -5766,7 +5771,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-sync:not(:disabled) { cursor: pointer; }
 
 /* Corpo: tudo cabe na primeira tela (360×800); se um aviso extra aparecer, rola só aqui dentro */
-.cd-corpo { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
+.cd-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
 .cd-corpo > * { flex-shrink: 0; }
 
 /* Avisos (faixas finas) */
@@ -5818,13 +5823,13 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cd-pix-qr-erro { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; font-size: var(--fs-xs); color: var(--muted); }
 .cd-pix-qr-erro i { font-size: var(--fs-3xl); color: var(--red); }
 .cd-pix-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
-.cd-pix-status { margin: 0; font-size: var(--fs-xl); font-weight: 800; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+.cd-pix-status { margin: 0; font-size: var(--fs-xl); font-weight: 800; line-height: 1.2; color: var(--ink); overflow-wrap: break-word; }
 .cd-pix-hint { margin: 2px 0 0; font-size: var(--fs-sm); line-height: 1.3; font-weight: 600; color: var(--muted); }
 .cd-pix-copiar { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin-top: 10px; padding: 0 14px; border: 0; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent); font: 800 var(--fs-md) var(--font); white-space: nowrap; cursor: pointer; transition: background var(--t), color var(--t); }
 .cd-pix-copiar:active { background: #EBD3DA; }
 .cd-pix-copiar:disabled { opacity: .5; cursor: default; }
 .cd-pix-copiar.ok { background: var(--green-bg); color: var(--green); }
-.cd-pix-recebe { margin: 8px 0 0; font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; color: var(--muted); overflow-wrap: anywhere; }
+.cd-pix-recebe { margin: 8px 0 0; font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; color: var(--muted); overflow-wrap: break-word; }
 .cd-pix-recebe i { margin-right: 4px; opacity: .8; }
 .cd-pix-vazio { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px; text-align: center; }
 .cd-pix-vazio i { font-size: var(--fs-5xl); color: var(--accent); }
@@ -5961,7 +5966,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .vc-painel-rot { margin: 0 2px 8px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .vc-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--cream-deep); border-radius: var(--r-md); }
 /* Celulares estreitos (ex.: Galaxy A15/A22): com 4 opções, 2 por linha — o texto não é cortado. */
-@media (max-width: 480px) {
+@media (max-width: 430px) {
   .vc-seg--muitos { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-columns: auto; }
 }
 .vc-seg-btn {
@@ -6013,7 +6018,6 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .vc-linha-val--pago { color: var(--green); }
 .vc-linha-sub--pag { color: var(--green); font-weight: 700; }
 .vc-ok { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); font-weight: 800; color: var(--green); white-space: nowrap; }
-.vc-vazio { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 36px 16px; font-size: var(--fs-md); font-weight: 700; color: var(--muted); text-align: center; }
 .vc-mais { margin: 14px 0 0; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
 .vc-spin { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--brown); border-radius: 50%; animation: vc-giro .7s linear infinite; }
 @keyframes vc-giro { to { transform: rotate(360deg); } }
@@ -6036,6 +6040,11 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 /* Pix: onde o dinheiro cai + confirmação de pagamento */
 .cad-pix-recebe { margin: 4px 0 0; text-align: center; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 .cad-pix-recebe i { margin-right: 5px; }
+/* Modal Pix da cobrança: Copiar (presencial) + Enviar no WhatsApp (se houver número) */
+.cad-pix-acoes { display: flex; gap: 8px; margin-top: 14px; }
+.cad-pix-acoes > button { flex: 1 1 0; min-width: 0; min-height: 48px; margin-top: 0; }
+.cad-pix-copiar--modal { max-width: none; width: auto; }
+.cad-pix-enviar { justify-content: center; padding: 10px 8px; font-size: var(--fs-md); }
 .cad-pix-pagou { width: 100%; margin-top: 12px; justify-content: center; min-height: 46px; font-size: var(--fs-lg); }
 .cad-pix-aviso { margin: 8px 0 0; text-align: center; font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; color: var(--muted); }
 

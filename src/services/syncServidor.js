@@ -1,0 +1,380 @@
+// Sync com o servidor (offline-first, ETAPA 3 — piloto Admin + Bete).
+//
+// Atrás de duas chaves: a flag do servidor (LOGIN_NOVO + SYNC_NOVO no Pages)
+// e o piloto ligado NESTE aparelho (config do aparelho, fora do backup).
+// Desligado, nada aqui roda e o Drive continua transporte/backup em paralelo.
+//
+// Fluxo: login novo uma vez -> Admin envia o snapshot inicial (baseline) ->
+// cada aparelho envia a fila em ordem e aplica o delta (estado resultante
+// que o servidor decidiu, sem recalcular regra aqui). Operação recusada ou
+// em conflito sai da fila para `conflitos_pendentes`, visível, sem travar as
+// seguintes. Custo já vem filtrado pelo papel do servidor.
+import {
+  db, configGet, configSet, exportarDados, listarOperacoesPendentes,
+} from '../db.js'
+import { TABELA_POR_ENTIDADE, entidadeUuidDe, sanitizarPayload } from '../operacoes.js'
+
+export const CHAVE_PILOTO = 'sync_servidor_piloto'
+export const CHAVE_SESSAO = 'sync_servidor_sessao'
+const LOTE_OPERACOES = 50
+const LOTE_BASELINE = 100
+const MAX_RODADAS = 40
+
+let sincronizando = null
+
+const fetchPadrao = (...args) => globalThis.fetch(...args)
+
+async function metaAtual() {
+  let meta = await db.meta_sync.get('estado')
+  if (!meta) {
+    meta = {
+      chave: 'estado', tenant_id: '1',
+      aparelho_id: globalThis.crypto?.randomUUID?.() || `ap-${Date.now()}`,
+      cursor_seq: 0, ultimo_sync_em: null, relogio_hlc: null,
+    }
+    await db.meta_sync.put(meta)
+  }
+  return meta
+}
+
+async function gravarMeta(patch) {
+  const meta = await metaAtual()
+  const nova = { ...meta, ...patch }
+  await db.meta_sync.put(nova)
+  return nova
+}
+
+export async function estadoPilotoSync() {
+  const [piloto, sessao, meta, pendentes, conflitos] = await Promise.all([
+    configGet(CHAVE_PILOTO, false),
+    configGet(CHAVE_SESSAO, null),
+    metaAtual(),
+    db.fila_operacoes.where('estado').equals('pendente').count(),
+    db.conflitos_pendentes.count(),
+  ])
+  return {
+    piloto: !!piloto,
+    logado: !!sessao?.refresh_token,
+    papel: sessao?.usuario?.papel || null,
+    email: sessao?.usuario?.email || null,
+    cursor: meta.cursor_seq || 0,
+    ultimoSyncEm: meta.ultimo_sync_em || null,
+    baselineFeita: !!meta.baseline_feita,
+    pendentes,
+    conflitos,
+  }
+}
+
+async function chamarApi(caminho, corpo, { sessao = null, fetchFn = fetchPadrao } = {}) {
+  const resposta = await fetchFn(caminho, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      ...(sessao?.acesso_token ? { authorization: `Bearer ${sessao.acesso_token}` } : {}),
+    },
+    body: JSON.stringify(corpo),
+  })
+  const dados = await resposta.json().catch(() => ({}))
+  if (!resposta.ok) {
+    const erro = new Error(dados.erro || `Servidor respondeu ${resposta.status}`)
+    erro.status = resposta.status
+    throw erro
+  }
+  return dados
+}
+
+/** Login do piloto neste aparelho. Tokens ficam só aqui (config do aparelho). */
+export async function loginSyncServidor(email, senha, { fetchFn = fetchPadrao, aparelhoNome = '' } = {}) {
+  const dados = await chamarApi('/api/auth/login', {
+    email, senha, aparelho_nome: aparelhoNome, plataforma: 'pwa',
+  }, { fetchFn })
+  const sessao = {
+    acesso_token: dados.acesso_token,
+    refresh_token: dados.refresh_token,
+    acesso_expira_em: dados.acesso_expira_em,
+    tenant: dados.tenant,
+    usuario: dados.usuario,
+  }
+  await configSet(CHAVE_SESSAO, sessao)
+  await configSet(CHAVE_PILOTO, true)
+  await gravarMeta({ tenant_id: String(dados.tenant?.id || '1'), papel: dados.usuario?.papel || null })
+  return sessao
+}
+
+export async function desligarPilotoSync() {
+  await configSet(CHAVE_PILOTO, false)
+  await configSet(CHAVE_SESSAO, null)
+}
+
+async function renovarSessao(sessao, fetchFn) {
+  const dados = await chamarApi('/api/auth/refresh',
+    { refresh_token: sessao.refresh_token }, { fetchFn })
+  const nova = { ...sessao, ...dados }
+  await configSet(CHAVE_SESSAO, nova)
+  return nova
+}
+
+async function chamarSync(corpo, fetchFn) {
+  let sessao = await configGet(CHAVE_SESSAO, null)
+  if (!sessao?.refresh_token) throw new Error('Faça login no piloto de sincronização.')
+  if (!sessao.acesso_token || Date.now() > Number(sessao.acesso_expira_em || 0) - 30_000) {
+    sessao = await renovarSessao(sessao, fetchFn)
+  }
+  try {
+    return await chamarApi('/api/sync', corpo, { sessao, fetchFn })
+  } catch (e) {
+    if (e.status !== 401) throw e
+    sessao = await renovarSessao(sessao, fetchFn)
+    return chamarApi('/api/sync', corpo, { sessao, fetchFn })
+  }
+}
+
+// ── Aplicar estado que veio do servidor ───────────────────────────────────
+// O servidor manda o estado resultante; aqui só grava no cache local, sem
+// gerar operação nova (fato de outro aparelho não pode duplicar na fila).
+
+const MARCADOR_IMAGEM = '[imagem omitida da operação]'
+
+async function aplicarEstado(estado, cache) {
+  const tabela = TABELA_POR_ENTIDADE[estado.entidade]
+  if (!tabela || !db[tabela]) return
+  const uuid = String(estado.entidade_uuid)
+  if (estado.entidade === 'config') {
+    if (estado.apagado) await db.config.delete(uuid)
+    else if (estado.dados && 'valor' in estado.dados) {
+      await db.config.put({ chave: uuid, valor: estado.dados.valor })
+    }
+    return
+  }
+  if (!cache.has(tabela)) {
+    const mapa = new Map()
+    for (const r of await db[tabela].toArray()) mapa.set(entidadeUuidDe(tabela, r), r)
+    cache.set(tabela, mapa)
+  }
+  const mapa = cache.get(tabela)
+  const atual = mapa.get(uuid)
+  if (estado.apagado) {
+    if (atual) await db[tabela].delete(atual.uuid ?? atual.id ?? atual.chave)
+    mapa.delete(uuid)
+    return
+  }
+  const dados = { ...(estado.dados || {}) }
+  for (const [chave, v] of Object.entries(dados)) {
+    if (v === MARCADOR_IMAGEM) delete dados[chave] // foto local fica como está
+  }
+  if (atual && 'id' in atual) dados.id = atual.id // id numérico é local, nunca do outro aparelho
+  else if (!atual && tabela !== 'produtos' && tabela !== 'receitas' &&
+           tabela !== 'producoes' && tabela !== 'cardapio_pedidos' &&
+           tabela !== 'clientes_pedidos') {
+    delete dados.id // tabela ++id: o banco daqui numera; o uid é a identidade
+  }
+  const gravado = atual ? { ...atual, ...dados } : dados
+  const chave = await db[tabela].put(gravado)
+  mapa.set(uuid, { ...gravado, ...(gravado.id == null && typeof chave === 'number' ? { id: chave } : {}) })
+}
+
+/** Aplica delta/snapshot sem gerar operação. Exportado para teste. */
+export async function aplicarEstadosServidor(estados, { preservarPendentes = true } = {}) {
+  const pendentes = preservarPendentes ? await listarOperacoesPendentes() : []
+  const comPendenteLocal = new Set(pendentes.map(op => `${op.entidade}:${op.entidade_uuid}`))
+  let aplicados = 0
+  let pulados = 0
+  const tabelas = [...new Set((estados || [])
+    .map(e => TABELA_POR_ENTIDADE[e.entidade]).filter(t => t && db[t]))]
+  if (!tabelas.length) return { aplicados, pulados }
+  const cache = new Map()
+  await db.transaction('rw', tabelas.map(t => db[t]), async () => {
+    for (const estado of estados || []) {
+      // Edição local mais nova ainda na fila: não reverte a tela agora; o
+      // resultado da própria operação traz o estado final quando ela subir.
+      if (comPendenteLocal.has(`${estado.entidade}:${estado.entidade_uuid}`)) {
+        pulados++
+        continue
+      }
+      await aplicarEstado(estado, cache)
+      aplicados++
+    }
+  })
+  return { aplicados, pulados }
+}
+
+async function aplicarRespostaSync(resposta) {
+  const estados = []
+  for (const item of resposta.delta || []) estados.push(...(item.estados || []))
+  if (resposta.snapshot?.registros) estados.push(...resposta.snapshot.registros)
+  const { aplicados, pulados } = await aplicarEstadosServidor(estados)
+
+  let confirmadas = 0
+  let conflitos = 0
+  for (const resultado of resposta.resultados || []) {
+    const op = await db.fila_operacoes.where('op_id').equals(resultado.op_id).first()
+    if (!op) continue
+    if (resultado.resultado === 'aplicada') {
+      await db.fila_operacoes.delete(op.seq_local)
+      confirmadas++
+    } else {
+      // Recusada/conflito: sai da fila (não trava as seguintes) e fica visível.
+      await db.transaction('rw', db.fila_operacoes, db.conflitos_pendentes, async () => {
+        await db.fila_operacoes.delete(op.seq_local)
+        await db.conflitos_pendentes.put({
+          op_id: op.op_id, tipo: op.tipo, entidade: op.entidade,
+          entidade_uuid: op.entidade_uuid, resultado: resultado.resultado,
+          motivo: resultado.motivo || 'sem motivo informado',
+          seq: resultado.seq || null, payload: op.payload,
+          criado_em: new Date().toISOString(),
+        })
+      })
+      conflitos++
+    }
+  }
+  return { aplicados, pulados, confirmadas, conflitos }
+}
+
+function operacaoParaServidor(op) {
+  return {
+    op_id: op.op_id,
+    tipo: op.tipo,
+    entidade: op.entidade,
+    entidade_uuid: op.entidade_uuid,
+    payload: op.payload,
+    base_versao: op.base_versao ?? null,
+    relogio: op.relogio,
+    criado_em_ms: Date.parse(op.criado_em) || Date.now(),
+  }
+}
+
+/** Registros locais para o snapshot inicial do Admin (sem foto/segredo). */
+export async function prepararBaselineLocal() {
+  const dados = await exportarDados()
+  const registros = []
+  for (const [tabela, linhas] of Object.entries(dados)) {
+    const entidade = Object.entries(TABELA_POR_ENTIDADE)
+      .find(([, t]) => t === tabela)?.[0]
+    if (!entidade || !Array.isArray(linhas)) continue
+    for (const linha of linhas) {
+      const uuid = entidadeUuidDe(tabela, linha)
+      if (!uuid) continue
+      if (entidade === 'config' && uuid === 'admin_pin') continue
+      registros.push({
+        entidade, entidade_uuid: uuid,
+        dados: sanitizarPayload(linha),
+      })
+    }
+  }
+  return registros
+}
+
+// Lote respeita contagem E tamanho: registro grande não estoura o corpo.
+function agruparPorTamanho(itens, maxItens, maxBytes = 350_000) {
+  const lotes = []
+  let lote = []
+  let bytes = 0
+  for (const item of itens) {
+    const tamanho = JSON.stringify(item).length
+    if (lote.length && (lote.length >= maxItens || bytes + tamanho > maxBytes)) {
+      lotes.push(lote)
+      lote = []
+      bytes = 0
+    }
+    lote.push(item)
+    bytes += tamanho
+  }
+  if (lote.length) lotes.push(lote)
+  return lotes
+}
+
+async function garantirBaseline(fetchFn, resumo) {
+  const meta = await metaAtual()
+  if (meta.baseline_feita) return
+  const sessao = await configGet(CHAVE_SESSAO, null)
+  // Primeiro pergunta o estado do servidor (snapshot paginado é aplicado no
+  // laço principal). Se já há baseline, este aparelho só recebe.
+  const sonda = await chamarSync(
+    { sync_v: 1, cursor: meta.cursor_seq || 0, operacoes: [], snapshot: {} }, fetchFn)
+  resumo.rodadas++
+  if (sonda.snapshot?.baseline_feita || sonda.snapshot?.registros?.length) {
+    await aplicarRespostaSync(sonda)
+    await gravarMeta({ baseline_feita: true, cursor_seq: sonda.snapshot.snapshot_seq })
+    return
+  }
+  if (sessao?.usuario?.papel !== 'admin') {
+    // Bete não semeia o servidor: espera o Admin enviar o snapshot inicial.
+    resumo.baselinePendente = true
+    return
+  }
+  const registros = await prepararBaselineLocal()
+  for (const lote of agruparPorTamanho(registros, LOTE_BASELINE)) {
+    await chamarSync({
+      sync_v: 1, cursor: meta.cursor_seq || 0, operacoes: [],
+      snapshot_enviar: lote,
+    }, fetchFn)
+    resumo.rodadas++
+    resumo.baselineEnviados += lote.length
+  }
+  await gravarMeta({ baseline_feita: true })
+}
+
+async function sincronizarAgora(fetchFn) {
+  const resumo = {
+    enviadas: 0, confirmadas: 0, conflitos: 0, recebidos: 0,
+    baselineEnviados: 0, baselinePendente: false, rodadas: 0, cursor: 0,
+  }
+  await garantirBaseline(fetchFn, resumo)
+
+  for (let rodada = 0; rodada < MAX_RODADAS; rodada++) {
+    const meta = await metaAtual()
+    const pendentes = agruparPorTamanho(
+      (await listarOperacoesPendentes()).map(operacaoParaServidor), LOTE_OPERACOES)[0] || []
+    const precisaSnapshot = !meta.snapshot_recebido && (meta.cursor_seq || 0) === 0
+    const resposta = await chamarSync({
+      sync_v: 1,
+      cursor: meta.cursor_seq || 0,
+      operacoes: pendentes,
+      ...(precisaSnapshot ? { snapshot: {} } : {}),
+    }, fetchFn)
+    resumo.rodadas++
+    resumo.enviadas += pendentes.length
+    const aplicado = await aplicarRespostaSync(resposta)
+    resumo.confirmadas += aplicado.confirmadas
+    resumo.conflitos += aplicado.conflitos
+    resumo.recebidos += aplicado.aplicados
+
+    // Snapshot paginado: continua de onde parou antes de avançar o cursor.
+    let snapshot = resposta.snapshot
+    while (snapshot?.tem_mais && resumo.rodadas < MAX_RODADAS) {
+      const pagina = await chamarSync({
+        sync_v: 1, cursor: resposta.cursor, operacoes: [],
+        snapshot: { snapshot_seq: snapshot.snapshot_seq, depois: snapshot.depois },
+      }, fetchFn)
+      resumo.rodadas++
+      const ap = await aplicarRespostaSync(pagina)
+      resumo.recebidos += ap.aplicados
+      snapshot = pagina.snapshot
+    }
+
+    const novoCursor = Math.max(meta.cursor_seq || 0, Number(resposta.cursor) || 0)
+    await gravarMeta({
+      cursor_seq: novoCursor,
+      ultimo_sync_em: new Date().toISOString(),
+      ...(precisaSnapshot ? { snapshot_recebido: true, baseline_feita: true } : {}),
+    })
+    resumo.cursor = novoCursor
+
+    const restantes = await db.fila_operacoes.where('estado').equals('pendente').count()
+    if (!restantes && !resposta.tem_mais) break
+  }
+  return resumo
+}
+
+/** Sincroniza se o piloto estiver ligado neste aparelho; senão, não faz nada. */
+export function sincronizarServidorSePiloto({ fetchFn = fetchPadrao } = {}) {
+  if (sincronizando) return sincronizando
+  sincronizando = (async () => {
+    if (!(await configGet(CHAVE_PILOTO, false))) return { ignorado: true, motivo: 'piloto desligado' }
+    if (!(await configGet(CHAVE_SESSAO, null))?.refresh_token) {
+      return { ignorado: true, motivo: 'sem login' }
+    }
+    return sincronizarAgora(fetchFn)
+  })().finally(() => { sincronizando = null })
+  return sincronizando
+}

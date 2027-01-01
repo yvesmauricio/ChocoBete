@@ -241,6 +241,31 @@ export const processarCsv = (texto) => {
 export const normalizar = (s) =>
   String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
+/** Copia texto pro clipboard (com fallback pra contextos sem Clipboard API).
+ *  Devolve true só se copiou de verdade — quem chama mostra "Copiado!" só então. */
+export async function copiarTexto(texto) {
+  if (!texto) return false
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(texto)
+      return true
+    }
+    throw new Error('sem clipboard API')
+  } catch {
+    const campo = document.createElement('textarea')
+    campo.value = texto
+    campo.style.position = 'fixed'
+    campo.style.opacity = '0'
+    document.body.appendChild(campo)
+    campo.focus()
+    campo.select()
+    let ok = false
+    try { ok = document.execCommand('copy') } catch { /* sem fallback possível */ }
+    document.body.removeChild(campo)
+    return ok
+  }
+}
+
 export function getMesRef(dataIso) {
   const [ano, mes] = String(dataIso || '').split('-')
   return ano && mes ? `${mes}/${ano}` : ''

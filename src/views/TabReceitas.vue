@@ -5,14 +5,16 @@
         v-if="s.tab === 'receitas'"
         type="button"
         class="rec-fab-publicar"
+        :class="{ 'rec-fab-publicar--pendente': s.publicacaoPendente && !s.publicacaoCardapioEmAndamento }"
         :disabled="s.publicacaoCardapioEmAndamento"
         :aria-busy="s.publicacaoCardapioEmAndamento"
-        :aria-label="s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : 'Publicar cardápio online'"
-        :title="s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : 'Publicar cardápio online'"
-        @click="s.solicitarPublicacaoCardapio"
+        :aria-label="s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : (s.publicacaoPendente ? 'Publicar cardápio online — há alterações não publicadas' : 'Publicar cardápio online')"
+        :title="s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : (s.publicacaoPendente ? 'Há alterações não publicadas — publicar o cardápio' : 'Publicar cardápio online')"
+        @click="s.navegar('cardapio', { modo: 'publicar', origem: 'receitas' })"
       >
         <i class="fas" :class="s.publicacaoCardapioEmAndamento ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'" aria-hidden="true"></i>
         <span>{{ s.publicacaoCardapioEmAndamento ? 'Publicando…' : 'Publicar' }}</span>
+        <span v-if="s.publicacaoPendente && !s.publicacaoCardapioEmAndamento" class="rec-fab-ponto" aria-hidden="true"></span>
       </button>
     </Teleport>
     <TelaHeader titulo="Receitas">
@@ -22,18 +24,14 @@
         </button>
       </template>
 
-      <ReceitasBusca v-model="busca" :filtros-ativos="filtrosAtivosQtd" @abrir-filtros="abrirModal('filtros-receitas')" />
-
-      <!-- Nível 1: tipo de cadastro -->
-      <ReceitasTipoTabs v-model="tipoAtivo" :tipos="TIPOS_RECEITA" :contagem="contagemPorTipo" />
-
-      <!-- Nível 2: subcategorias (só Produtos) -->
-      <ReceitasChips
-        v-if="tipoAtivo === 'produtos'"
-        :itens="categoriasChips"
-        :model-value="categoriaAtiva"
-        @alternar="alternarCategoria"
-      />
+      <BuscaChips v-model:busca="busca" v-model:filtro="categoriaAtiva"
+        :chips="tipoAtivo === 'produtos' ? categoriasChips : []"
+        placeholder="Buscar receita..." rotulo-chips="Subcategoria"
+        :filtros-ativos="filtrosAtivosQtd" x-no-ativo
+        @alternar="alternarCategoria" @abrir-filtros="abrirModal('filtros-receitas')">
+        <!-- Nível 1: tipo de cadastro (entre a busca e os chips de subcategoria) -->
+        <ReceitasTipoTabs v-model="tipoAtivo" :tipos="TIPOS_RECEITA" :contagem="contagemPorTipo" />
+      </BuscaChips>
 
       <!-- Nível 3: variação — só ocupa espaço quando a subcategoria tem variações -->
       <Transition name="rec-var">
@@ -49,18 +47,13 @@
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
 
       <template v-else-if="listaFiltrada.length">
-        <!-- Cabeçalho de colunas (só aparece no layout de desktop) -->
-        <div class="tbl-head tbl-head--receitas" aria-hidden="true">
-          <span class="th-main">Receita</span>
-          <span class="th-cols"><span>Custo</span><span>Venda</span><span>Margem</span></span>
-        </div>
-        <AppListRow
+        <LinhaLista
           v-for="r in listaFiltrada"
           :key="r.uuid"
           :id="r.uuid"
           @click="abrir(r)"
-          :chevron="false"
           :titulo="r.nome"
+          :acoes="acoesDaReceita(r)"
         >
           <template #icon>
             <button
@@ -81,69 +74,35 @@
             <span v-if="r.tamanho" class="recipe-tamanho-badge">{{ r.tamanho }}<template v-if="r.peso_unitario"> · {{ r.peso_unitario }}g</template></span>
           </template>
           <template #sub>
-            <span class="rec-sub-num">Custo R$ {{ R$(infoLinha(r).custo) }}<template v-if="infoLinha(r).incompleto"> · custo incompleto</template></span>
+            <span class="rec-sub-num">Custo R$ {{ R$(infoLinha(r).custo) }}<template v-if="infoLinha(r).incompleto && insumosSemPreco(r).length"> · sem preço: <template v-for="(ins, i) in insumosSemPreco(r)" :key="ins.uuid"><button type="button" class="rec-insumo-link" :aria-label="`Abrir ${ins.nome} no Estoque para cadastrar o preço`" :title="`Abrir ${ins.nome} no Estoque`" @click.stop="abrirInsumoSemPreco(ins)">{{ ins.nome }}</button><template v-if="i < insumosSemPreco(r).length - 1">, </template></template></template><template v-else-if="infoLinha(r).incompleto"> · custo incompleto</template></span>
           </template>
 
-          <!-- Colunas da tabela (desktop) -->
           <template #right>
             <span class="rec-direita">
               <span class="rec-venda">R$ {{ R$(infoLinha(r).venda) }}</span>
               <span class="rec-margem" :class="'margem-txt--' + infoLinha(r).nivel" :aria-label="'Margem ' + (infoLinha(r).semPreco ? 'sem preço' : infoLinha(r).pct.toFixed(0) + '%')">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' + (infoLinha(r).incompleto ? '*' : '') }}</span>
             </span>
-            <div class="row-cols row-cols--receitas">
-              <span class="rc rc-num">R$ {{ R$(infoLinha(r).custo) }}</span>
-              <span class="rc rc-num">R$ {{ R$(infoLinha(r).venda) }}</span>
-              <span class="rc">
-                <span class="badge" :class="'margem-bd--' + infoLinha(r).nivel" :title="infoLinha(r).incompleto ? 'Custo incompleto: falta preço de algum ingrediente' : (MARGEM_NIVEIS[infoLinha(r).nivel]?.rotulo || 'Sem preço de venda')">{{ infoLinha(r).semPreco ? '—' : infoLinha(r).pct.toFixed(0) + '%' + (infoLinha(r).incompleto ? '*' : '') }}</span>
-              </span>
-            </div>
           </template>
 
-          <!-- Ações da linha (botão ⋯ abre a folha; no desktop aparecem ao passar o mouse) -->
-          <template #actions>
-            <button class="swipe-btn copy" @click="duplicarReceita(r)">
-              <i class="fas fa-copy"></i>
-              <span>Duplicar</span>
-            </button>
-            <button v-if="r.ingredientes?.length > 1" class="swipe-btn prop" @click="abrirProporcao(r)">
-              <i class="fas fa-scale-balanced"></i>
-              <span>Proporção</span>
-            </button>
-            <button v-if="ehTrufa(r)" class="swipe-btn festa" @click="duplicarComoTamanhoFesta(r)">
-              <i class="fas fa-champagne-glasses"></i>
-              <span>Festa</span>
-            </button>
-            <button class="swipe-btn share" @click="compartilharReceita(r)">
-              <i class="fas fa-share-nodes"></i>
-              <span>Compartilhar</span>
-            </button>
-            <button class="swipe-btn del" @click="excluirDireto(r)">
-              <i class="fas fa-trash"></i>
-              <span>Excluir</span>
-            </button>
-          </template>
-        </AppListRow>
+        </LinhaLista>
       </template>
 
-      <div v-else-if="filtrosAtivos" class="empty">
-        <i class="fas fa-filter-circle-xmark"></i>
-        <h3>Nada neste filtro</h3>
+      <EstadoVazio v-else-if="filtrosAtivos" icone="fas fa-filter-circle-xmark" titulo="Nada neste filtro">
         <button class="btn btn-secondary mt-12" @click="limparFiltros">
           <i class="fas fa-rotate-left"></i> Limpar filtros
         </button>
-      </div>
+      </EstadoVazio>
 
-      <div v-else class="empty">
-        <i class="fas fa-book-open"></i>
-        <h3>{{ tipoAtivo === 'bases' ? 'Nenhuma base ainda' : tipoAtivo === 'kits' ? 'Nenhum kit ainda' : 'Nenhuma receita ainda' }}</h3>
+      <EstadoVazio v-else icone="fas fa-book-open"
+        :titulo="tipoAtivo === 'bases' ? 'Nenhuma base ainda' : tipoAtivo === 'kits' ? 'Nenhum kit ainda' : 'Nenhuma receita ainda'">
         <button class="btn btn-primary mt-12" @click="abrir(null)">
           <i class="fas fa-plus"></i> Nova Receita
         </button>
-      </div>
+      </EstadoVazio>
     </section>
 
     <!-- ─── Modal Receita ──────────────────────────────────────── -->
-    <BaseModal v-if="modal === 'receita'" :title="form.uuid ? (form.nome || 'Receita') : 'Nova receita'" :eyebrow="!form.uuid ? 'Receitas · Nova receita' : (editando ? 'Receitas · Editando receita' : 'Receitas · Receita')" @close="fecharReceita">
+    <BaseModal v-if="modal === 'receita'" @close="fecharReceita">
       <template #title>
         {{ form.uuid ? (form.nome || 'Receita') : 'Nova receita' }}
         <span v-if="foiAlterado" class="badge badge-orange rec-nao-salvo" role="status">Não salvo</span>
@@ -161,9 +120,6 @@
         </dl>
         <ReceitaAbas :model-value="abaForm" :abas="ABAS_RECEITA" :alertas="abasComAlerta" @update:model-value="trocarAba" />
       </div>
-      <div v-if="editando && form.uuid" class="banner-edicao"><i class="fas fa-pen" aria-hidden="true"></i> Você está editando — nada salva até tocar em Salvar.</div>
-      <fieldset class="ficha-campos" :disabled="!editando">
-      <div :class="{ 'modo-leitura': !editando }">
 
       <!-- ═══════════ Aba 1 · Básico: o que é e o tamanho padrão ═══════════ -->
       <div v-show="abaForm === 'basico'" id="rec-pane-basico" class="rec-pane" role="tabpanel">
@@ -253,11 +209,11 @@
         <div class="rec-fisico">
           <div class="fg">
             <label class="label" for="rec-rend">Rendimento</label>
-            <div class="rec-passo">
-              <button type="button" aria-label="Diminuir rendimento" :disabled="!(form.rendimento > 1)" @click="form.rendimento = Math.max(1, +((Number(form.rendimento) || 0) - 1).toFixed(3))">−</button>
-              <input id="rec-rend" v-model.number="form.rendimento" @change="form.rendimento && (form.rendimento = arredondar(form.rendimento, casasEstoque(form.unidade_rendimento)))" class="input" type="number" min="0" step="any" placeholder="1" inputmode="decimal" />
-              <button type="button" aria-label="Aumentar rendimento" @click="form.rendimento = +((Number(form.rendimento) || 0) + 1).toFixed(3)">+</button>
-            </div>
+            <!-- min 1 trava o − em <= 1 e crava o passo de volta em 1, como
+                 antes; id/placeholder caem no input (label for="rec-rend") -->
+            <Stepper id="rec-rend" v-model="form.rendimento" variante="rendimento"
+              editavel="decimal" :min="1" rotulo="rendimento" placeholder="1"
+              @change="(novo, detalhe) => aoDigitarRendimento(detalhe)" />
           </div>
           <div class="fg">
             <span class="label">Unidade</span>
@@ -275,7 +231,7 @@
         </div>
 
         <!-- Forma: define peso e formato da peça -->
-        <div v-if="formas.length && (editando || formaSelecionada)" class="fg fg-forma">
+        <div v-if="formas.length" class="fg fg-forma">
           <span class="label">Forma <span class="label-opt">(opcional)</span></span>
           <div v-if="formaSelecionada" class="forma-linha">
             <button v-if="formaSelecionada.foto" type="button" class="forma-foto-btn" aria-label="Ampliar foto da forma" @click.stop="fotoAmpliada = { src: formaSelecionada.foto, alt: 'Foto da forma ' + formaSelecionada.nome }">
@@ -361,21 +317,12 @@
                   <span v-if="ing.papel" class="ing-papel-chip" :class="`chip-${ing.papel}`">{{ ing.papel === 'casca' ? 'Casca' : 'Recheio' }}</span>
                 </span>
 
-                <div class="ing-qty-stepper">
-                  <button type="button" class="ing-qty-btn" aria-label="Diminuir quantidade" @click.stop="stepQty(ing, -1)">−</button>
-                  <input
-                    :id="'ing-qty-' + i"
-                    v-model.number="ing.quantidade"
-                    @change="ing.quantidade && (ing.quantidade = arredondar(ing.quantidade, casasReceita(getUnidade(ing))))"
-                    type="number"
-                    inputmode="decimal"
-                    class="ing-input-slim"
-                    placeholder="0"
-                    aria-label="Quantidade"
-                    @focus="$event.target.select()" />
-                  <span class="ing-unit-slim">{{ getUnidade(ing) }}</span>
-                  <button type="button" class="ing-qty-btn" aria-label="Aumentar quantidade" @click.stop="stepQty(ing, +1)">+</button>
-                </div>
+                <!-- classe na raiz mantém o ajuste de altura do painel;
+                     id no input mantém o foco ao adicionar ingrediente -->
+                <Stepper :id="'ing-qty-' + i" v-model="ing.quantidade" class="ing-qty-stepper"
+                  variante="ingrediente" editavel="decimal" :min="0"
+                  :passo="passoIngrediente(ing)" :unidade="getUnidade(ing)" rotulo="quantidade"
+                  placeholder="0" @change="(novo, detalhe) => aoDigitarIngrediente(ing, detalhe)" />
 
                 <button type="button" class="ing-mais-btn" :class="{ tem: temOpcaoEspecial(ing) }" aria-label="Opções do ingrediente" title="Opções do ingrediente"
                   @click.stop="abrirOpcoesIng(ing)" @pointerdown.stop @touchstart.stop>
@@ -416,11 +363,11 @@
 
       <!-- ═══════════ Aba 3 · Preço: custos e formação de preço ═══════════ -->
       <div v-show="abaForm === 'preco'" id="rec-pane-preco" class="rec-pane" role="tabpanel">
-        <div v-if="!lucro.custoCompleto && s.getCustoTotal(form) > 0" class="rec-aviso" role="alert">
+        <div v-if="!lucro.custoCompleto && form.ingredientes?.length" class="rec-aviso" role="alert">
           <i class="fas fa-triangle-exclamation"></i>
-          <span><strong>Custo incompleto:</strong> falta preço de {{ lucro.faltandoCusto.join(', ') }}. A margem e as sugestões abaixo estão otimistas até cadastrar.</span>
+          <span><strong>Custo incompleto:</strong> falta preço de <template v-for="(ins, i) in insumosSemPrecoForm" :key="ins.uuid"><button type="button" class="rec-insumo-link rec-insumo-link--aviso" :aria-label="`Abrir ${ins.nome} no Estoque para cadastrar o preço`" :title="`Abrir ${ins.nome} no Estoque`" @click="abrirInsumoSemPreco(ins)">{{ ins.nome }}</button><template v-if="i < insumosSemPrecoForm.length - 1 || faltandoSemAtalhoForm.length">, </template></template><template v-if="faltandoSemAtalhoForm.length">{{ faltandoSemAtalhoForm.join(', ') }}</template>. <template v-if="insumosSemPrecoForm.length">Toque no insumo para abrir a ficha dele no Estoque e cadastrar o preço. </template>A margem e as sugestões abaixo estão otimistas até cadastrar.</span>
         </div>
-        <div v-if="!(s.getCustoTotal(form) > 0)" class="rec-aviso">
+        <div v-else-if="!(s.getCustoTotal(form) > 0)" class="rec-aviso">
           <i class="fas fa-circle-info"></i>
           <span>Adicione os ingredientes para ver o custo e as sugestões de preço.</span>
           <button type="button" class="rec-aviso-btn" @click="trocarAba('ingredientes')">Ir para Ingredientes</button>
@@ -579,25 +526,16 @@
           </span>
         </label>
       </div>
-      </div>
-      </fieldset>
-
       <template #foot>
         <button v-if="form.uuid" class="btn btn-secondary btn-icon-only" @click="compartilharReceita(form)" title="Compartilhar">
           <i class="fas fa-share-nodes"></i>
         </button>
         <div class="spacer"></div>
-        <template v-if="!editando">
-          <button class="btn btn-secondary" @click="fecharReceita">Fechar</button>
-          <button class="btn btn-accent" @click="editando = true"><i class="fas fa-pen" aria-hidden="true"></i> Editar</button>
-        </template>
-        <template v-else>
-          <button class="btn btn-secondary" @click="cancelarEdicao">Cancelar</button>
-          <button class="btn btn-primary" :disabled="saving" @click="salvar">
-            <i v-if="saving" class="fas fa-spinner fa-spin"></i>
-            <span v-else>{{ form.uuid ? 'Salvar' : 'Criar' }}</span>
-          </button>
-        </template>
+        <button class="btn btn-secondary" @click="fecharReceita">Cancelar</button>
+        <button class="btn btn-primary" :disabled="saving" @click="salvar">
+          <i v-if="saving" class="fas fa-spinner fa-spin"></i>
+          <span v-else>{{ form.uuid ? 'Salvar' : 'Criar' }}</span>
+        </button>
       </template>
     </BaseModal>
 
@@ -985,18 +923,20 @@ import { redimensionarImagem } from '../composables/useCardapio.js'
 import EditorFoto from '../components/EditorFoto.vue'
 import CatalogoFormasModal from '../components/CatalogoFormasModal.vue'
 import { carregarCatalogo, resumoDoItem } from '../modules/catalogoFormas.js'
-import AppListRow from '../components/AppListRow.vue'
+import LinhaLista from '../components/ui/LinhaLista.vue'
+import BuscaChips from '../components/ui/BuscaChips.vue'
+import Stepper from '../components/ui/Stepper.vue'
+import EstadoVazio from '../components/ui/EstadoVazio.vue'
 import MenuAcoes from '../components/MenuAcoes.vue'
 import TelaHeader from '../components/TelaHeader.vue'
-import ReceitasBusca from '../components/receitas/ReceitasBusca.vue'
 import ReceitasTipoTabs from '../components/receitas/ReceitasTipoTabs.vue'
-import ReceitasChips from '../components/receitas/ReceitasChips.vue'
 import ReceitasVariacao from '../components/receitas/ReceitasVariacao.vue'
 import ReceitasFiltroAvancado from '../components/receitas/ReceitasFiltroAvancado.vue'
 import ReceitaAbas from '../components/receitas/ReceitaAbas.vue'
 import CampoAjuda from '../components/receitas/CampoAjuda.vue'
 import { useModalStack } from '../composables/useModalStack.js'
 import { useFormProtegido } from '../composables/useFormProtegido.js'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useDeleteConfirm } from '../composables/useDeleteConfirm.js'
 import { useSwipe } from '../composables/useSwipe.js'
@@ -1025,6 +965,7 @@ const saving = ref(false)
 
 // ── Histórico de Preços (venda) ──
 const modalHistorico = ref(null)
+useVoltarAndroid(computed(() => !!modalHistorico.value), () => { modalHistorico.value = null })
 const historicoPrecos = ref([])
 const loadingHistorico = ref(false)
 const maxPrecoHist = computed(() => Math.max(...historicoPrecos.value.map(h => h.preco), 0.01))
@@ -1099,12 +1040,23 @@ function escolherTamanho(t) {
   form.tamanho = t.valor
 }
 
-// Passo do stepper por unidade
-function stepQty(ing, dir) {
+// Passo do stepper de ingrediente por unidade (o Stepper crava no min 0)
+function passoIngrediente(ing) {
   const u = getUnidade(ing)
-  const step = (u === 'g' || u === 'ml' || u === 'cm') ? 5 : (u === 'kg' || u === 'L') ? 0.1 : 1
-  const atual = Number(ing.quantidade || 0)
-  ing.quantidade = Math.max(0, Math.round((atual + dir * step) * 1000) / 1000)
+  return (u === 'g' || u === 'ml' || u === 'cm') ? 5 : (u === 'kg' || u === 'L') ? 0.1 : 1
+}
+// Digitado arredonda nas casas da unidade, como no @change antigo; campo
+// esvaziado volta a '' (placeholder), igual ao v-model.number de antes.
+// Passo −/+ não arredonda aqui: já sai com 3 casas do Stepper.
+function aoDigitarIngrediente(ing, { origem, texto }) {
+  if (origem !== 'digitado') return
+  if (!texto) ing.quantidade = ''
+  else if (ing.quantidade) ing.quantidade = arredondar(ing.quantidade, casasReceita(getUnidade(ing)))
+}
+function aoDigitarRendimento({ origem, texto }) {
+  if (origem !== 'digitado') return
+  if (!texto) form.rendimento = ''
+  else if (form.rendimento) form.rendimento = arredondar(form.rendimento, casasEstoque(form.unidade_rendimento))
 }
 
 // ── Teclado Android: scroll automático do campo focado ─────────
@@ -1158,6 +1110,22 @@ const {
   categorias: categoriasFiltro.filter(c => c !== 'Todas' && c !== 'Base'),
 })
 
+// Ações da folha ⋯ da linha (a montagem é da LinhaLista)
+function acoesDaReceita(r) {
+  const acoes = [
+    { rotulo: 'Duplicar', icone: 'fas fa-copy', cor: 'copy', aoTocar: () => duplicarReceita(r) },
+  ]
+  if (r.ingredientes?.length > 1) acoes.push(
+    { rotulo: 'Proporção', icone: 'fas fa-scale-balanced', cor: 'prop', aoTocar: () => abrirProporcao(r) })
+  if (ehTrufa(r)) acoes.push(
+    { rotulo: 'Festa', icone: 'fas fa-champagne-glasses', cor: 'festa', aoTocar: () => duplicarComoTamanhoFesta(r) })
+  acoes.push(
+    { rotulo: 'Compartilhar', icone: 'fas fa-share-nodes', cor: 'share', aoTocar: () => compartilharReceita(r) },
+    { rotulo: 'Excluir', icone: 'fas fa-trash', cor: 'del', aoTocar: () => excluirDireto(r) },
+  )
+  return acoes
+}
+
 // Dados de uma linha da lista (custo, venda, margem e nível), calculados pela
 // mesma getLucroInfo de sempre; a classificação vem de modules/margem.js.
 function infoLinha(r) {
@@ -1165,6 +1133,41 @@ function infoLinha(r) {
   const venda = Number(r.preco_sugerido || 0)
   const semPreco = !(venda > 0)
   return { custo: l.custoUnit, venda, pct: l.percentual, semPreco, nivel: semPreco ? 'sempreco' : nivelMargem(l.percentual), incompleto: !l.custoCompleto, faltando: l.faltandoCusto }
+}
+
+// Insumos sem preço que deixam o custo incompleto, com uuid pra atalho:
+// mesma condição de getCustoInfo (store/custos.js), atravessando
+// sub-receitas. Ingrediente removido/sub-receita inválida não tem ficha
+// no Estoque, então fica de fora (o aviso nomeia em texto puro).
+function insumosSemPreco(receita, visitados = new Set(), achados = []) {
+  if (!receita || !Array.isArray(receita.ingredientes)) return achados
+  if (receita.uuid) {
+    if (visitados.has(receita.uuid)) return achados
+    visitados = new Set(visitados); visitados.add(receita.uuid)
+  }
+  for (const ing of receita.ingredientes) {
+    if (!(Number(ing.quantidade || 0) > 0)) continue
+    if (ing.tipo === 'receita') {
+      const sub = s.receitas.find(x => x.uuid === ing.id)
+      if (sub && Number(sub.rendimento) > 0) insumosSemPreco(sub, visitados, achados)
+    } else {
+      const prod = s.produtos.find(p => p.uuid === ing.id)
+      if (prod && (!(Number(prod.fator_conversao) > 0) || !(Number(prod.custo_por_unidade) > 0))
+        && !achados.some(a => a.uuid === prod.uuid)) {
+        achados.push({ uuid: prod.uuid, nome: prod.nome })
+      }
+    }
+  }
+  return achados
+}
+
+// Atalho receita → Estoque: pedido tipado com o insumo; o Estoque
+// consome e abre a ficha dele (ver TabInsumos). O modal da receita NÃO
+// fecha: a ficha abre por cima e, ao fechar, a receita continua aqui
+// com o que já tinha sido digitado.
+function abrirInsumoSemPreco(insumo) {
+  if (!insumo?.uuid) return
+  s.navegar('insumos', { modo: 'abrir-insumo', origem: 'receitas', params: { uuid: insumo.uuid } })
 }
 
 const getEmptyForm = () => ({
@@ -1231,6 +1234,7 @@ const ingOpcoes = computed(() => form.ingredientes.find(i => i._key === ingOpcoe
 const temOpcaoEspecial = (ing) => ing.gera_peso === false || !!ing.papel || !!ing.sem_baixa
 function abrirOpcoesIng(ing) { ingOpcoesKey.value = ing._key }
 function fecharOpcoesIng() { ingOpcoesKey.value = null }
+useVoltarAndroid(computed(() => !!ingOpcoesKey.value), fecharOpcoesIng)
 async function removerDaFolha() {
   const idx = form.ingredientes.findIndex(i => i._key === ingOpcoesKey.value)
   fecharOpcoesIng()
@@ -1468,6 +1472,11 @@ const detalhesIngredientes = computed(() =>
 
 const totalIngredientesG = computed(() => s.getPesoTotal(form))
 const lucro = computed(() => s.getLucroInfo(form))
+// Aviso de custo incompleto (aba Preço): insumos tocáveis + o resto que
+// falta sem ficha no Estoque (ex.: sub-receita removida), em texto puro.
+const insumosSemPrecoForm = computed(() => insumosSemPreco(form))
+const faltandoSemAtalhoForm = computed(() =>
+  lucro.value.faltandoCusto.filter(nome => !insumosSemPrecoForm.value.some(ins => ins.nome === nome)))
 const nivelForm = computed(() => (Number(form.preco_sugerido) > 0 && lucro.value.custoUnit > 0) ? nivelMargem(lucro.value.percentual) : 'sempreco')
 // Tolerância (g) entre a soma dos ingredientes e o peso esperado; usada ao vivo e no salvar
 const PESO_TOLERANCIA_G = 5
@@ -2043,7 +2052,7 @@ async function preencherValidades() {
 
 // ── Alterações não salvas e nome obrigatório ────────────────
 const {
-  foiAlterado, marcarInicial, podeDescartar, fecharProtegido: fecharReceita, guarda,
+  foiAlterado, marcarInicial, fecharProtegido: fecharReceita, guarda,
   erro: erroNome, tremer, limparErro, avisarCampo,
 } = useFormProtegido({
   aberto: () => modal.value === 'receita',
@@ -2059,21 +2068,10 @@ const {
   },
 })
 
-const editando = ref(false)
-let formInicial = null
 function abrirReceita() {
-  // Receita existente abre em leitura; nova/cópia já abre editando
-  editando.value = !form.uuid
-  formInicial = JSON.parse(JSON.stringify(form))
+  // Cadastro abre direto editando; Cancelar/fechar pergunta se houver
+  // alteração não salva (useFormProtegido).
   abrirModal('receita', guarda)
-  marcarInicial()
-}
-async function cancelarEdicao() {
-  if (!form.uuid) return fecharReceita()
-  if (!(await podeDescartar())) return
-  Object.assign(form, getEmptyForm(), formInicial ? JSON.parse(JSON.stringify(formInicial)) : {})
-  menuFoto.value = false
-  editando.value = false
   marcarInicial()
 }
 
@@ -2145,6 +2143,10 @@ async function excluirDireto(r) {
 .rec-fab-publicar:active { transform: scale(.95); }
 .rec-fab-publicar:disabled { opacity: .7; cursor: wait; }
 .rec-fab-publicar:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+/* Mesmo sinal do FAB do Cardápio: dourado cheio + ponto = site desatualizado */
+.rec-fab-publicar--pendente { background: linear-gradient(135deg, var(--gold-light), var(--gold)); border-color: transparent; color: var(--surface); }
+.rec-fab-publicar--pendente i { color: var(--surface); }
+.rec-fab-ponto { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #d93025; border: 2px solid var(--surface); }
 
 .label-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hist-preco-btn {
@@ -2221,7 +2223,6 @@ async function excluirDireto(r) {
 .receita-toggle-line strong { font-size:var(--fs-sm); color:var(--brown-dark); }
 .receita-toggle-line small { font-size: var(--fs-sm); color:var(--muted); line-height:1.3; }
 
-/* stepper de ingredientes → main.css */
 .ing-tooltip-flutuante {
   position: fixed;
   z-index: var(--z-critical);
@@ -2243,7 +2244,7 @@ async function excluirDireto(r) {
   font-weight: 600;
   line-height: 1.3;
   white-space: normal;
-  word-break: break-word;
+  overflow-wrap: break-word;
 }
 .tooltip-fade-enter-active { transition: opacity var(--t), transform var(--t); }
 .tooltip-fade-leave-active { transition: opacity .25s ease, transform .25s ease; }
@@ -2589,7 +2590,7 @@ async function excluirDireto(r) {
 .forma-card.ampliada .forma-foto { width: 100%; height: 280px; }
 .forma-foto img { width: 100%; height: 100%; object-fit: contain; }
 .forma-foto i { position: absolute; right: 6px; bottom: 6px; padding: 6px; border-radius: var(--r-s); font-size: var(--fs-sm); background: var(--surface); color: var(--brown-mid); }
-.forma-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.forma-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: break-word; }
 .forma-codigo { font-size: var(--fs-4xl); line-height: 1.2; color: var(--brown-dark); }
 .forma-nome { font-weight: 700; color: var(--text); }
 .forma-detalhe { font-size: var(--fs-sm); color: var(--muted); }
@@ -2616,7 +2617,7 @@ async function excluirDireto(r) {
 .rec-topo { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
 .rec-foto { width: 64px; height: 64px; flex-shrink: 0; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); color: var(--muted); font-size: var(--fs-3xl); cursor: pointer; }
 .rec-foto img { width: 100%; height: 100%; object-fit: cover; }
-.rec-nome { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.rec-nome { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: break-word; }
 .rec-nome strong { font-size: var(--fs-xl); color: var(--ink); }
 .rec-nome span { font-size: var(--fs-sm); color: var(--muted); }
 .rec-foto-menu { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
@@ -2646,6 +2647,10 @@ async function excluirDireto(r) {
 .rec-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 14px; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
 .rec-aviso span { flex: 1; min-width: 0; }
 .rec-aviso-btn { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-full); background: var(--accent); color: var(--surface); font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
+/* Insumo sem preço tocável (lista e aviso): nome sublinhado, alvo de toque
+   com respiro sem inflar a linha da lista. */
+.rec-insumo-link { padding: 2px 1px; margin: -2px -1px; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.rec-insumo-link--aviso { color: var(--accent); }
 
 /* Sugestões de preço: valor + nível + margem, sem texto cortado */
 .rec-pane .markup-btn { padding: 8px 4px; gap: 1px; }
@@ -2669,7 +2674,7 @@ async function excluirDireto(r) {
 .rec-pane .ing-btn-name, .rec-pane .ing-l2 { grid-column: -2 / -1; }
 .rec-pane .ing-btn-name { align-items: flex-start; min-height: 32px; padding: 4px 0; }
 .rec-pane .ing-btn-name .ing-ico-sm { margin-top: 1px; }
-.rec-pane .ing-name-txt { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; font-size: var(--fs-lg); font-weight: 700; line-height: 1.25; }
+.rec-pane .ing-name-txt { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; font-size: var(--fs-lg); font-weight: 700; line-height: 1.25; }
 .ing-l2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ing-tags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .rec-pane .ing-papel-chip { margin-left: 0; padding: 2px 8px; }
@@ -2690,26 +2695,19 @@ async function excluirDireto(r) {
 .forma-foto-visualizador img { display: block; width: auto; height: auto; max-width: calc(92vw - 20px); max-height: calc(86vh - 20px); object-fit: contain; border-radius: var(--r-md); }
 .forma-foto-fechar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--brown-mid); box-shadow: var(--shadow-sm); font-size: var(--fs-xl); cursor: pointer; }
 .menu-linha { width: 100%; border-width: 0 0 1px; text-align: left; font: inherit; }
-/* Nome da receita inteiro na lista */
-:deep(.row-name) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Lista compacta: foto 56px, margem em coluna própria e nada partido no meio */
 .tab-content :deep(.row-icon-wrap),
 .tab-content :deep(.receita-mini-preview),
 .tab-content :deep(.recipe-icon) { width: 48px; height: 48px; padding: 0; border-radius: var(--r-md); }
-.tab-content :deep(.row-name) { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Nome da receita inteiro: quebra entre palavras, sem clamp/reticências */
+.tab-content :deep(.row-name) { white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 .tab-content :deep(.row-sub) { column-gap: 12px; row-gap: 0; }
 .tab-content :deep(.row-sub > *) { white-space: nowrap; }
 .rec-margem { display: inline-block; min-width: 44px; text-align: right; white-space: nowrap; font-size: var(--fs-xl); font-weight: 800; }
 /* Altura igual nos cartões, mesmo quando Venda desce de linha */
 .tab-content :deep(.list-row) { min-height: 68px; }
-/* Rendimento com − e + (o campo continua aceitando digitação) */
+/* Rendimento com − e +: Stepper variante rendimento */
 .rec-fisico { grid-template-columns: 118px minmax(0, 1fr); gap: 8px; }
-.rec-passo { display: flex; align-items: stretch; border: 1px solid var(--border2); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
-.rec-passo .input { flex: 1; min-width: 0; border: 0; border-radius: 0; text-align: center; }
-.rec-passo button { width: 36px; min-height: 48px; flex-shrink: 0; border: 0; background: transparent; color: var(--accent); font-size: var(--fs-5xl); line-height: 1; }
-.rec-passo button:active { background: var(--accent-soft); }
-.rec-passo button:disabled { opacity: .35; }
-.rec-passo .input { padding-inline: 2px; }
 .rec-fisico .rec-unidades { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .rec-fisico .rec-unidades .unit-pill { min-width: 0; width: 100%; padding-inline: 0; }
 /* Chips rolam de lado: a borda direita esmaece; a folga no fim deixa o último aparecer inteiro */
@@ -2720,47 +2718,6 @@ async function excluirDireto(r) {
 }
 .rec-chips::-webkit-scrollbar { display: none; }
 .rec-chips > * { flex-shrink: 0; white-space: nowrap; }
-.modo-leitura .fg-nome { display: none; }
-.modo-leitura .rec-topo { margin-bottom: 10px; }
-.modo-leitura .rec-foto { width: 52px; height: 52px; }
-.modo-leitura .rec-pane .fg { margin-bottom: 12px; }
-.modo-leitura .rec-passo { border-color: transparent; background: transparent; }
-.modo-leitura .rec-passo button { display: none; }
-.modo-leitura .rec-passo .input { text-align: left; padding-inline: 0; font-weight: 700; }
-.modo-leitura .rec-unidades { display: block; }
-.modo-leitura .forma-select { display: none; }
-.rec-nao-salvo { display: table; margin-top: 2px; font-family: var(--font); line-height: 1.3; }
-
-/* Leitura da aba Básico: ficha com tudo alinhado à esquerda,
-   rótulo pequeno em cima e valor forte logo abaixo, na mesma coluna */
-.modo-leitura #rec-pane-basico { padding: 16px; text-align: left; }
-.modo-leitura #rec-pane-basico .rec-topo { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
-.modo-leitura #rec-pane-basico .rec-foto { width: 56px; height: 56px; border-radius: var(--r-md); }
-.modo-leitura #rec-pane-basico .rec-nome strong { font-size: var(--fs-2xl); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.modo-leitura #rec-pane-basico .fg-nome { display: none; }
-.modo-leitura #rec-pane-basico .fg { margin: 0 0 14px; text-align: left; }
-.modo-leitura #rec-pane-basico .fg:last-child { margin-bottom: 2px; }
-.modo-leitura #rec-pane-basico .label { display: block; margin: 0 0 3px; color: var(--text-faint); text-align: left; }
-.modo-leitura #rec-pane-basico .lbl { display: block; }
-.modo-leitura #rec-pane-basico .option-card.active,
-.modo-leitura #rec-pane-basico .chip.active,
-.modo-leitura #rec-pane-basico .unit-pill.active { text-align: left; white-space: nowrap; }
-.modo-leitura #rec-pane-basico .option-card.active .option-ico { display: none; }
-.modo-leitura #rec-pane-basico .option-card.active .option-label { white-space: nowrap; }
-.modo-leitura #rec-pane-basico .rec-fisico { display: block; }
-.modo-leitura #rec-pane-basico .rec-passo .input,
-.modo-leitura #rec-pane-basico #rec-peso { width: auto; padding-inline: 0; text-align: left; font-size: var(--fs-lg); font-weight: 700; color: var(--ink); }
-.modo-leitura #rec-pane-basico :deep(.aj) { display: none; }
-
-.modo-leitura #rec-pane-basico .unit-pill.active { padding: 0; }
-.modo-leitura #rec-pane-basico .forma-linha { padding: 0; border: 0; background: transparent; }
-.modo-leitura #rec-pane-basico .forma-linha img { width: 44px; height: 44px; border-radius: var(--r-md); }
-.modo-leitura #rec-pane-basico .forma-linha-info > i { display: none; }
-.modo-leitura #rec-pane-basico .forma-linha-info strong { font-size: var(--fs-lg); color: var(--ink); white-space: nowrap; }
-
-.modo-leitura #rec-pane-basico .rec-unidades { display: block; text-align: left; }
-.modo-leitura #rec-pane-basico .unit-pill.active { display: block; width: auto; padding: 0; text-align: left; }
-
 /* Venda à direita, margem embaixo: nada corta na linha */
 .rec-direita { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .rec-venda { white-space: nowrap; font-size: var(--fs-lg); font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }

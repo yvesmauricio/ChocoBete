@@ -46,14 +46,14 @@ const qtd = (r) => Number(props.qtds[r._textoSabor] || 0)
 .sl-row--ativo { border-color: var(--accent); background: var(--accent-soft); }
 /* Nome e selo "Folha" na mesma linha; só quebra se o nome for muito longo */
 .sl-info { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
-.sl-nome { font-weight: 700; font-size: var(--fs-md); color: var(--ink); overflow-wrap: anywhere; line-height: 1.25; }
+.sl-nome { font-weight: 700; font-size: var(--fs-md); color: var(--ink); overflow-wrap: break-word; line-height: 1.25; }
 .sl-folha { flex-shrink: 0; padding: 1px 8px; border-radius: var(--r-full); background: var(--accent-soft); border: 1px solid var(--rose-border); color: var(--accent); font-size: var(--fs-2xs); font-weight: 700; }
 .sl-row--ativo .sl-folha { background: var(--surface); }
 .sl-ctrl { display: flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 2px; border-radius: var(--r-xl); background: var(--bg); border: 1px solid var(--border); }
-.sl-btn { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); font-size: var(--fs-3xl); font-weight: 700;  cursor: pointer; }
+.sl-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); font-size: var(--fs-3xl); font-weight: 700;  cursor: pointer; }
 .sl-btn:disabled { opacity: .35; cursor: default; }
 .sl-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-.sl-input { width: 40px; border: 0; background: transparent; text-align: center; font-family: var(--mono); font-weight: 800; font-size: var(--fs-xl); color: var(--ink); padding: 0; appearance: none; -moz-appearance: textfield; }
+.sl-input { width: 40px; min-height: 44px; border: 0; background: transparent; text-align: center; font-family: var(--mono); font-weight: 800; font-size: var(--fs-xl); color: var(--ink); padding: 0; appearance: none; -moz-appearance: textfield; }
 .sl-input::-webkit-outer-spin-button, .sl-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .sl-input:focus { outline: none; }
 </style>

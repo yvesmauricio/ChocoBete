@@ -78,22 +78,22 @@ const limitar = (v) => Math.min(props.porFolha, Math.max(1, Number.parseInt(v, 1
 
 <style scoped>
 .fm { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
-.fm-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.fm-hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
 .fm-nome { min-width: 0; flex: 1; display: flex; align-items: center; gap: 2px; }
-.fm-nome-txt { min-width: 0; font-size: var(--fs-sm); font-weight: 800; color: var(--ink); line-height: 1.2; overflow-wrap: anywhere; }
-.fm-ajuda { flex-shrink: 0; width: 32px; height: 32px; border: 0; background: transparent; color: var(--muted); font-size: var(--fs-lg); cursor: pointer; }
+.fm-nome-txt { min-width: 0; font-size: var(--fs-sm); font-weight: 800; color: var(--ink); line-height: 1.2; overflow-wrap: break-word; }
+.fm-ajuda { flex-shrink: 0; width: 44px; height: 44px; min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--muted); font-size: var(--fs-lg); cursor: pointer; }
 
 .fm-inicio { flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-xl); background: var(--accent-soft); }
 .fm-inicio-rot { padding: 0 4px 0 8px; font-size: var(--fs-xs); font-weight: 800; color: var(--ink); }
-.fm-mais-menos { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); font-size: var(--fs-2xl); font-weight: 700;  cursor: pointer; }
+.fm-mais-menos { width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); font-size: var(--fs-2xl); font-weight: 700;  cursor: pointer; }
 .fm-mais-menos:disabled { opacity: .35; cursor: default; }
 .fm-mais-menos:focus-visible, .fm-limpar:focus-visible, .fm-nav-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-.fm-inicio-num { width: 34px; border: 0; background: transparent; text-align: center; font-family: var(--mono); font-weight: 800; font-size: var(--fs-lg); color: var(--ink); padding: 0; appearance: none; -moz-appearance: textfield; }
+.fm-inicio-num { width: 34px; min-height: 44px; border: 0; background: transparent; text-align: center; font-family: var(--mono); font-weight: 800; font-size: var(--fs-lg); color: var(--ink); padding: 0; appearance: none; -moz-appearance: textfield; }
 .fm-inicio-num::-webkit-outer-spin-button, .fm-inicio-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .fm-inicio-num:focus { outline: none; }
 
 .fm-contagem { flex-shrink: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--ink); }
-.fm-limpar { min-height: 32px; border: 0; background: transparent; color: var(--accent); font-size: var(--fs-xs); font-weight: 800; text-decoration: underline; cursor: pointer; }
+.fm-limpar { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--accent); font-size: var(--fs-xs); font-weight: 800; text-decoration: underline; cursor: pointer; }
 
 .fm-legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 10px; background: var(--cream); border-bottom: 1px solid var(--border); }
 .fm-leg { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); color: var(--muted); }
@@ -122,6 +122,6 @@ const limitar = (v) => Math.min(props.porFolha, Math.max(1, Number.parseInt(v, 1
 .fm-cel-txt { padding: 1px; font-size: 5px; line-height: 1.1; color: var(--surface); text-align: center; word-break: break-word; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 .fm-nav { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px 6px; font-size: var(--fs-xs); color: var(--muted); }
-.fm-nav-btn { min-width: 40px; min-height: 36px; border: 0; background: transparent; color: var(--accent); font-size: var(--fs-3xl); cursor: pointer; }
+.fm-nav-btn { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--accent); font-size: var(--fs-3xl); cursor: pointer; }
 .fm-nav-btn:disabled { opacity: .3; cursor: default; }
 </style>

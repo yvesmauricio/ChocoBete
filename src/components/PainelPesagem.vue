@@ -102,7 +102,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 <style src="../assets/producao-pesagem.css"></style>
 <style scoped>
 .pp-overlay { position: fixed; inset: 0; z-index: calc(var(--z-modal) + 500); display: flex; align-items: flex-end; justify-content: center; background: rgba(43,21,22,.55); }
-.pp-sheet { width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--bg); animation: slideUp .25s var(--t-spring); }
+.pp-sheet { width: 100%; max-width: 430px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--bg); animation: slideUp .25s var(--t-spring); }
 .pp-hdr { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 12px; }
 .pp-hdr-txt { min-width: 0; }
 .pp-hdr-txt h3 { margin: 0; font: 400 var(--fs-5xl)/1.15 var(--font-display); color: var(--brown-dark); font-synthesis: none; }

@@ -11,9 +11,11 @@
           <li v-for="(i, idx) in itens" :key="idx">
             <span class="ep-nome"><b>{{ i.nome }}</b><small>{{ reais(subtotal(i)) }}</small></span>
             <template v-if="!motivoBloqueio">
-              <button type="button" :aria-label="`Menos ${i.nome}`" :disabled="i.qtd <= 1" @click="mudarQtd(i, -1)">−</button>
-              <span class="ep-qtd">{{ i.qtd }}</span>
-              <button type="button" :aria-label="`Mais ${i.nome}`" @click="mudarQtd(i, 1)">+</button>
+              <!-- model-value (não v-model): definirQtd lê o preço unitário
+                   da quantidade antiga antes de gravar a nova -->
+              <Stepper :model-value="i.qtd" :min="1" :max="QTD_MAXIMA" editavel="inteiro" repetir
+                :rotulo="i.nome" @change="novo => definirQtd(i, novo)"
+                @invalido="({ motivo, atual }) => avisarQtd(i, motivo, atual)" />
               <button type="button" :aria-label="`Remover ${i.nome}`" :disabled="itens.length === 1" @click="itens.splice(idx, 1)">🗑</button>
             </template>
             <span v-else class="ep-qtd">{{ i.qtd }}×</span>
@@ -48,6 +50,8 @@ import { ref, computed, onMounted } from 'vue'
 import { useStore } from '../../store.js'
 import { carregarConfigCardapio, carregarConfigOutroCardapio, montarItensCardapio } from '../../composables/useCardapio.js'
 import { fiadoQuitado as ehFiadoQuitado, fiadoAberto as ehFiadoAberto } from '../../modules/fiadoRegras.js'
+import { QTD_MAXIMA } from '../../modules/quantidadeStepper.js'
+import Stepper from '../ui/Stepper.vue'
 
 const props = defineProps({
   pedido: { type: Object, required: true },
@@ -80,12 +84,27 @@ const motivoBloqueio = computed(() => {
 
 const precoUnit = (i) => i.preco != null ? Number(i.preco) : (Number(i.qtd) > 0 ? Number(i.subtotal || 0) / Number(i.qtd) : 0)
 const subtotal = (i) => i.subtotal != null ? Number(i.subtotal) : precoUnit(i) * Number(i.qtd || 0)
-function mudarQtd(i, delta) {
+
+// Stepper único: segurar −/+ repete; tocar no número digita a quantidade.
+function definirQtd(i, nova) {
   const unit = precoUnit(i)
-  i.qtd = Number(i.qtd) + delta
+  i.qtd = nova
   i.subtotal = cent(unit * i.qtd)
   if (i.qtdPronta > i.qtd) i.qtdPronta = i.qtd
   delete i.prontasKit // as trufas prontas do kit precisam ser marcadas de novo
+}
+function mudarQtd(i, delta) {
+  const nova = Number(i.qtd) + delta
+  if (nova < 1 || nova > QTD_MAXIMA) return false
+  definirQtd(i, nova)
+  return nova > 1 && nova < QTD_MAXIMA
+}
+// Quantidade digitada zero/inválida: o Stepper mantém o valor e avisa aqui —
+// nunca remove o item em silêncio (remover é a lixeira, explícita).
+function avisarQtd(i, motivo, atual) {
+  s.notify(motivo === 'abaixoMin'
+    ? `Quantidade zero não remove ${i.nome} — mantive ${atual}. Para tirar do pedido, use a lixeira.`
+    : `Quantidade inválida para ${i.nome} — mantive ${atual}. Digite um número inteiro de 1 a ${QTD_MAXIMA}.`, 'warning')
 }
 function adicionar() {
   const c = catalogo.value.find(x => x.uuid === novo.value)
@@ -127,10 +146,10 @@ onMounted(async () => {
 
 <style scoped>
 .ep-ov { position: fixed; inset: 0; z-index: var(--z-popover); display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
-.ep { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--surface); }
+.ep { width: 100%; max-width: 430px; max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--surface); }
 header { display: flex; justify-content: space-between; align-items: center; }
 h3 { margin: 0; }
-button { min-width: 44px; min-height: 44px; border: 1px solid var(--border2); border-radius: var(--r-sm); background: var(--surface); color: var(--brown); font-weight: 800; }
+button { min-width: 44px; min-height: 44px; border: 1px solid var(--border2); border-radius: var(--r-sm); background: var(--surface); color: var(--brown); font-weight: 800; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 button:disabled { opacity: .35; }
 .ep-aviso { margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--orange-bg); color: var(--orange); font-weight: 700; }
 .ep-itens { list-style: none; margin: 0; padding: 0; }

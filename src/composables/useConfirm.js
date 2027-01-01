@@ -9,12 +9,17 @@ const state = reactive({
   type: 'danger',          // 'danger' | 'warning' | 'primary'
   confirmLabel: 'Confirmar',
   cancelLabel: 'Cancelar',
+  alternativaLabel: '',    // diálogo de ESCOLHA: segunda opção substantiva
   campoData: null,         // { rotulo, valor, max }: campo de data opcional
   resolve: null,
   historyToken: null
 })
 
 export function useConfirm() {
+  // Confirmação comum resolve true/false. Diálogo de ESCOLHA (opts.alternativaLabel)
+  // resolve true (confirmLabel), 'alternativa' (alternativaLabel) ou false —
+  // e false é a saída NEUTRA (cancelLabel, tocar fora ou voltar do Android):
+  // quem chama não grava nada nesse caso.
   function ask(message, opts = {}) {
     return new Promise(resolve => {
       state.visible     = true
@@ -24,6 +29,7 @@ export function useConfirm() {
       state.type        = opts.type         || 'danger'
       state.confirmLabel = opts.confirmLabel || 'Confirmar'
       state.cancelLabel  = opts.cancelLabel  || 'Cancelar'
+      state.alternativaLabel = opts.alternativaLabel || ''
       state.campoData   = opts.campoData    || null
       state.resolve     = resolve
       state.historyToken = pushOverlayHistory(() => {

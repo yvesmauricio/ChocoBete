@@ -12,28 +12,32 @@
 
     <!-- ══ MODO ADMIN ═══════════════════════════════════════════ -->
     <template v-if="perfilInfo?.tipo === 'admin'">
+      <!-- Admin temporário (aparelho vendedor): faixa fixa fora da área que
+           rola, visível em qualquer tela do Admin, com a saída sempre à mão —
+           nunca entregar o aparelho da Bete ainda em Admin sem perceber. -->
+      <div v-if="modoAdminTemporario" class="admin-temp-faixa" role="status">
+        <span class="admin-temp-txt"><i class="fas fa-lock-open" aria-hidden="true"></i> Modo Admin temporário</span>
+        <button type="button" class="admin-temp-sair" @click="voltarParaVendas">Sair</button>
+      </div>
       <!-- Cabeçalho SaaS limpo: cada tela traz só título (+ voltar nas
            secundárias) e sync discreto (TelaHeader/CabecalhoAcoes).
-           Logo/empresa só no Painel. Ao rolar, .main--rolando encolhe
-           o cabeçalho fixo e mostra a divisória (main.css). -->
+           Logo/empresa só no Painel. Ao rolar, .main--rolando só mostra
+           a divisória do cabeçalho fixo, sem mudar a altura (main.css). -->
       <main ref="mainEl" class="main" :data-nav="s.navDir" @scroll.passive="aoRolarMain">
-        <TabReceitas     v-if="abasVisitadas.receitas" v-show="abaVisivel === 'receitas'" />
-        <TabProducao     v-if="abasVisitadas.producao" v-show="abaVisivel === 'producao'" />
-        <TabPainel       v-if="abasVisitadas.painel" v-show="abaVisivel === 'painel'" :modulos="perfilInfo.modulos" />
-        <TabInsumos      v-if="abasVisitadas.insumos" v-show="abaVisivel === 'insumos'" />
-        <TabInteligencia v-if="abasVisitadas.inteligencia" v-show="abaVisivel === 'inteligencia'" />
-        <TabFinanceiro   v-if="abasVisitadas.financeiro" v-show="abaVisivel === 'financeiro'" />
-        <TabCozinha      v-if="abasVisitadas.cozinha" v-show="abaVisivel === 'cozinha'" />
-        <TabBriefing     v-if="abasVisitadas.briefing" v-show="abaVisivel === 'briefing'" />
-        <TabClientes     v-if="abasVisitadas.clientes" v-show="abaVisivel === 'clientes'" />
-        <TabAjustes      v-if="abasVisitadas.ajustes" v-show="abaVisivel === 'ajustes'" />
-        <TabEtiquetas    v-if="abasVisitadas.etiquetas" v-show="abaVisivel === 'etiquetas'" />
-        <TabCardapio
-          v-if="abasVisitadas.cardapio || abasVisitadas.pedidos || abasVisitadas.kits"
-          v-show="abaVisivel === 'cardapio'"
-          :abrir-pedidos="s.tab === 'pedidos'"
-          :forcar-edicao="s.forcarEdicaoCardapio"
-        />
+        <TabReceitas     v-if="abasVisitadas.receitas" v-show="s.tab === 'receitas'" />
+        <TabProducao     v-if="abasVisitadas.producao" v-show="s.tab === 'producao'" />
+        <TabPainel       v-if="abasVisitadas.painel" v-show="s.tab === 'painel'" :modulos="perfilInfo.modulos" />
+        <TabInsumos      v-if="abasVisitadas.insumos" v-show="s.tab === 'insumos'" />
+        <TabInteligencia v-if="abasVisitadas.inteligencia" v-show="s.tab === 'inteligencia'" />
+        <TabFinanceiro   v-if="abasVisitadas.financeiro" v-show="s.tab === 'financeiro'" />
+        <TabCozinha      v-if="abasVisitadas.cozinha" v-show="s.tab === 'cozinha'" />
+        <TabBriefing     v-if="abasVisitadas.briefing" v-show="s.tab === 'briefing'" />
+        <TabClientes     v-if="abasVisitadas.clientes" v-show="s.tab === 'clientes'" />
+        <TabAjustes      v-if="abasVisitadas.ajustes" v-show="s.tab === 'ajustes'" />
+        <TabEtiquetas    v-if="abasVisitadas.etiquetas" v-show="s.tab === 'etiquetas'" />
+        <TabCardapio     v-if="abasVisitadas.cardapio" v-show="s.tab === 'cardapio'" />
+        <TabPedidos      v-if="abasVisitadas.pedidos" v-show="s.tab === 'pedidos'" />
+        <TabKits         v-if="abasVisitadas.kits" v-show="s.tab === 'kits'" />
       </main>
 
       <AppNav :modulos="perfilInfo.modulos" />
@@ -95,6 +99,7 @@
         :key="s.toast.id"
         class="toast"
         :class="[`toast-${s.toast.tipo}`, { 'toast--sutil': perfilInfo?.tipo === 'caderneta' }]"
+        :role="s.toast.tipo === 'error' ? 'alert' : 'status'"
       >
         {{ s.toast.msg }}
       </div>
@@ -121,10 +126,12 @@
 import { onMounted, onUnmounted, reactive, computed, ref, provide, watch, nextTick } from 'vue'
 import { useStore } from './store.js'
 import { useAndroidBackGuard } from './composables/useAndroidBackGuard.js'
-import { ABAS_PAINEL } from './modules/navegacao.js'
+import { useVoltarAndroid } from './composables/useVoltarAndroid.js'
+import { garantirSentinelaVoltar } from './composables/overlayHistory.js'
 import { tentarReconectarSilenciosamente, iniciarRenovacaoPorToque } from './services/googleDriveBackup.js'
 import { iniciarMonitorPedidosSite } from './services/pedidosSite.js'
 import { sincronizarProducaoAgendada } from './services/producaoAgendada.js'
+import { sincronizarServidorSePiloto } from './services/syncServidor.js'
 import AppNav         from './components/AppNav.vue'
 import ConfirmDialog  from './components/ConfirmDialog.vue'
 import AtualizacaoBanner from './components/AtualizacaoBanner.vue'
@@ -133,7 +140,7 @@ import AparelhoSheet  from './components/AparelhoSheet.vue'
 import { aparelho, aparelhoCarregado, carregarAparelho } from './store/aparelho.js'
 import {
   TabReceitas, TabProducao, TabPainel, TabInsumos, TabInteligencia, TabFinanceiro,
-  TabCozinha, TabAjustes, TabBriefing, TabEtiquetas, TabCardapio, TabCaderneta, TabVendasConsulta, TabClientes
+  TabCozinha, TabAjustes, TabBriefing, TabEtiquetas, TabCardapio, TabPedidos, TabKits, TabCaderneta, TabVendasConsulta, TabClientes
 } from './views/abasAsync.js'
 
 const s = useStore()
@@ -180,15 +187,8 @@ const perfilInfo = computed(() => {
 // Ao sair do perfil (volta pra seleção), zera: o próximo perfil começa leve.
 const abasVisitadas = reactive({})
 
-// 'Montar Kits' e 'Pedidos' são painéis (modais) que vivem dentro do componente do Cardápio.
-// Antes, abrir um deles mostrava o Cardápio inteiro e só depois o painel por cima.
-// Agora, enquanto o painel está aberto, a tela que aparece por baixo é a de ORIGEM
-// (Painel, Cardápio...), então a pessoa vê só: tela onde estava → painel.
-const abaVisivel = computed(() => {
-  if (!ABAS_PAINEL.includes(s.tab)) return s.tab
-  const origem = s.abaAnterior
-  return origem && !ABAS_PAINEL.includes(origem) ? origem : 'painel'
-})
+// Pedidos e Montar Kits são telas próprias (TabPedidos/TabKits), como
+// qualquer aba: a visível é sempre s.tab, sem tela de origem por baixo.
 
 watch([() => s.tab, perfilInfo], ([tab, info]) => {
   if (info?.tipo !== 'admin') {
@@ -196,17 +196,22 @@ watch([() => s.tab, perfilInfo], ([tab, info]) => {
     return
   }
   abasVisitadas[tab] = true
-  abasVisitadas[abaVisivel.value] = true // a tela de origem precisa estar montada atrás do painel
 }, { immediate: true })
 
-watch(() => s.solicitacaoPublicacaoCardapio, (solicitacao) => {
-  if (solicitacao && perfilInfo.value?.tipo === 'admin') abasVisitadas.cardapio = true
+// Pedidos pro Cardápio que NÃO trocam de aba ('novo-pedido' do FAB do
+// Painel, 'publicar' de Receitas): monta o Cardápio escondido mesmo sem
+// a pessoa ter passado por ele — ele consome o pedido uma vez e abre a
+// tela cheia de balcão / publica, sem cair na lista antes.
+watch(() => s.pedidoNavegacao, (pedido) => {
+  if (pedido?.destino === 'cardapio'
+    && (pedido.modo === 'novo-pedido' || pedido.modo === 'publicar')
+    && perfilInfo.value?.tipo === 'admin') abasVisitadas.cardapio = true
 })
 
 // Rolagem: todas as telas dividem o mesmo <main>. Trocar de aba sempre
 // volta ao início da tela (pedido do Yves, vale pro app inteiro).
 const mainEl = ref(null)
-// Cabeçalho encolhe ao rolar: classe direto no <main> (sem re-render),
+// Divisória do cabeçalho ao rolar: classe direto no <main> (sem re-render),
 // com histerese (liga >24px, desliga <4px) pra não piscar no limiar.
 function aoRolarMain() {
   const el = mainEl.value
@@ -220,7 +225,7 @@ function voltarAoInicio() {
     document.querySelectorAll('.modal-body, .vc-corpo, .tp-corpo').forEach(el => { el.scrollTop = 0 })
   })
 }
-watch(abaVisivel, voltarAoInicio)
+watch(() => s.tab, voltarAoInicio)
 // Abas internas (Financeiro, Vendas, Pedidos, receita etc.): qualquer
 // toque numa aba volta a rolagem ao início depois da troca.
 function aoTocarAba(e) {
@@ -307,14 +312,12 @@ watch(() => aparelho.value?.papel, (novo, antigo) => {
 })
 
 // Atalho de perfil do PAINEL (fora dos cabeçalhos, onde cortava título/resumo).
-// Aparelho Admin: abre as vendas em somente consulta. Vendedor no modo Admin
-// temporário: "Sair do Admin" no mesmo cartão do Painel — nunca fica preso,
-// o Painel é a tela inicial do Admin.
+// Aparelho Admin: abre as vendas em somente consulta. No modo Admin
+// temporário do aparelho vendedor quem sai é a faixa fixa no topo de
+// qualquer tela — sem repetir a saída num cartão do Painel.
 const atalhoPerfil = computed(() => {
   if (!aparelho.value || perfil.value !== 'ym') return null
-  if (aparelho.value.papel === 'vendedor') {
-    return { label: 'Sair do Admin', descricao: 'Voltar para as vendas', icone: 'fa-arrow-right-from-bracket', acao: voltarParaVendas }
-  }
+  if (aparelho.value.papel === 'vendedor') return null
   const nome = s.perfis.bete.nome || 'Bete'
   return {
     label: `Vendas da ${nome}`,
@@ -350,6 +353,7 @@ const onVisibilityChange = async () => {
     return
   }
   if (document.visibilityState === 'visible') {
+    sincronizarPiloto()
     if (perfilInfo.value?.tipo === 'admin') {
       await s.iniciarSync()
     } else if (perfilInfo.value?.tipo === 'consulta') {
@@ -362,8 +366,12 @@ const onVisibilityChange = async () => {
   }
 }
 
+// Piloto offline-first (etapa 3): só roda se ligado neste aparelho; o Drive
+// continua em paralelo. Falha aqui não bloqueia nada — a fila fica guardada.
+const sincronizarPiloto = () => { sincronizarServidorSePiloto().catch(() => {}) }
+
 // Voltou a internet: envia o que ficou pendente enquanto estava offline.
-const onOnline = () => { if (s.hasLocalChanges) s.syncImediato() }
+const onOnline = () => { if (s.hasLocalChanges) s.syncImediato(); sincronizarPiloto() }
 
 // Impede que o botão/gesto "Voltar" do Android feche o app de primeira —
 // o primeiro toque navega para a aba inicial; só sai do app a partir dela.
@@ -373,6 +381,13 @@ useAndroidBackGuard({
   tabInicial: 'painel',
   voltar: () => s.voltar(),
 })
+// Editar nome/tipo do aparelho é tela sobreposta: "Voltar" cancela a edição.
+// (Na 1ª configuração não há para onde voltar, então não registra.)
+useVoltarAndroid(computed(() => editandoAparelho.value), () => { editandoAparelho.value = false })
+// Fora do Painel sempre há sentinela: mesmo que um "Voltar" no Painel a tenha
+// consumido (próximo sairia do app), trocar de aba rearma para o "Voltar"
+// desfazer um passo de navegação em vez de sair.
+watch(() => s.tab, (t) => { if (t !== 'painel') garantirSentinelaVoltar() })
 
 // Pedidos feitos no site: o app confere o servidor enquanto está aberto. Sem a chave do
 // servidor em Ajustes isto não faz nada. Pedido novo vira aviso + vai pro Drive (outros aparelhos).
@@ -411,6 +426,7 @@ onMounted(async () => {
   await s.init()
   await carregarAparelho()
   await entrarConformeAparelho()
+  sincronizarPiloto()
   tentarReconectarSilenciosamente()
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('online', onOnline)
@@ -449,6 +465,27 @@ onUnmounted(() => {
    O timer é arrastável — se o usuário mover para a direita pode colidir
    com o FAB, mas só se arrastar intencionalmente.
 ──────────────────────────────────────────────────────────────── */
+
+/* ── Faixa do Admin temporário ─────────────────────────────
+   Fora do <main> que rola: fica fixa no topo em qualquer tela do
+   Admin. Uma linha só em 360px; Sair com alvo de 44px. */
+.admin-temp-faixa {
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: max(6px, env(safe-area-inset-top)) 12px 6px 16px;
+  background: var(--ink); color: var(--surface);
+}
+.admin-temp-txt {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+  font-size: var(--fs-md); font-weight: 800; white-space: nowrap;
+}
+.admin-temp-sair {
+  flex-shrink: 0; min-height: 44px; padding: 0 18px;
+  border: 1px solid var(--surface); border-radius: var(--r-full);
+  background: transparent; color: var(--surface);
+  font-family: var(--font); font-size: var(--fs-md); font-weight: 800; cursor: pointer;
+}
+.admin-temp-sair:active { transform: scale(.96); }
 
 /* ── FAB ─────────────────────────────────────────────────── */
 .fab {

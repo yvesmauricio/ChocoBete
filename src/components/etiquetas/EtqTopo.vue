@@ -2,9 +2,7 @@
   <div class="et-topo">
     <!-- Linha 1: voltar + título completo à esquerda, folha em uso à direita (nada corta com "…") -->
     <div class="et-linha1">
-      <button type="button" class="et-voltar" aria-label="Voltar" @click="s.voltar()">
-        <i class="fas fa-arrow-left" aria-hidden="true"></i>
-      </button>
+      <BotaoVoltar @voltar="s.voltar()" />
       <h2 class="et-titulo">Etiquetas</h2>
       <button type="button" class="et-folha" :aria-label="`Folha em uso: ${folhaNome}. Trocar folha`" @click="emit('trocar-folha')">
         <span class="et-folha-mini" v-html="folhaMiniatura" aria-hidden="true"></span>
@@ -35,6 +33,7 @@
 <script setup>
 import { useStore } from '../../store.js'
 import CabecalhoAcoes from '../CabecalhoAcoes.vue'
+import BotaoVoltar from '../BotaoVoltar.vue'
 
 defineProps({
   passos: { type: Array, required: true },          // [{ id, label }]
@@ -52,39 +51,33 @@ const s = useStore()
 .et-topo {
   position: sticky; top: 0; z-index: 20;
   padding: max(14px, env(safe-area-inset-top)) 16px 6px;
-  background: var(--bg); border-bottom: 1px solid transparent;
-  transition: padding .18s ease, border-color .18s ease;
+  background: var(--bg); border-bottom: 1px solid transparent; isolation: isolate;
 }
 .et-linha1 { display: flex; align-items: center; gap: 4px; min-height: 44px; }
-.et-voltar {
-  display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin-left: -10px;
-  border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: var(--fs-xl); cursor: pointer;
-}
-.et-voltar:active { background: var(--accent-soft); }
-.et-voltar:focus-visible, .et-folha:focus-visible, .et-passo:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-.et-titulo { flex-shrink: 0; margin: 0; font-size: var(--fs-4xl); font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; transition: font-size .18s ease; }
-:global(.main--rolando) .et-topo { padding-top: max(9px, env(safe-area-inset-top)); border-bottom-color: var(--border); }
-:global(.main--rolando) .et-titulo { font-size: var(--fs-3xl); }
-@media (prefers-reduced-motion: reduce) { .et-topo, .et-titulo { transition: none; } }
+.et-folha:focus-visible, .et-passo:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.et-titulo { flex-shrink: 0; margin: 0; font-size: var(--fs-4xl); font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+/* Ao rolar só a divisória aparece: altura constante, sem deslocar a barra. */
+:global(.main--rolando) .et-topo { border-bottom-color: var(--border); box-shadow: 0 6px 14px rgba(95,45,47,.07); }
 
 /* Pílula da folha: o nome quebra de linha em vez de ser cortado */
 .et-folha {
   margin-left: auto; min-width: 0; display: flex; align-items: center; gap: 6px;
-  min-height: 36px; padding: 4px 10px; border: 1px solid var(--rose-border); border-radius: var(--r-lg);
+  min-height: 44px; padding: 4px 10px; border: 1px solid var(--rose-border); border-radius: var(--r-lg);
   background: var(--accent-soft); color: var(--ink); cursor: pointer; text-align: left;
 }
 .et-folha:active { background: var(--accent-soft); }
 .et-folha i { flex-shrink: 0; color: var(--accent); font-size: var(--fs-xs); }
 .et-folha-mini { width: 16px; flex-shrink: 0; line-height: 0; }
 .et-folha-mini :deep(svg) { display: block; width: 100%; height: auto; }
-.et-folha-nome { min-width: 0; font-size: var(--fs-xs); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.et-folha-nome { min-width: 0; font-size: var(--fs-xs); font-weight: 800; line-height: 1.15; overflow-wrap: break-word; }
 @media (max-width: 400px) { .et-folha-mini { display: none; } }
 
 .et-passos { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding-top: 2px; }
 .et-sep { color: var(--border2); font-size: var(--fs-2xs); flex-shrink: 0; }
 .et-passo {
-  flex: 0 1 auto; min-width: 0; min-height: 32px; padding: 0 8px; border: 0; border-radius: var(--r-lg);
-  background: transparent; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; cursor: pointer;
+  flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: var(--r-lg);
+  background: transparent; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; line-height: 1.2;
+  white-space: normal; overflow-wrap: break-word; cursor: pointer;
 }
 .et-passo:disabled { cursor: default; opacity: .55; }
 .et-passo.is-feito { color: var(--accent); }

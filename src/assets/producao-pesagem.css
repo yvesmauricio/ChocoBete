@@ -7,7 +7,7 @@
 .pr-item + .pr-item { border-top: 1px solid var(--border); }
 .pr-linha { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 60px; padding: 14px 18px; box-sizing: border-box; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; }
 button.pr-linha { cursor: pointer; }
-.pr-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xl); font-weight: 700; line-height: 1.3; color: var(--brown-dark); overflow-wrap: anywhere; }
+.pr-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xl); font-weight: 700; line-height: 1.3; color: var(--brown-dark); overflow-wrap: break-word; }
 .pr-nome small { font-size: var(--fs-sm); font-weight: 500; line-height: 1.4; color: var(--ink-soft); }
 .pr-qtd { flex: none; font-size: var(--fs-3xl); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--brown-dark); }
 .pr-cartao--choco { background: var(--brown-dark); border-color: var(--brown-dark); }

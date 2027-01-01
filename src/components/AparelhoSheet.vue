@@ -4,8 +4,7 @@
       <div class="ap-folha" role="dialog" aria-modal="true" aria-label="Este aparelho">
         <div class="ap-topo">
           <div class="ap-topo-txt">
-            <div class="ap-rot">Este aparelho</div>
-            <div class="ap-nome">{{ aparelho?.nome }}</div>
+            <div class="ap-nome">{{ aparelho?.nome || 'Este aparelho' }}</div>
           </div>
           <span class="ap-papel"><i class="fas fa-book-open"></i> Vendedor</span>
           <button class="ap-x" aria-label="Fechar" @click="emit('fechar')"><i class="fas fa-xmark"></i></button>
@@ -32,6 +31,8 @@
             </button>
             <p class="ap-dica">Sincronizar junta o que está aqui com o que está no Drive. Nada é apagado.</p>
           </div>
+
+          <SyncServidorPiloto />
 
           <!-- Nível de risco: só com o PIN do Admin -->
           <div class="ap-card ap-card--admin">
@@ -85,9 +86,13 @@
 import { ref, computed, onMounted } from 'vue'
 import { useStore } from '../store.js'
 import PinDialog from './PinDialog.vue'
+import SyncServidorPiloto from './SyncServidorPiloto.vue'
 import { aparelho, temPin } from '../store/aparelho.js'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 
 const emit = defineEmits(['fechar', 'abrir-admin', 'editar-aparelho'])
+// "Voltar" do Android fecha a folha (o PinDialog por cima fecha antes).
+useVoltarAndroid(ref(true), () => emit('fechar'))
 const s = useStore()
 
 const liberado = ref(false)
@@ -147,17 +152,16 @@ const ultimaSync = computed(() => {
 }
 @keyframes ap-fade { from { opacity: 0 } to { opacity: 1 } }
 .ap-folha {
-  width: 100%; max-width: 560px; max-height: 90vh; display: flex; flex-direction: column; font-family: var(--font);
+  width: 100%; max-width: 430px; max-height: 90vh; display: flex; flex-direction: column; font-family: var(--font);
   background: var(--bg); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: 0 -10px 40px rgba(43,21,22, .25);
   animation: ap-sobe .22s cubic-bezier(.34, 1.3, .64, 1);
 }
 @keyframes ap-sobe { from { transform: translateY(40px); opacity: .6 } to { transform: none; opacity: 1 } }
-@media (min-width: 700px) { .ap-ov { align-items: center; } .ap-folha { border-radius: var(--r-xl); } }
 
 .ap-topo { display: flex; align-items: center; gap: 10px; padding: 16px 16px 10px 20px; }
-.ap-topo-txt { flex: 1; min-width: 0; }
-.ap-rot { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.ap-nome { font-size: var(--fs-3xl); font-weight: 900; color: var(--brown-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-topo-txt { flex: 1; min-width: min-content; }
+/* Título único (sem eyebrow "Este aparelho" acima): nome quebra entre palavras */
+.ap-nome { font: var(--titulo-peso) var(--titulo-tamanho)/var(--titulo-linha) var(--titulo-fonte); letter-spacing: -.02em; color: var(--ink); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .ap-papel {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--r-full);
   background: var(--green-bg); color: var(--green); font-size: var(--fs-sm); font-weight: 800; white-space: nowrap;

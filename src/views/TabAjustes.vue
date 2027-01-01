@@ -7,8 +7,9 @@
         <button v-for="m in menus" :key="m.id" class="aba-btn"
           :ref="el => setAbaRef(el, m.id)"
           :class="{ active: abaAtiva === m.id }"
-          @click="abaAtiva = m.id">
-          <i :class="m.icon"></i> {{ m.label }}
+          :aria-label="pendenteNaAba(m.id) ? `${m.label} (alterações não salvas)` : m.label"
+          @click="trocarAba(m.id)">
+          <i :class="m.icon"></i> {{ m.label }}<span v-if="pendenteNaAba(m.id)" class="aj-aba-dot" aria-hidden="true"></span>
         </button>
       </div>
     </TelaHeader>
@@ -23,6 +24,7 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Logotipo</h4>
+            <span class="aj-selo-auto"><i class="fas fa-bolt"></i> Salva na hora</span>
           </div>
           <article class="aj-card">
             <div class="aj-row">
@@ -57,38 +59,17 @@
           </div>
           <article class="aj-card">
             <div class="aj-form aj-form--grade">
-              <div class="fg">
-                <label class="label" for="aj-marca">Nome da marca</label>
-                <input id="aj-marca" v-model="company.nome" class="input" placeholder="Ex: Doces da Ana" />
-              </div>
-              <div class="fg">
-                <label class="label" for="aj-razao">Razão social</label>
-                <input id="aj-razao" v-model="company.razao_social" class="input" placeholder="Nome completo ou razão social" />
-              </div>
-              <div class="fg">
-                <label class="label" for="aj-cpf">CPF do titular</label>
-                <input id="aj-cpf" :value="company.cpf" @input="e => company.cpf = maskCpf(e.target.value)"
-                  class="input" inputmode="numeric" placeholder="000.000.000-00" />
-              </div>
-              <div class="fg">
-                <label class="label" for="aj-cnpj">CNPJ</label>
-                <input id="aj-cnpj" :value="company.cnpj" @input="e => company.cnpj = maskCnpj(e.target.value)"
-                  class="input" inputmode="numeric" placeholder="00.000.000/0001-00" />
-              </div>
-              <div class="fg">
-                <label class="label" for="aj-cnae">CNAE principal</label>
-                <input id="aj-cnae" :value="company.cnae" @input="e => company.cnae = maskCnae(e.target.value)"
-                  class="input" inputmode="numeric" placeholder="Ex: 1091-1/01" />
-              </div>
+              <CampoTexto id="aj-marca" v-model="company.nome" rotulo="Nome da marca" placeholder="Ex: Doces da Ana" />
+              <CampoTexto id="aj-razao" v-model="company.razao_social" rotulo="Razão social" placeholder="Nome completo ou razão social" />
+              <CampoTexto id="aj-cpf" :model-value="company.cpf" rotulo="CPF do titular" inputmode="numeric" placeholder="000.000.000-00"
+                @update:model-value="v => company.cpf = maskCpf(v)" />
+              <CampoTexto id="aj-cnpj" :model-value="company.cnpj" rotulo="CNPJ" inputmode="numeric" placeholder="00.000.000/0001-00"
+                @update:model-value="v => company.cnpj = maskCnpj(v)" />
+              <CampoTexto id="aj-cnae" :model-value="company.cnae" rotulo="CNAE principal" inputmode="numeric" placeholder="Ex: 1091-1/01"
+                @update:model-value="v => company.cnae = maskCnae(v)" />
               <div class="aj-form-2">
-                <div class="fg">
-                  <label class="label" for="aj-municipio">Município</label>
-                  <input id="aj-municipio" v-model="company.municipio" class="input" placeholder="Ex: Rio de Janeiro" />
-                </div>
-                <div class="fg">
-                  <label class="label" for="aj-uf">UF</label>
-                  <input id="aj-uf" v-model="company.uf" class="input" maxlength="2" placeholder="RJ" autocapitalize="characters" />
-                </div>
+                <CampoTexto id="aj-municipio" v-model="company.municipio" rotulo="Município" placeholder="Ex: Rio de Janeiro" />
+                <CampoTexto id="aj-uf" v-model="company.uf" rotulo="UF" maxlength="2" placeholder="RJ" autocapitalize="characters" />
               </div>
             </div>
           </article>
@@ -100,12 +81,12 @@
           </div>
           <article class="aj-card">
             <div class="aj-form">
-              <div class="fg">
-                <label class="label" for="aj-whats">WhatsApp para pedidos</label>
-                <input id="aj-whats" :value="maskTelefone(company.whatsapp_pedidos)" @input="e => company.whatsapp_pedidos = maskTelefone(e.target.value)"
-                  class="input" type="tel" inputmode="numeric" placeholder="Ex: (21) 99999-0000" />
-                <span class="aj-nota">Com DDD, sem +55. É para este número que vão os pedidos feitos no cardápio interativo.</span>
-              </div>
+              <CampoTexto id="aj-whats" :model-value="maskTelefone(company.whatsapp_pedidos)" rotulo="WhatsApp para pedidos"
+                tipo="tel" inputmode="numeric" placeholder="Ex: (21) 99999-0000"
+                dica="Com DDD, sem +55. É para este número que vão os pedidos feitos no cardápio interativo."
+                @update:model-value="v => company.whatsapp_pedidos = maskTelefone(v)" />
+              <!-- Chave Pix não migra: é um bloco composto (tipo + chave +
+                   nota que muda com a validade), sem peça equivalente. -->
               <div class="fg">
                 <label class="label" for="aj-pix">Chave Pix para receber</label>
                 <select v-model="company.chave_pix_tipo" class="input" aria-label="Tipo da chave Pix" @change="company.chave_pix = ''">
@@ -118,18 +99,17 @@
                 <span v-else-if="!chavePixAjustesValida" class="aj-nota" style="color: var(--red)">Chave incompleta ou inválida para o tipo escolhido — o QR Pix não usará esta chave até corrigir.</span>
                 <span v-else class="aj-nota">QR Pix recebe em <strong>{{ mascararChavePix(chavePixAjustesValida) }}</strong> — na Caderneta (vendas) e no cardápio. Antes de usar, faça um teste de R$ 0,01 para conferir que cai na sua conta. Vale depois de sincronizar o aparelho de vendas.</span>
               </div>
-              <div class="fg">
-                <label class="label" for="aj-insta">Instagram</label>
-                <input id="aj-insta" :value="company.instagram ? '@' + company.instagram : ''" @input="e => company.instagram = normalizarInstagram(e.target.value)"
-                  class="input" type="text" autocapitalize="none" autocorrect="off" placeholder="Ex: @docesdaana" />
-                <span class="aj-nota">Aparece em Meu contato (Caderneta), no QR de contato e no cabeçalho do cardápio. Para atualizar o cardápio que já está no ar, publique-o de novo.</span>
-              </div>
+              <CampoTexto id="aj-insta" :model-value="company.instagram ? '@' + company.instagram : ''" rotulo="Instagram"
+                autocapitalize="none" autocorrect="off" placeholder="Ex: @docesdaana"
+                dica="Aparece em Meu contato (Caderneta), no QR de contato e no cabeçalho do cardápio. Para atualizar o cardápio que já está no ar, publique-o de novo."
+                @update:model-value="v => company.instagram = normalizarInstagram(v)" />
             </div>
           </article>
         </div>
 
-        <button class="btn btn-primary aj-salvar" @click="save">
-          <i class="fas fa-floppy-disk"></i> Salvar dados da empresa
+        <button class="btn btn-primary aj-salvar" :class="{ 'is-sujo': empresaSuja }" :disabled="!empresaSuja" @click="save">
+          <i class="fas" :class="empresaSuja ? 'fa-floppy-disk' : 'fa-check'"></i>
+          {{ empresaSuja ? 'Salvar dados da empresa • alterações não salvas' : 'Dados da empresa salvos' }}
         </button>
       </section>
 
@@ -141,6 +121,7 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Comprovantes e cobrança</h4>
+            <span class="aj-selo-auto"><i class="fas fa-bolt"></i> Salva na hora</span>
           </div>
           <article class="aj-card">
             <label class="aj-switch-linha aj-switch-linha--tile">
@@ -149,7 +130,7 @@
                 <div class="aj-row-titulo">Mostrar o horário da venda</div>
               </div>
               <input :checked="s.company.mostrar_hora_venda" type="checkbox" role="switch" class="aj-switch"
-                @change="s.saveCompany({ mostrar_hora_venda: $event.target.checked })">
+                @change="alternarHoraVenda($event.target.checked)">
             </label>
           </article>
         </div>
@@ -157,6 +138,7 @@
         <div v-if="aparelho?.papel === 'vendedor'" class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Lançamento de vendas</h4>
+            <span class="aj-selo-auto"><i class="fas fa-bolt"></i> Salva na hora</span>
           </div>
           <div class="aj-card" role="radiogroup" aria-label="Modo de lançamento de vendas">
             <button
@@ -187,6 +169,7 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Lista de compras</h4>
+            <span class="aj-selo-auto"><i class="fas fa-bolt"></i> Salva na hora</span>
           </div>
           <div class="aj-card" role="radiogroup" aria-label="Lista de compras">
             <button
@@ -224,6 +207,7 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Este aparelho</h4>
+            <span class="aj-selo-auto"><i class="fas fa-bolt"></i> Salva na hora</span>
           </div>
           <article class="aj-card">
             <div class="aj-row">
@@ -242,13 +226,14 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">PIN do Admin</h4>
+            <span class="aj-selo-auto"><i class="fas fa-bolt"></i> Salva na hora</span>
           </div>
           <article class="aj-card">
             <div class="aj-row">
               <div class="aj-tile"><i class="fas fa-lock"></i></div>
               <div class="aj-row-txt">
                 <div class="aj-row-titulo">{{ pinExiste ? 'PIN definido' : 'Nenhum PIN definido' }}</div>
-                <div v-if="!pinExiste" class="aj-row-sub">{{ pinExiste ? 'Para esquecer o PIN antigo, basta definir um novo aqui.' : 'Sem PIN, qualquer pessoa consegue abrir a área do Admin num aparelho Vendedor.' }}</div>
+                <div class="aj-row-sub">{{ pinExiste ? 'Esqueceu? Basta definir um novo aqui — não precisa do PIN antigo.' : 'Sem PIN, qualquer pessoa consegue abrir a área do Admin num aparelho Vendedor.' }}</div>
               </div>
             </div>
             <div class="aj-acoes">
@@ -272,16 +257,14 @@
               </div>
             </summary>
             <div class="aj-form">
-              <div class="fg">
-                <label class="label" :for="`aj-nome-${perfilId}`">Nome do perfil</label>
-                <input :id="`aj-nome-${perfilId}`" v-model="perfilConfig[perfilId].nome" class="input" maxlength="30" />
-              </div>
+              <CampoTexto :id="`aj-nome-${perfilId}`" v-model="perfilConfig[perfilId].nome" rotulo="Nome do perfil" maxlength="30" />
               <p class="aj-nota">{{ notasPerfil[perfilId] }}</p>
             </div>
           </details>
         </div>
-        <button class="btn btn-primary aj-salvar" @click="salvarPerfis">
-          <i class="fas fa-floppy-disk"></i> Salvar perfis
+        <button class="btn btn-primary aj-salvar" :class="{ 'is-sujo': perfisSujo }" :disabled="!perfisSujo" @click="salvarPerfis">
+          <i class="fas" :class="perfisSujo ? 'fa-floppy-disk' : 'fa-check'"></i>
+          {{ perfisSujo ? 'Salvar perfis • alterações não salvas' : 'Perfis salvos' }}
         </button>
 
         <!-- Impressão de etiquetas: valem só para este aparelho. O ajuste em si abre em um modal
@@ -289,6 +272,7 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Impressão de etiquetas</h4>
+            <span class="aj-selo-auto"><i class="fas fa-bolt"></i> Salva na hora</span>
           </div>
           <article class="aj-card">
             <div class="aj-row">
@@ -314,6 +298,7 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Contas financeiras</h4>
+            <span class="aj-selo-auto"><i class="fas fa-bolt"></i> Salva na hora</span>
           </div>
           <article class="aj-card">
             <p v-if="!s.contasFinanceiras.length" class="aj-vazio">Nenhuma conta cadastrada ainda. Adicione uma para começar a importar extratos.</p>
@@ -338,6 +323,7 @@
         <div class="aj-grupo">
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Categorias de lançamento</h4>
+            <span class="aj-selo-auto"><i class="fas fa-bolt"></i> Salva na hora</span>
           </div>
 
           <details v-for="grupo in gruposCategorias" :key="grupo.nome" class="aj-card aj-colapso">
@@ -375,14 +361,11 @@
           </div>
           <article class="aj-card">
             <div class="aj-form">
-              <div class="fg">
-                <label class="label" for="aj-salario">Meta de retirada mensal (salário)</label>
-                <div class="input-with-prefix">
-                  <span class="input-prefix">R$</span>
-                  <input id="aj-salario" v-model.number="company.meta_salario_mensal" type="number" inputmode="decimal" class="input" placeholder="Ex: 1500.00" />
-                </div>
-                <span class="aj-nota">Define o preço mínimo e as metas de venda na Inteligência. Mudar aqui vale do mês atual em diante: os meses passados continuam com o valor da época.</span>
-              </div>
+              <CampoNumero id="aj-salario" v-model="company.meta_salario_mensal" rotulo="Meta de retirada mensal (salário)" prefixo="R$"
+                placeholder="Ex: 1500.00"
+                dica="Define o preço mínimo e as metas de venda na Inteligência. Mudar aqui vale do mês atual em diante: os meses passados continuam com o valor da época." />
+              <!-- Giro não migra: o CampoNumero não tem "(opcional)" no
+                   rótulo (o CampoTexto tem) e o visual mudaria. -->
               <div class="fg">
                 <label class="label" for="aj-giro">Giro de segurança fixo <span class="label-opt">(opcional)</span></label>
                 <div class="input-with-prefix">
@@ -391,18 +374,9 @@
                 </div>
                 <span class="aj-nota">Valor reservado para compras (ex.: R$ 600 para 2 semanas). Mesma regra: vale de agora em diante.</span>
               </div>
-              <div class="fg">
-                <label class="label" for="aj-mei">Teto de faturamento MEI anual</label>
-                <div class="input-with-prefix">
-                  <span class="input-prefix">R$</span>
-                  <input id="aj-mei" v-model.number="company.teto_mei_anual" type="number" inputmode="decimal" class="input" />
-                </div>
-              </div>
-              <div class="fg">
-                <label class="label" for="aj-mei-abertura">Abertura do MEI <span class="label-opt">(opcional)</span></label>
-                <input id="aj-mei-abertura" v-model="company.mei_data_abertura" type="date" class="input" />
-                <span class="aj-nota">Se abriu neste ano, o teto vale proporcional aos meses de atividade (teto ÷ 12 por mês, contando o mês da abertura). Vazio = ano inteiro.</span>
-              </div>
+              <CampoNumero id="aj-mei" v-model="company.teto_mei_anual" rotulo="Teto de faturamento MEI anual" prefixo="R$" />
+              <CampoTexto id="aj-mei-abertura" v-model="company.mei_data_abertura" rotulo="Abertura do MEI" opcional tipo="date"
+                dica="Se abriu neste ano, o teto vale proporcional aos meses de atividade (teto ÷ 12 por mês, contando o mês da abertura). Vazio = ano inteiro." />
             </div>
           </article>
         </div>
@@ -414,21 +388,16 @@
           <article class="aj-card">
             <div class="aj-form">
               <div class="aj-form-2 aj-form-2--iguais">
-                <div class="fg">
-                  <label class="label" for="aj-debito">Débito (%)</label>
-                  <input id="aj-debito" v-model.number="taxasCaderneta.debito" type="number" step="0.01" inputmode="decimal" class="input" />
-                </div>
-                <div class="fg">
-                  <label class="label" for="aj-credito">Crédito à vista (%)</label>
-                  <input id="aj-credito" v-model.number="taxasCaderneta.credito_avista" type="number" step="0.01" inputmode="decimal" class="input" />
-                </div>
+                <CampoNumero id="aj-debito" v-model="taxasCaderneta.debito" rotulo="Débito (%)" step="0.01" />
+                <CampoNumero id="aj-credito" v-model="taxasCaderneta.credito_avista" rotulo="Crédito à vista (%)" step="0.01" />
               </div>
             </div>
           </article>
         </div>
 
-        <button class="btn btn-primary aj-salvar" @click="save">
-          <i class="fas fa-floppy-disk"></i> Salvar alterações
+        <button class="btn btn-primary aj-salvar" :class="{ 'is-sujo': empresaSuja }" :disabled="!empresaSuja" @click="save">
+          <i class="fas" :class="empresaSuja ? 'fa-floppy-disk' : 'fa-check'"></i>
+          {{ empresaSuja ? 'Salvar alterações • não salvas ainda' : 'Alterações salvas' }}
         </button>
 
         <div class="aj-grupo">
@@ -548,6 +517,8 @@
               </button>
             </template>
           </article>
+
+          <SyncServidorPiloto />
 
           <!-- Outras formas: recolhidas, o Drive é o principal -->
           <details class="aj-card aj-colapso">
@@ -750,11 +721,8 @@
               </div>
             </summary>
             <div class="aj-form">
-              <div class="fg">
-                <label class="label" for="aj-token">Token do GitHub</label>
-                <input id="aj-token" v-model="pub.token" class="input" type="password" placeholder="github_pat_..." autocomplete="off" />
-                <span class="aj-nota">Use um token “fine-grained” com permissão só de Contents: Read/Write.</span>
-              </div>
+              <CampoTexto id="aj-token" v-model="pub.token" rotulo="Token do GitHub" tipo="password" placeholder="github_pat_..." autocomplete="off"
+                dica="Use um token “fine-grained” com permissão só de Contents: Read/Write." />
               <p v-if="pub.owner && pub.repo" class="aj-nota">
                 Publicando em <strong>{{ pub.owner }}/{{ pub.repo }}</strong> (branch <strong>{{ pub.branch }}</strong>)
                 → <strong>{{ pub.dominio || 'domínio não definido' }}</strong>.
@@ -764,8 +732,9 @@
                 Repositório e domínio não estão configurados no <code>.env</code> (VITE_GH_OWNER, VITE_GH_REPO,
                 VITE_GH_BRANCH, VITE_GH_DOMINIO). Preencha e gere um novo build antes de publicar.
               </p>
-              <button class="btn btn-secondary" @click="salvarPublicacao">
-                <i class="fas fa-floppy-disk"></i> Salvar configuração
+              <button class="btn btn-secondary" :class="{ 'is-sujo': pubSujo }" :disabled="!pubSujo" @click="salvarPublicacao">
+                <i class="fas" :class="pubSujo ? 'fa-floppy-disk' : 'fa-check'"></i>
+                {{ pubSujo ? 'Salvar configuração • alterações não salvas' : 'Configuração salva' }}
               </button>
             </div>
           </details>
@@ -782,13 +751,11 @@
               </div>
             </summary>
             <div class="aj-form">
-              <div class="fg">
-                <label class="label" for="aj-token-d1">Chave de administrador</label>
-                <input id="aj-token-d1" v-model="d1.token" class="input" type="password" placeholder="mesma chave do ADMIN_TOKEN" autocomplete="off" />
-                <span class="aj-nota">Deixe vazio para continuar publicando pelo GitHub. Esta chave também dá acesso aos pedidos do site: não compartilhe. Fica só neste aparelho, fora do backup.</span>
-              </div>
-              <button class="btn btn-secondary" :disabled="d1Testando" @click="salvarServidor">
-                <i class="fas fa-floppy-disk"></i> {{ d1Testando ? 'Testando…' : 'Salvar e testar' }}
+              <CampoTexto id="aj-token-d1" v-model="d1.token" rotulo="Chave de administrador" tipo="password" placeholder="mesma chave do ADMIN_TOKEN" autocomplete="off"
+                dica="Deixe vazio para continuar publicando pelo GitHub. Esta chave também dá acesso aos pedidos do site: não compartilhe. Fica só neste aparelho, fora do backup." />
+              <button class="btn btn-secondary" :class="{ 'is-sujo': d1Sujo }" :disabled="d1Testando || !d1Sujo" @click="salvarServidor">
+                <i class="fas" :class="d1Sujo ? 'fa-floppy-disk' : 'fa-check'"></i>
+                {{ d1Testando ? 'Testando…' : d1Sujo ? 'Salvar e testar • alterações não salvas' : 'Servidor salvo' }}
               </button>
             </div>
           </details>
@@ -856,67 +823,55 @@
     <!-- ── Modal de Conta Bancária ── -->
     <BaseModal v-if="modalConta" :title="formConta.id ? 'Editar Conta' : 'Nova Conta'" @close="modalConta = false">
       <div class="form-section">
+        <CampoTexto v-model="formConta.nome" rotulo="Nome da Conta" placeholder="Ex: PagBank Empresa" />
+        <CampoSelecao v-model="formConta.banco" rotulo="Banco" :opcoes="OPCOES_BANCO" />
+        <CampoTexto v-model="formConta.titular" rotulo="Titular" placeholder="Ex: Elisabete" />
+        <!-- Natureza não migra: a opção "Escolha uma opção" é disabled
+             e a nota tem negrito — o CampoSelecao não tem nenhum dos dois. -->
         <div class="fg">
-          <label class="label">Nome da Conta</label>
-          <input v-model="formConta.nome" class="input" placeholder="Ex: PagBank Empresa" />
-        </div>
-        <div class="fg">
-          <label class="label">Banco</label>
-          <select v-model="formConta.banco" class="input">
-            <option value="pagbank">PagBank</option>
-            <option value="itau">Itaú</option>
-            <option value="bb">Banco do Brasil</option>
-            <option value="outro">Outro</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label class="label">Titular</label>
-          <input v-model="formConta.titular" class="input" placeholder="Ex: Elisabete" />
-        </div>
-        <div class="fg">
-          <label class="label">Natureza</label>
-          <select v-model="formConta.natureza" class="input">
-            <option value="empresarial">Empresarial</option>
+          <label class="label" for="aj-conta-natureza">Esta conta é da empresa ou pessoal?</label>
+          <select id="aj-conta-natureza" v-model="formConta.natureza" class="input">
+            <option value="" disabled>Escolha uma opção</option>
+            <option value="empresarial">Empresa</option>
             <option value="pessoal">Pessoal</option>
           </select>
+          <span class="aj-nota">Isso decide como o Pix recebido é classificado ao importar o extrato: na conta da <strong>empresa</strong>, ele entra direto como Receita de Vendas; na <strong>pessoal</strong>, o que o app não reconhecer vai para “A classificar”, para você revisar depois.</span>
         </div>
-        <div class="fg">
-          <label class="label">Papel da Conta</label>
-          <input v-model="formConta.papel" class="input" placeholder="Ex: Recebimento de vendas" />
-        </div>
+        <CampoTexto v-model="formConta.papel" rotulo="Papel da Conta" placeholder="Ex: Recebimento de vendas" />
       </div>
       <template #foot>
         <div class="spacer"></div>
         <button class="btn btn-secondary" @click="modalConta = false">Cancelar</button>
-        <button class="btn btn-primary" :disabled="!formConta.nome" @click="salvarConta">Salvar</button>
+        <button class="btn btn-primary" :disabled="!formConta.nome || !formConta.natureza" @click="salvarConta">Salvar</button>
       </template>
     </BaseModal>
 
     <BaseModal v-if="modalCategoria" :title="formCategoria.nomeOriginal ? 'Editar Categoria' : 'Nova Categoria'" @close="modalCategoria = false">
       <div class="form-section">
+        <CampoTexto v-model="formCategoria.nome" rotulo="Nome" placeholder="Ex: Insumos e Matéria-Prima" />
+        <CampoTexto v-model="formCategoria.grupo" rotulo="Grupo" placeholder="Ex: Negócio" list="grupos-categoria" />
+        <datalist id="grupos-categoria">
+          <option v-for="g in gruposCategorias" :key="g.nome" :value="g.nome" />
+        </datalist>
+        <CampoSelecao v-model="formCategoria.natureza" rotulo="Natureza" :opcoes="OPCOES_NATUREZA_CATEGORIA" />
+        <!-- Desenho da categoria não migra: grade de botões, sem peça equivalente. -->
         <div class="fg">
-          <label class="label">Nome</label>
-          <input v-model="formCategoria.nome" class="input" placeholder="Ex: Insumos e Matéria-Prima" />
-        </div>
-        <div class="fg">
-          <label class="label">Grupo</label>
-          <input v-model="formCategoria.grupo" class="input" placeholder="Ex: Negócio" list="grupos-categoria" />
-          <datalist id="grupos-categoria">
-            <option v-for="g in gruposCategorias" :key="g.nome" :value="g.nome" />
-          </datalist>
-        </div>
-        <div class="fg">
-          <label class="label">Natureza</label>
-          <select v-model="formCategoria.natureza" class="input">
-            <option value="entrada">Entrada (receita)</option>
-            <option value="operacional">Operacional (custo do negócio)</option>
-            <option value="pessoal">Pessoal</option>
-            <option value="interna">Interna (transferência)</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label class="label">Ícone <span class="label-opt">(Font Awesome, opcional)</span></label>
-          <input v-model="formCategoria.icon" class="input" placeholder="Ex: fa-cookie" />
+          <span class="label">Desenho da categoria <span class="label-opt">(opcional)</span></span>
+          <div class="aj-icones" role="group" aria-label="Escolher o desenho da categoria">
+            <button v-for="ic in ICONES_CATEGORIA" :key="ic.valor" type="button" class="aj-icone-opcao"
+              :class="{ 'is-ativa': iconeCategoriaAtivo(ic.valor) }" :aria-pressed="iconeCategoriaAtivo(ic.valor)"
+              @click="formCategoria.icon = ic.valor">
+              <i class="fas" :class="ic.valor || 'fa-tag'" aria-hidden="true"></i>
+              <span>{{ ic.nome }}</span>
+            </button>
+            <!-- Desenho antigo fora da lista: continua valendo, sem precisar trocar -->
+            <button v-if="iconeCategoriaForaDaLista" type="button" class="aj-icone-opcao is-ativa"
+              aria-pressed="true" @click="formCategoria.icon = iconeCategoriaForaDaLista">
+              <i class="fas" :class="iconeCategoriaForaDaLista" aria-hidden="true"></i>
+              <span>Atual</span>
+            </button>
+          </div>
+          <span class="aj-nota">Toque num desenho para escolher. É só para reconhecer a categoria na lista — sem escolher, fica a etiqueta padrão.</span>
         </div>
       </div>
       <template #foot>
@@ -930,11 +885,12 @@
 
 <script setup>
 import TelaHeader from '../components/TelaHeader.vue'
-import { ref, reactive, watch, computed, onMounted } from 'vue'
+import { ref, reactive, watch, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useStore } from '../store.js'
 import { maskCpf, maskCnpj, maskCnae, maskTelefone, processarLogo, getMesRef, dataHoraBR, formatarBytes } from '../utils.js'
 import { useConfirm as useAppConfirm } from '../composables/useConfirm.js'
 import { useTabScroll } from '../composables/useTabScroll.js'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import { normalizarInstagram } from '../services/contatoService.js'
 import { TIPOS_CHAVE_PIX, normalizarChavePix, mascararChavePix } from '../services/pixService.js'
 import { 
@@ -950,10 +906,14 @@ import { lerErros, limparErros } from '../services/erros.js'
 import { novaVersao, buscarAtualizacaoAgora, aplicarAtualizacao, forcarAtualizacaoCompleta } from '../services/atualizacaoApp.js'
 import { statusBackupLocal, escolherPastaBackupLocal, reautorizarPastaBackupLocal, desconectarPastaBackupLocal } from '../services/localBackup.js'
 import BaseModal from '../components/BaseModal.vue'
+import CampoTexto from '../components/ui/CampoTexto.vue'
+import CampoNumero from '../components/ui/CampoNumero.vue'
+import CampoSelecao from '../components/ui/CampoSelecao.vue'
 import PinDialog from '../components/PinDialog.vue'
 import ConfigurarAparelho from './ConfigurarAparelho.vue'
 import { aparelho, temPin, removerPin } from '../store/aparelho.js'
 import AjusteImpressaoModal from '../components/AjusteImpressaoModal.vue'
+import SyncServidorPiloto from '../components/SyncServidorPiloto.vue'
 import { lerMetodo, lerCalibracao, carregarPrefsEtiquetas, calibracaoAtiva } from '../composables/useEtiquetasPdf.js'
 
 const s = useStore()
@@ -970,7 +930,7 @@ async function copiarErros() {
     await navigator.clipboard.writeText(relatorio)
     s.notify('Relatório de erros copiado.')
   } catch {
-    s.notify('Não consegui copiar neste aparelho.')
+    s.notify('Não consegui copiar neste aparelho.', 'error')
   }
 }
 function apagarErros() {
@@ -988,6 +948,8 @@ async function alterarModoLancamentoCaderneta(modo) {
 
 // ── Este aparelho / PIN do Admin ──
 const editandoAparelho = ref(false)
+// "Voltar" do Android cancela a edição do aparelho (modais de Ajustes são BaseModal/PinDialog).
+useVoltarAndroid(editandoAparelho, () => { editandoAparelho.value = false })
 const criandoPin = ref(false)
 const pinExiste = ref(false)
 temPin().then(v => { pinExiste.value = v })
@@ -1023,6 +985,26 @@ function onInputChavePix(e) {
 }
 const chavePixAjustesValida = computed(() => normalizarChavePix(company.chave_pix_tipo || 'telefone', company.chave_pix))
 const perfilConfig = reactive(JSON.parse(JSON.stringify(s.perfis)))
+
+// ── Modelo de salvar coerente (auditoria UX rodada 2, item 13) ──
+// Seções com selo "Salva na hora" gravam no toque. As de formulário só
+// gravam no botão, que mostra o estado sujo. Para saber o que está sujo,
+// guardamos a última cópia salva (base) de cada formulário manual; a
+// sincronização vinda da store NUNCA sobrescreve campo editado e não salvo.
+const copiaAjustes = (v) => JSON.parse(JSON.stringify(v ?? null))
+const difereAjustes = (a, b) => JSON.stringify(a) !== JSON.stringify(b)
+const companyBase = ref(copiaAjustes(s.company))
+const perfisBase = ref(copiaAjustes(s.perfis))
+function mesclarSemDescartar(formulario, base, novoValor) {
+  for (const chave of Object.keys(novoValor || {})) {
+    // Campo não editado localmente acompanha a store; campo sujo fica como
+    // a pessoa deixou (a base antiga mantém o estado "não salvo" visível).
+    if (!difereAjustes(formulario[chave], base.value[chave])) {
+      formulario[chave] = copiaAjustes(novoValor[chave])
+      base.value[chave] = copiaAjustes(novoValor[chave])
+    }
+  }
+}
 const modoCompras = ref(s.modoListaCompras)
 watch(() => s.modoListaCompras, (v) => { modoCompras.value = v })
 function alterarModoCompras(modo) {
@@ -1042,7 +1024,11 @@ const notasPerfil = {
 // owner/repo/branch/dominio agora só vêm do .env (não são mais editáveis nem
 // persistidos aqui) — só o token continua sendo digitado e salvo no app.
 const pub = reactive({ token: '', owner: '', repo: '', branch: 'main', caminho: 'public/pedido.html', dominio: '' })
-carregarConfigPublicacao().then(cfg => Object.assign(pub, cfg))
+const pubBaseToken = ref('')
+carregarConfigPublicacao().then(cfg => {
+  if (pub.token === pubBaseToken.value) Object.assign(pub, cfg) // não descarta token já digitado
+  pubBaseToken.value = cfg.token || ''
+})
 
 // ── Versão e atualização do app ──
 const commitCurto = (versaoInstalada.commit || '').slice(0, 7)
@@ -1092,7 +1078,7 @@ async function forcarAtualizacao() {
     await forcarAtualizacaoCompleta() // recarrega a página se der certo
   } catch (err) {
     atualizacao.forcando = false
-    s.notify(err?.message || 'Não consegui forçar a atualização agora.')
+    s.notify(err?.message || 'Não consegui forçar a atualização agora.', 'error')
   }
 }
 
@@ -1101,7 +1087,7 @@ async function copiarCommit() {
     await navigator.clipboard.writeText(commitCurto)
     s.notify(`Commit ${commitCurto} copiado.`)
   } catch {
-    s.notify(`Commit: ${commitCurto}`)
+    s.notify(`Não consegui copiar. Commit: ${commitCurto}`, 'error')
   }
 }
 
@@ -1109,12 +1095,16 @@ async function copiarCommit() {
 // Sem token salvo aqui, o app continua publicando pelo GitHub como antes.
 const d1 = reactive({ token: '' })
 const d1Testando = ref(false)
-carregarConfigD1().then(cfg => Object.assign(d1, cfg)).catch(() => {})
+const d1BaseToken = ref('')
+carregarConfigD1().then(cfg => {
+  if (d1.token === d1BaseToken.value) Object.assign(d1, cfg) // não descarta chave já digitada
+  d1BaseToken.value = cfg.token || ''
+}).catch(() => {})
 
 async function salvarServidor() {
   const token = String(d1.token || '').trim()
   if (token && token.length < 32) {
-    s.notify('O token precisa ter pelo menos 32 caracteres. Gere um com: openssl rand -hex 32')
+    s.notify('O token precisa ter pelo menos 32 caracteres. Gere um com: openssl rand -hex 32', 'warning')
     return
   }
   d1.token = token
@@ -1126,23 +1116,25 @@ async function salvarServidor() {
       await despublicarCardapioD1('diaadia', anterior)
       await despublicarCardapioD1('festa', anterior)
       await salvarConfigD1({ token: '' })
+      d1BaseToken.value = ''
       s.notify('Servidor desligado. Os links voltaram ao arquivo do GitHub; publique de novo para atualizar.')
     } catch (err) {
       d1.token = anterior.token // não perde o token se não conseguiu despublicar
-      s.notify('Não consegui desligar agora (' + (err?.message || 'sem conexão') + '). Tente de novo com internet.')
+      s.notify('Não consegui desligar agora (' + (err?.message || 'sem conexão') + '). Tente de novo com internet.', 'error')
     } finally {
       d1Testando.value = false
     }
     return
   }
   await salvarConfigD1({ token })
+  d1BaseToken.value = token
   if (!token) { s.notify('Publicação no servidor desligada. O app publica pelo GitHub.'); return }
   d1Testando.value = true
   try {
     await testarConexaoD1({ token })
     s.notify('Servidor conectado! O cardápio agora é publicado nele.')
   } catch (err) {
-    s.notify((err?.message || 'Não consegui falar com o servidor.') + ' (token salvo mesmo assim)')
+    s.notify((err?.message || 'Não consegui falar com o servidor.') + ' (token salvo mesmo assim)', 'warning')
   } finally {
     d1Testando.value = false
   }
@@ -1160,26 +1152,24 @@ async function salvarPublicacao() {
     branch: import.meta.env.VITE_GH_BRANCH || 'main',
     dominio: import.meta.env.VITE_GH_DOMINIO || '',
   })
+  pubBaseToken.value = pub.token
   s.notify('Configuração de publicação salva!')
 }
 
 // 🔄 Sincroniza o formulário local quando os dados são carregados do banco (Store Init)
 // Isso evita que a tela mostre dados padrão caso o banco demore a responder
 watch(() => s.company, (novoValor) => {
-  if (novoValor) {
-    // Copia os dados da store para o estado local do formulário
-    Object.assign(company, JSON.parse(JSON.stringify(novoValor)))
-  }
+  // Um switch "salva na hora" (ou a sincronização) não pode apagar o que a
+  // pessoa digitou e ainda não salvou em outra seção.
+  if (novoValor) mesclarSemDescartar(company, companyBase, novoValor)
 }, { deep: true, immediate: true })
 
 const abaAtiva = ref('perfil')
-// Atalho "Backup" da gaveta Mais áreas: abre Ajustes já na aba Backup.
-function consumirAtalho() {
-  if (s.atalhoAba !== 'backup') return
-  s.atalhoAba = null
-  abaAtiva.value = 'backup'
-}
-watch(() => s.atalhoAba, consumirAtalho, { immediate: true })
+// Pedido "Backup" da gaveta Mais áreas: abre Ajustes já na aba Backup
+// (immediate = primeira montagem; watch = visitas seguintes).
+watch(() => s.pedidoNavegacao, () => {
+  if (s.consumirPedidoNavegacao('ajustes', ['backup'])) abaAtiva.value = 'backup'
+}, { immediate: true })
 
 // ── Impressão de etiquetas (por aparelho) ─────────────────────────
 // Só o resumo mora aqui; escolher a forma e calibrar é feito no AjusteImpressaoModal.
@@ -1258,11 +1248,12 @@ const menus = [
 ]
 
 watch(() => s.perfis, (novoValor) => {
-  if (novoValor) Object.assign(perfilConfig, JSON.parse(JSON.stringify(novoValor)))
+  if (novoValor) mesclarSemDescartar(perfilConfig, perfisBase, novoValor)
 }, { deep: true })
 
 function salvarPerfis() {
   s.savePerfis(JSON.parse(JSON.stringify(perfilConfig)))
+  perfisBase.value = copiaAjustes(perfilConfig)
   s.notify('Perfis salvos com sucesso!')
 }
 
@@ -1284,18 +1275,28 @@ watch(abaAtiva, () => {
 
 // ── Gerenciamento de Contas ──
 const modalConta = ref(false)
-const formConta = reactive({ id: null, nome: '', banco: 'pagbank', titular: '', natureza: 'pessoal', papel: '' })
+// Conta nova nasce SEM natureza: a pessoa escolhe Empresa ou Pessoal na
+// hora (é isso que decide a classificação do Pix recebido na importação).
+// Conta existente abre com a natureza que já tinha — nada muda nela.
+const formConta = reactive({ id: null, nome: '', banco: 'pagbank', titular: '', natureza: '', papel: '' })
+const OPCOES_BANCO = [
+  { valor: 'pagbank', rotulo: 'PagBank' },
+  { valor: 'itau', rotulo: 'Itaú' },
+  { valor: 'bb', rotulo: 'Banco do Brasil' },
+  { valor: 'outro', rotulo: 'Outro' }
+]
 
 function abrirModalConta(conta = null) {
   if (conta) {
     Object.assign(formConta, JSON.parse(JSON.stringify(conta)))
   } else {
-    Object.assign(formConta, { id: null, nome: '', banco: 'pagbank', titular: '', natureza: 'pessoal', papel: '' })
+    Object.assign(formConta, { id: null, nome: '', banco: 'pagbank', titular: '', natureza: '', papel: '' })
   }
   modalConta.value = true
 }
 
 function salvarConta() {
+  if (!formConta.natureza) return // sem escolha Empresa/Pessoal, não salva
   const lista = [...s.contasFinanceiras]
   if (formConta.id) {
     const idx = lista.findIndex(c => c.id === formConta.id)
@@ -1314,7 +1315,52 @@ function salvarConta() {
 // agora lança fiado a partir do Cardápio/Receitas, então só a taxa
 // continua relevante, e faz mais sentido dentro de Financeiro).
 const taxasCaderneta = reactive({ debito: 0, credito_avista: 0 })
-getTaxas().then(t => Object.assign(taxasCaderneta, t))
+const taxasBase = ref({ debito: 0, credito_avista: 0 })
+getTaxas().then(t => {
+  if (!difereAjustes(taxasCaderneta, taxasBase.value)) Object.assign(taxasCaderneta, t)
+  taxasBase.value = copiaAjustes(t)
+})
+
+// Estado sujo de cada formulário manual + aviso ao trocar de seção/sair.
+const empresaSuja = computed(() => difereAjustes(company, companyBase.value) || difereAjustes(taxasCaderneta, taxasBase.value))
+const perfisSujo = computed(() => difereAjustes(perfilConfig, perfisBase.value))
+const pubSujo = computed(() => pub.token !== pubBaseToken.value)
+const d1Sujo = computed(() => d1.token !== d1BaseToken.value)
+const algumaPendencia = computed(() => empresaSuja.value || perfisSujo.value || pubSujo.value || d1Sujo.value)
+function pendenteNaAba(id) {
+  return {
+    perfil: empresaSuja.value,
+    financeiro: empresaSuja.value,
+    aparelho: perfisSujo.value,
+    sistema: pubSujo.value || d1Sujo.value
+  }[id] || false
+}
+async function salvarSecaoAtual() {
+  if (abaAtiva.value === 'aparelho') salvarPerfis()
+  else if (abaAtiva.value === 'sistema') {
+    if (pubSujo.value) await salvarPublicacao()
+    if (d1Sujo.value) await salvarServidor()
+  } else await save()
+}
+async function trocarAba(id) {
+  if (id === abaAtiva.value) return
+  if (pendenteNaAba(abaAtiva.value)) {
+    const escolha = await confirmar.ask(
+      'Você alterou campos nesta seção e ainda não salvou. Salvar antes de trocar? Se trocar sem salvar, as alterações ficam guardadas aqui, marcadas com um ponto no menu, até você voltar e salvar — nada é descartado.',
+      { title: 'Alterações não salvas', confirmLabel: 'Salvar e trocar', alternativaLabel: 'Trocar sem salvar', cancelLabel: 'Ficar aqui', type: 'warning', icon: 'fas fa-floppy-disk' }
+    )
+    if (!escolha) return // saída neutra: fica na seção, sem gravar nem descartar
+    if (escolha === true) await salvarSecaoAtual()
+  }
+  abaAtiva.value = id
+}
+function avisarAntesDeSair(evento) {
+  if (!algumaPendencia.value) return
+  evento.preventDefault()
+  evento.returnValue = ''
+}
+onMounted(() => window.addEventListener('beforeunload', avisarAntesDeSair))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', avisarAntesDeSair))
 
 /**
  * Meta de retirada e Giro de Segurança são "versionados": mudar o valor
@@ -1348,6 +1394,9 @@ async function save() {
   )
   s.saveCompany({ ...company, mostrar_hora_venda: s.company.mostrar_hora_venda })
   await salvarTaxas({ ...taxasCaderneta })
+  company.mostrar_hora_venda = s.company.mostrar_hora_venda
+  companyBase.value = copiaAjustes(company)
+  taxasBase.value = copiaAjustes(taxasCaderneta)
   s.notify('Alterações salvas com sucesso!')
 }
 
@@ -1358,10 +1407,11 @@ async function onLogoSelecionado(evento) {
   try {
     const dataUrl = await processarLogo(arquivo)
     company.logo = dataUrl
+    companyBase.value.logo = dataUrl
     s.saveCompany({ logo: dataUrl })
     s.notify('Logotipo atualizado!')
   } catch (err) {
-    s.notify(err.message || 'Não foi possível processar a imagem.')
+    s.notify(err.message || 'Não foi possível processar a imagem.', 'error')
   }
 }
 
@@ -1369,11 +1419,18 @@ async function onLogoSelecionado(evento) {
 const mostrarNomeLogo = computed(() => s.company.mostrar_nome_logo ?? true)
 function alternarNomeLogo(ligado) {
   company.mostrar_nome_logo = ligado
+  companyBase.value.mostrar_nome_logo = ligado
   s.saveCompany({ mostrar_nome_logo: ligado })
+}
+function alternarHoraVenda(ligado) {
+  company.mostrar_hora_venda = ligado
+  companyBase.value.mostrar_hora_venda = ligado
+  s.saveCompany({ mostrar_hora_venda: ligado })
 }
 
 function removerLogo() {
   company.logo = null
+  companyBase.value.logo = null
   s.saveCompany({ logo: null })
   s.notify('Logotipo personalizado removido — voltou ao logo padrão da ChocoBete.')
 }
@@ -1394,6 +1451,47 @@ function labelNaturezaCategoria(natureza) {
 
 const modalCategoria = ref(false)
 const formCategoria = reactive({ nomeOriginal: null, nome: '', grupo: 'Negócio', natureza: 'operacional', icon: '' })
+const OPCOES_NATUREZA_CATEGORIA = [
+  { valor: 'entrada', rotulo: 'Entrada (receita)' },
+  { valor: 'operacional', rotulo: 'Operacional (custo do negócio)' },
+  { valor: 'pessoal', rotulo: 'Pessoal' },
+  { valor: 'interna', rotulo: 'Interna (transferência)' }
+]
+
+// Desenhos para escolher tocando (sem digitar código nenhum). São os mesmos
+// que as categorias padrão já usam, então todos existem na fonte de ícones.
+// O valor guardado continua sendo o de sempre ('' = etiqueta padrão).
+const ICONES_CATEGORIA = [
+  { valor: '', nome: 'Padrão' },
+  { valor: 'fa-cookie', nome: 'Biscoito' },
+  { valor: 'fa-box', nome: 'Caixa' },
+  { valor: 'fa-car', nome: 'Carro' },
+  { valor: 'fa-house', nome: 'Casa' },
+  { valor: 'fa-bolt', nome: 'Energia' },
+  { valor: 'fa-fire', nome: 'Gás' },
+  { valor: 'fa-wifi', nome: 'Internet' },
+  { valor: 'fa-utensils', nome: 'Comida' },
+  { valor: 'fa-heart-pulse', nome: 'Saúde' },
+  { valor: 'fa-shirt', nome: 'Roupa' },
+  { valor: 'fa-credit-card', nome: 'Cartão' },
+  { valor: 'fa-piggy-bank', nome: 'Cofrinho' },
+  { valor: 'fa-receipt', nome: 'Recibo' },
+  { valor: 'fa-arrow-trend-up', nome: 'Receita' },
+  { valor: 'fa-hand-holding-dollar', nome: 'Dinheiro' },
+  { valor: 'fa-building', nome: 'Prédio' },
+  { valor: 'fa-mask', nome: 'Lazer' },
+  { valor: 'fa-arrow-right-arrow-left', nome: 'Troca' },
+  { valor: 'fa-circle-question', nome: 'Dúvida' }
+]
+// '' e 'fa-tag' desenham a mesma etiqueta: os dois acendem o "Padrão".
+function iconeCategoriaAtivo(valor) {
+  const atual = formCategoria.icon || ''
+  return valor === '' ? (atual === '' || atual === 'fa-tag') : atual === valor
+}
+const iconeCategoriaForaDaLista = computed(() => {
+  const atual = (formCategoria.icon || '').trim()
+  return atual && atual !== 'fa-tag' && !ICONES_CATEGORIA.some(ic => ic.valor === atual) ? atual : ''
+})
 
 function abrirModalCategoria(cat = null) {
   if (cat) {
@@ -1430,7 +1528,7 @@ async function confirmarRestaurarCategorias() {
 
 const NOMES_BANCO = { pagbank: 'PagBank', itau: 'Itaú', bb: 'Banco do Brasil', outro: 'Outro banco' }
 function nomeBanco(banco) { return NOMES_BANCO[banco] || 'Outro banco' }
-function nomeNatureza(natureza) { return natureza === 'empresarial' ? 'Empresarial' : natureza === 'pessoal' ? 'Pessoal' : (natureza || '') }
+function nomeNatureza(natureza) { return natureza === 'empresarial' ? 'Empresa' : natureza === 'pessoal' ? 'Pessoal' : (natureza || '') }
 
 async function removerConta(idx) {
   const ok = await confirmar.ask('Deseja excluir esta conta bancária? Lançamentos vinculados a ela não serão apagados.', {
@@ -1489,13 +1587,18 @@ async function zerarDados() {
    Espaçamento em múltiplos de 4 (4/8/12/16/24). Cartão = 16px de
    raio; ícone = 12px; botão = 10px. Alvos de toque ≥ 46px.
 ══════════════════════════════════════════════════════════════ */
-.aj-pagina { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 640px; margin: 0 auto; }
+.aj-pagina { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 430px; margin: 0 auto; }
 .aj-cab { padding: 0 2px; }
 .aj-titulo { margin: 0; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.2; color: var(--brown-dark); }
 .aj-desc { margin: 4px 0 0; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
 
 .aj-grupo { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
-.aj-grupo-cab { padding: 0 2px; }
+.aj-grupo-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
+.aj-selo-auto { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; padding: 4px 10px; border-radius: var(--r-full); background: var(--green-bg); color: var(--green); font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; }
+.tab-ajustes .aba-btn { position: relative; }
+.aj-aba-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); border: 2px solid var(--surface); }
+.aj-salvar:disabled, .aj-form .btn:disabled { opacity: .65; }
+.aj-salvar.is-sujo, .aj-form .btn.is-sujo { box-shadow: 0 0 0 3px rgba(217, 119, 6, .25); }
 .aj-grupo-titulo { margin: 0; font-size: var(--fs-xl); font-weight: 800; line-height: 1.3; color: var(--brown-dark); }
 .aj-grupo-titulo--risco { color: var(--red); }
 .aj-commit { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; font-weight: 700; padding: 1px 8px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--cream); color: var(--brown-dark); cursor: pointer; }
@@ -1519,7 +1622,7 @@ async function zerarDados() {
 .aj-row-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .aj-row-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .aj-row-titulo { font-size: var(--fs-xl); font-weight: 800; line-height: 1.3; color: var(--brown-dark); }
-.aj-row-sub { font-size: var(--fs-sm); word-break: break-word; line-height: 1.45; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
+.aj-row-sub { font-size: var(--fs-sm); overflow-wrap: break-word; line-height: 1.45; font-weight: 500; color: var(--muted); overflow-wrap: break-word; }
 .aj-row-sub--forte { font-weight: 700; color: var(--text); }
 
 .aj-tile { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--cream); color: var(--brown-mid); font-size: var(--fs-2xl); transition: background var(--t), color var(--t); }
@@ -1592,7 +1695,7 @@ async function zerarDados() {
 .aj-versao .btn-sm { min-height: 38px; }
 .aj-erro { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg); }
 .aj-erro-quando { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
-.aj-erro-msg { font-size: var(--fs-md); color: var(--brown-dark); overflow-wrap: anywhere; }
+.aj-erro-msg { font-size: var(--fs-md); color: var(--brown-dark); overflow-wrap: break-word; }
 
 /* Opções de escolha única (radio) */
 .aj-opcao {
@@ -1608,6 +1711,18 @@ async function zerarDados() {
 .aj-radio::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--surface); opacity: 0; transition: opacity var(--t); }
 .aj-opcao.is-ativa .aj-radio { border-color: var(--brown); background: var(--brown); }
 .aj-opcao.is-ativa .aj-radio::after { opacity: 1; }
+
+/* Grade de desenhos da categoria: tocar para escolher, sem digitar código */
+.aj-icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+.aj-icone-opcao {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  min-height: 60px; padding: 8px 4px; font: inherit; cursor: pointer;
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); color: var(--brown-mid);
+}
+.aj-icone-opcao i { font-size: var(--fs-2xl); }
+.aj-icone-opcao span { font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; text-align: center; }
+.aj-icone-opcao.is-ativa { background: var(--cream); border-color: var(--brown); color: var(--brown-dark); }
+.aj-icone-opcao:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 
 /* Formulário dentro do cartão */
 .aj-form { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
@@ -1632,8 +1747,9 @@ async function zerarDados() {
 .aj-form-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
 .aj-form-2--iguais { grid-template-columns: 1fr 1fr; }
 .aj-form select.input { min-height: 48px; }
-.aj-form .input { min-height: 48px; }
-.aj-form .label-opt { font-size: var(--fs-sm); }
+.aj-form .input, .aj-form :deep(.input) { min-height: 48px; }
+.aj-form .label-opt, .aj-form :deep(.label-opt) { font-size: var(--fs-sm); }
+.aj-form :deep(.hint) { line-height: 1.5; }
 .aj-form .fg > .aj-nota { margin-top: 0; }
 .aj-vazio { margin: 0; padding: 20px 16px; text-align: center; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
 
@@ -1695,11 +1811,12 @@ async function zerarDados() {
 .aj-logo img { width: 100%; height: 100%; object-fit: contain; }
 .aj-logo--vazio { color: var(--gold-dark); font-size: var(--fs-5xl); }
 
-/* Campo com prefixo (R$) igual aos demais campos */
-.input-with-prefix { border: 1px solid var(--border); border-radius: var(--r-sm); }
-.input-with-prefix:focus-within { border-color: var(--brown-mid); box-shadow: 0 0 0 3px rgba(138,72,76, .12); }
-.input-with-prefix .input { height: 48px; min-height: 48px; box-shadow: none !important; }
-.input-prefix { padding: 0 14px; font-size: var(--fs-md); }
+/* Campo com prefixo (R$) igual aos demais campos — a mao (giro) e
+   dentro do CampoNumero (meta/teto), via :deep */
+.input-with-prefix, .aj-form :deep(.input-with-prefix) { border: 1px solid var(--border); border-radius: var(--r-sm); }
+.input-with-prefix:focus-within, .aj-form :deep(.input-with-prefix:focus-within) { border-color: var(--brown-mid); box-shadow: 0 0 0 3px rgba(138,72,76, .12); }
+.input-with-prefix .input, .aj-form :deep(.input-with-prefix .input) { height: 48px; min-height: 48px; box-shadow: none !important; }
+.input-prefix, .aj-form :deep(.input-prefix) { padding: 0 14px; font-size: var(--fs-md); }
 
 /* Configurar aparelho aberto por cima de Ajustes */
 .aj-aparelho-ov { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--bg); overflow-y: auto; }

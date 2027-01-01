@@ -7,8 +7,11 @@
     :loading="importando"
     :fileName="arquivoNome"
     :resultado="resultadoImportacao"
+    :previa="previa"
     @file-change="onFileChange"
-    @desfazer="onDesfazer"
+    @confirmar-previa="confirmarPrevia"
+    @cancelar-previa="cancelarPrevia"
+    @classificar-agora="$emit('classificar-agora')"
   >
   </ImportadorBase>
 </template>
@@ -16,18 +19,17 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useStore } from '../store.js'
-import { useConfirm } from '../composables/useConfirm.js'
 import { normalizar, parseValorBr, processarCsv, parseDataBr, detectarColunasExtrato, lerArquivoComoTexto } from '../utils.js'
+import { useImportacaoExtrato } from '../composables/useImportacaoExtrato.js'
 import ImportadorBase from './ImportadorBase.vue'
 
-const confirmar = useConfirm()
+defineEmits(['classificar-agora'])
 
 const s = useStore()
-const importando = ref(false)
-const arquivoNome = ref('')
-const resultadoImportacao = ref(null)
 const contaSelecionadaId = ref('')
 const contasBb = computed(() => s.getContasFinanceirasPorBanco('bb'))
+const { importando, arquivoNome, resultadoImportacao, previa, prepararPrevia, cancelarPrevia, confirmarPrevia } =
+  useImportacaoExtrato({ bancoLabel: 'Banco do Brasil', contas: contasBb, contaSelecionadaId })
 
 watch(contasBb, (contas) => {
   if (!contaSelecionadaId.value && contas.length === 1) {
@@ -83,7 +85,6 @@ async function onFileChange(event) {
     return
   }
 
-  arquivoNome.value = arquivo.name
   importando.value = true
   resultadoImportacao.value = null
 
@@ -91,50 +92,23 @@ async function onFileChange(event) {
     const texto = await lerArquivoComoTexto(arquivo)
     const linhas = processarCsv(texto)
     const primeiraLinha = linhas.find(linha => Object.values(linha || {}).some(Boolean)) || {}
-  const colunas = detectarColunasExtrato(primeiraLinha)
+    const colunas = detectarColunasExtrato(primeiraLinha)
 
-  if (!colunas.data || !colunas.valor) {
+    if (!colunas.data || !colunas.valor) {
       throw new Error('Nao encontrei as colunas principais no CSV do Banco do Brasil.')
     }
 
     const lancamentos = extrairLancamentos(linhas, colunas)
-    const resumo = await s.importarLancamentosFinanceiros(lancamentos)
-    resultadoImportacao.value = resumo
-
-    if (!resumo.validos) {
+    // Prévia resumida primeiro: só grava quando confirmar (confirmarPrevia).
+    if (!prepararPrevia(lancamentos, arquivo.name)) {
       s.notify('Nenhum lancamento valido foi encontrado nesse arquivo.', 'warning')
-      return
     }
-
-    if (resumo.gemeasNaoImportadas) {
-      s.notify(`${resumo.gemeasNaoImportadas} possível(is) gêmea(s) ficou(aram) de fora, como você escolheu.`, 'warning')
-      if (resumo.importadosCount === 0) return
-    }
-    if (resumo.importadosCount === 0) {
-      s.notify('Os lancamentos desse extrato ja estavam registrados.', 'warning')
-      return
-    }
-
-    s.notify(`BB: ${resumo.importadosCount} lancamento(s) importado(s)!`)
   } catch (error) {
     console.error(error)
     resultadoImportacao.value = null
     s.notify(error?.message || 'Nao foi possivel importar o extrato do Banco do Brasil.', 'error')
   } finally {
     importando.value = false
-  }
-}
-
-async function onDesfazer() {
-  const ok = await confirmar.ask(
-    'Isso remove os lançamentos que acabaram de ser importados neste extrato. Deseja continuar?',
-    { title: 'Desfazer importação', icon: 'fas fa-rotate-left', confirmLabel: 'Desfazer', type: 'danger' }
-  )
-  if (!ok) return
-  const sucesso = await s.desfazerUltimaImportacao()
-  if (sucesso) {
-    resultadoImportacao.value = null
-    arquivoNome.value = ''
   }
 }
 </script>

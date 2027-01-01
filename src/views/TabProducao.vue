@@ -1,7 +1,7 @@
 <template>
   <div class="pd-root">
     <!-- Nova produção avulsa virou FAB (+) global, fora do cabeçalho -->
-    <TelaHeader titulo="Produções">
+    <TelaHeader titulo="Produção">
       <div class="pd-abas" role="group" aria-label="Mostrar produções">
         <button type="button" class="pd-aba" :class="{ 'pd-aba--on': !verFeitos }" :aria-pressed="!verFeitos" @click="mostrarAba('pendentes')">A produzir ({{ gruposAgendados.length }})</button>
         <button type="button" class="pd-aba" :class="{ 'pd-aba--on': verFeitos }" :aria-pressed="verFeitos" @click="mostrarAba('historico')">Já produzidos</button>
@@ -69,7 +69,7 @@
             </div>
           </article>
         </div>
-        <p v-else class="pd-vazio">Nenhum lote a produzir.</p>
+        <EstadoVazio v-else variante="simples" class="pd-vazio" texto="Nenhum lote a produzir." />
       </section>
 
       <!-- ─── Feitos ─── -->
@@ -132,7 +132,7 @@
             </div>
           </article>
         </div>
-        <p v-else class="pd-vazio">{{ busca.trim() ? 'Nenhum resultado entre os já produzidos.' : 'Nenhuma produção feita ainda.' }}</p>
+        <EstadoVazio v-else variante="simples" class="pd-vazio" :texto="busca.trim() ? 'Nenhum resultado entre os já produzidos.' : 'Nenhuma produção feita ainda.'" />
 
         <button v-if="temMaisFeitos" type="button" class="btn btn-secondary pd-ver-mais" @click="mostrarTodosFeitos = true">Ver mais</button>
       </section>
@@ -212,6 +212,7 @@ import { infoDoLote, descricaoAutomatica } from '../modules/loteInfo.js'
 import { ehLotePedido as ehDataDePedido, entregaDoLote } from '../modules/producaoPedidos.js'
 import { sincronizarProducaoAgendada } from '../services/producaoAgendada.js'
 import DiaProducao from '../components/DiaProducao.vue'
+import EstadoVazio from '../components/ui/EstadoVazio.vue'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useListFilter } from '../composables/useListFilter.js'
 import { imprimirEtiquetasProducao } from '../composables/useEtiquetasProducao.js'
@@ -599,12 +600,11 @@ async function irParaEtiquetas(lista) {
     return
   }
   const ok = await confirm.ask(
-    `Ir para a tela de Etiquetas com ${lista.length} sabor${lista.length > 1 ? 'es' : ''} selecionado${lista.length > 1 ? 's' : ''}? Você sairá da tela Produções.`,
+    `Ir para a tela de Etiquetas com ${lista.length} sabor${lista.length > 1 ? 'es' : ''} selecionado${lista.length > 1 ? 's' : ''}? Você sairá da tela Produção.`,
     { title: 'Imprimir Etiquetas', icon: 'fas fa-tags', confirmLabel: 'Ir para Etiquetas' }
   )
   if (!ok) return
-  s.etiquetasPreSelecao = lista
-  s.setTab('etiquetas')
+  s.navegar('etiquetas', { modo: 'pre-selecao', origem: 'producao', params: { itens: lista } })
 }
 
 // Etiqueta de CONTROLE da produção: trufa = 1 por forma (só o sabor); demais = sabor + quantidade.
@@ -620,8 +620,7 @@ async function imprimirEtiqueta(p) {
 function enviarLoteParaEtiquetas(grupo) {
   const lista = agruparPorSabor(grupo.itens || [])
   if (!lista.length) return s.notify('Não há etiquetas válidas neste lote.', 'error')
-  s.etiquetasPreSelecao = lista
-  s.setTab('etiquetas')
+  s.navegar('etiquetas', { modo: 'pre-selecao', origem: 'producao', params: { itens: lista } })
 }
 
 // Atalho do card: duplica o lote como nova produção "A produzir" (hoje). Não baixa estoque —
@@ -976,7 +975,7 @@ onMounted(() => {
 .pd-dia-banner small { font-size: var(--fs-sm); font-weight: 700; color: var(--gold-dark); }
 
 .pd-root {
-  max-width: 100%; overflow-x: hidden;
+  max-width: 100%;
   /* respiro pro FAB (+) não cobrir o último card nem a barra de seleção */
   padding-bottom: calc(var(--fab-size) + 28px);
 }
@@ -1018,7 +1017,10 @@ onMounted(() => {
 .pd-feitos-head .pd-section-title { margin-right: 0; }
 .pd-contador { flex-shrink: 0; padding: 4px 10px; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 700; margin-top: 10px; }
 .pd-feitos-busca { display: block; width: auto; margin: 0 16px 10px; }
-.pd-vazio { margin: 0 16px 8px; color: var(--ink-soft); font-size: var(--fs-lg); }
+/* Delta sobre o EstadoVazio simples: aqui o vazio sempre foi texto à
+   esquerda na margem da tela, não centrado — visual de sempre. */
+.pd-vazio.estado-vazio { margin: 0 16px 8px; padding: 0; align-items: flex-start; text-align: left; color: var(--ink-soft); }
+.pd-vazio.estado-vazio :deep(p) { font-size: var(--fs-lg); max-width: none; }
 .pd-ver-mais { display: flex; margin: 12px 16px 0; border-radius: var(--r-full); }
 
 /* ── Cartões: brancos, borda fina, raio 16 ── */
@@ -1028,8 +1030,8 @@ onMounted(() => {
 .lote-card-content { display: grid; gap: 10px; padding: 14px; }
 .lote-hdr-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; width: 100%; }
 .lote-info { flex: 1; min-width: 0; }
-.lote-titulo { display: block; margin: 0; font: 400 var(--fs-4xl)/1.25 var(--font-display); font-synthesis: none; color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
-.lote-meta--apoio { margin: 2px 0 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.4; overflow-wrap: anywhere; }
+.lote-titulo { display: block; margin: 0; font: 400 var(--fs-4xl)/1.25 var(--font-display); font-synthesis: none; color: var(--ink); white-space: normal; overflow-wrap: break-word; }
+.lote-meta--apoio { margin: 2px 0 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.4; overflow-wrap: break-word; }
 
 /* Pílulas de estado */
 .lbadge { flex-shrink: 0; max-width: 100%; white-space: nowrap; font-size: var(--fs-sm); font-weight: 700; padding: 5px 10px; border-radius: var(--r-full); border: 0; display: inline-flex; align-items: center; gap: 5px; }
@@ -1039,7 +1041,7 @@ onMounted(() => {
 
 /* Sabores do lote */
 .pd-receitas-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pd-receita-chip { max-width: 100%; background: var(--accent-soft); color: var(--ink); border-radius: var(--r-full); padding: 5px 10px; font-size: var(--fs-sm); line-height: 1.3; overflow-wrap: anywhere; }
+.pd-receita-chip { max-width: 100%; background: var(--accent-soft); color: var(--ink); border-radius: var(--r-full); padding: 5px 10px; font-size: var(--fs-sm); line-height: 1.3; overflow-wrap: break-word; }
 .pd-receita-chip b { font-weight: 800; font-variant-numeric: tabular-nums; }
 
 /* Ações: botão largo + "⋯" circular */
@@ -1057,10 +1059,10 @@ onMounted(() => {
 .card-feito { margin-bottom: 0; }
 .pd-feito-toggle { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 14px 14px 10px; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .pd-feito-l1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
-.pd-feito-titulo { flex: 1; min-width: 0; color: var(--ink); font: 800 var(--fs-xl)/1.3 var(--font); overflow-wrap: anywhere; }
+.pd-feito-titulo { flex: 1; min-width: 0; color: var(--ink); font: 800 var(--fs-xl)/1.3 var(--font); overflow-wrap: break-word; }
 .pd-total-badge { flex-shrink: 0; padding: 3px 10px; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-sm); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pd-feito-l2 { color: var(--ink-soft); font-size: var(--fs-sm); font-weight: 600; }
-.pd-feito-l3 { color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; }
+.pd-feito-l3 { color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.4; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .pd-feito-travado { padding: 0 14px 14px; }
 
 .pd-feito-rodape { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 4px 8px; border-top: 1px solid var(--border); }

@@ -23,7 +23,7 @@
         <strong>{{ reais(totalAberto) }}</strong>
         <span>{{ abertos.length }} {{ abertos.length === 1 ? 'pedido' : 'pedidos' }}</span>
       </button>
-      <button v-if="verFiado" type="button" class="dia-kpi" @click="s.setTab('clientes')">
+      <button v-if="verFiado" type="button" class="dia-kpi" @click="abrirAReceber">
         <small>A receber</small>
         <strong>{{ reais(totalAReceber) }}</strong>
         <span :class="{ alerta: fiadosVencidos > 0 }">{{ detalheFiado }}</span>
@@ -35,8 +35,21 @@
       <i class="fas fa-cart-shopping" aria-hidden="true"></i> Compras
     </button>
 
+    <!-- Atalho direto pra edição do Cardápio (só Admin — o Painel não
+         existe na Bete): pula a tela cheia/balcão mesmo com "abrir
+         sempre em tela cheia" ligado. É o ÚNICO caminho de editar a
+         partir do Painel; o cartão do link só envia/copia/abre. -->
+    <button v-if="verCardapio" type="button" class="dia-perfil dia-editar-cardapio" @click="abrirEdicaoCardapio">
+      <span class="dia-perfil-ico"><i class="fas fa-pen" aria-hidden="true"></i></span>
+      <span class="dia-perfil-txt">
+        <strong>Editar cardápio</strong>
+        <small>Itens, preços e fotos — direto na edição</small>
+      </span>
+      <i class="fas fa-chevron-right dia-perfil-seta" aria-hidden="true"></i>
+    </button>
+
     <!-- Perfil fora do cabeçalho: Vendas da Bete (consulta) no aparelho
-         Admin; "Sair do Admin" no modo temporário do aparelho vendedor. -->
+         Admin. No Admin temporário, a saída é a faixa fixa do App. -->
     <button v-if="atalhoPerfil" type="button" class="dia-perfil" @click="atalhoPerfil.acao()">
       <span class="dia-perfil-ico"><i class="fas" :class="atalhoPerfil.icone" aria-hidden="true"></i></span>
       <span class="dia-perfil-txt">
@@ -68,6 +81,18 @@ const unregisterFab = inject('unregisterFab', null)
 const verPedidos = computed(() => itemVisivel('pedidos', props.modulos))
 const verCompras = computed(() => itemVisivel('insumos', props.modulos))
 const verFiado = computed(() => itemVisivel('clientes', props.modulos))
+const verCardapio = computed(() => itemVisivel('cardapio', props.modulos))
+// Edição direto do Painel: modo 'edicao' faz o Cardápio abrir na edição
+// (não no balcão) e é consumido lá; voltar retorna ao Painel pelo
+// histórico (navegar empilha 'painel' ao sair dele).
+function abrirEdicaoCardapio() {
+  s.navegar('cardapio', { modo: 'edicao', origem: 'painel' })
+}
+// "A receber" é fiado/cobrança: abre Clientes já no filtro Fiado (o pedido
+// é consumido lá), não na lista de Pedidos que é o filtro padrão da tela.
+function abrirAReceber() {
+  s.navegar('clientes', { modo: 'fiado', origem: 'painel' })
+}
 
 const pedidos = ref([])
 const fiados = ref([])
@@ -77,7 +102,9 @@ async function carregar() {
   try { fiados.value = await db.cad_fiados.toArray() } catch { fiados.value = [] }
 }
 const eventos = ['pedidos-site:novos', 'pedidos:atualizados']
-const _fabConfig = { icon: 'fas fa-plus', label: 'Novo pedido', action: () => s.setTab('pedidos') }
+// Novo pedido direto na tela cheia de balcão (sem passar pela lista);
+// finalizar ou voltar de lá retorna à lista de Pedidos (TabCardapio).
+const _fabConfig = { icon: 'fas fa-plus', label: 'Novo pedido', action: () => s.navegar('cardapio', { modo: 'novo-pedido', origem: 'painel' }) }
 function sincronizarFab() {
   if (verPedidos.value && s.tab === 'painel') registerFab?.(_fabConfig, 'painel')
   else unregisterFab?.('painel')

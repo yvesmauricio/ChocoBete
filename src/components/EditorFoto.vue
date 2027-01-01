@@ -28,9 +28,12 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 
 const props = defineProps({ src: { type: String, required: true }, saida: { type: Number, default: 640 } })
 const emit = defineEmits(['cancelar', 'aplicar'])
+// "Voltar" do Android cancela a edição da foto, sem fechar o cadastro embaixo.
+useVoltarAndroid(ref(true), () => emit('cancelar'))
 
 const FORMATOS = [{ r: 'Quadrada', v: 1 }, { r: '4:3', v: 4 / 3 }, { r: 'Inteira', v: 0 }]
 const CONTROLES = [
@@ -123,7 +126,7 @@ function aplicar() {
 
 <style scoped>
 .ef-fundo { position: fixed; inset: 0; z-index: var(--z-popover); display: flex; justify-content: center; background: rgba(0,0,0,.6); }
-.ef-caixa { display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100%; background: var(--surface); padding-top: env(safe-area-inset-top); }
+.ef-caixa { display: flex; flex-direction: column; width: 100%; max-width: 430px; height: 100%; background: var(--surface); padding-top: env(safe-area-inset-top); }
 .ef-area { flex: 1; min-height: 180px; display: flex; align-items: center; justify-content: center; padding: 16px; background: #1d1716; overflow: hidden; }
 .ef-tela { max-width: 100%; max-height: 100%; touch-action: none; cursor: grab; border: 2px solid var(--surface); border-radius: var(--r-s); }
 .ef-controles { padding: 10px 16px; overflow-y: auto; }

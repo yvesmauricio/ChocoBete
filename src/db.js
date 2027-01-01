@@ -1,5 +1,8 @@
 import Dexie from 'dexie'
 import { TABELAS_COM_UID, uidLegado } from './uids.js'
+import { ENTIDADE_POR_TABELA, entidadeUuidDe, proximoHlc, sanitizarPayload } from './operacoes.js'
+
+export { verificarFilaContraBackup } from './operacoes.js'
 
 export { TABELAS_COM_UID, uidLegado }
 
@@ -184,6 +187,32 @@ db.version(14).stores({
   ,clientes_pedidos: 'uuid, nome'
 })
 
+// v15: offline-first etapa 2 — fila de operações + meta de sincronização
+// DESTE aparelho (ver src/operacoes.js). Tabelas internas: não entram em
+// backup/sincronização (TABELAS_DO_APARELHO) e importar um backup não as
+// apaga nem as substitui — a fila de um aparelho nunca duplica no outro.
+db.version(15).stores({
+  produtos:   'uuid, nome',
+  receitas:   'uuid, nome',
+  producoes:  'uuid, data_producao, origem, gerar_financeiro',
+  financeiro: '++id, data, valor, tipo, categoria, natureza, escopo, tipo_contabil, descricao, mes_ref, &hash_duplicidade',
+  historico_precos: '++id, produto_uuid, data',
+  cad_lojas:    '++id, nome',
+  cad_clientes: '++id, lojaId, nome',
+  cad_fiados:   '++id, clienteId, lojaId, status, dataVenc',
+  cardapio_pedidos: 'uuid, cardapioId, status, criadoEm',
+  historico_precos_venda: '++id, receita_uuid, data',
+  config:     'chave',
+  clientes_pedidos: 'uuid, nome',
+  fila_operacoes: '++seq_local, &op_id, estado, entidade, entidade_uuid, relogio',
+  meta_sync: 'chave',
+  conflitos_pendentes: '++id, &op_id'
+})
+
+// Tabelas que descrevem ESTE aparelho (fila/meta de sync): fora do backup,
+// preservadas ao importar — mesmo espírito de CONFIG_CHAVES_DO_APARELHO.
+export const TABELAS_DO_APARELHO = ['fila_operacoes', 'meta_sync', 'conflitos_pendentes']
+
 // Garante `uid` em todo registro novo e não o perde quando o app regrava o
 // registro sem esse campo (muito código monta um objeto novo e faz put()).
 for (const nome of TABELAS_COM_UID) {
@@ -199,6 +228,207 @@ for (const nome of TABELAS_COM_UID) {
 function randomId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID()
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+
+// ─── Funil de operações (offline-first etapa 2) ─────────────────────────
+// Toda escrita de negócio passa por aqui: a mudança e a operação dela são
+// gravadas na MESMA transação Dexie — se o app fechar no meio, ou os dois
+// aconteceram ou nenhum. O transporte continua o backup no Drive; a fila
+// valida o modelo (verificarFilaContraBackup) até a etapa 3 subir as
+// operações pro servidor. Escrita que vem DE FORA (importar backup/merge,
+// pedidos do site) não gera operação: ela já é o fato de outro aparelho e
+// gerar operação aqui duplicaria o fato quando a fila subir.
+
+async function _metaSyncTx() {
+  let meta = await db.meta_sync.get('estado')
+  if (!meta) {
+    meta = {
+      chave: 'estado',
+      tenant_id: '1',
+      aparelho_id: randomId(),
+      cursor_seq: 0,
+      ultimo_sync_em: null,
+      relogio_hlc: null,
+    }
+    await db.meta_sync.put(meta)
+  }
+  return meta
+}
+
+/**
+ * Anexa uma operação à fila. Precisa ser chamada DENTRO de uma transação
+ * que inclua fila_operacoes e meta_sync (registrarOperacao abre uma;
+ * transações existentes somam as duas tabelas e chamam isto).
+ * Idempotente por op_id: anexar o mesmo op_id de novo devolve a operação
+ * já gravada, sem duplicar. config.alterar pendente da mesma chave é
+ * coalescida (autosave não inunda a fila; ela ainda não saiu do aparelho).
+ */
+export async function anexarOperacao({ op_id, tipo, entidade, entidade_uuid, payload = {}, base_versao = null }) {
+  if (op_id) {
+    const existente = await db.fila_operacoes.where('op_id').equals(op_id).first()
+    if (existente) return existente
+  }
+  const meta = await _metaSyncTx()
+  const agora = Date.now()
+  const relogio = proximoHlc(meta.relogio_hlc, agora, meta.aparelho_id)
+  await db.meta_sync.put({ ...meta, relogio_hlc: relogio })
+  const operacao = {
+    op_id: op_id || randomId(),
+    tipo,
+    entidade,
+    entidade_uuid: entidade_uuid == null ? null : String(entidade_uuid),
+    payload: sanitizarPayload(payload),
+    base_versao,
+    relogio,
+    criado_em: new Date(agora).toISOString(),
+    estado: 'pendente',
+    tentativas: 0,
+    motivo_recusa: null,
+  }
+  if (tipo === 'config.alterar') {
+    const pendente = await db.fila_operacoes
+      .where('entidade_uuid').equals(operacao.entidade_uuid)
+      .filter(op => op.tipo === 'config.alterar' && op.estado === 'pendente')
+      .first()
+    if (pendente) {
+      const atualizada = { ...pendente, payload: operacao.payload, relogio, criado_em: operacao.criado_em }
+      await db.fila_operacoes.put(atualizada)
+      return atualizada
+    }
+  }
+  operacao.seq_local = await db.fila_operacoes.add(operacao)
+  return operacao
+}
+
+/**
+ * Funil: abre a transação (tabelas da escrita + fila + meta), aplica a
+ * escrita e anexa a(s) operação(ões). `op` pode ser um objeto, uma lista
+ * ou função do resultado de `aplicar` (quando a identidade do registro só
+ * existe depois de gravar, ex.: id/uid de tabela ++id). Com op_id já na
+ * fila, não reaplica nada (idempotência local) e devolve null.
+ * Devolve o resultado de `aplicar`, como a escrita devolvia antes.
+ */
+export async function registrarOperacao(op, aplicar, tabelas = []) {
+  const nomes = [...new Set(tabelas.map(t => (typeof t === 'string' ? t : t.name)))]
+  const escopo = [...nomes.filter(n => n !== 'fila_operacoes' && n !== 'meta_sync')
+    .map(n => db[n]), db.fila_operacoes, db.meta_sync]
+  return db.transaction('rw', escopo, async () => {
+    if (op && !Array.isArray(op) && typeof op === 'object' && op.op_id) {
+      const existente = await db.fila_operacoes.where('op_id').equals(op.op_id).first()
+      if (existente) return null
+    }
+    const resultado = aplicar ? await aplicar() : null
+    const ops = (typeof op === 'function' ? await op(resultado) : op) || []
+    for (const o of Array.isArray(ops) ? ops : [ops]) {
+      if (o) await anexarOperacao(o)
+    }
+    return resultado
+  })
+}
+
+export const operacaoDeRegistro = (tabela, tipo, registro) => ({
+  tipo,
+  entidade: ENTIDADE_POR_TABELA[tabela] || tabela,
+  entidade_uuid: entidadeUuidDe(tabela, registro),
+  payload: { registro },
+})
+
+/** put + operação, mesma transação. Devolve a chave, como o put. */
+export async function gravarRegistro(tabela, registro, tipo) {
+  return registrarOperacao(
+    async () => operacaoDeRegistro(tabela, tipo, await db[tabela].get(registro.uuid ?? registro.id ?? registro.chave) || registro),
+    () => db[tabela].put(registro),
+    [tabela]
+  )
+}
+
+/** add + operação (lê de volta pra operação levar o uid gerado). */
+export async function adicionarRegistro(tabela, registro, tipo) {
+  return registrarOperacao(
+    async (chave) => operacaoDeRegistro(tabela, tipo, await db[tabela].get(chave) || registro),
+    () => db[tabela].add(registro),
+    [tabela]
+  )
+}
+
+/** bulkPut + uma operação por registro, mesma transação. */
+export async function gravarRegistros(tabela, registros, tipo) {
+  if (!registros?.length) return []
+  return registrarOperacao(
+    () => registros.map(r => operacaoDeRegistro(tabela, tipo, r)),
+    () => db[tabela].bulkPut(registros),
+    [tabela]
+  )
+}
+
+/** update + operação com o patch, mesma transação. */
+export async function atualizarRegistro(tabela, chave, patch, tipo) {
+  return registrarOperacao(
+    async () => {
+      const atual = await db[tabela].get(chave)
+      return {
+        tipo,
+        entidade: ENTIDADE_POR_TABELA[tabela] || tabela,
+        entidade_uuid: entidadeUuidDe(tabela, atual) ?? String(chave),
+        payload: { patch },
+      }
+    },
+    () => db[tabela].update(chave, patch),
+    [tabela]
+  )
+}
+
+/** delete + operação de apagar (lê antes pra levar a identidade estável). */
+export async function apagarRegistro(tabela, chave, tipo, payloadExtra = {}) {
+  return registrarOperacao(null, async () => {
+      const atual = await db[tabela].get(chave)
+      await db[tabela].delete(chave)
+      await anexarOperacao({
+        tipo,
+        entidade: ENTIDADE_POR_TABELA[tabela] || tabela,
+        entidade_uuid: entidadeUuidDe(tabela, atual) ?? String(chave),
+        payload: payloadExtra,
+      })
+    },
+    [tabela]
+  )
+}
+
+/** bulkDelete + uma operação de apagar por registro, mesma transação. */
+export async function apagarRegistros(tabela, chaves, tipo) {
+  if (!chaves?.length) return
+  return registrarOperacao(null, async () => {
+    const atuais = await db[tabela].bulkGet(chaves)
+    await db[tabela].bulkDelete(chaves)
+    for (let i = 0; i < chaves.length; i++) {
+      await anexarOperacao({
+        tipo,
+        entidade: ENTIDADE_POR_TABELA[tabela] || tabela,
+        entidade_uuid: entidadeUuidDe(tabela, atuais[i]) ?? String(chaves[i]),
+        payload: {},
+      })
+    }
+  }, [tabela])
+}
+
+/** clear + uma operação de limpar (com os uids que saíram), mesma transação. */
+export async function limparTabela(tabela, tipo) {
+  return registrarOperacao(null, async () => {
+    const atuais = await db[tabela].toArray()
+    await db[tabela].clear()
+    await anexarOperacao({
+      tipo,
+      entidade: ENTIDADE_POR_TABELA[tabela] || tabela,
+      entidade_uuid: 'todos',
+      payload: { quantidade: atuais.length, uids: atuais.map(r => entidadeUuidDe(tabela, r)) },
+    })
+  }, [tabela])
+}
+
+/** Fila pendente em ordem de gravação (a ordem em que a etapa 3 vai subir). */
+export async function listarOperacoesPendentes() {
+  return db.fila_operacoes.where('estado').equals('pendente').sortBy('seq_local')
 }
 
 function promisifyRequest(request) {
@@ -344,7 +574,19 @@ export async function configGet(chave, fallback = null) {
 export async function configSet(chave, valor) {
   try {
     const valorSerializavel = valor == null ? valor : JSON.parse(JSON.stringify(valor))
-    await db.config.put({ chave, valor: valorSerializavel })
+    if (ehChaveDoAparelho(chave)) {
+      // Estado/segredo deste aparelho: grava direto, sem operação — não é
+      // fato do negócio e nunca pode viajar (nem na fila, nem no backup).
+      await db.config.put({ chave, valor: valorSerializavel })
+    } else {
+      await registrarOperacao({
+        tipo: 'config.alterar',
+        entidade: 'config',
+        entidade_uuid: chave,
+        // PIN viaja no backup só como hash; na operação nem o hash precisa ir.
+        payload: chave === 'admin_pin' ? { chave } : { chave, valor: valorSerializavel },
+      }, () => db.config.put({ chave, valor: valorSerializavel }), ['config'])
+    }
     return true
   } catch (e) {
     console.warn(`[config] não foi possível gravar "${chave}":`, e)
@@ -367,7 +609,8 @@ export async function salvarPedidoCardapio(pedido) {
     uuid: pedido?.uuid || randomId(),
     criadoEm: pedido?.criadoEm || new Date().toISOString(),
   }
-  await db.cardapio_pedidos.put(registro)
+  const existente = await db.cardapio_pedidos.get(registro.uuid)
+  await gravarRegistro('cardapio_pedidos', registro, existente ? 'pedido.corrigir' : 'pedido.criar')
   return registro
 }
 
@@ -385,12 +628,23 @@ export async function listarPedidosCardapio() {
  *  `campos` é opcional e só sobrescreve o que for passado (ex.: ao agendar,
  *  manda { agendadoPara, horaAgendada }; ao marcar entregue, não precisa
  *  passar nada — a data/hora combinada continua salva no pedido). */
+const TIPO_POR_STATUS_PEDIDO = {
+  agendado: 'pedido.agendar',
+  pronto: 'pedido.pronto',
+  entregue: 'pedido.entregar',
+  cancelado: 'pedido.cancelar',
+}
+
 export async function atualizarStatusPedidoCardapio(uuid, status, campos = {}) {
-  try { await db.cardapio_pedidos.update(uuid, { status, ...campos }) } catch {}
+  // Editar itens/valores é correção; mudar só o status é a transição dele.
+  const tipo = ('itens' in campos || 'pagoValor' in campos)
+    ? 'pedido.corrigir'
+    : (TIPO_POR_STATUS_PEDIDO[status] || 'pedido.corrigir')
+  try { await atualizarRegistro('cardapio_pedidos', uuid, { status, ...campos }, tipo) } catch {}
 }
 
 export async function excluirPedidoCardapio(uuid) {
-  try { await db.cardapio_pedidos.delete(uuid) } catch {}
+  try { await apagarRegistro('cardapio_pedidos', uuid, 'pedido.apagar') } catch {}
 }
 
 /** Remove daqui os pedidos do SITE que foram apagados no servidor (por outro aparelho). Devolve quantos saíram. */
@@ -445,6 +699,7 @@ export const CONFIG_CHAVES_DO_APARELHO = [
   'sync_ts',          // quando este aparelho sincronizou (relógio local)
   'sync_remote_ts',   // modifiedTime do arquivo no Drive na última sincronização
   'sync_pending',     // há alterações aqui ainda não enviadas
+  'publicacao_pendente', // há edição que afeta o site ainda não publicada (deste aparelho)
   'active_timer',     // cronômetro de produção rodando neste aparelho
   'sync_last_change', // quando este aparelho fez a última alteração (desempate no merge)
   'aparelho_perfil',  // nome e tipo (Vendedor/Admin) DESTE aparelho — nunca viaja entre aparelhos
@@ -455,6 +710,8 @@ export const CONFIG_CHAVES_DO_APARELHO = [
   'etq_impressao_aparelho', // forma de imprimir etiquetas + ajuste de impressão (A/B/C/D) DESTE aparelho
   'd1_publish_config', // SEGREDO: chave de administrador do servidor — nunca vai para backup nem sincronização
   'github_publish_config', // SEGREDO: token do GitHub — nunca vai para backup nem sincronização
+  'sync_servidor_piloto', // piloto offline-first ligado NESTE aparelho (etapa 3)
+  'sync_servidor_sessao', // SEGREDO: tokens do login novo deste aparelho — nunca viaja
 ]
 
 const ehChaveDoAparelho = (chave) => CONFIG_CHAVES_DO_APARELHO.includes(chave)
@@ -463,6 +720,7 @@ export async function exportarDados() {
   const backup = {}
   await db.open()
   for (const table of db.tables) {
+    if (TABELAS_DO_APARELHO.includes(table.name)) continue
     backup[table.name] = await table.toArray()
   }
   if (Array.isArray(backup.config)) {
@@ -475,7 +733,10 @@ export async function exportarDados() {
  *  transação em curso. */
 async function lerTudoAgora() {
   const dados = {}
-  for (const table of db.tables) dados[table.name] = await table.toArray()
+  for (const table of db.tables) {
+    if (TABELAS_DO_APARELHO.includes(table.name)) continue
+    dados[table.name] = await table.toArray()
+  }
   if (Array.isArray(dados.config)) {
     dados.config = dados.config.filter(row => !ehChaveDoAparelho(row?.chave))
   }
@@ -504,7 +765,7 @@ const ehConfigDaCaderneta = (chave) => typeof chave === 'string' && chave.starts
  *  Sem isso, um JSON qualquer (arquivo errado/corrompido) apagaria tudo em silêncio. */
 export function backupValido(dados) {
   if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return false
-  return db.tables.some(table => Array.isArray(dados[table.name]))
+  return db.tables.some(table => !TABELAS_DO_APARELHO.includes(table.name) && Array.isArray(dados[table.name]))
 }
 
 export async function importarDados(backup, { guarda, manterCaderneta = false } = {}) {
@@ -529,6 +790,10 @@ export async function importarDados(backup, { guarda, manterCaderneta = false } 
       catAtual.config = (await db.config.toArray()).filter(row => ehConfigDaCaderneta(row?.chave))
     }
     for (const tabela of db.tables.map(table => table.name)) {
+      // Fila/meta deste aparelho ficam como estão; se o backup trouxer as
+      // de outro aparelho (versão futura), são ignoradas — importar a fila
+      // alheia duplicaria operações quando ela subir.
+      if (TABELAS_DO_APARELHO.includes(tabela)) continue
       await db[tabela].clear()
       let rows = Array.isArray(backup?.[tabela]) ? backup[tabela] : []
       if (manterCaderneta && TABELAS_CADERNETA.includes(tabela)) rows = catAtual[tabela]

@@ -3,7 +3,7 @@
 // Usa as tabelas cad_lojas, cad_clientes, cad_fiados do mesmo banco.
 
 import { liveQuery } from 'dexie'
-import { db } from '../db.js'
+import { db, configSet, anexarOperacao, operacaoDeRegistro, gravarRegistro, atualizarRegistro } from '../db.js'
 import { ehVencido, saldoDerivado } from '../modules/fiadoRegras.js'
 
 export { ehVencido, validarVencimento, dataISOValida, saldoDerivado, totalPagoFiado, fiadoQuitado, fiadoAberto } from '../modules/fiadoRegras.js'
@@ -107,7 +107,7 @@ const somaSaldos = lista => centavos(lista.reduce((t, f) => t + Number(f.saldo |
  *  5. registra a renomeação no histórico (de → para, quantas vendas).
  *  Só o campo `lojaNome` das vendas é tocado — valores, saldos, vencimentos e pagamentos não. */
 export async function salvarLojaValidada(obj) {
-  return db.transaction('rw', db.cad_lojas, db.cad_fiados, db.config, async () => {
+  return db.transaction('rw', db.cad_lojas, db.cad_fiados, db.config, db.fila_operacoes, db.meta_sync, async () => {
     const atual = obj.id != null ? await db.cad_lojas.get(obj.id) : null
     if (obj.id != null && !atual) throw new Error('LOJA_NAO_ENCONTRADA')
     const final = { ...(atual || {}), ...obj }
@@ -128,6 +128,8 @@ export async function salvarLojaValidada(obj) {
     }
 
     const id = await db.cad_lojas.put(final)
+    const lojaGravada = await db.cad_lojas.get(id)
+    await anexarOperacao(operacaoDeRegistro('cad_lojas', atual ? 'loja_fiado.editar' : 'loja_fiado.criar', lojaGravada))
 
     if (renomeou) {
       await db.cad_fiados.where('lojaId').equals(id).modify({ lojaNome: final.nome })
@@ -148,7 +150,9 @@ export async function salvarLojaValidada(obj) {
         lojaId: id, de: atual.nome, para: final.nome,
         vendas: antes.daLoja, em: new Date().toISOString(),
       })
-      await db.config.put({ chave: CHAVE_LOG_RENOMEACAO, valor: log.slice(0, LOG_RENOMEACAO_MAX) })
+      const logFinal = log.slice(0, LOG_RENOMEACAO_MAX)
+      await db.config.put({ chave: CHAVE_LOG_RENOMEACAO, valor: logFinal })
+      await anexarOperacao({ tipo: 'config.alterar', entidade: 'config', entidade_uuid: CHAVE_LOG_RENOMEACAO, payload: { chave: CHAVE_LOG_RENOMEACAO, valor: logFinal } })
     }
 
     return { ok: true, id, renomeou, vendasAtualizadas: antes?.daLoja || 0 }
@@ -159,6 +163,7 @@ export async function salvarLojaValidada(obj) {
  *  feitas antes dessa proteção existir). Só altera `lojaNome`, e só em vendas cuja loja
  *  ainda existe. Devolve quantas vendas foram acertadas. */
 export async function reconciliarNomesLojas() {
+  // Só acerta a cópia do nome nas vendas (derivado do cadastro): sem operação.
   return db.transaction('rw', db.cad_lojas, db.cad_fiados, async () => {
     const lojas = await db.cad_lojas.toArray()
     let acertadas = 0
@@ -190,18 +195,20 @@ export async function resumoLoja(id) {
 }
 
 export async function arquivarLoja(id, arquivar = true) {
-  await db.cad_lojas.update(id, arquivar ? { arquivado: true, arquivadoEm: new Date().toISOString() } : { arquivado: false, arquivadoEm: null })
+  await atualizarRegistro('cad_lojas', id, arquivar ? { arquivado: true, arquivadoEm: new Date().toISOString() } : { arquivado: false, arquivadoEm: null }, 'loja_fiado.editar')
 }
 
 /** Exclusão definitiva: só para loja sem clientes e sem vendas. Do contrário, arquive. */
 export async function excluirLoja(id) {
-  return db.transaction('rw', db.cad_lojas, db.cad_clientes, db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_lojas, db.cad_clientes, db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const [nClientes, nFiados] = await Promise.all([
       db.cad_clientes.where('lojaId').equals(id).count(),
       db.cad_fiados.where('lojaId').equals(id).count(),
     ])
     if (nClientes || nFiados) throw new Error('LOJA_COM_HISTORICO')
+    const loja = await db.cad_lojas.get(id)
     await db.cad_lojas.delete(id)
+    await anexarOperacao({ tipo: 'loja_fiado.apagar', entidade: 'loja_fiado', entidade_uuid: loja?.uid ?? String(id), payload: {} })
   })
 }
 
@@ -262,21 +269,29 @@ export async function acharClienteDuplicado({ nome, telefone, lojaId, funcao }, 
  *  atualiza o nome nas vendas e — se mudou de loja e `moverAbertos` — leva junto
  *  as vendas em aberto. Vendas já pagas ficam na loja onde aconteceram. */
 export async function salvarClienteValidado(obj, { moverAbertos = false } = {}) {
-  return db.transaction('rw', db.cad_clientes, db.cad_fiados, db.cad_lojas, async () => {
+  return db.transaction('rw', db.cad_clientes, db.cad_fiados, db.cad_lojas, db.fila_operacoes, db.meta_sync, async () => {
     const atual = obj.id != null ? await db.cad_clientes.get(obj.id) : null
     const final = { ...(atual || {}), ...obj }
     const dup = await acharClienteDuplicado(final, final.id ?? null)
     if (dup) return { ok: false, dup }
     const id = await db.cad_clientes.put(final)
+    const clienteGravado = await db.cad_clientes.get(id)
+    await anexarOperacao(operacaoDeRegistro('cad_clientes', atual ? 'cliente_fiado.editar' : 'cliente_fiado.criar', clienteGravado))
     if (atual) {
       if (atual.nome !== final.nome) {
         await db.cad_fiados.where('clienteId').equals(id).modify({ clienteNome: final.nome })
       }
       if (moverAbertos && atual.lojaId !== final.lojaId) {
         const loja = await db.cad_lojas.get(final.lojaId)
+        const abertos = await db.cad_fiados.where('clienteId').equals(id)
+          .filter(f => f.status === 'aberto').toArray()
         await db.cad_fiados.where('clienteId').equals(id)
           .filter(f => f.status === 'aberto')
           .modify({ lojaId: final.lojaId, lojaNome: loja?.nome || '' })
+        for (const f of abertos) {
+          await anexarOperacao(operacaoDeRegistro('cad_fiados', 'venda_fiado.corrigir',
+            { ...f, lojaId: final.lojaId, lojaNome: loja?.nome || '' }))
+        }
       }
     }
     return { ok: true, id }
@@ -294,15 +309,17 @@ export async function resumoCliente(id) {
 }
 
 export async function arquivarCliente(id, arquivar = true) {
-  await db.cad_clientes.update(id, arquivar ? { arquivado: true, arquivadoEm: new Date().toISOString() } : { arquivado: false, arquivadoEm: null })
+  await atualizarRegistro('cad_clientes', id, arquivar ? { arquivado: true, arquivadoEm: new Date().toISOString() } : { arquivado: false, arquivadoEm: null }, 'cliente_fiado.editar')
 }
 
 /** Exclusão definitiva: só para cliente sem nenhuma venda. Do contrário, arquive. */
 export async function excluirCliente(id) {
-  return db.transaction('rw', db.cad_clientes, db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_clientes, db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const n = await db.cad_fiados.where('clienteId').equals(id).count()
     if (n) throw new Error('CLIENTE_COM_HISTORICO')
+    const cliente = await db.cad_clientes.get(id)
     await db.cad_clientes.delete(id)
+    await anexarOperacao({ tipo: 'cliente_fiado.apagar', entidade: 'cliente_fiado', entidade_uuid: cliente?.uid ?? String(id), payload: {} })
   })
 }
 
@@ -334,25 +351,43 @@ export async function listarDuplicados() {
 /** Junta cadastros de cliente: todas as vendas dos `removerIds` passam para `manterId`
  *  (cada venda continua na loja em que foi feita) e os cadastros repetidos são excluídos. */
 export async function juntarClientes(manterId, removerIds) {
-  return db.transaction('rw', db.cad_clientes, db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_clientes, db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const manter = await db.cad_clientes.get(manterId)
     if (!manter) throw new Error('CLIENTE_NAO_ENCONTRADO')
     for (const id of removerIds.filter(i => i !== manterId)) {
+      const vendas = await db.cad_fiados.where('clienteId').equals(id).toArray()
       await db.cad_fiados.where('clienteId').equals(id).modify({ clienteId: manterId, clienteNome: manter.nome })
+      for (const f of vendas) {
+        await anexarOperacao(operacaoDeRegistro('cad_fiados', 'venda_fiado.corrigir',
+          { ...f, clienteId: manterId, clienteNome: manter.nome }))
+      }
+      const removido = await db.cad_clientes.get(id)
       await db.cad_clientes.delete(id)
+      await anexarOperacao({ tipo: 'cliente_fiado.apagar', entidade: 'cliente_fiado', entidade_uuid: removido?.uid ?? String(id), payload: {} })
     }
   })
 }
 
 /** Junta lojas: clientes e vendas dos `removerIds` passam para `manterId`. */
 export async function juntarLojas(manterId, removerIds) {
-  return db.transaction('rw', db.cad_lojas, db.cad_clientes, db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_lojas, db.cad_clientes, db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const manter = await db.cad_lojas.get(manterId)
     if (!manter) throw new Error('LOJA_NAO_ENCONTRADA')
     for (const id of removerIds.filter(i => i !== manterId)) {
+      const clientesLoja = await db.cad_clientes.where('lojaId').equals(id).toArray()
+      const vendasLoja = await db.cad_fiados.where('lojaId').equals(id).toArray()
       await db.cad_clientes.where('lojaId').equals(id).modify({ lojaId: manterId })
       await db.cad_fiados.where('lojaId').equals(id).modify({ lojaId: manterId, lojaNome: manter.nome })
+      for (const c of clientesLoja) {
+        await anexarOperacao(operacaoDeRegistro('cad_clientes', 'cliente_fiado.editar', { ...c, lojaId: manterId }))
+      }
+      for (const f of vendasLoja) {
+        await anexarOperacao(operacaoDeRegistro('cad_fiados', 'venda_fiado.corrigir',
+          { ...f, lojaId: manterId, lojaNome: manter.nome }))
+      }
+      const removida = await db.cad_lojas.get(id)
       await db.cad_lojas.delete(id)
+      await anexarOperacao({ tipo: 'loja_fiado.apagar', entidade: 'loja_fiado', entidade_uuid: removida?.uid ?? String(id), payload: {} })
     }
   })
 }
@@ -417,7 +452,7 @@ export async function salvarFiado(obj) {
     registro.saldo = saldoDerivado(registro)
     registro.status = registro.saldo > 0.01 ? 'aberto' : 'pago'
   }
-  return db.cad_fiados.put(registro)
+  return gravarRegistro('cad_fiados', registro, registro.id != null ? 'venda_fiado.corrigir' : 'venda_fiado.criar')
 }
 export async function atualizarFiado(id, changes) {
   // `changes` pode vir de dados reativos do Vue (Proxy), que o IndexedDB não
@@ -425,7 +460,7 @@ export async function atualizarFiado(id, changes) {
   const changesPuras = JSON.parse(JSON.stringify(changes))
   // Leitura + gravação na mesma transação: não pisa numa alteração simultânea
   // (ex.: renomeação de loja acontecendo ao mesmo tempo).
-  return db.transaction('rw', db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const atual = await db.cad_fiados.get(id)
     if (!atual) return
     // Fiado nascido de pedido: valor/itens são do pedido (P4). Edição pela
@@ -443,15 +478,18 @@ export async function atualizarFiado(id, changes) {
       merged.status = merged.saldo > 0.01 ? 'aberto' : 'pago'
     }
     await db.cad_fiados.put(merged)
+    const gravado = await db.cad_fiados.get(id)
+    await anexarOperacao(operacaoDeRegistro('cad_fiados', 'venda_fiado.corrigir', gravado))
   })
 }
 export async function excluirFiado(id) {
-  return db.transaction('rw', db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const atual = await db.cad_fiados.get(id)
     // Apagar o fiado do pedido apagaria a dívida e o pedido voltaria a
     // cobrar sem rastro (P4): o caminho é pelo pedido/Caderneta de pagamentos.
     if (atual?.pedidoUuid) throw new Error('FIADO_DE_PEDIDO')
     await db.cad_fiados.delete(id)
+    await anexarOperacao({ tipo: 'venda_fiado.apagar', entidade: 'venda_fiado', entidade_uuid: atual?.uid ?? String(id), payload: {} })
   })
 }
 
@@ -507,7 +545,7 @@ export function aplicarPagamento(fiado, pago, extra = {}) {
 export async function registrarPagamentoFiado(id, valor, extra = {}) {
   const pedido = centavos(valor)
   if (!(pedido > 0)) throw new Error('Informe um valor maior que zero.')
-  return db.transaction('rw', db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const atual = await db.cad_fiados.get(id)
     if (!atual) throw new Error('Essa compra não existe mais. Nada foi alterado.')
     if (!(centavos(atual.saldo) > 0.01)) throw new Error('Essa compra já está quitada.')
@@ -515,6 +553,11 @@ export async function registrarPagamentoFiado(id, valor, extra = {}) {
     const nova = { ...atual, ...aplicarPagamento(atual, pago, extra) }
     await db.cad_fiados.put(nova)
     const gravada = await db.cad_fiados.get(id)
+    await anexarOperacao({
+      tipo: 'pagamento_fiado.registrar', entidade: 'venda_fiado',
+      entidade_uuid: gravada?.uid ?? String(id),
+      payload: { registro: gravada, valor: pago },
+    })
     if (!gravada || (gravada.pagamentos || []).length !== (atual.pagamentos || []).length + 1) {
       throw new Error('A conferência dos valores falhou. Nada foi alterado.')
     }
@@ -528,7 +571,7 @@ export async function registrarPagamentoFiado(id, valor, extra = {}) {
 export async function quitarFiados(ids, extra = {}) {
   const idsLimpos = [...new Set((ids || []).filter(i => i !== null && i !== undefined))]
   if (!idsLimpos.length) throw new Error('Nenhuma compra selecionada.')
-  return db.transaction('rw', db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const atuais = (await db.cad_fiados.bulkGet(idsLimpos))
       .filter(f => f && centavos(f.saldo) > 0.01)
     if (!atuais.length) throw new Error('Essas compras já estão quitadas.')
@@ -536,7 +579,14 @@ export async function quitarFiados(ids, extra = {}) {
     for (const f of atuais) {
       const pago = centavos(f.saldo)
       total = centavos(total + pago)
-      await db.cad_fiados.put({ ...f, ...aplicarPagamento(f, pago, extra) })
+      const nova = { ...f, ...aplicarPagamento(f, pago, extra) }
+      await db.cad_fiados.put(nova)
+      const gravada = await db.cad_fiados.get(f.id)
+      await anexarOperacao({
+        tipo: 'pagamento_fiado.registrar', entidade: 'venda_fiado',
+        entidade_uuid: gravada?.uid ?? String(f.id),
+        payload: { registro: gravada, valor: pago },
+      })
     }
     const gravadas = await db.cad_fiados.bulkGet(atuais.map(f => f.id))
     if (gravadas.some(f => !f || centavos(f.saldo) > 0.01)) {
@@ -568,7 +618,7 @@ export async function receberParcialCliente(ids, valor, novaDataVenc = null, ext
   const idsLimpos = [...new Set((ids || []).filter(i => i !== null && i !== undefined))]
   if (!idsLimpos.length) throw new Error('Nenhuma compra selecionada.')
 
-  return db.transaction('rw', db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const abertas = (await db.cad_fiados.bulkGet(idsLimpos))
       .filter(f => f && f.status === 'aberto' && Number(f.saldo) > 0.01)
     if (!abertas.length) throw new Error('Essas compras já estão quitadas.')
@@ -607,6 +657,15 @@ export async function receberParcialCliente(ids, valor, novaDataVenc = null, ext
       if (continuaAberta && sobra > 0.01) mud.dataVenc = novaDataVenc
       const nova = { ...f, ...mud }
       await db.cad_fiados.put(nova)
+      if (parte > 0 || mud.dataVenc) {
+        const gravada = await db.cad_fiados.get(f.id)
+        await anexarOperacao({
+          tipo: parte > 0 ? 'pagamento_fiado.registrar' : 'venda_fiado.corrigir',
+          entidade: 'venda_fiado',
+          entidade_uuid: gravada?.uid ?? String(f.id),
+          payload: { registro: gravada, ...(parte > 0 ? { valor: parte } : {}) },
+        })
+      }
       gravadas.push(nova)
     }
 
@@ -647,7 +706,7 @@ export async function estornarPagamento(fiadoId, alvo) {
   if (fiadoId === null || fiadoId === undefined) throw new Error('Compra não informada.')
   if (!alvo) throw new Error('Pagamento não informado.')
 
-  return db.transaction('rw', db.cad_fiados, async () => {
+  return db.transaction('rw', db.cad_fiados, db.fila_operacoes, db.meta_sync, async () => {
     const atual = await db.cad_fiados.get(fiadoId)
     if (!atual) throw new Error('Essa compra não existe mais. Nada foi alterado.')
 
@@ -698,6 +757,12 @@ export async function estornarPagamento(fiadoId, alvo) {
       estornos: [...(Array.isArray(atual.estornos) ? atual.estornos : []), estorno],
     }
     await db.cad_fiados.put(nova)
+    const gravadaOp = await db.cad_fiados.get(fiadoId)
+    await anexarOperacao({
+      tipo: 'pagamento_fiado.estornar', entidade: 'venda_fiado',
+      entidade_uuid: gravadaOp?.uid ?? String(fiadoId),
+      payload: { registro: gravadaOp, valor },
+    })
 
     // Conferência final — qualquer divergência desfaz tudo.
     const gravada = await db.cad_fiados.get(fiadoId)
@@ -722,7 +787,7 @@ export async function getTaxas() {
 }
 
 export async function salvarTaxas(t) {
-  await db.config.put({ chave: CHAVE_TAXAS, valor: t })
+  await configSet(CHAVE_TAXAS, t)
 }
 
 // ── PREÇOS POR CATEGORIA (Nova Venda simplificada) ─────────────
@@ -737,7 +802,7 @@ export async function getPrecosCategorias() {
 }
 
 export async function salvarPrecosCategorias(precos) {
-  await db.config.put({ chave: CHAVE_PRECOS_CAT, valor: JSON.parse(JSON.stringify(precos)) })
+  await configSet(CHAVE_PRECOS_CAT, JSON.parse(JSON.stringify(precos)))
 }
 
 const CHAVE_CATEGORIAS_OCULTAS = 'cad_categorias_ocultas'
@@ -748,7 +813,7 @@ export async function getCategoriasOcultas() {
 }
 
 export async function salvarCategoriasOcultas(ids) {
-  await db.config.put({ chave: CHAVE_CATEGORIAS_OCULTAS, valor: [...new Set(ids)] })
+  await configSet(CHAVE_CATEGORIAS_OCULTAS, [...new Set(ids)])
 }
 
 // Outros valores por categoria (ex.: Trufa a R$ 5,00 e R$ 8,00, além do preço padrão).
@@ -761,7 +826,7 @@ export async function getPrecosExtras() {
 }
 
 export async function salvarPrecosExtras(extras) {
-  await db.config.put({ chave: CHAVE_PRECOS_EXTRAS, valor: JSON.parse(JSON.stringify(extras)) })
+  await configSet(CHAVE_PRECOS_EXTRAS, JSON.parse(JSON.stringify(extras)))
 }
 
 // Opções com descrição por categoria ficam separadas dos atalhos antigos de preço.
@@ -773,7 +838,7 @@ export async function getOpcoesCategoria() {
 }
 
 export async function salvarOpcoesCategoria(opcoes) {
-  await db.config.put({ chave: CHAVE_OPCOES_CATEGORIA, valor: JSON.parse(JSON.stringify(opcoes)) })
+  await configSet(CHAVE_OPCOES_CATEGORIA, JSON.parse(JSON.stringify(opcoes)))
 }
 
 const CHAVE_MODO_LANCAMENTO = 'cad_modo_lancamento'
@@ -784,7 +849,7 @@ export async function getModoLancamentoCaderneta() {
 }
 
 export async function salvarModoLancamentoCaderneta(modo) {
-  await db.config.put({ chave: CHAVE_MODO_LANCAMENTO, valor: modo === 'produtos' ? 'produtos' : 'categorias' })
+  await configSet(CHAVE_MODO_LANCAMENTO, modo === 'produtos' ? 'produtos' : 'categorias')
 }
 
 // ── RESUMO ITENS ─────────────────────────────────────────────

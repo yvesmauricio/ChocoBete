@@ -2,11 +2,9 @@
   <div class="sf">
     <div v-if="carregando" class="loading-box"><div class="spinner spinner-sm"></div></div>
 
-    <div v-else-if="!saude.folego.temBase && !saude.recorrentes.itens.length && !saude.das.temHistorico && !saude.custoReal" class="sf-vazio">
-      <i class="fas fa-heart-pulse"></i>
-      <b>Importe alguns meses de extrato</b>
-      <p>Com o histórico do banco, o app mostra seu fôlego de caixa, o DAS, seus custos fixos reais e quanto você gasta de verdade com insumos.</p>
-    </div>
+    <EstadoVazio v-else-if="!saude.folego.temBase && !saude.recorrentes.itens.length && !saude.das.temHistorico && !saude.custoReal"
+      variante="destaque" icone="fas fa-heart-pulse" titulo="Importe alguns meses de extrato"
+      texto="Com o histórico do banco, o app mostra seu fôlego de caixa, o DAS, seus custos fixos reais e quanto você gasta de verdade com insumos." />
 
     <template v-else>
       <!-- ══ 1. FÔLEGO DE CAIXA ═════════════════════════════════ -->
@@ -166,6 +164,7 @@ import { hoje } from '../composables/useCaderneta.js'
 import { carregarAtribuicoesDas, salvarAtribuicoesDas } from '../composables/useDasAtribuicoes.js'
 import { analisarSaude, nomeCompetencia } from '../modules/saudeFinanceira.js'
 import { baseFinanceira } from '../modules/precoCerto.js'
+import EstadoVazio from './ui/EstadoVazio.vue'
 
 // R$ do app devolve só o número formatado; aqui sempre queremos o símbolo
 const R$ = (v) => 'R$ ' + numeroBR(v)
@@ -215,10 +214,6 @@ function marcarFora(ym, fora) {
 </script>
 
 <style scoped>
-.sf-vazio { text-align: center; padding: 36px 20px; color: var(--muted); }
-.sf-vazio i { font-size: var(--fs-7xl); color: var(--gold-dark); margin-bottom: 10px; }
-.sf-vazio b { display: block; color: var(--brown-dark); font-size: var(--fs-xl); margin-bottom: 6px; }
-.sf-vazio p { font-size: var(--fs-md); line-height: 1.5; margin: 0; }
 .sf-bloco { margin-bottom: 16px; }
 .sf-titulo { display: flex; align-items: center; gap: 6px; padding: 0 2px; margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
 .sf-nota { margin: 8px 2px 0; font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; }

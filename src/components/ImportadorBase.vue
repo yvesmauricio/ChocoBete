@@ -7,8 +7,8 @@
           <select 
             :value="contaId" 
             @change="$emit('update:contaId', $event.target.value)" 
-            class="input" 
-            :disabled="loading"
+            class="input"
+            :disabled="loading || !!previa"
           >
             <option value="">Selecione uma conta {{ bankLabel }}</option>
             <option v-for="conta in contas" :key="conta.id" :value="conta.id">
@@ -17,12 +17,12 @@
           </select>
         </div>
 
-        <label class="upload-card" :class="{ busy: loading, disabled: !contaId, [bankKey]: true }">
+        <label class="upload-card" :class="{ busy: loading, disabled: !contaId || !!previa, [bankKey]: true }">
           <input
             class="file-input"
             type="file"
             :accept="accept"
-            :disabled="loading || !contaId"
+            :disabled="loading || !contaId || !!previa"
             @change="$emit('file-change', $event)"
           />
           <div class="upload-icon">
@@ -30,13 +30,44 @@
           </div>
           <div class="upload-copy">
             <strong>{{ loading ? 'Processando...' : `Escolher arquivo ${acceptLabel}` }}</strong>
-            <span>{{ contaId ? (fileName || `Extrato ${bankLabel}`) : 'Selecione a conta acima primeiro' }}</span>
+            <span>{{ previa ? 'Confira a prévia abaixo para importar' : contaId ? (fileName || `Extrato ${bankLabel}`) : 'Selecione a conta acima primeiro' }}</span>
           </div>
           <i class="fas fa-chevron-right upload-chevron"></i>
         </label>
 
       </div>
     </section>
+
+    <!-- Prévia resumida: nada foi gravado ainda; só importa ao confirmar -->
+    <Transition name="fade-in">
+      <section v-if="previa" class="sheet-card previa-section" aria-label="Prévia da importação">
+        <div class="sheet-body">
+          <div class="previa-cab">
+            <i class="fas fa-eye"></i>
+            <div>
+              <h4>Confira antes de importar</h4>
+              <p>Nada foi gravado ainda. Repetidos são ignorados automaticamente.</p>
+            </div>
+          </div>
+          <dl class="previa-lista">
+            <div><dt>Conta</dt><dd>{{ previa.contaNome }}<template v-if="previa.titular"> · {{ previa.titular }}</template></dd></div>
+            <div><dt>Tipo / natureza</dt><dd>{{ previa.bancoLabel }} · {{ previa.naturezaLabel }}</dd></div>
+            <div><dt>Lançamentos no arquivo</dt><dd>{{ previa.qtd }} ({{ previa.qtdEntradas }} {{ previa.qtdEntradas === 1 ? 'entrada' : 'entradas' }} · {{ previa.qtdSaidas }} {{ previa.qtdSaidas === 1 ? 'saída' : 'saídas' }})</dd></div>
+            <div v-if="previa.periodoLabel"><dt>Período</dt><dd>{{ previa.periodoLabel }}</dd></div>
+            <div><dt>Total de entradas</dt><dd class="c-green">{{ R$(previa.totalEntradas) }}</dd></div>
+            <div><dt>Total de saídas</dt><dd class="c-red">{{ R$(previa.totalSaidas) }}</dd></div>
+          </dl>
+          <p class="previa-aviso"><i class="fas fa-circle-info"></i> {{ previa.avisoNatureza }}</p>
+          <div class="previa-acoes">
+            <button type="button" class="btn btn-secondary" :disabled="loading" @click="$emit('cancelar-previa')">Cancelar</button>
+            <button type="button" class="btn btn-primary" :disabled="loading" @click="$emit('confirmar-previa')">
+              <i class="fas" :class="loading ? 'fa-spinner fa-spin' : 'fa-file-import'"></i>
+              {{ loading ? 'Importando…' : `Importar ${previa.qtd} ${previa.qtd === 1 ? 'lançamento' : 'lançamentos'}` }}
+            </button>
+          </div>
+        </div>
+      </section>
+    </Transition>
 
     <slot name="extra" />
 
@@ -72,9 +103,12 @@
           <div class="result-item"><span>Saídas</span><strong class="c-red">{{ R$(resultado.saidasImportadas || 0) }}</strong></div>
         </div>
 
-        <button v-if="resultado.importadosCount > 0" class="btn-desfazer" @click="$emit('desfazer')">
-          <i class="fas fa-rotate-left"></i> Desfazer esta importação
+        <button v-if="resultado.importadosCount > 0" type="button" class="btn btn-primary btn-classificar" @click="$emit('classificar-agora')">
+          <i class="fas fa-tags"></i> Classificar agora
         </button>
+        <p v-if="resultado.importadosCount > 0" class="result-desfazer-nota">
+          Errou a conta ou o arquivo? O botão para desfazer esta importação fica no topo da aba Importar, mesmo se trocar de banco.
+        </p>
       </div>
     </section>
     </Transition>
@@ -95,10 +129,11 @@ defineProps({
   contaId: String,
   loading: Boolean,
   fileName: String,
-  resultado: Object
+  resultado: Object,
+  previa: Object
 })
 
-defineEmits(['file-change', 'update:contaId', 'desfazer'])
+defineEmits(['file-change', 'update:contaId', 'confirmar-previa', 'cancelar-previa', 'classificar-agora'])
 </script>
 
 <style scoped>
@@ -132,23 +167,23 @@ defineEmits(['file-change', 'update:contaId', 'desfazer'])
 .success-text p { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--muted); line-height: 1.4; }
 
 
-.btn-desfazer {
-  width: 100%;
-  margin-top: 14px;
-  padding: 11px;
-  border: 1px solid var(--border2);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: all var(--t);
-}
-.btn-desfazer:hover { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+.btn-classificar { width: 100%; min-height: 52px; margin-top: 14px; font-size: var(--fs-lg); }
+.result-desfazer-nota { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); text-align: center; }
+
+/* ── Prévia antes de gravar ── */
+.previa-section { border-top: 3px solid var(--gold); }
+.previa-cab { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.previa-cab > i { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--gold-bg); color: var(--gold-dark); font-size: var(--fs-2xl); }
+.previa-cab h4 { margin: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--brown-dark); }
+.previa-cab p { margin: 3px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
+.previa-lista { display: flex; flex-direction: column; margin: 0; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.previa-lista > div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 10px 12px; background: var(--bg); border-top: 1px solid var(--border); }
+.previa-lista > div:first-child { border-top: none; }
+.previa-lista dt { flex-shrink: 0; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; color: var(--muted); }
+.previa-lista dd { margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--brown-dark); text-align: right; overflow-wrap: break-word; }
+.previa-aviso { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--cream); font-size: var(--fs-sm); line-height: 1.5; color: var(--brown-dark); }
+.previa-acoes { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 14px; }
+.previa-acoes .btn { width: 100%; min-height: 52px; font-size: var(--fs-lg); }
 
 /* Animação de Entrada */
 .fade-in-enter-active { transition: all 0.4s var(--t-spring); }

@@ -4,7 +4,256 @@ O que mudou em cada entrega, da mais recente para a mais antiga.
 Formato: data, título curto e o que o usuário percebe (detalhe técnico
 só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
+## 2027-01-01
+
+- **Sync pelo servidor em piloto (offline-first, etapa 3)**: nasceu o
+  `POST /api/sync` — o aparelho envia a fila de operações em ordem e recebe
+  o delta do que o outro aparelho fez, com o servidor validando tenant,
+  papel e regra (pagamento soma, cancelar venda já recebida vira conflito
+  visível para o Admin, produção nunca trava por estoque). Aparelho novo
+  recebe snapshot filtrado pelo papel: a Bete só vê custo na encomenda e
+  financeiro não desce para ela. **Nada muda para quem usa** enquanto o
+  piloto estiver desligado: ele exige as flags `LOGIN_NOVO` + `SYNC_NOVO`
+  no servidor e login no cartão “Piloto: sincronização pelo servidor”
+  (Ajustes → Dados e backup no Admin; folha “Este aparelho” na Bete), e o
+  Drive continua em paralelo durante o piloto. Operação: aplicar a
+  migration `0004` depois da `0003`, antes de ligar as flags (ver
+  `docs/operacao.md`).
+
+- **Fila local de operações (offline-first, etapa 2)**: cada escrita do
+  app (cadastro, venda/fiado, pagamento, pedido, produção, estoque,
+  financeiro, configuração) passou a registrar também uma operação
+  nomeada numa fila interna do aparelho, na mesma gravação — se fechar
+  no meio, ou os dois aconteceram ou nenhum. **Nada muda para quem
+  usa**: telas, comportamento e sincronização pelo Drive continuam os
+  mesmos; a fila não entra no backup (é de cada aparelho, para não
+  duplicar) e serve para validar o modelo antes de o servidor virar a
+  fonte da verdade (etapa 3). Banco local sobe para a versão 15
+  (tabelas internas novas, sem tocar nos dados existentes).
+
+- **Fundação invisível multi-tenant (etapa 1)**: o servidor passou a
+  filtrar toda consulta ao banco pelo tenant (a confeitaria dona dos
+  dados) e a gravar o tenant em cada registro novo. Hoje só existe um
+  tenant — o do Yves, o nº 1 — então **nada muda para quem usa**: mesmo
+  app, mesmo cardápio, mesmos pedidos, mesmo acesso. É só o alicerce
+  para um dia atender outras confeitarias sem misturar os dados.
+  Operação: aplicar a migration `0003` no D1 **antes** de publicar este
+  código (ver `docs/operacao.md`); a flag `LOGIN_NOVO` continua desligada.
+
+- **Caderneta nas peças padronizadas, só nas listas simples
+  (componentes únicos, etapa 6 — final)**: busca de lojas/clientes,
+  telas vazias (lojas, clientes, cobranças e histórico), quantidade
+  −/+ do lançar fiado e do editar venda e a descrição de "outro
+  valor" passaram a usar as peças padronizadas. Nada muda para quem
+  usa: Pix continua aberto sem valor, Receber/Cobrar/Pix continuam
+  visíveis no cartão recolhido, cadastrar loja/cliente continua
+  avançando direto, quantidade continua digitável e segurar −/+
+  continua repetindo (zero digitado continua avisando sem tirar o
+  item, categoria sem preço continua abrindo Preços pelo +). Linhas
+  com ⋯/saldo, cartão de cobranças, histórico e campos dos modais
+  ficaram como estavam, de propósito: têm desenho próprio.
+
+- **Stepper e estado vazio padronizados (componentes únicos,
+  etapa 5)**: quantidade −/+ de Compras, Cozinha, Pedidos (prontas e
+  produzir), editar pedido e Receitas (ingrediente e rendimento) e
+  as telas vazias de Compras, Cozinha, Produção, Financeiro,
+  Estoque, Receitas, Briefing, Kits e Inteligência passaram a usar
+  as peças padronizadas. Nada muda para quem usa: digitar a
+  quantidade continua valendo, segurar −/+ continua repetindo onde
+  já repetia, zero continua avisando sem remover o item, o −/+ do
+  rendimento continua e o Estoque continua sem stepper (digitação
+  direta). Produção continua sem travar por estoque.
+
+- **Ajustes nos componentes únicos (etapa 4a)**: dados do negócio,
+  contato, perfis, metas, taxas, tokens e os cadastros de conta e
+  categoria passaram a usar os campos padronizados. Nada muda para
+  quem usa: o que salva na hora continua com o selo, o que é manual
+  continua avisando alterações não salvas (ponto no menu e pergunta
+  ao trocar de seção), PIN e tokens continuam sem aparecer, e a
+  escolha Empresa/Pessoal da conta continua decidindo a
+  classificação do Pix na importação.
+
+- **Kits nos componentes únicos (etapa 4b)**: nome, capacidade,
+  custo das embalagens, caixa e extras, tempo de montar, adicional
+  cobrado do cliente (ou preço fechado), margem e presente passaram
+  a usar os campos padronizados. Nada muda para quem usa: o passo a
+  passo Caixa → Embalagem → Preço → Sabores continua igual, com o
+  adicional cobrado separado do custo das embalagens
+  (cobrado − custo = sobra), itemização opcional somando como
+  complemento e custo só interno, nunca para o cliente.
+
+- **Clientes nos componentes únicos (etapa 3)**: busca e campos
+  nome/telefone/endereço passaram a usar as peças padronizadas.
+  Nada muda para quem usa: busca varrendo todos, duplicado
+  bloqueado, ficha e cadastro direto editando como antes.
+
+- **Editor de item do Cardápio nos componentes únicos (etapa 3)**:
+  preço, nome exibido e origem da descrição (Digital/PDF) passaram
+  a usar os mesmos campos padronizados do Estoque. Nada muda para
+  quem usa: o editor continua salvando sozinho a cada mudança, com
+  **Concluído** no rodapé, herança entre cardápios (preço nunca
+  herda), descrição até 140 caracteres e custo só interno.
+
+- **Busca, filtros e linhas de lista padronizados (componentes
+  únicos, etapa 2)**: a busca em pílula com chips de filtro e a
+  linha de lista com folha ⋯ viraram peças únicas reaproveitadas
+  por Estoque e Receitas — antes cada tela tinha a sua cópia.
+  Nada muda para quem usa: filtros, contagens, ações da linha e
+  o toque longo para repor continuam iguais.
+
+- **Listas legíveis e barra de título firme ao rolar**: na lista de
+  Compras o nome do item ficava espremido pelo stepper/preço
+  ("Amen/Caran") — agora o nome ocupa a linha de cima inteiro e os
+  controles ficam embaixo; no Estoque o **+ Repor** desceu para a
+  linha do preço e o nome não corta mais ("Amendoi m…"). O mesmo
+  fim de nome truncado vale para Receitas, Clientes, Financeiro,
+  Cardápio, Cozinha e Produção. Ao rolar, a barra de título não
+  muda mais de altura (era o deslocamento com o conteúdo saltando
+  por baixo) e as barras de filtro/abas fixas grudam abaixo do
+  cabeçalho, nunca por cima dele.
+
+- **Cadastro abre direto editando**: saiu a pré-visualização/modo
+  leitura de Receitas, Estoque, Clientes, item do Cardápio e
+  formas/embalagens — sem botão **Editar** para habilitar os campos
+  nem faixa "você está editando". Cancelar/Salvar continuam, fechar
+  com alteração não salva pergunta antes de descartar, e o item do
+  Cardápio continua salvando sozinho (Concluído no rodapé).
+
+- **Título não quebra no meio da palavra**: "Configurações" no
+  editor do Cardápio e "Compras" no Painel/Mais podiam partir em
+  "Configura/ções" e "Compra/s". Título de tela, modal e folha
+  agora é um só (mesma fonte, tamanho e peso em todo o app),
+  título de seção/cartão idem, e botão/tag/chip/segmented nunca
+  partem a palavra — quebram entre palavras ou o selo ao lado
+  desce de linha. Nome de pessoa/produto continua sem reticências.
+
+- **"Editar cardápio" abre a edição, não o balcão**: o atalho do
+  Painel podia cair na tela cheia do cardápio em vez da edição
+  quando a tela ainda estava carregando. Agora quem chega por
+  atalho (Editar, O que tenho hoje) nunca vê o balcão no caminho,
+  na primeira vez e nas seguintes, com "abrir sempre em tela
+  cheia" ligado ou não; voltar continua retornando ao Painel.
+
 ## 2026-12-31
+
+- **Clientes sem modo (interno)**: a tela de Clientes deixou de ter
+  modos escondidos (Admin, embutido na Caderneta, somente leitura) e
+  virou um miolo comum com dois invólucros finos — um pro Admin
+  (sync no cabeçalho, "+ Pedido", botão Novo cliente, atalho do
+  fiado) e um pra Caderneta da Bete (voltar pro painel dela). Nada
+  muda no uso: mesma lista, busca, ficha, cadastro e fiado nos dois
+  perfis.
+
+- **Pedidos e Montar Kits são telas próprias (interno)**: no Admin,
+  Pedidos e Montar Kits deixaram de ser painéis escondidos dentro do
+  Cardápio e viraram telas da navegação, como as outras — abrir um
+  deles não monta mais o editor do Cardápio por baixo, e o voltar
+  segue o histórico comum (Kits volta pra tela de onde veio; Pedidos
+  continua na barra de baixo). Nada muda no uso: mesmos menus, lista,
+  janela de kits e atalhos da Bete.
+
+- **Cardápio separado em telas próprias (interno)**: Balcão (tela
+  cheia), Pedidos e Kits saíram do arquivo gigante do Cardápio e
+  viraram componentes próprios que recebem parâmetros e avisam
+  fechar/voltar — a edição ficou só edição. Nada muda no uso:
+  mesmos fluxos, retornos, trava do balcão e custos só pra quem vende.
+
+- **Atalho Editar cardápio na primeira abertura**: corrigido — na
+  primeira vez o atalho caía na tela cheia de balcão e só abria a
+  edição depois de voltar. Agora abre direto na edição já na primeira
+  vez, sem piscar o balcão; visitas normais ao Cardápio continuam
+  abrindo o balcão como antes.
+
+- **Atalho Editar cardápio no Painel Admin**: linha de atalho junto ao
+  atalho de perfil abre direto a edição do cardápio (itens, preços e
+  fotos), sem passar pela tela cheia de balcão — mesmo com "abrir
+  sempre em tela cheia" ligado — e voltar retorna ao Painel. O
+  "Editar" miúdo do cartão do link saiu pra não duplicar o caminho;
+  o cartão ficou só com Enviar/Copiar/Abrir.
+
+- **Cardápio idêntico nos dois perfis**: edição e tela cheia do
+  Cardápio perderam a identidade caderninho no perfil vendedor — mesmo
+  cabeçalho, título na fonte padrão, cores do Padrão/Festa e botões
+  Compartilhar/Editar no Admin e na Bete. E o botão voltar de barra de
+  título é um só, sem borda, no app inteiro (modais, Painel, Etiquetas,
+  Produção, Caderneta, Estoque e Vendas inclusive).
+
+- **Voltar da edição no Admin + botão voltar padronizado**: no Admin o
+  voltar da edição ainda caía no Painel (a tela cheia aberta pelo **+**
+  do Painel não registrava a origem, e remontar a tela perdia o
+  registro). Agora a origem fica guardada fora da tela e voltar sempre
+  reabre o cardápio em tela cheia como estava. O botão voltar das
+  barras de título é um só nos dois perfis e na tela cheia — mesmo
+  tamanho (44px), ícone, cor e fundo ao tocar.
+
+- **Voltar da edição retorna ao cardápio** (relato no aparelho): quem
+  entra em **Editar** a partir do cardápio em tela cheia (balcão) e
+  volta — seta do cabeçalho ou voltar do Android — reabre a tela cheia
+  como estava, no mesmo Padrão/Festa e com a trava de volta, em vez de
+  cair no Painel — nos dois perfis, Admin e vendedor. Edição aberta
+  por outro caminho mantém o retorno de sempre.
+
+- **Navegação do balcão corrigida** (relato no aparelho): trocar
+  Padrão → Festa na tela cheia não destrava mais o **Editar** — “Abrir
+  sempre em tela cheia” vale pros dois cardápios e ligar/desligar grava
+  nos dois. **Editar** abre a edição do cardápio que está na tela,
+  mesmo quando a tela cheia abriu pelo **+** do Painel ou de Pedidos
+  (antes caía no Painel). Novo pedido guarda a origem: voltar sem
+  finalizar retorna ao Painel ou à lista de Pedidos, conforme de onde
+  chamou; finalizar continua caindo em Pedidos.
+
+- **Cabeçalho do balcão em duas linhas**: linha 1 com voltar, título
+  Cardápio, Compartilhar (44px) e Editar — iguais no Admin e na Bete;
+  linha 2 com Padrão/Festa em largura total. No modo balcão travado o
+  botão continua chamando Editar, com cadeado: segurar 1s destrava e
+  abre a edição, toque curto só avisa “Segure 1s para editar” (saiu a
+  pílula “Segure 1s” que congestionava a barra).
+
+- **Rodada 3 da auditoria UX de fluxos (polimento)**: alvos de toque
+  mínimos de 44px nas ações listadas e nomes sem reticências (cliente,
+  itens do pedido, título de modal, itens do Mais); terminologia
+  unificada (Lançar fiado, Receber/Registrar pagamento/Quitar dívida,
+  Registrar recebido, Financeiro, Produção) no app e no manual, com
+  dicas antes só em title virando texto visível; atalho da receita pro
+  insumo sem preço, "O que tenho hoje" também na Festa e busca ao
+  classificar lançamento; dica de PIN esquecido com caminho certo,
+  conta nova exige escolher Empresa/Pessoal, desenho da categoria sem
+  jargão, saldo da cliente ao escolher pra lançar fiado e formulário
+  de cliente com opcionais marcados e "Mais detalhes" recolhido.
+
+- **Rodada 2 da auditoria UX de fluxos**: voltar do Android fecha
+  modais e folhas (uma camada por vez) e desce passo a passo nas
+  Etiquetas; quantidade digitável na Nova Venda e no editar pedido,
+  com stepper que repete ao segurar; Ajustes com selo "salva na hora"
+  e botão que mostra alterações não salvas, sem descartar edição;
+  importar extrato mostra prévia (conta, natureza, quantidade,
+  período e totais) antes de gravar, com "Classificar agora" e
+  desfazer que não some ao trocar de banco; ação principal do pedido
+  fixa no rodapé da folha, fiado resolvido dentro do editor de
+  entrega e cadastro de loja no próprio fiado; Etiquetas com trava
+  ao gerar e seleção mantida até conferir o alinhamento; Clientes
+  bloqueia/mescla duplicado ao salvar e a busca varre todos; badge
+  de urgência no botão Mais e KPI "A receber" abre o filtro Fiado.
+
+- **Rodada 1 da auditoria UX de fluxos**: Repor também na folha ⋯ do
+  estoque; pendência de publicação global (editar receita ou preço no
+  item marca Publicar, toast lembra publicar); Cobranças com
+  Quitar/Cobrar/Pix visíveis e com rótulo no cartão recolhido; Pix com
+  valor da falta no Pagamento do pedido e Pix da cobrança mesmo sem
+  telefone (QR presencial); diálogos de escolha com saída neutra
+  (tocar fora não grava); confirmação nomeando a ação em limpar lote,
+  desligar categoria, preço em massa, menor preço e limpar
+  recebido/tirar do fiado; faixa fixa "Modo Admin temporário — Sair";
+  toast de erro mais longo e nunca verde, sucesso de pedido com toast
+  curto; FAB do Painel abre novo pedido direto e volta a Pedidos;
+  cadastrar loja/cliente no meio da venda avança ao próximo passo.
+
+- **App somente mobile**: removido o layout desktop do app (colunas de
+  tabela, resumo lateral de etiquetas, folhas centradas em tela larga);
+  o app é uma coluna única de até 430px, centralizada com fundo neutro
+  em tela maior. O botão "+ Repor" do estoque, que só existia na coluna
+  de desktop escondida no celular, agora aparece na linha quando o
+  insumo precisa repor. Cardápio público continua responsivo.
 
 - **Herança entre cardápios**: produto que está no Dia a dia e em Festas
   herda descrição, foto, nome exibido e emoji quando o campo está vazio

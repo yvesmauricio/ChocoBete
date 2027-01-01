@@ -109,9 +109,9 @@ precisa ser atualizado na mesma entrega.
 - Edição de estoque é **digitação direta** no campo: sem botões de
   valores rápidos e sem steppers −/+ (decisão do Yves). O stepper −/+
   do **rendimento da receita** foi mantido por decisão expressa.
-- Adicionar e editar item usam **o mesmo formulário**; as únicas
-  diferenças são as necessárias de item já salvo (abre em leitura,
-  Excluir, Ajustar estoque).
+- Adicionar e editar item usam **o mesmo formulário**, que abre direto
+  editando; as únicas diferenças são as necessárias de item já salvo
+  (Excluir, Ajustar estoque).
 - Na lista de estoque do celular não há botão de ação roubando espaço:
   nome em até duas linhas, preço sempre visível, quantidade em vermelho
   quando precisa repor, e validade próxima/vencida vira uma
@@ -133,7 +133,7 @@ precisa ser atualizado na mesma entrega.
 
 ## Produção
 
-- Produções mostra lotes a produzir (contagem só na aba, sem repetir o
+- Produção mostra lotes a produzir (contagem só na aba, sem repetir o
   número em banner e subtítulo) e histórico.
 - Na Cozinha, "Total para pesar" abre fechado, com resumo e progresso
   visíveis; o detalhe de pesagem é sob demanda.

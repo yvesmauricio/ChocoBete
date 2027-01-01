@@ -17,7 +17,7 @@ iniciarCapturaErros()
 iniciarRecuperacaoChunk()
 iniciarAtualizacaoApp()
 
-// Define cedo (antes de montar) se o layout é de desktop ou de celular
+// Medidas de layout (app somente mobile)
 iniciarLayoutMode()
 
 createApp(App)

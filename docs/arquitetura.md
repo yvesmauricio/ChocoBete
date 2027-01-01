@@ -134,10 +134,10 @@ visual entre etapas — nunca vários de uma vez.
 
 ## Decisões que não devem ser revertidas sem pensar
 
-- Cadastro existente abre em **modo leitura**; edição só após tocar em
-  Editar (proteção contra edição acidental). Novo abre editando.
-- Ficha em leitura: rótulo e valor alinhados à esquerda, na mesma
-  coluna; sem controles de edição visíveis.
+- Cadastro abre **direto editando** (decisão do Yves, 2027-01-01; o
+  antigo modo leitura com botão Editar foi removido por completo).
+  Cancelar/fechar com alteração não salva pergunta antes de descartar;
+  item do Cardápio salva sozinho (autosave) e fecha com Concluído.
 - Trocar de aba sempre volta a tela ao início.
 - Listas em cartão com margem simétrica de 16px e respiro interno;
   nome de insumo/receita em até duas linhas, sem cortar com reticências.

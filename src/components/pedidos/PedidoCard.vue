@@ -65,9 +65,9 @@ const emit = defineEmits(['abrir'])
 .pc--atraso { border-color: var(--red-dim); }
 .pc--cancelado { opacity: .75; }
 
-.pc-l1, .pc-l2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.pc-l1, .pc-l2 { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; }
 .pc-quem { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.pc-nome { min-width: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-nome { min-width: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--text); line-height: 1.25; white-space: normal; overflow-wrap: break-word; }
 .pc-valor { flex-shrink: 0; font-family: var(--mono); font-size: var(--fs-xl); font-weight: 800; color: var(--ink); white-space: nowrap; }
 
 .pc-pg { display: block; text-align: right; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-soft); }
@@ -81,7 +81,7 @@ const emit = defineEmits(['abrir'])
 
 .pc-quando { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 .pc-quando i { flex-shrink: 0; font-size: var(--fs-xs); opacity: .8; }
-.pc-quando span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-quando span { min-width: 0; line-height: 1.3; white-space: normal; overflow-wrap: break-word; }
 .pc-quando--vazio { font-weight: 600; }
 .pc-quando--atraso { color: var(--red); }
 
@@ -94,14 +94,13 @@ const emit = defineEmits(['abrir'])
 .pc-status.is-atrasado  { background: var(--red-bg); color: var(--red); }
 .pc-status.is-cancelado { background: var(--cream-deep); color: var(--muted); }
 
-.pc-junto { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 800; color: var(--accent); }
+.pc-junto { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 800; color: var(--accent); line-height: 1.3; overflow-wrap: break-word; }
 .pc-junto i { font-size: var(--fs-2xs); }
 
-/* Resumo dos itens: até 2 linhas, quebra só entre palavras */
+/* Resumo dos itens: inteiro, sem trava de linhas nem reticências */
 .pc-itens {
   margin: 0; font-size: var(--fs-md); line-height: 1.35; font-weight: 600; color: var(--text);
   overflow-wrap: break-word; word-break: normal; hyphens: none;
-  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 
 .pc-rodape {
@@ -115,5 +114,5 @@ const emit = defineEmits(['abrir'])
 .pc-zap i { font-size: var(--fs-xl); }
 .pc-zap:active { opacity: .6; }
 .pc-zap--off { color: var(--text-faint); }
-.pc-detalhe { min-width: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-detalhe { min-width: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-align: right; line-height: 1.3; white-space: normal; overflow-wrap: break-word; }
 </style>

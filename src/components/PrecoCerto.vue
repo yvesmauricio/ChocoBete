@@ -284,7 +284,7 @@ async function aplicar(p, novoPreco) {
   salvando.value = true
   try {
     await s.salvarReceita({ ...r, preco_sugerido: Math.round(novoPreco * 100) / 100 })
-    s.notify('Preço atualizado!')
+    s.notify('Preço atualizado! Lembre de publicar o cardápio para o cliente ver.', 'success', 5000)
     aberto.value = null
   } catch (e) {
     console.error(e); s.notify('Não deu para atualizar o preço.', 'error')

@@ -57,7 +57,7 @@ async function recarregar() {
   left: 12px;
   right: 12px;
   margin: 0 auto;
-  max-width: 480px;
+  max-width: 430px;
   z-index: 10000;
   display: flex;
   align-items: center;

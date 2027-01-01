@@ -5,7 +5,6 @@
     Agora: um botão "⋯" no fim da linha abre uma folha de ações (bottom sheet),
     o mesmo padrão das opções de ingrediente em Receitas. Os botões continuam
     sendo declarados pelas telas no slot `actions`, sem mudança de API.
-    No desktop (com mouse) os botões seguem aparecendo ao passar o cursor.
   -->
   <div class="swipe-wrap">
     <div class="swipe-content">
@@ -20,11 +19,6 @@
       >
         <i class="fas fa-ellipsis"></i>
       </button>
-    </div>
-
-    <!-- Só desktop com mouse (hover): ver main.css -->
-    <div class="swipe-btns">
-      <slot name="actions" />
     </div>
 
     <Teleport to="body">
@@ -47,6 +41,7 @@
 <script setup>
 import { computed, watch, onBeforeUnmount } from 'vue'
 import { useSwipe } from '../composables/useSwipe.js'
+import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 
 const props = defineProps({
   rowId:  { type: String, required: true },
@@ -62,6 +57,8 @@ const isOpen = computed(() => openSwipeId.value === props.rowId)
 
 function abrir() { openSwipeId.value = props.rowId }
 function fechar() { if (isOpen.value) openSwipeId.value = null }
+// "Voltar" do Android fecha a folha ⋯ antes de navegar por baixo dela.
+useVoltarAndroid(isOpen, fechar)
 
 // Toque em qualquer ação fecha a folha. Adiado para depois do handler do botão.
 function onListaClick(e) {
@@ -121,9 +118,6 @@ onBeforeUnmount(() => {
   -webkit-tap-highlight-color: transparent;
 }
 .swipe-more:active { background: var(--cream-deep); }
-
-/* Botões inline: escondidos no celular; o desktop com mouse os reexibe (main.css) */
-.swipe-btns { display: none; }
 
 /* A divisória precisa ficar no wrapper fixo */
 :deep(.list-row) { border-bottom: none; }

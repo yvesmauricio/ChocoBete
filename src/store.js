@@ -1,7 +1,7 @@
 import { defineStore } from "pinia"
 import LOGO_MARCA_PADRAO from './assets/logo-chocobete-app.png'
 import { ref, computed } from 'vue'
-import { db, configGet, configSet, listarPedidosCardapio, exportarDados, importarDados, garantirPersistencia, migrateLegacyDbIfNeeded } from './db.js' // Removed getMesRef, normalizar
+import { db, configGet, configSet, listarPedidosCardapio, exportarDados, importarDados, garantirPersistencia, migrateLegacyDbIfNeeded, registrarOperacao, anexarOperacao, operacaoDeRegistro, gravarRegistro, gravarRegistros, apagarRegistro, apagarRegistros, limparTabela } from './db.js' // Removed getMesRef, normalizar
 import {
   isGoogleDriveBackupConfigured,
   isGoogleDriveBackupConnected,
@@ -11,7 +11,7 @@ import {
   lerContaGoogleEmCache,
 } from './services/googleDriveBackup.js'
 import { normalizar, getMesRef, arredondar, arredondarCima, casasEstoque } from './utils.js'
-import { ABAS_RAIZ, ABAS_PAINEL } from './modules/navegacao.js'
+import { ABAS_RAIZ, ABAS_SEM_ANIMACAO_TELA } from './modules/navegacao.js'
 import { useConfirm } from './composables/useConfirm.js'
 import { suportaBackupLocalAutomatico, salvarBackupLocalAutomatico } from './services/localBackup.js'
 import { salvarSnapshot, listarSnapshots, lerSnapshot, apagarSnapshot, salvarBase, lerBase, assinaturaDeDados } from './services/safetyBackup.js'
@@ -23,6 +23,7 @@ import { criarCustos } from './store/custos.js'
 import { criarAnalytics } from './store/analytics.js'
 import { criarBackup } from './store/backup.js'
 import { ehLotePedido, entregaDoLote } from './modules/producaoPedidos.js'
+import { receitaAfetaSite } from './modules/publicacaoPendente.js'
 import { aplicarMovimentoEstoque } from './modules/estoqueProducao.js'
 import { atualizarPedidoNoServidor } from './services/pedidosSite.js'
 
@@ -36,36 +37,71 @@ export const useStore = defineStore('choco', () => {
   const confirmarAcao = useConfirm()
 
   // ── UI ─────────────────────────────────────
-  // Se o usuário saiu pro cardápio público (mesma janela) e voltou pelo botão
-  // Voltar, reabre na aba de onde ele saiu em vez do Painel.
-  let abaInicial = 'painel'
-  try {
-    const salva = sessionStorage.getItem('chocobete:voltarParaAba')
-    if (salva) { abaInicial = salva; sessionStorage.removeItem('chocobete:voltarParaAba') }
-  } catch { /* ignora */ }
-  const tab = ref(abaInicial)
+  const tab = ref('painel')
   const producaoVisao = ref('pendentes')
   // Histórico de navegação: as telas por onde a pessoa passou desde a última tela da barra de baixo.
   // O "voltar" (seta, botão do Android) desfaz um passo por vez, sempre pelo mesmo caminho da ida.
   const pilhaNav = ref([])
   // Direção da última troca de tela ('raiz' | 'avancar' | 'voltar' | 'none'): só serve à animação.
   const navDir = ref('none')
-  // De onde a pessoa veio (topo da pilha). Painéis (Kits/Pedidos) usam para mostrar a origem por baixo.
-  const abaAnterior = computed(() => pilhaNav.value[pilhaNav.value.length - 1] ?? null)
   const loading = ref(false)
   const toast = ref(null)
-  // Ponte para abrir a tela de Etiquetas com sabores pré-selecionados (vindo de Produção)
-  const etiquetasPreSelecao = ref(null) // [{ texto, qtd }] | null
-  const solicitacaoPublicacaoCardapio = ref(0)
+  // ── Navegação com intenção (Etapa 1: um lugar só) ──────────────────
+  // Quem quer abrir uma tela JÁ FAZENDO algo chama
+  //   navegar(destino, { modo, origem, params })
+  // e a tela de destino consome UM pedido pendente tipado, uma vez só
+  // (consumirPedidoNavegacao). Antes isso eram 6 flags na store, 5 chaves
+  // de sessão e props booleanas de abertura do Cardápio — cada
+  // atalho novo inventava um mecanismo e a primeira montagem (onMounted)
+  // divergia da visita seguinte (watch), que foi a classe dos bugs de
+  // retorno/origem. Agora o padrão de consumo é o mesmo em toda tela:
+  // consumir ao nascer (watch immediate, ou onMounted quando o aplicar
+  // usa refs declaradas abaixo no setup) + watch do pedido nas visitas
+  // seguintes (aba montada escondida).
+  //
+  // Pedido: { id, destino, modo, origem, params }
+  //   destino: aba/tela ('painel', 'cardapio', 'clientes', ...)
+  //   modo:    o que abrir lá dentro (null = só trocar de aba):
+  //            painel→'compras' · ajustes→'backup' · clientes→'fiado'
+  //            insumos→'abrir-insumo' (params.uuid)
+  //            etiquetas→'pre-selecao' (params.itens = [{ texto, qtd }])
+  //            cardapio→'edicao' | 'hoje' | 'novo-pedido' | 'publicar'
+  //                     ('pedidos'/'kits' só no standalone da Bete — no
+  //                     Admin são telas próprias, TabPedidos/TabKits)
+  //   origem:  de onde veio / pra onde volta ('painel', 'dashboard',
+  //            'balcao', 'pedidos', 'receitas', 'producao', 'clientes',
+  //            'mais') — vai NO pedido, não em ref local da tela.
+  //   params:  dados do destino (uuid, itens, cardápio ativo...).
+  //            params.standalone = quem chama monta a tela por fora das
+  //            abas do Admin (Caderneta da Bete): navegar só registra o
+  //            pedido, sem trocar s.tab.
+  const pedidoNavegacao = ref(null)
+  // Origem de retorno RETIDA (só edição vinda do balcão): o pedido é
+  // consumido uma vez, mas voltar da edição precisa reabrir a tela cheia
+  // mesmo se o Cardápio remontar no meio (troca de perfil no Admin
+  // desmonta as abas). Vive na store — sobrevive à remontagem, some ao
+  // sair do fluxo (limparOrigemRetorno) e não vaza pra próxima visita.
+  const origemRetorno = ref(null) // { destino, origem, params } | null
   const publicacaoCardapioEmAndamento = ref(false)
-  const forcarEdicaoCardapio = ref(false)
+  // Pendência de publicação GLOBAL (antes era um ref local do Cardápio):
+  // qualquer edição que afete o site marca aqui — salvar no Cardápio,
+  // preço dentro do item, preço/nome/foto/etc. em Receitas — e só a
+  // publicação de verdade limpa. Assim o FAB nunca diz "Publicado" com
+  // o site velho. Persiste neste aparelho (config 'publicacao_pendente',
+  // fora do backup): fechar o app não apaga o aviso.
+  const publicacaoPendente = ref(false)
 
-  function solicitarPublicacaoCardapio() {
-    if (publicacaoCardapioEmAndamento.value) return
-    publicacaoCardapioEmAndamento.value = true
-    solicitacaoPublicacaoCardapio.value += 1
+  function marcarPublicacaoPendente() {
+    if (publicacaoPendente.value) return
+    publicacaoPendente.value = true
+    configSet('publicacao_pendente', true)
   }
 
+  function limparPublicacaoPendente() {
+    if (!publicacaoPendente.value) return
+    publicacaoPendente.value = false
+    configSet('publicacao_pendente', false)
+  }
   function concluirPublicacaoCardapio() {
     publicacaoCardapioEmAndamento.value = false
   }
@@ -148,9 +184,6 @@ export const useStore = defineStore('choco', () => {
   // A lista de compras em si (itens, marcados, valores ajustados) — fica
   // salva de verdade, não é recalculada do zero toda vez que abre o app.
   const listaComprasSalva = ref(null)
-  // Atalho pendente da gaveta "Mais áreas": a tela de destino consome e zera (ex.: 'compras' no Painel, 'backup' em Ajustes).
-  const atalhoAba = ref(null)
-
 
   const googleDriveConnected = ref(isGoogleDriveBackupConnected())
   const googleDriveAvailable = computed(() => isGoogleDriveBackupConfigured())
@@ -530,6 +563,7 @@ export const useStore = defineStore('choco', () => {
       return (original.categoria || '') !== (receita.categoria || '') || (original.tamanho || '') !== (receita.tamanho || '')
     })
     if (receitasComAlteracoes.length) {
+      // Normalização determinística na carga: sem operação (não é fato do usuário).
       await db.receitas.bulkPut(receitasComAlteracoes)
     }
     produtos.value = p
@@ -628,8 +662,6 @@ export const useStore = defineStore('choco', () => {
     }, 4000)
   }
 
-  const pausa = (ms) => new Promise(r => setTimeout(r, ms))
-
   /** Baixa a versão do Drive e a aplica, guardando antes uma cópia local.
    *  Devolve false se não conseguiu guardar a cópia (e então não aplica). */
   async function _aplicarVersaoDoDrive(motivoSnapshot) {
@@ -650,11 +682,17 @@ export const useStore = defineStore('choco', () => {
     if (_resolvendoConflito) return
     _resolvendoConflito = true
     try {
-      const usarDrive = await confirmarAcao.ask(
-        'Outro aparelho salvou alterações no Google Drive depois da última sincronização deste aparelho, e este aparelho também tem alterações que ainda não foram enviadas.\n\nQuer usar a versão do Drive? As alterações deste aparelho ficam guardadas numa cópia de segurança (Ajustes → Backup), mas deixam de aparecer no app.',
-        { title: 'Dois aparelhos alteraram os dados', confirmLabel: 'Usar a versão do Drive', cancelLabel: 'Ver outra opção', type: 'warning', icon: 'fas fa-code-compare' }
+      // Um diálogo de escolha só (sem empilhar): tocar fora / "Decidir
+      // depois" não grava nada e o conflito segue pendente.
+      const escolhaConflito = await confirmarAcao.ask(
+        'Outro aparelho salvou alterações no Google Drive depois da última sincronização deste aparelho, e este aparelho também tem alterações que ainda não foram enviadas.\n\n• Usar a versão do Drive: as alterações deste aparelho ficam guardadas numa cópia de segurança (Ajustes → Backup), mas deixam de aparecer no app.\n\n• Enviar a versão deste aparelho: ela entra no Drive no lugar da que está lá; a versão do Drive fica guardada e fixada no histórico (Ajustes → Backup → Versões anteriores), mas as alterações do outro aparelho deixam de aparecer.',
+        { title: 'Dois aparelhos alteraram os dados', confirmLabel: 'Usar a versão do Drive', alternativaLabel: 'Enviar a versão deste aparelho', cancelLabel: 'Decidir depois', type: 'warning', icon: 'fas fa-code-compare' }
       )
-      if (usarDrive) {
+      if (!escolhaConflito) {
+        syncStatus.value = 'conflict' // segue pendente; o ícone da nuvem reabre esta decisão
+        return
+      }
+      if (escolhaConflito === true) {
         syncStatus.value = 'syncing'
         try {
           const ok = await _aplicarVersaoDoDrive('antes de baixar do Drive (conflito)')
@@ -672,15 +710,6 @@ export const useStore = defineStore('choco', () => {
         return
       }
 
-      await pausa(400) // deixa o primeiro diálogo fechar antes de abrir o segundo
-      const enviarMinha = await confirmarAcao.ask(
-        'Enviar os dados DESTE aparelho para o Drive no lugar da versão que está lá?\n\nA versão do Drive fica guardada e fixada no histórico (Ajustes → Backup → Versões anteriores), mas as alterações feitas no outro aparelho deixam de aparecer.',
-        { title: 'Enviar a versão deste aparelho', confirmLabel: 'Enviar a versão deste aparelho', cancelLabel: 'Decidir depois', type: 'warning', icon: 'fas fa-cloud-arrow-up' }
-      )
-      if (!enviarMinha) {
-        syncStatus.value = 'conflict' // segue pendente; o ícone da nuvem reabre esta decisão
-        return
-      }
       syncStatus.value = 'syncing'
       const seq = mudancaSeq
       try {
@@ -805,11 +834,13 @@ export const useStore = defineStore('choco', () => {
   function setTab(t) {
     const atual = tab.value
     if (!t || t === atual) return
-    const painel = ABAS_PAINEL.includes(t) || ABAS_PAINEL.includes(atual)
+    // Pedidos/Kits são telas próprias, mas sobrepostas (tela fixa/modal):
+    // a troca não anima como tela — só a animação é especial, a pilha é comum.
+    const semAnimacao = ABAS_SEM_ANIMACAO_TELA.includes(t) || ABAS_SEM_ANIMACAO_TELA.includes(atual)
     if (ABAS_RAIZ.includes(t)) {
-      // Barra de baixo = recomeço: zera o histórico.
+      // Barra de baixo = recomeço: zera o histórico. Pedidos é raiz.
       pilhaNav.value = []
-      navDir.value = painel ? 'none' : 'raiz'
+      navDir.value = semAnimacao ? 'none' : 'raiz'
     } else {
       const i = pilhaNav.value.lastIndexOf(t)
       if (i >= 0) {
@@ -817,12 +848,11 @@ export const useStore = defineStore('choco', () => {
         pilhaNav.value = pilhaNav.value.slice(0, i)
         navDir.value = 'voltar'
       } else {
-        // Painéis (Kits/Pedidos) não entram no histórico: a origem deles é a tela de baixo.
-        const base = ABAS_PAINEL.includes(atual) ? pilhaNav.value : [...pilhaNav.value, atual]
-        pilhaNav.value = base.slice(-20)
+        // Kits empilha a origem como qualquer tela secundária: voltar desempilha.
+        pilhaNav.value = [...pilhaNav.value, atual].slice(-20)
         navDir.value = 'avancar'
       }
-      if (painel) navDir.value = 'none'
+      if (semAnimacao) navDir.value = 'none'
     }
     tab.value = t
   }
@@ -839,16 +869,95 @@ export const useStore = defineStore('choco', () => {
       destino = 'painel'
     }
     if (!destino) return false
-    navDir.value = ABAS_PAINEL.includes(atual) || ABAS_PAINEL.includes(destino) ? 'none' : 'voltar'
+    navDir.value = ABAS_SEM_ANIMACAO_TELA.includes(atual) || ABAS_SEM_ANIMACAO_TELA.includes(destino) ? 'none' : 'voltar'
     tab.value = destino
     return true
   }
 
+  // Modos válidos por destino (o "tipado" do pedido): modo fora da lista
+  // não navega — erro de digitação num atalho novo falha fechado em vez
+  // de abrir a tela errada ou deixar pedido pendurado pra visita seguinte.
+  const MODOS_NAVEGACAO = {
+    painel: ['compras'],
+    ajustes: ['backup'],
+    clientes: ['fiado'],
+    insumos: ['abrir-insumo'],
+    etiquetas: ['pre-selecao'],
+    cardapio: ['edicao', 'hoje', 'pedidos', 'kits', 'novo-pedido', 'publicar'],
+  }
+  let _seqPedidoNavegacao = 0
+
+  /**
+   * Única porta pra navegação COM INTENÇÃO ("abre a tela X já fazendo Y,
+   * voltando pra Z"). Registra o pedido pendente e troca de aba, nessa
+   * ordem: na primeira montagem o destino já nasce com o pedido; nas
+   * visitas seguintes (aba montada escondida) o watch dele dispara.
+   * Sem modo = só troca de aba (e cancela pedido pendente daquele
+   * destino, pra intenção velha não disparar numa visita futura).
+   * Não troca de aba quando: params.standalone (Caderneta monta a tela)
+   * ou cardápio 'novo-pedido'/'publicar' (tela cheia/publicação por cima
+   * da tela atual — o App monta o Cardápio escondido ao ver o pedido).
+   * Devolve o pedido criado, ou null se recusado (modo inválido ou
+   * publicação já em andamento).
+   */
+  function navegar(destino, { modo = null, origem = null, params = null } = {}) {
+    if (!destino) return null
+    if (modo && !(MODOS_NAVEGACAO[destino] || []).includes(modo)) return null
+    // Publicar de outra tela (Receitas): uma publicação por vez; o
+    // Cardápio consome o pedido, publica e conclui (concluirPublicacaoCardapio).
+    if (destino === 'cardapio' && modo === 'publicar') {
+      if (publicacaoCardapioEmAndamento.value) return null
+      publicacaoCardapioEmAndamento.value = true
+    }
+    const pedido = { id: ++_seqPedidoNavegacao, destino, modo, origem, params }
+    if (modo) pedidoNavegacao.value = pedido
+    else if (pedidoNavegacao.value?.destino === destino) pedidoNavegacao.value = null
+    // Edição do Cardápio: origem 'balcao' fica retida pra voltar reabrir
+    // a tela cheia (mesmo remontando); qualquer outra origem limpa a
+    // retenção — voltar da edição direta é pelo histórico (Painel).
+    if (destino === 'cardapio' && modo === 'edicao') {
+      origemRetorno.value = origem === 'balcao' ? { destino, origem, params } : null
+    }
+    const semTrocarAba = !!params?.standalone
+      || (destino === 'cardapio' && (modo === 'novo-pedido' || modo === 'publicar'))
+    if (!semTrocarAba) setTab(destino)
+    return pedido
+  }
+
+  /**
+   * Consome o pedido pendente SE ele for deste destino (e, se `modos`
+   * vier, de um desses modos): limpa e devolve o pedido; senão devolve
+   * null sem tocar no pedido de outra tela. Consumir é uma vez só —
+   * remontar a tela não reaplica a intenção.
+   */
+  function consumirPedidoNavegacao(destino, modos = null) {
+    const pedido = pedidoNavegacao.value
+    if (!pedido || pedido.destino !== destino) return null
+    if (modos && !modos.includes(pedido.modo)) return null
+    pedidoNavegacao.value = null
+    return pedido
+  }
+
+  /** Cancela o pedido pendente (deste destino, ou qualquer um sem argumento). */
+  function cancelarPedidoNavegacao(destino = null) {
+    if (!destino || pedidoNavegacao.value?.destino === destino) pedidoNavegacao.value = null
+  }
+
+  /** Saiu do fluxo que registrou a origem de retorno: ela não vaza. */
+  function limparOrigemRetorno() { origemRetorno.value = null }
+
   let _toastTimer = null
+  // Toast único, mas erro nunca é verde nem some rápido: tipo fora de
+  // success/error/warning vira warning (não sucesso), erro fica pelo
+  // menos 6 s e aviso pelo menos 5 s, mesmo se quem chamou pediu menos.
+  // Sucesso continua curto (3 s, ou menos se quem chamou pedir).
   function notify(msg, tipo = 'success', ms = 3000) {
     clearTimeout(_toastTimer)
-    toast.value = { msg, tipo, id: Date.now() }
-    if (ms > 0) _toastTimer = setTimeout(() => toast.value = null, ms)
+    const tipoFinal = ['success', 'error', 'warning'].includes(tipo) ? tipo : 'warning'
+    const minimo = tipoFinal === 'error' ? 6000 : tipoFinal === 'warning' ? 5000 : 0
+    const duracao = ms > 0 ? Math.max(ms, minimo) : ms
+    toast.value = { msg, tipo: tipoFinal, id: Date.now() }
+    if (duracao > 0) _toastTimer = setTimeout(() => toast.value = null, duracao)
   }
 
   function inferirCategoriaReceita(receita) {
@@ -888,7 +997,7 @@ export const useStore = defineStore('choco', () => {
     await garantirPersistencia()
     loading.value = true
     try {
-      const [p, r, pr, fin, cfg, perfisCfg, contasCfg, categoriasCfg, regrasCategoriaCfg, regrasDescricaoCfg, pendenteSalvo] = await Promise.all([
+      const [p, r, pr, fin, cfg, perfisCfg, contasCfg, categoriasCfg, regrasCategoriaCfg, regrasDescricaoCfg, pendenteSalvo, publicacaoPendenteSalva] = await Promise.all([
         db.produtos.toArray(),
         db.receitas.toArray(),
         db.producoes.toArray(), // Carrega todas as produções para o resumoProducaoPorMes
@@ -899,12 +1008,14 @@ export const useStore = defineStore('choco', () => {
         configGet('categorias_financeiro'),
         configGet('regras_categoria_financeiro'),
         configGet('regras_descricao_financeiro'),
-        configGet('sync_pending', false)
+        configGet('sync_pending', false),
+        configGet('publicacao_pendente', false)
       ])
       // Restaura a marca de "mudança pendente" de uma sessão anterior —
       // sem isso, fechar o app antes de sincronizar fazia o aviso sumir e
       // o próximo pull do Drive podia sobrescrever essa mudança sem avisar.
       if (pendenteSalvo) hasLocalChanges.value = true
+      if (publicacaoPendenteSalva) publicacaoPendente.value = true
       carregarSnapshotsSeguranca()
       const receitasCarregadas = (Array.isArray(r) ? r : []).map(normalizarReceitaCarregada)
       const receitasComAlteracoes = receitasCarregadas.filter((receita, index) => {
@@ -912,7 +1023,7 @@ export const useStore = defineStore('choco', () => {
         return (original.categoria || '') !== (receita.categoria || '') || (original.tamanho || '') !== (receita.tamanho || '')
       })
       if (receitasComAlteracoes.length) {
-        await db.receitas.bulkPut(receitasComAlteracoes)
+        await db.receitas.bulkPut(receitasComAlteracoes) // normalização determinística: sem operação
       }
       if (Array.isArray(categoriasCfg) && categoriasCfg.length) {
         categoriasFinanceiro.value = garantirCategoriaAClassificar(categoriasCfg)
@@ -945,7 +1056,7 @@ export const useStore = defineStore('choco', () => {
           ? arredondarCima((Math.max(0, Number(r.tempo_preparo_min) || 0) / 60) * horaLegada)
           : 0 }))
       if (receitasMigradas.length) {
-        await db.receitas.bulkPut(receitasMigradas)
+        await db.receitas.bulkPut(receitasMigradas) // migração aditiva idempotente: sem operação
         const porId = new Map(receitasMigradas.map(r => [r.uuid, r]))
         receitas.value = receitas.value.map(r => porId.get(r.uuid) || r)
         agendarSync()
@@ -1149,7 +1260,7 @@ async function registrarProducaoFantasma(dados) {
       notify('Não há nenhuma importação recente para desfazer.', 'warning')
       return false
     }
-    await db.financeiro.bulkDelete(lote.ids)
+    await apagarRegistros('financeiro', lote.ids, 'financeiro.estornar')
     ultimaImportacao.value = null
     await carregarFinanceiro()
     agendarSync()
@@ -1187,11 +1298,25 @@ async function registrarProducaoFantasma(dados) {
       const exemplos = plano.gemeas.slice(0, 3)
         .map(g => `• ${g.data.split('-').reverse().join('/')} — ${g.descricao} (${Number(g.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })})`)
         .join('\n')
-      const importarGemeas = await confirmarAcao.ask(
+      const escolhaGemeas = await confirmarAcao.ask(
         `Este extrato tem ${plano.gemeas.length} lançamento(s) repetido(s) (mesma data, valor e descrição de outro do arquivo):\n\n${exemplos}${plano.gemeas.length > 3 ? '\n…' : ''}\n\nPodem ser transações gêmeas de verdade (ex.: dois Pix iguais no mesmo dia) ou repetição do arquivo. Importar também as repetidas, como lançamentos separados?`,
-        { title: 'Possíveis transações gêmeas', confirmLabel: 'Importar também', cancelLabel: 'Só uma de cada', type: 'warning', icon: 'fas fa-clone' }
+        { title: 'Possíveis transações gêmeas', confirmLabel: 'Importar também', alternativaLabel: 'Só uma de cada', cancelLabel: 'Agora não', type: 'warning', icon: 'fas fa-clone' }
       )
-      if (importarGemeas) {
+      if (!escolhaGemeas) {
+        // Saída neutra: nada deste extrato é importado agora.
+        return {
+          cancelado: true,
+          recebidos: lancamentos.length,
+          validos: preparados.length,
+          importadosCount: 0,
+          duplicados: plano.duplicados,
+          gemeas: plano.gemeas.length,
+          gemeasImportadas: 0,
+          gemeasNaoImportadas: 0,
+          totalImportado: 0
+        }
+      }
+      if (escolhaGemeas === true) {
         novos = [...novos, ...plano.gemeas]
         gemeasImportadas = plano.gemeas.length
       } else {
@@ -1201,7 +1326,11 @@ async function registrarProducaoFantasma(dados) {
 
     let idsNovos = []
     if (novos.length) {
-      idsNovos = await db.financeiro.bulkAdd(novos, { allKeys: true })
+      idsNovos = await registrarOperacao(
+        async (ids) => (await db.financeiro.bulkGet(ids)).map(r => operacaoDeRegistro('financeiro', 'financeiro.lancar', r)),
+        () => db.financeiro.bulkAdd(novos, { allKeys: true }),
+        ['financeiro']
+      )
     }
 
     const todos = await db.financeiro.toArray()
@@ -1215,7 +1344,7 @@ async function registrarProducaoFantasma(dados) {
     })
 
     if (alterados.length) {
-      await db.financeiro.bulkPut(alterados)
+      await gravarRegistros('financeiro', alterados, 'financeiro.classificar')
     }
 
     if (novos.length || alterados.length) {
@@ -1223,9 +1352,10 @@ async function registrarProducaoFantasma(dados) {
       agendarSync()
     }
 
-    ultimaImportacao.value = idsNovos.length
-      ? { ids: idsNovos, banco: novos[0]?.banco || null, quando: new Date().toISOString() }
-      : null
+    // Importação sem lançamento novo não apaga o desfazer do lote anterior.
+    if (idsNovos.length) {
+      ultimaImportacao.value = { ids: idsNovos, banco: novos[0]?.banco || null, quando: new Date().toISOString() }
+    }
 
     return {
       recebidos: lancamentos.length,
@@ -1270,7 +1400,7 @@ async function registrarProducaoFantasma(dados) {
         : (dadosAtualizacao.natureza ?? lancamento.natureza),
       editado_manualmente: true
     }
-    await db.financeiro.put(atualizado)
+    await gravarRegistro('financeiro', atualizado, dadosAtualizacao.categoria ? 'financeiro.classificar' : 'financeiro.editar')
     if (dadosAtualizacao.categoria) {
       aprenderRegraCategoria(descricaoOriginalChave, dadosAtualizacao.categoria)
     }
@@ -1296,7 +1426,7 @@ async function registrarProducaoFantasma(dados) {
       natureza: naturezaCategoria ?? dadosAtualizacao.natureza ?? item.natureza,
       editado_manualmente: true
     }))
-    await db.financeiro.bulkPut(atualizados)
+    await gravarRegistros('financeiro', atualizados, dadosAtualizacao.categoria ? 'financeiro.classificar' : 'financeiro.editar')
     const chavesOriginais = new Set(lancamentos.map(item => item.descricao_original || item.descricao))
     if (dadosAtualizacao.categoria) {
       chavesOriginais.forEach(desc => aprenderRegraCategoria(desc, dadosAtualizacao.categoria))
@@ -1319,15 +1449,15 @@ async function registrarProducaoFantasma(dados) {
     loading.value = true
     try {
       if (banco === 'todos') {
-        await db.financeiro.clear()
+        await limparTabela('financeiro', 'financeiro.limpar')
         financeiro.value = []
         notify('Todo o histórico financeiro foi removido.')
       } else {
         const ids = financeiro.value
           .filter(i => (i.banco || 'pagbank') === banco)
           .map(i => i.id)
-        if (!ids.length) { notify('Nenhum lançamento encontrado para este banco.'); return }
-        await db.financeiro.bulkDelete(ids)
+        if (!ids.length) { notify('Nenhum lançamento encontrado para este banco.', 'warning'); return }
+        await apagarRegistros('financeiro', ids, 'financeiro.apagar')
         financeiro.value = financeiro.value.filter(i => (i.banco || 'pagbank') !== banco)
         const labels = { pagbank: 'PagBank', itau: 'Itaú', bb: 'BB' }
         notify(`Extrato ${labels[banco] || banco} removido — ${ids.length} lançamento(s) excluído(s).`)
@@ -1394,11 +1524,12 @@ async function registrarProducaoFantasma(dados) {
         atual.natureza !== item.natureza
       )
     })
-    if (atualizados.length) await db.financeiro.bulkPut(atualizados)
+    if (atualizados.length) await gravarRegistros('financeiro', atualizados, 'financeiro.classificar')
     await carregarFinanceiro()
     notify(atualizados.length
       ? `${atualizados.length} lançamento(s) reclassificados!`
-      : 'Nenhum lançamento mudou — já estava tudo no padrão atual.')
+      : 'Nenhum lançamento mudou — já estava tudo no padrão atual.',
+      atualizados.length ? 'success' : 'warning')
     if (atualizados.length) agendarSync()
     return atualizados.length
   }
@@ -1421,14 +1552,6 @@ async function registrarProducaoFantasma(dados) {
       .sortBy('data')
   }
 
-  async function registrarHistoricoPrecoVenda(receitaUuid, preco, origem = 'receitas') {
-    await db.historico_precos_venda.add({
-      receita_uuid: receitaUuid,
-      data: new Date().toISOString(),
-      preco: Number(preco || 0),
-      origem, // 'receitas' | 'cardapio:<id>' — de onde veio a alteração
-    })
-  }
 
   /**
    * Atualiza só o preco_sugerido de uma receita já existente, sem passar
@@ -1443,12 +1566,21 @@ async function registrarProducaoFantasma(dados) {
     if (Number(atual.preco_sugerido || 0) === precoNovo) return atual // nada mudou
 
     const obj = { ...atual, preco_sugerido: precoNovo }
-    await db.receitas.put(obj)
-    await registrarHistoricoPrecoVenda(receitaUuid, precoNovo, origem)
+    await registrarOperacao(null, async () => {
+      await db.receitas.put(obj)
+      await anexarOperacao(operacaoDeRegistro('receitas', 'receita.editar', obj))
+      const hist = { receita_uuid: receitaUuid, data: new Date().toISOString(), preco: precoNovo, origem }
+      hist.id = await db.historico_precos_venda.add(hist)
+      const gravado = await db.historico_precos_venda.get(hist.id)
+      await anexarOperacao(operacaoDeRegistro('historico_precos_venda', 'historico_preco_venda.registrar', gravado))
+    }, ['receitas', 'historico_precos_venda'])
 
     const i = receitas.value.findIndex(r => r.uuid === receitaUuid)
     if (i >= 0) receitas.value[i] = obj
 
+    // Preço novo (venha do item do Cardápio, do preço em massa ou de
+    // Receitas) só chega ao cliente depois de publicar.
+    marcarPublicacaoPendente()
     agendarSync()
     return obj
   }
@@ -1505,7 +1637,17 @@ async function registrarProducaoFantasma(dados) {
       || Number(antigo.fator_conversao || 0) !== Number(obj.fator_conversao || 0)
       || antigo.unidade_base !== obj.unidade_base
 
+    // Insumo, histórico de preço e entrada de estoque: mesma transação do
+    // funil (a operação de entrada é o fato; o saldo é a projeção dela).
+    await registrarOperacao(null, async () => {
     await db.produtos.put(obj)
+    await anexarOperacao(operacaoDeRegistro('produtos', antigo ? 'insumo.editar' : 'insumo.criar', obj))
+    if (houveEntradaEstoque) {
+      await anexarOperacao({
+        tipo: 'estoque.entrada', entidade: 'insumo', entidade_uuid: obj.uuid,
+        payload: { quantidade: quantidadeComprada, estoque_apos: estoqueNovo, valor_pago: Number(meta?.valor_pago || 0) || null },
+      })
+    }
 
     // Registra no historico toda vez que o preco mudar OU que uma compra/entrada
     // de estoque for feita (aumento do estoque_atual) - antes so registrava
@@ -1516,7 +1658,7 @@ async function registrarProducaoFantasma(dados) {
       const custoHist = Number(meta?.custo_embalagem_compra) > 0 ? Number(meta.custo_embalagem_compra) : obj.custo_por_unidade
       const precoUnitHist = fatorHist > 0 ? Number(custoHist || 0) / fatorHist : null
       const valorPagoMeta = Number(meta?.valor_pago || 0)
-      await db.historico_precos.add({
+      const histPreco = {
         produto_uuid: obj.uuid,
         data: meta?.data_compra || new Date().toISOString(),
         // preço da EMBALAGEM cadastrada (mantido por compatibilidade)
@@ -1533,8 +1675,12 @@ async function registrarProducaoFantasma(dados) {
         unidade_base: obj.unidade_base || null,
         // validade informada nesta compra (opcional)
         validade: houveEntradaEstoque && meta?.validade_compra ? meta.validade_compra : null
-      })
+      }
+      histPreco.id = await db.historico_precos.add(histPreco)
+      const histGravado = await db.historico_precos.get(histPreco.id)
+      await anexarOperacao(operacaoDeRegistro('historico_precos', 'historico_preco.registrar', histGravado))
     }
+    }, ['produtos', 'historico_precos'])
 
     const i = produtos.value.findIndex(p => p.uuid === obj.uuid)
     if (i >= 0) {
@@ -1552,7 +1698,7 @@ async function registrarProducaoFantasma(dados) {
     if (!uuid) return console.error('Tentativa de excluir produto sem UUID')
     const uso = contarUsoProduto(uuid)
     if (uso.total) failValidation(`Nao foi possivel excluir este ingrediente porque ele ainda esta em uso em ${formatarUso(uso)}.`)
-    await db.produtos.delete(uuid)
+    await apagarRegistro('produtos', uuid, 'insumo.apagar')
     produtos.value = produtos.value.filter(p => p.uuid !== uuid)
     notify('Ingrediente removido!')
     agendarSync()
@@ -1596,21 +1742,34 @@ async function registrarProducaoFantasma(dados) {
     }
     obj.mao_de_obra_fixa = arredondarCima(obj.mao_de_obra_fixa)
     const precoVendaMudou = Number(antiga?.preco_sugerido || 0) !== Number(obj.preco_sugerido || 0)
+    // Mudou algo que o cliente vê (preço, nome, foto, descrição, peso…)?
+    // O site fica velho até publicar — marca a pendência global.
+    const afetaSite = receitaAfetaSite(antiga, obj)
 
-    await db.receitas.put(obj)
-    // Registra no histórico de preço de venda toda vez que o preco_sugerido
-    // muda (mesma lógica do histórico de custo dos ingredientes) — assim dá
-    // pra acompanhar a evolução do preço por data, de onde quer que venha a edição.
-    if (precoVendaMudou && Number(obj.preco_sugerido || 0) > 0) {
-      await registrarHistoricoPrecoVenda(obj.uuid, obj.preco_sugerido, 'receitas')
-    }
+    await registrarOperacao(null, async () => {
+      await db.receitas.put(obj)
+      await anexarOperacao(operacaoDeRegistro('receitas', antiga ? 'receita.editar' : 'receita.criar', obj))
+      // Registra no histórico de preço de venda toda vez que o preco_sugerido
+      // muda (mesma lógica do histórico de custo dos ingredientes) — assim dá
+      // pra acompanhar a evolução do preço por data, de onde quer que venha a edição.
+      if (precoVendaMudou && Number(obj.preco_sugerido || 0) > 0) {
+        const hist = { receita_uuid: obj.uuid, data: new Date().toISOString(), preco: Number(obj.preco_sugerido || 0), origem: 'receitas' }
+        hist.id = await db.historico_precos_venda.add(hist)
+        const gravado = await db.historico_precos_venda.get(hist.id)
+        await anexarOperacao(operacaoDeRegistro('historico_precos_venda', 'historico_preco_venda.registrar', gravado))
+      }
+    }, ['receitas', 'historico_precos_venda'])
+    if (afetaSite) marcarPublicacaoPendente()
     const i = receitas.value.findIndex(r => r.uuid === obj.uuid)
+    // O toast lembra de publicar só quando a mudança afeta o site;
+    // ajuste interno (custo, validade…) não vira cobrança.
+    const lembrete = afetaSite ? ' Lembre de publicar o cardápio para o cliente ver.' : ''
     if (i >= 0) {
       receitas.value[i] = obj
-      notify('Receita atualizada!')
+      notify(`Receita atualizada!${lembrete}`, 'success', afetaSite ? 5000 : 3000)
     } else {
       receitas.value.push(obj)
-      notify('Receita criada!')
+      notify(`Receita criada!${lembrete}`, 'success', afetaSite ? 5000 : 3000)
     }
     agendarSync()
     return obj
@@ -1624,7 +1783,10 @@ async function registrarProducaoFantasma(dados) {
     if (!uuid) return console.error('Tentativa de excluir receita sem UUID')
     const uso = contarUsoReceita(uuid)
     if (uso.total) failValidation(`Nao foi possivel excluir esta receita porque ela ainda esta em uso em ${formatarUso(uso)}.`)
-    await db.receitas.delete(uuid)
+    const antiga = receitas.value.find(r => r.uuid === uuid)
+    await apagarRegistro('receitas', uuid, 'receita.apagar')
+    // Item excluído continua no site até publicar.
+    if (receitaAfetaSite(antiga, null)) marcarPublicacaoPendente()
     receitas.value = receitas.value.filter(r => r.uuid !== uuid)
     notify('Receita removida!')
     agendarSync()
@@ -1639,7 +1801,7 @@ async function registrarProducaoFantasma(dados) {
     obj.data_fim = obj.data_fim || null
     // O campo ingredientes_snapshot deve vir preenchido da View
     try {
-      await db.producoes.put(obj)
+      await gravarRegistro('producoes', obj, 'producao.registrar')
       producoes.value.unshift(obj) // Adiciona reativamente para atualização imediata
       agendarSync()
     } catch (error) {
@@ -1653,13 +1815,16 @@ async function registrarProducaoFantasma(dados) {
     const novaData = novosDados?.data_producao_nova || dataProducaoOriginal
     let atualizados = []
     try {
-      await db.transaction('rw', db.producoes, db.config, async () => {
+      await db.transaction('rw', db.producoes, db.config, db.fila_operacoes, db.meta_sync, async () => {
         const itensLote = await db.producoes.where('data_producao').equals(dataProducaoOriginal).toArray()
         if (!itensLote.length) return
         // C6: mudar a data NÃO recalcula custo/preço snapshot com preços de
         // hoje — o histórico do lote continua o que era. Só a data muda.
         atualizados = itensLote.map(item => clean({ ...item, data_producao: novaData }))
         await db.producoes.bulkPut(atualizados)
+        for (const item of atualizados) {
+          await anexarOperacao(operacaoDeRegistro('producoes', 'producao.corrigir', item))
+        }
         // O déficit é guardado por lote (data): acompanha a mudança de data.
         if (novaData !== dataProducaoOriginal) {
           const row = await db.config.get('estoque_deficit_lotes')
@@ -1704,7 +1869,7 @@ async function registrarProducaoFantasma(dados) {
       producaoData: concluir ? data : null,
       prontoEm: concluir ? (p.prontoEm || agora) : null
     }))
-    await db.cardapio_pedidos.bulkPut(atualizados)
+    await gravarRegistros('cardapio_pedidos', atualizados, concluir ? 'pedido.pronto' : 'pedido.corrigir')
     for (const pedido of atualizados) {
       if (pedido.origem !== 'site') continue
       await atualizarPedidoNoServidor(pedido.uuid, pedido.status, {
@@ -1733,7 +1898,7 @@ async function registrarProducaoFantasma(dados) {
     if (!pedidos.length) return 0
     const agora = new Date().toISOString()
     const atualizados = pedidos.map(p => ({ ...p, status: 'pronto', prontoEm: p.prontoEm || agora, producaoData: producaoData || p.producaoData || null }))
-    await db.cardapio_pedidos.bulkPut(atualizados)
+    await gravarRegistros('cardapio_pedidos', atualizados, 'pedido.pronto')
     for (const pedido of atualizados) {
       if (pedido.origem !== 'site') continue
       await atualizarPedidoNoServidor(pedido.uuid, 'pronto', {
@@ -1753,7 +1918,7 @@ async function registrarProducaoFantasma(dados) {
   async function desagendarPedidos(dataEntrega) {
     const pedidos = (await listarPedidosCardapio()).filter(p => p.status === 'agendado' && p.agendadoPara === dataEntrega)
     const soltos = pedidos.map(p => ({ ...p, status: 'pendente', agendadoPara: null, horaAgendada: null }))
-    await db.cardapio_pedidos.bulkPut(soltos)
+    await gravarRegistros('cardapio_pedidos', soltos, 'pedido.corrigir')
     for (const p of soltos) if (p.origem === 'site') await atualizarPedidoNoServidor(p.uuid, 'pendente')
     agendarSync()
     if (typeof window !== 'undefined') window.dispatchEvent(new Event('pedidos:atualizados'))
@@ -1796,6 +1961,9 @@ async function registrarProducaoFantasma(dados) {
         await _gravarConfigTx('estoque_baixas', _podarBaixas(baixas))
       }
       await db.producoes.bulkPut(feitos)
+      for (const item of feitos) {
+        await anexarOperacao(operacaoDeRegistro('producoes', 'producao.concluir', item))
+      }
       resultado = feitos
     })
     if (!resultado) return false
@@ -1820,7 +1988,7 @@ async function registrarProducaoFantasma(dados) {
     const itensLote = producoes.value.filter(p => p.data_producao === dataProducao && p.agendado)
     if (itensLote.length) {
       const atualizados = itensLote.map(item => clean({ ...item, agendado: false, estoque_baixado: false }))
-      await db.producoes.bulkPut(atualizados)
+      await gravarRegistros('producoes', atualizados, 'producao.concluir')
       const atualizadosPorId = new Map(atualizados.map(item => [item.uuid, item]))
       producoes.value = producoes.value.map(item => atualizadosPorId.get(item.uuid) || item)
       agendarSync()
@@ -1835,7 +2003,7 @@ async function registrarProducaoFantasma(dados) {
     if (ehLotePedido(dataProducao) || itensLote.some(p => p.estoque_baixado !== false)) return false
 
     const atualizados = itensLote.map(item => clean({ ...item, agendado: true }))
-    await db.producoes.bulkPut(atualizados)
+    await gravarRegistros('producoes', atualizados, 'producao.corrigir')
     const atualizadosPorId = new Map(atualizados.map(item => [item.uuid, item]))
     producoes.value = producoes.value.map(item => atualizadosPorId.get(item.uuid) || item)
     agendarSync()
@@ -1852,7 +2020,7 @@ async function registrarProducaoFantasma(dados) {
       gerar_financeiro: !presente,
       origem: presente ? (item.origem || 'bete') : (item.origem === 'bete' ? undefined : item.origem)
     })
-    await db.producoes.put(atualizado)
+    await gravarRegistro('producoes', atualizado, 'producao.corrigir')
     const idx = producoes.value.findIndex(p => p.uuid === uuid)
     if (idx !== -1) producoes.value.splice(idx, 1, atualizado)
     agendarSync()
@@ -1862,7 +2030,7 @@ async function registrarProducaoFantasma(dados) {
   async function salvarInfoLote(dataProducao, info) {
     const itens = producoes.value.filter(p => p.data_producao === dataProducao)
     if (!itens.length) return
-    await db.producoes.bulkPut(itens.map(p => clean({ ...p, ...info })))
+    await gravarRegistros('producoes', itens.map(p => clean({ ...p, ...info })), 'producao.corrigir')
     await carregarProducoes(0)
     agendarSync()
   }
@@ -1871,7 +2039,7 @@ async function registrarProducaoFantasma(dados) {
   // lote parcial e a baixa rodava mesmo assim — C4).
   async function registrarLoteProducao(itens) {
     const gravados = (itens || []).map(item => clean({ ...item, uuid: item.uuid || crypto.randomUUID() }))
-    if (gravados.length) await db.producoes.bulkPut(gravados)
+    if (gravados.length) await gravarRegistros('producoes', gravados, 'producao.registrar')
     await carregarProducoes(0)
     agendarSync()
     return gravados
@@ -1898,9 +2066,17 @@ async function registrarProducaoFantasma(dados) {
         if (comBaixa.length) {
           await _aplicarUsoTx(usoDosItens(comBaixa), { lote: loteAnterior, sinal: 1 })
         }
-        if (antigos.length) await db.producoes.bulkDelete(antigos.map(p => p.uuid))
+        if (antigos.length) {
+          await db.producoes.bulkDelete(antigos.map(p => p.uuid))
+          for (const item of antigos) {
+            await anexarOperacao({ tipo: 'producao.cancelar', entidade: 'producao', entidade_uuid: item.uuid, payload: { registro: item } })
+          }
+        }
       }
       await db.producoes.bulkPut(gravados)
+      for (const item of gravados) {
+        await anexarOperacao(operacaoDeRegistro('producoes', 'producao.registrar', item))
+      }
       if (baixar) {
         await _aplicarUsoTx(uso || [], { lote: gravados[0].data_producao, sinal: -1 })
         baixas[chave] = { lote: gravados[0].data_producao, data: new Date().toISOString() }
@@ -1937,6 +2113,8 @@ async function registrarProducaoFantasma(dados) {
     return (row?.valor && typeof row.valor === 'object') ? clean(row.valor) : padrao
   }
   async function _gravarConfigTx(chave, valor) {
+    // Só chaves derivadas do estoque (déficit/baixas): a operação é a
+    // baixa/devolução em _aplicarUsoTx; isto é a projeção dela, sem operação.
     await db.config.put({ chave, valor: clean(valor) })
   }
 
@@ -1953,7 +2131,7 @@ async function registrarProducaoFantasma(dados) {
           ? (item.origem === 'bete' ? undefined : item.origem)
           : (item.origem || origem)
       })
-      await db.producoes.put(atualizado)
+      await gravarRegistro('producoes', atualizado, 'producao.corrigir')
       const idx = producoes.value.findIndex(p => p.uuid === item.uuid)
       if (idx !== -1) {
         producoes.value.splice(idx, 1, atualizado)
@@ -1983,12 +2161,12 @@ async function registrarProducaoFantasma(dados) {
       .filter(r => r.mao_de_obra_fixa && arredondarCima(r.mao_de_obra_fixa) !== r.mao_de_obra_fixa)
       .map(r => clean({ ...r, mao_de_obra_fixa: arredondarCima(r.mao_de_obra_fixa) }))
     if (prods.length) {
-      await db.produtos.bulkPut(prods)
+      await gravarRegistros('produtos', prods, 'insumo.corrigir')
       const porId = new Map(prods.map(p => [p.uuid, p]))
       produtos.value = produtos.value.map(p => porId.get(p.uuid) || p)
     }
     if (recs.length) {
-      await db.receitas.bulkPut(recs)
+      await gravarRegistros('receitas', recs, 'receita.corrigir')
       const porId = new Map(recs.map(r => [r.uuid, r]))
       receitas.value = receitas.value.map(r => porId.get(r.uuid) || r)
     }
@@ -2039,6 +2217,12 @@ async function registrarProducaoFantasma(dados) {
       // sem compra depois (C14).
       if (delta < 0 && saldo === 0 && prod.validade) patch.validade = null
       await db.produtos.update(prod.uuid, patch)
+      await anexarOperacao({
+        tipo: delta < 0 ? 'estoque.baixa' : 'estoque.devolucao',
+        entidade: 'insumo',
+        entidade_uuid: prod.uuid,
+        payload: { delta, saldo_apos: saldo, deficit_lote: deficitLote, lote },
+      })
       atualizados.push({ ...prod, ...patch })
       if (lote) {
         porLote[lote] = porLote[lote] || {}
@@ -2064,7 +2248,9 @@ async function registrarProducaoFantasma(dados) {
   function _refletirProdutos(rows) { _filaRefletir.push(...(rows || [])) }
   async function _transacaoEstoque(tabelas, fn) {
     try {
-      const r = await db.transaction('rw', ...tabelas, fn)
+      // Fila/meta entram em toda transação de estoque: produção, baixa e
+      // operação gravam juntas ou não gravam.
+      const r = await db.transaction('rw', ...tabelas, db.fila_operacoes, db.meta_sync, fn)
       for (const row of _filaRefletir) {
         const atual = produtos.value.find(p => p.uuid === row.uuid)
         if (atual) { atual.estoque_atual = row.estoque_atual; if ('validade' in row) atual.validade = row.validade }
@@ -2157,6 +2343,7 @@ async function registrarProducaoFantasma(dados) {
         await _aplicarUsoTx(usoDosItens([p]), { lote: p.data_producao || null, sinal: 1 })
       }
       await db.producoes.delete(uuid)
+      await anexarOperacao({ tipo: 'producao.cancelar', entidade: 'producao', entidade_uuid: uuid, payload: { registro: p } })
     })
     if (!removida) return
     producoes.value = producoes.value.filter(item => item.uuid !== uuid)
@@ -2178,6 +2365,9 @@ async function registrarProducaoFantasma(dados) {
         await _aplicarUsoTx(usoDosItens(comBaixa), { lote: dataProducao, sinal: 1 })
       }
       await db.producoes.bulkDelete(itens.map(p => p.uuid))
+      for (const item of itens) {
+        await anexarOperacao({ tipo: 'producao.cancelar', entidade: 'producao', entidade_uuid: item.uuid, payload: { registro: item } })
+      }
     })
     if (!removidos.length) return
     const ids = removidos.map(p => p.uuid)
@@ -2224,6 +2414,7 @@ async function registrarProducaoFantasma(dados) {
         }
       }
       await db.producoes.put(atualizado)
+      await anexarOperacao(operacaoDeRegistro('producoes', 'producao.corrigir', atualizado))
     })
     if (!atualizado) return
     const idx = producoes.value.findIndex(p => p.uuid === uuid)
@@ -2312,7 +2503,7 @@ async function registrarProducaoFantasma(dados) {
       const afetados = financeiro.value.filter(item => item.categoria === nomeOriginal)
       if (afetados.length) {
         const atualizados = afetados.map(item => ({ ...item, categoria: nova.nome, natureza: nova.natureza }))
-        await db.financeiro.bulkPut(atualizados)
+        await gravarRegistros('financeiro', atualizados, 'financeiro.classificar')
         financeiro.value = await db.financeiro.orderBy('data').reverse().toArray()
         notify(`Categoria renomeada! ${afetados.length} lançamento(s) atualizado(s).`)
       } else {
@@ -2347,7 +2538,7 @@ async function registrarProducaoFantasma(dados) {
     const afetados = financeiro.value.filter(item => item.categoria === nome)
     if (afetados.length) {
       const atualizados = afetados.map(item => ({ ...item, categoria: substituta, natureza: naturezaSubstituta }))
-      await db.financeiro.bulkPut(atualizados)
+      await gravarRegistros('financeiro', atualizados, 'financeiro.classificar')
       financeiro.value = await db.financeiro.orderBy('data').reverse().toArray()
       notify(`Categoria removida. ${afetados.length} lançamento(s) movido(s) para "${substituta}".`)
     } else {
@@ -2431,10 +2622,12 @@ async function registrarProducaoFantasma(dados) {
 
   return {
     // UI
-    tab, producaoVisao, loading, toast, etiquetasPreSelecao, atalhoAba,
-    solicitacaoPublicacaoCardapio, publicacaoCardapioEmAndamento, forcarEdicaoCardapio,
-    solicitarPublicacaoCardapio, concluirPublicacaoCardapio,
-    setTab, voltar, notify, abaAnterior, navDir,
+    tab, producaoVisao, loading, toast,
+    pedidoNavegacao, origemRetorno, navegar, consumirPedidoNavegacao,
+    cancelarPedidoNavegacao, limparOrigemRetorno,
+    publicacaoCardapioEmAndamento, concluirPublicacaoCardapio,
+    publicacaoPendente, marcarPublicacaoPendente, limparPublicacaoPendente,
+    setTab, voltar, notify, navDir,
 
     // Dados
     produtos, receitas, producoes, financeiro, contasFinanceiras,

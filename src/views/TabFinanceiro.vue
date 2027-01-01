@@ -73,6 +73,19 @@
             </div>
           </section>
 
+
+          <!-- Desfazer a última importação: fica na aba (não some ao trocar de banco) -->
+          <section v-if="s.ultimaImportacao?.ids?.length" class="im-bloco">
+            <div class="im-card ib-desfazer">
+              <i class="fas fa-rotate-left ib-desfazer-ico"></i>
+              <div class="ib-pend-txt">
+                <strong>Última importação: {{ s.ultimaImportacao.ids.length }} {{ s.ultimaImportacao.ids.length === 1 ? 'lançamento' : 'lançamentos' }}<template v-if="nomeBancoImportacao(s.ultimaImportacao.banco)"> do {{ nomeBancoImportacao(s.ultimaImportacao.banco) }}</template></strong>
+                <span>Importou na conta ou no arquivo errado? Dá para desfazer enquanto estiver nesta sessão.</span>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm ib-desfazer-btn" @click="desfazerUltimaImportacao">Desfazer importação</button>
+            </div>
+          </section>
+
           <!-- Passo 2: envio do arquivo (os importadores são componentes próprios, não mudam) -->
           <section class="im-bloco">
             <div class="im-passo-cab">
@@ -82,9 +95,9 @@
             <p class="ib-obs">Repetidos são ignorados automaticamente.</p>
             <div class="im-card im-card--painel">
               <div class="importador-panel">
-                <ImportadorExtrato v-if="bancoImport === 'pagbank'" @editar-lancamento="abrirModalEdicao" />
-                <ImportadorItau v-else-if="bancoImport === 'itau'" />
-                <ImportadorBancoBrasil v-else-if="bancoImport === 'bb'" />
+                <ImportadorExtrato v-if="bancoImport === 'pagbank'" @editar-lancamento="abrirModalEdicao" @classificar-agora="abrirAClassificar()" />
+                <ImportadorItau v-else-if="bancoImport === 'itau'" @classificar-agora="abrirAClassificar()" />
+                <ImportadorBancoBrasil v-else-if="bancoImport === 'bb'" @classificar-agora="abrirAClassificar()" />
               </div>
             </div>
           </section>
@@ -197,21 +210,15 @@
       </button>
 
       <!-- Vazio -->
-      <div v-if="!lancamentosFiltrados.length" class="app-empty">
-        <i class="fas fa-inbox"></i>
-        <h3>Nenhum lançamento</h3>
-        <p>Importe um extrato ou ajuste os filtros.</p>
+      <EstadoVazio v-if="!lancamentosFiltrados.length" variante="cartao" icone="fas fa-inbox"
+        titulo="Nenhum lançamento" texto="Importe um extrato ou ajuste os filtros.">
         <button v-if="temAlgumBancoConfigurado" class="btn btn-primary btn-sm mt-12" @click="abaAtiva = 'importar'">
           <i class="fas fa-file-import"></i> Importar extrato
         </button>
-      </div>
+      </EstadoVazio>
 
       <!-- Lista simplificada -->
       <div v-else class="lancamentos-list">
-        <!-- Cabeçalho de colunas (só aparece no layout de desktop) -->
-        <div class="tbl-head tbl-head--fin" :class="{ 'tbl-head--sel': modoSelecao }" aria-hidden="true">
-          <span>Descrição</span><span>Categoria</span><span>Data</span><span>Conta</span><span class="th-right">Valor</span>
-        </div>
         <FinanceListRow v-for="item in lancamentosFiltrados" :key="item.id"
           :variant="item.natureza"
           :selected="selecionados.has(item.id)"
@@ -683,13 +690,12 @@
           </div>
         </section>
 
-        <div v-if="!relatorioAnualMeses.length" class="app-empty">
-          <i class="fas fa-chart-bar"></i>
-          <p>Sem dados para {{ anoRelAnual }}.</p>
+        <EstadoVazio v-if="!relatorioAnualMeses.length" variante="cartao" icone="fas fa-chart-bar"
+          :texto="`Sem dados para ${anoRelAnual}.`">
           <button class="btn btn-primary" @click="abaAtiva = 'importar'">
             <i class="fas fa-file-import"></i> Importar extrato
           </button>
-        </div>
+        </EstadoVazio>
       </div>
     </template>
 
@@ -788,7 +794,7 @@
                 <i class="fas fa-circle-question"></i>
                 <span>{{ dadosRelMensal.a_classificar_qtd }} {{ dadosRelMensal.a_classificar_qtd === 1 ? 'lançamento' : 'lançamentos' }} ({{ R$(dadosRelMensal.a_classificar_valor) }}) em <strong>A classificar</strong>: entradas ficam fora da receita MEI e saídas contam como despesa até você revisar. Se forem venda ou retirada, classifique (o app aprende a descrição).</span>
               </div>
-              <div v-if="!dadosRelMensal" class="empty-mini">Sem dados para este mês.</div>
+              <EstadoVazio v-if="!dadosRelMensal" variante="mini" texto="Sem dados para este mês." />
               <template v-else>
 
                 <!-- Tabela Receitas -->
@@ -1095,6 +1101,7 @@ import ConciliacaoVendas from '../components/ConciliacaoVendas.vue'
 import SaudeFinanceira from '../components/SaudeFinanceira.vue'
 import BaseModal from '../components/BaseModal.vue'
 import CampoMoeda from '../components/CampoMoeda.vue'
+import EstadoVazio from '../components/ui/EstadoVazio.vue'
 import { proximoHistorico } from '../modules/historicoValores.js'
 import EditarCategoriaModal from '../components/EditarCategoriaModal.vue'
 import { useStore } from '../store.js'
@@ -1815,6 +1822,17 @@ const pendClassificar = computed(() => {
   for (const i of s.financeiro) if (i.categoria === 'A classificar') { qtd++; valor += Math.abs(Number(i.valor) || 0) }
   return { qtd, valor }
 })
+const NOMES_BANCO_IMPORTACAO = { pagbank: 'PagBank', itau: 'Itaú', bb: 'Banco do Brasil' }
+function nomeBancoImportacao(banco) { return NOMES_BANCO_IMPORTACAO[banco] || '' }
+async function desfazerUltimaImportacao() {
+  const lote = s.ultimaImportacao
+  if (!lote?.ids?.length) return
+  const ok = await confirmar.ask(
+    `Isso remove os ${lote.ids.length} lançamento(s) da última importação${nomeBancoImportacao(lote.banco) ? ` do ${nomeBancoImportacao(lote.banco)}` : ''}. Deseja continuar?`,
+    { title: 'Desfazer importação', icon: 'fas fa-rotate-left', confirmLabel: 'Desfazer', type: 'danger' }
+  )
+  if (ok) await s.desfazerUltimaImportacao()
+}
 function abrirAClassificar(mes = '') {
   limparFiltros()
   filtroCategoria.value = 'A classificar'
@@ -2000,13 +2018,8 @@ onMounted(() => s.carregarFinanceiro())
 .check-icon { color: var(--brown) !important; font-size: var(--fs-sm) !important; width: auto !important; }
 
 /* ── Estilos Filtros Modernos Consolidados ── */
-.lancamentos-sticky {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky);
-  background: var(--surface);
-  box-shadow: 0 2px 8px rgba(95,45,47,.07);
-}
+/* Filtros fixos ABAIXO do cabeçalho da tela (altura medida pelo
+   TelaHeader), nunca por cima dele. */
 
 .periodo-mini-nav { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
 
@@ -2115,12 +2128,10 @@ onMounted(() => s.carregarFinanceiro())
 .row-banco-badge.itau    { background: var(--blue-bg); color: var(--blue); }
 .row-banco-badge.bb      { background: var(--gold-bg); color: var(--blue); }
 .row-left { flex: 1; min-width: 0; }
-.row-title { font-size: var(--fs-lg); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-title { font-size: var(--fs-lg); font-weight: 600; color: var(--text); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.3; }
 .row-subtitle { font-size: var(--fs-sm); color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
 
-/* ── Empty ─── */
-.empty-mini { text-align: center; color: var(--muted); padding: 32px 24px; font-size: var(--fs-sm); display: flex; flex-direction: column; align-items: center; gap: 8px; line-height: 1.5; }
-.empty-mini i { font-size: var(--fs-6xl); opacity: .2; }
+/* Vazios: EstadoVazio (ui/EstadoVazio.vue); mo/rs/im-vazio seguem próprios */
 
 /* ── Relatório ─── */
 .relatorio-wrap { padding: 14px 16px max(96px, calc(72px + env(safe-area-inset-bottom))); display: flex; flex-direction: column; gap: 14px; }
@@ -2209,7 +2220,7 @@ onMounted(() => s.carregarFinanceiro())
   font-size: var(--fs-sm);
 }
 .lc-cb-linha span { color: var(--muted); font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .4px; }
-.lc-cb-linha strong { color: var(--text); font-size: var(--fs-md); word-break: break-word; line-height: 1.3; }
+.lc-cb-linha strong { color: var(--text); font-size: var(--fs-md); overflow-wrap: break-word; line-height: 1.3; }
 
 .lc-section-label {
   font-size: var(--fs-sm);
@@ -2237,12 +2248,12 @@ onMounted(() => s.carregarFinanceiro())
 /* top line: badge + valor */
 .lc-row .lc-col-cat  { order: 1; }
 .lc-row .lc-col-val  { order: 1; }
-.lc-row .lc-col-desc { order: 2; color: var(--text); font-size: var(--fs-sm); word-break: break-word; line-height: 1.35; }
+.lc-row .lc-col-desc { order: 2; color: var(--text); font-size: var(--fs-sm); overflow-wrap: break-word; line-height: 1.35; }
 .lc-row .lc-col-data { order: 3; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 /* use flexbox row for first line via pseudo wrapper — handle in template instead */
 .lc-col-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .lc-col-data { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
-.lc-col-desc { color: var(--text); word-break: break-word; line-height: 1.35; font-size: var(--fs-sm); }
+.lc-col-desc { color: var(--text); overflow-wrap: break-word; line-height: 1.35; font-size: var(--fs-sm); }
 .lc-col-cat  { }
 .lc-col-val  { font-family: var(--mono); font-size: var(--fs-md); font-weight: 700; flex-shrink: 0; }
 .lc-badge {
@@ -2501,7 +2512,7 @@ onMounted(() => s.carregarFinanceiro())
     font-weight: 600;
     color: var(--text);
     padding-right: 6px;
-    word-break: break-word;
+    overflow-wrap: break-word;
     line-height: 1.35;
   }
   .lc-col-val {
@@ -2848,7 +2859,6 @@ onMounted(() => s.carregarFinanceiro())
 .rl-switch:checked { background: var(--green); }
 .rl-switch:checked::after { transform: translateX(20px); }
 .rl-switch:focus-visible, .rel-tipo-btn:focus-visible, .btn-gerar-large:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
-@media (min-width: 560px) { .report-config-grid { grid-template-columns: 1fr 1fr; } }
 @media print { .rl-cab { display: none !important; } }
 
 /* Relatórios: valores em reais nunca quebram em duas linhas; o rótulo é que quebra */
@@ -2901,7 +2911,7 @@ onMounted(() => s.carregarFinanceiro())
 .mv-seg-btn { min-height: 40px; padding: 0 4px; border: 0; border-radius: var(--r-full); background: transparent; font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; transition: background var(--t), color var(--t); }
 .mv-seg-btn.ativo { background: var(--surface); color: var(--brown-dark); box-shadow: 0 1px 3px rgba(95,45,47,.12); }
 
-.lancamentos-sticky { position: sticky; top: 0; z-index: var(--z-sticky); margin-top: 10px; background: var(--bg); box-shadow: 0 2px 8px rgba(95,45,47,.07); }
+.lancamentos-sticky { position: sticky; top: var(--altura-cabecalho, 0px); z-index: calc(var(--z-sticky) - 1); margin-top: 10px; background: var(--bg); box-shadow: 0 2px 8px rgba(95,45,47,.07); }
 .mv-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .mv-busca { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; margin: 0; }
 .mv-busca > i { position: absolute; left: 13px; font-size: var(--fs-md); color: var(--muted); pointer-events: none; }
@@ -3050,6 +3060,9 @@ onMounted(() => s.carregarFinanceiro())
 .ib-radio { flex-shrink: 0; align-self: center; font-size: var(--fs-2xl); color: var(--border); }
 .ib-banco.active .ib-radio { color: var(--brown); }
 .ib-pend { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-left: 4px solid var(--orange); }
+.ib-desfazer { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-left: 4px solid var(--brown-mid); }
+.ib-desfazer-ico { flex-shrink: 0; font-size: var(--fs-3xl); color: var(--brown-mid); }
+.ib-desfazer-btn { flex-shrink: 0; min-height: 44px; color: var(--red); border-color: var(--red-dim); }
 .ib-pend-ico { flex-shrink: 0; font-size: var(--fs-3xl); color: var(--orange); }
 .ib-pend-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ib-pend-txt strong { font-size: var(--fs-md); color: var(--brown-dark); } .ib-pend-txt span { font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }

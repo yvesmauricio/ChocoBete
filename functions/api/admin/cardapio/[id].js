@@ -1,6 +1,7 @@
 // PUT /api/admin/cardapio/:id — só o app (Bearer ADMIN_TOKEN). Substitui o "publicar no GitHub".
 // Corpo: { html, config, itens:[{uuid,nome,categoria,preco_centavos,ativo,ordem}] }
 import { json, tokenValido, lerJson } from '../../../_lib/util.js'
+import { TENANT_PADRAO } from '../../../_lib/tenant.js'
 
 const str = (v, n) => String(v ?? '').slice(0, n)
 
@@ -10,7 +11,7 @@ export async function onRequestDelete({ request, env, params }) {
   if (!tokenValido(request, env)) return json({ erro: 'Não autorizado' }, 401)
   if (!['diaadia', 'festa'].includes(params.id)) return json({ erro: 'Cardápio inválido' }, 404)
   const agora = Date.now()
-  await env.DB.prepare('UPDATE cardapios SET html=NULL, versao=versao+1, atualizado_em=? WHERE id=?').bind(agora, params.id).run()
+  await env.DB.prepare('UPDATE cardapios SET html=NULL, versao=versao+1, atualizado_em=? WHERE tenant_id=? AND id=?').bind(agora, TENANT_PADRAO, params.id).run()
   return json({ ok: true })
 }
 
@@ -39,17 +40,17 @@ export async function onRequestPut({ request, env, params }) {
 
   const agora = Date.now()
   await env.DB.batch([
-    env.DB.prepare(`UPDATE cardapios SET html=?, config=?, versao=versao+1, publicado_em=?, atualizado_em=? WHERE id=?`)
-      .bind(b.html, config, agora, agora, id),
+    env.DB.prepare(`UPDATE cardapios SET html=?, config=?, versao=versao+1, publicado_em=?, atualizado_em=? WHERE tenant_id=? AND id=?`)
+      .bind(b.html, config, agora, agora, TENANT_PADRAO, id),
     // o que sumiu do cardápio vira "apagado" (exclusão lógica); o que veio volta a valer no upsert abaixo
-    env.DB.prepare(`UPDATE itens SET apagado_em=?, atualizado_em=? WHERE cardapio_id=? AND apagado_em IS NULL`).bind(agora, agora, id),
+    env.DB.prepare(`UPDATE itens SET apagado_em=?, atualizado_em=? WHERE tenant_id=? AND cardapio_id=? AND apagado_em IS NULL`).bind(agora, agora, TENANT_PADRAO, id),
     ...itens.map(i => env.DB.prepare(
-      `INSERT INTO itens (cardapio_id, uuid, nome, categoria, preco_centavos, ativo, ordem, atualizado_em, apagado_em)
-       VALUES (?,?,?,?,?,?,?,?,NULL)
+      `INSERT INTO itens (tenant_id, cardapio_id, uuid, nome, categoria, preco_centavos, ativo, ordem, atualizado_em, apagado_em)
+       VALUES (?,?,?,?,?,?,?,?,?,NULL)
        ON CONFLICT(cardapio_id, uuid) DO UPDATE SET nome=excluded.nome, categoria=excluded.categoria,
          preco_centavos=excluded.preco_centavos, ativo=excluded.ativo, ordem=excluded.ordem,
          atualizado_em=excluded.atualizado_em, apagado_em=NULL`)
-      .bind(id, i.uuid, i.nome, i.categoria, i.preco, i.ativo, i.ordem, agora)),
+      .bind(TENANT_PADRAO, id, i.uuid, i.nome, i.categoria, i.preco, i.ativo, i.ordem, agora)),
   ]) // tudo ou nada
   return json({ ok: true, publicado_em: agora, itens: itens.length })
 }

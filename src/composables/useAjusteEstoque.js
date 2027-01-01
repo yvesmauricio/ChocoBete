@@ -9,7 +9,7 @@
 //
 // Os registros ficam na tabela `config` (chave abaixo) como objeto {id: registro},
 // formato que o merge entre aparelhos combina item a item, sem mudar o banco.
-import { db, configGet } from '../db.js'
+import { db, configGet, anexarOperacao } from '../db.js'
 import { arredondar, casasEstoque } from '../utils.js'
 
 export const CFG_AJUSTES = 'ajustes_estoque'
@@ -89,7 +89,7 @@ export async function registrarAjuste(s, produto, { tipo, valor, motivo = '', ob
   // Só o saldo do insumo muda (mesmo caminho da baixa automática da produção:
   // não passa por salvarProduto, que trataria um aumento como compra).
   // Saldo, registro e déficit gravam numa transação só.
-  await db.transaction('rw', db.produtos, db.config, async () => {
+  await db.transaction('rw', db.produtos, db.config, db.fila_operacoes, db.meta_sync, async () => {
     const patch = { estoque_atual: r.saldoDepois }
     // Zerou: a validade antiga não ressuscita numa entrada depois (C14).
     if (r.saldoDepois === 0 && prod.validade) patch.validade = null
@@ -124,6 +124,15 @@ export async function registrarAjuste(s, produto, { tipo, valor, motivo = '', ob
     const todos = (rowAj?.valor && typeof rowAj.valor === 'object') ? rowAj.valor : {}
     todos[registro.id] = registro
     await db.config.put({ chave: CFG_AJUSTES, valor: todos })
+    // Ajuste é fato de estoque (entrada/retirada/contagem), não compra.
+    await anexarOperacao({
+      tipo: 'estoque.ajuste', entidade: 'insumo', entidade_uuid: prod.uuid,
+      payload: { registro, delta: r.delta, saldo_apos: r.saldoDepois },
+    })
+    await anexarOperacao({
+      tipo: 'config.alterar', entidade: 'config', entidade_uuid: CFG_AJUSTES,
+      payload: { chave: CFG_AJUSTES, valor: todos },
+    })
   })
   prod.estoque_atual = r.saldoDepois
   s.agendarSync?.()
