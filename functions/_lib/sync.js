@@ -808,6 +808,298 @@ async function gravarBaseline(env, identidade, registros, totalDeclarado = null)
   return { gravados }
 }
 
+
+// ── Decisão de conflitos (só Admin) ─────────────────────────────────────
+// Conflito não some sozinho nem é resolvido em silêncio: o Admin vê o que
+// o aparelho tentou fazer e o que está no servidor, e decide manter o
+// servidor ou aplicar a operação. A decisão vira uma operação nova no
+// livro-caixa (`conflito.decisao`), o conflito sai de pendente com
+// carimbo, e o estado resultante (quando aplicar muda algo) desce no
+// delta pros outros aparelhos convergirem. Nada é DELETE: apagar é
+// sempre soft-delete registrado, como no resto do sync.
+
+function limparSegredo(valor) {
+  if (Array.isArray(valor)) return valor.map(limparSegredo)
+  if (!ehObjeto(valor)) return valor
+  const out = {}
+  for (const [chave, v] of Object.entries(valor)) {
+    if (CHAVE_SECRETA.test(chave)) continue
+    out[chave] = limparSegredo(v)
+  }
+  return out
+}
+
+const MAX_CONFLITOS_LISTA = 100
+
+async function contarConflitosPendentes(env, tenantId) {
+  const linha = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM conflitos_sync
+      WHERE tenant_id = ? AND estado = 'pendente'`)
+    .bind(tenantId).first()
+  return Number(linha?.n || 0)
+}
+
+function conflitoParaResposta(linha) {
+  return {
+    id: linha.id,
+    op_id: linha.op_id,
+    seq: linha.seq,
+    entidade: linha.entidade,
+    entidade_uuid: linha.entidade_uuid,
+    tipo: linha.tipo,
+    motivo: linha.motivo,
+    estado: linha.estado,
+    criado_em: linha.criado_em,
+    resolvido_em: linha.resolvido_em || null,
+    criado_aparelho_em: linha.criado_aparelho_em || null,
+    papel: linha.papel,
+    usuario: { nome: linha.usuario_nome || '', email: linha.usuario_email || '' },
+    aparelho: {
+      id: linha.aparelho_id,
+      nome: linha.aparelho_nome || '',
+      plataforma: linha.aparelho_plataforma || '',
+    },
+    // Só Admin lê esta lista: valores podem aparecer. Segredo, nunca.
+    payload: limparSegredo(parseJson(linha.payload, {})),
+    servidor: linha.registro_dados == null ? null : {
+      dados: limparSegredo(parseJson(linha.registro_dados, {})),
+      apagado: !!linha.registro_apagado_em,
+      versao: linha.registro_versao,
+      atualizado_em: linha.registro_atualizado_em,
+    },
+  }
+}
+
+const SQL_CONFLITOS = `
+  SELECT c.*, u.nome AS usuario_nome, u.email AS usuario_email,
+         a.nome AS aparelho_nome, a.plataforma AS aparelho_plataforma,
+         o.criado_aparelho_em AS criado_aparelho_em,
+         r.dados AS registro_dados, r.apagado_em AS registro_apagado_em,
+         r.versao AS registro_versao, r.atualizado_em AS registro_atualizado_em
+    FROM conflitos_sync c
+    LEFT JOIN usuarios u ON u.id = c.usuario_id AND u.tenant_id = c.tenant_id
+    LEFT JOIN aparelhos a ON a.id = c.aparelho_id AND a.tenant_id = c.tenant_id
+    LEFT JOIN operacoes o ON o.tenant_id = c.tenant_id AND o.op_id = c.op_id
+    LEFT JOIN registros_sync r ON r.tenant_id = c.tenant_id
+                              AND r.entidade = c.entidade
+                              AND r.entidade_uuid = c.entidade_uuid
+   WHERE c.tenant_id = ? AND c.estado = ?`
+
+/** Lista pendentes (+ resolvidos recentes) do tenant da sessão. Só Admin. */
+export async function listarConflitos(env, identidade) {
+  if (identidade.papel !== 'admin') {
+    return { erro: 'só o Admin vê e decide conflitos de sincronização', status: 403 }
+  }
+  await garantirEstado(env, identidade.tenant_id)
+  const pendentes = await env.DB.prepare(
+    `${SQL_CONFLITOS} ORDER BY c.criado_em ASC, c.seq ASC LIMIT ?`)
+    .bind(identidade.tenant_id, 'pendente', MAX_CONFLITOS_LISTA).all()
+  const resolvidos = await env.DB.prepare(
+    `${SQL_CONFLITOS} ORDER BY c.resolvido_em DESC, c.seq DESC LIMIT 20`)
+    .bind(identidade.tenant_id, 'resolvido').all()
+  return {
+    ok: true,
+    conflitos: (pendentes.results || []).map(conflitoParaResposta),
+    resolvidos: (resolvidos.results || []).map(conflitoParaResposta),
+    total_pendentes: await contarConflitosPendentes(env, identidade.tenant_id),
+    servidor_em: Date.now(),
+  }
+}
+
+/**
+ * Força o efeito da operação em conflito contra o estado ATUAL, porque o
+ * Admin decidiu aplicar mesmo assim. Preserva fato de dinheiro já
+ * confirmado quando a operação é só cancelar/apagar (o registro sai da
+ * lista, mas pagamentos continuam gravados nele e no histórico).
+ * Devolve a mesma forma de decidirEstado ou { erro } quando não há o
+ * que aplicar (ex.: pagamento de venda que não existe em lugar nenhum).
+ */
+function decidirAplicacaoForcada(op, atual, agora) {
+  const normal = decidirEstado(op, atual, agora)
+  if (normal.resultado === 'aplicada') return normal
+  const payload = op.payload || {}
+  const registro = ehObjeto(payload.registro) ? semMarcadorImagem(payload.registro) : null
+  const patch = ehObjeto(payload.patch) ? semMarcadorImagem(payload.patch) : null
+  const dadosAtuais = atual && !atual.apagado_em ? atual.dados : null
+  const base = dadosAtuais || (atual ? atual.dados : null) || registro || {}
+
+  if (op.tipo.endsWith('.apagar') || op.tipo === 'financeiro.estornar') {
+    return { resultado: 'aplicada', dados: base, apagado: true }
+  }
+  if (op.tipo === 'venda_fiado.cancelar' ||
+      (op.entidade === 'venda_fiado' && registro?.status === 'cancelado')) {
+    return {
+      resultado: 'aplicada',
+      dados: { ...base, status: 'cancelado', canceladoEm: new Date(agora).toISOString() },
+    }
+  }
+  if (op.tipo === 'pedido.cancelar') {
+    return {
+      resultado: 'aplicada',
+      dados: { ...base, status: 'cancelado', canceladoEm: new Date(agora).toISOString() },
+    }
+  }
+  if (op.tipo === 'pagamento_fiado.registrar') {
+    if (!dadosAtuais && !registro) {
+      return { erro: 'não dá para aplicar: a venda não existe no servidor nem na operação' }
+    }
+    if (!dadosAtuais) return { resultado: 'aplicada', dados: recalcularFiado(registro) }
+    const novos = (Array.isArray(registro?.pagamentos) ? registro.pagamentos : [])
+      .filter(p => !(dadosAtuais.pagamentos || []).some(q => pagamentoChave(q) === pagamentoChave(p)))
+    // Admin confirmou o recebimento mesmo acima do saldo: soma e o saldo
+    // trava em zero (recalcularFiado), sem inventar troco.
+    return {
+      resultado: 'aplicada',
+      dados: recalcularFiado({
+        ...dadosAtuais,
+        pagamentos: [...(dadosAtuais.pagamentos || []), ...novos],
+      }),
+    }
+  }
+  if (op.tipo === 'pagamento_fiado.estornar') {
+    if (!dadosAtuais && !registro) {
+      return { erro: 'não dá para aplicar: a venda não existe no servidor nem na operação' }
+    }
+    if (!dadosAtuais) return { resultado: 'aplicada', dados: recalcularFiado(registro) }
+    return normal.resultado === 'conflito'
+      ? { resultado: 'aplicada', dados: recalcularFiado({ ...dadosAtuais, ...(registro || {}) }) }
+      : normal
+  }
+  // Editar apagado, lote já concluído, entregar cancelado e demais
+  // cadastros: vale o registro/patch que o aparelho mandou (ressuscita
+  // se estava apagado — decisão explícita do Admin, registrada).
+  if (registro) return { resultado: 'aplicada', dados: { ...registro } }
+  if (patch) return { resultado: 'aplicada', dados: { ...base, ...patch } }
+  if (op.tipo === 'pedido.entregar') {
+    return {
+      resultado: 'aplicada',
+      dados: { ...base, status: 'entregue', entregueEm: new Date(agora).toISOString() },
+    }
+  }
+  return { erro: 'não dá para aplicar esta operação automaticamente; mantenha o servidor ou corrija o registro na tela dele' }
+}
+
+/**
+ * Decide um conflito pendente: 'manter_servidor' (nada muda no estado)
+ * ou 'aplicar_operacao' (o efeito da operação entra agora, contra o
+ * estado atual). Idempotente pelo op_id da decisão: repetir a mesma
+ * decisão devolve o que já foi gravado; decisão diferente depois de
+ * resolvido é recusada (409), nunca reescreve a anterior.
+ */
+export async function decidirConflito(env, identidade, corpo) {
+  if (identidade.papel !== 'admin') {
+    return { erro: 'só o Admin vê e decide conflitos de sincronização', status: 403 }
+  }
+  const id = String(corpo?.id || '')
+  const decisao = corpo?.decisao
+  if (!textoOk(id, 128) || !['manter_servidor', 'aplicar_operacao'].includes(decisao)) {
+    return { erro: 'decisão inválida: informe o conflito e manter_servidor ou aplicar_operacao', status: 422 }
+  }
+  await garantirEstado(env, identidade.tenant_id)
+  const conflito = await env.DB.prepare(
+    `SELECT * FROM conflitos_sync WHERE tenant_id = ? AND id = ?`)
+    .bind(identidade.tenant_id, id).first()
+  if (!conflito) return { erro: 'conflito não encontrado neste servidor', status: 404 }
+
+  const decisaoOpId = `decisao:${conflito.id}`
+  const jaDecidido = await env.DB.prepare(
+    `SELECT seq, payload FROM operacoes WHERE tenant_id = ? AND op_id = ?`)
+    .bind(identidade.tenant_id, decisaoOpId).first()
+  if (conflito.estado !== 'pendente' || jaDecidido) {
+    const anterior = jaDecidido ? parseJson(jaDecidido.payload, {}).decisao : null
+    if (anterior === decisao) {
+      return {
+        ok: true, repetida: true, id: conflito.id, decisao,
+        seq: jaDecidido.seq,
+        total_pendentes: await contarConflitosPendentes(env, identidade.tenant_id),
+      }
+    }
+    return { erro: 'este conflito já foi decidido; a decisão anterior fica valendo', status: 409 }
+  }
+
+  const agora = Date.now()
+  let estados = []
+  if (decisao === 'aplicar_operacao') {
+    const op = {
+      op_id: conflito.op_id,
+      tipo: conflito.tipo,
+      entidade: conflito.entidade,
+      entidade_uuid: conflito.entidade_uuid,
+      payload: parseJson(conflito.payload, {}),
+    }
+    const atual = op.tipo.endsWith('.limpar')
+      ? null
+      : await lerRegistro(env, identidade.tenant_id, op.entidade, op.entidade_uuid)
+    const forcada = decidirAplicacaoForcada(op, atual, agora)
+    if (forcada.erro) return { erro: forcada.erro, status: 409 }
+    estados = forcada.semEstado ? [] : (forcada.estados ||
+      [{ entidade_uuid: String(op.entidade_uuid), dados: forcada.dados || {}, apagado: !!forcada.apagado }])
+      .map(e => ({
+        entidade: op.entidade, entidade_uuid: e.entidade_uuid,
+        dados: e.dados || {}, apagado: !!e.apagado,
+      }))
+  }
+
+  const seq = await proximoSeq(env, identidade.tenant_id)
+  const stmts = [
+    env.DB.prepare(
+      `INSERT INTO operacoes (tenant_id, seq, op_id, aparelho_id, usuario_id, papel, tipo,
+                              entidade, entidade_uuid, base_versao, payload, relogio,
+                              criado_aparelho_em, recebido_em, resultado, motivo, estado_resultante)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .bind(identidade.tenant_id, seq, decisaoOpId, identidade.aparelho_id,
+            identidade.usuario_id, identidade.papel, 'conflito.decisao',
+            conflito.entidade, conflito.entidade_uuid, null,
+            JSON.stringify({
+              conflito_id: conflito.id,
+              op_id_original: conflito.op_id,
+              tipo_original: conflito.tipo,
+              motivo_original: conflito.motivo,
+              decisao,
+            }),
+            `decisao.${seq}`, agora, agora, 'aplicada',
+            decisao === 'manter_servidor'
+              ? 'Admin decidiu manter o servidor'
+              : 'Admin decidiu aplicar a operação em conflito',
+            JSON.stringify(estados)),
+    env.DB.prepare(
+      `UPDATE conflitos_sync SET estado = 'resolvido', resolvido_em = ?
+        WHERE tenant_id = ? AND id = ? AND estado = 'pendente'`)
+      .bind(agora, identidade.tenant_id, conflito.id),
+  ]
+  for (const e of estados) {
+    stmts.push(env.DB.prepare(
+      `INSERT INTO registros_sync (tenant_id, entidade, entidade_uuid, versao, dados,
+                                   apagado_em, atualizado_seq, atualizado_em, ultimo_op_id)
+       VALUES (?,?,?,1,?,?,?,?,?)
+       ON CONFLICT(tenant_id, entidade, entidade_uuid) DO UPDATE SET
+         versao = registros_sync.versao + 1,
+         dados = excluded.dados,
+         apagado_em = excluded.apagado_em,
+         atualizado_seq = excluded.atualizado_seq,
+         atualizado_em = excluded.atualizado_em,
+         ultimo_op_id = excluded.ultimo_op_id`)
+      .bind(identidade.tenant_id, e.entidade, e.entidade_uuid,
+            JSON.stringify(e.dados || {}), e.apagado ? agora : null,
+            seq, agora, decisaoOpId))
+  }
+  try {
+    await env.DB.batch(stmts)
+  } catch (e) {
+    // Dois Admins decidindo ao mesmo tempo: o UNIQUE da decisão escolhe
+    // um; o outro recebe 409 em vez de sobrescrever.
+    if (String(e?.message || e).includes('UNIQUE')) {
+      return { erro: 'este conflito acabou de ser decidido em outro aparelho', status: 409 }
+    }
+    throw e
+  }
+  return {
+    ok: true, id: conflito.id, decisao, seq,
+    total_pendentes: await contarConflitosPendentes(env, identidade.tenant_id),
+    servidor_em: Date.now(),
+  }
+}
+
 /**
  * POST /api/sync — uma ida: envia lote da fila (em ordem) e recebe delta
  * paginado a partir do cursor. Snapshot/baseline são pedidos explícitos no
@@ -869,6 +1161,7 @@ export async function processarSync(env, identidade, corpo) {
     snapshot,
     baseline,
     rebaseline,
+    conflitos_pendentes: await contarConflitosPendentes(env, identidade.tenant_id),
     ...(regressao ? { regressao: { alvos: regressao.alvos, ativos: regressao.ativos } } : {}),
     servidor_em: Date.now(),
   }

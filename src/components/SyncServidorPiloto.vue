@@ -73,7 +73,7 @@
           <strong>{{ estado.papel === 'admin' ? 'Admin' : 'Vendedor' }}</strong>
           <span v-if="estado.email"> · {{ estado.email }}</span><br />
           {{ estado.pendentes }} operação(ões) na fila
-          <span v-if="estado.conflitos"> · {{ estado.conflitos }} conflito(s) para decidir</span>
+          <span v-if="estado.conflitos"> · {{ estado.conflitos }} conflito(s) para decidir{{ estado.papel === 'admin' ? ' em “Conflitos para decidir”, logo abaixo' : ' pelo Admin' }}</span>
           <span v-if="estado.ultimoSyncEm"><br />Última sincronização: {{ dataHora(estado.ultimoSyncEm) }}</span>
         </p>
         <div class="ssp-acoes">

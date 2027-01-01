@@ -50,7 +50,7 @@
             <i class="fas fa-triangle-exclamation"></i>
             <span>{{ s.alertaBackup.msg }}</span>
             <button :disabled="fazendoBackup" @click="fazerBackupAgora">
-              {{ fazendoBackup ? 'Aguarde…' : (s.alertaBackup.acao === 'servidor' ? 'Sincronizar' : s.alertaBackup.acao === 'drive' ? 'Salvar agora' : 'Baixar cópia') }}
+              {{ fazendoBackup ? 'Aguarde…' : ((s.alertaBackup.acao === 'servidor' || s.alertaBackup.acao === 'conflitos') ? 'Sincronizar' : s.alertaBackup.acao === 'drive' ? 'Salvar agora' : 'Baixar cópia') }}
             </button>
           </div>
 

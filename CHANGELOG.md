@@ -6,6 +6,16 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Área de decisão de conflitos (Admin)**: Ajustes → Dados e backup
+  ganhou **Conflitos para decidir** — lista o que cada aparelho tentou
+  fazer, quem/quando e como o registro está no servidor, em linguagem
+  simples, sem precisar abrir o D1. O Admin decide **manter como está
+  no servidor** ou **aplicar o que o aparelho tentou**; a decisão fica
+  registrada no histórico do servidor, nada é apagado em silêncio e os
+  outros aparelhos recebem o resultado no próximo sync. O aviso “Há
+  conflito para decidir” cai direto nessa área; a Bete só vê que a
+  decisão é do Admin (a lista é só do Admin).
+
 - **Servidor é a proteção principal**: mensagens de segurança
   padronizadas (Painel/Mais, Ajustes, Caderneta e folha da Bete).
   Drive desconectado não alarma mais quando o servidor está

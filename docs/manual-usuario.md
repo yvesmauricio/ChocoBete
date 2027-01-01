@@ -538,6 +538,13 @@ backup.
   resumo em Ajustes diz "Dados protegidos no servidor" e só avisa com
   risco real (fila antiga, conflito, muito tempo sem sincronizar ou
   sem baixar uma cópia de reserva).
+- **Conflito para decidir**: se aparecer o aviso, toque nele (ou abra
+  **Ajustes → Dados e backup → Conflitos para decidir**). Cada conflito
+  mostra o que o aparelho tentou fazer, quem e quando, e como o
+  registro está no servidor. Escolha **Manter como está no servidor**
+  ou **Aplicar o que o aparelho tentou** — a decisão fica registrada
+  no histórico e nada é apagado em silêncio. Só o Admin decide; no
+  aparelho da Bete o aviso diz que a decisão é do Admin.
 - O **Google Drive** é uma cópia opcional, não a principal.
 - Em **Outras formas de backup** (recolhido) há as alternativas,
   como arquivo no aparelho.

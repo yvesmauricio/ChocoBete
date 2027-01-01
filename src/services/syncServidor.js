@@ -61,19 +61,22 @@ export async function estadoPilotoSync() {
     ultimoSyncEm: meta.ultimo_sync_em || null,
     baselineFeita: !!meta.baseline_feita,
     pendentes,
-    conflitos,
+    // Contagem do servidor (todos os aparelhos) quando já sincronizou;
+    // antes disso, o que este aparelho guardou localmente.
+    conflitos: Number.isInteger(meta.conflitos_servidor)
+      ? meta.conflitos_servidor : conflitos,
   }
 }
 
-async function chamarApi(caminho, corpo, { sessao = null, adminToken = '', fetchFn = fetchPadrao } = {}) {
+async function chamarApi(caminho, corpo, { sessao = null, adminToken = '', fetchFn = fetchPadrao, metodo = 'POST' } = {}) {
   const bearer = sessao?.acesso_token || adminToken
   const resposta = await fetchFn(caminho, {
-    method: 'POST',
+    method: metodo,
     headers: {
-      'content-type': 'application/json',
+      ...(metodo === 'GET' ? {} : { 'content-type': 'application/json' }),
       ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
     },
-    body: JSON.stringify(corpo),
+    ...(metodo === 'GET' ? {} : { body: JSON.stringify(corpo) }),
   })
   const dados = await resposta.json().catch(() => ({}))
   if (!resposta.ok) {
@@ -146,6 +149,60 @@ async function chamarSync(corpo, fetchFn) {
     sessao = await renovarSessao(sessao, fetchFn)
     return chamarApi('/api/sync', corpo, { sessao, fetchFn })
   }
+}
+
+async function chamarAutenticado(caminho, corpo, { fetchFn = fetchPadrao, metodo = 'POST' } = {}) {
+  let sessao = await configGet(CHAVE_SESSAO, null)
+  if (!sessao?.refresh_token) throw new Error('Faça login no servidor neste aparelho.')
+  if (!sessao.acesso_token || Date.now() > Number(sessao.acesso_expira_em || 0) - 30_000) {
+    sessao = await renovarSessao(sessao, fetchFn)
+  }
+  try {
+    return await chamarApi(caminho, corpo, { sessao, fetchFn, metodo })
+  } catch (e) {
+    if (e.status !== 401) throw e
+    sessao = await renovarSessao(sessao, fetchFn)
+    return chamarApi(caminho, corpo, { sessao, fetchFn, metodo })
+  }
+}
+
+/**
+ * Conflitos esperando decisão (só Admin; o servidor recusa Vendedor).
+ * Lista o que cada aparelho tentou e o estado atual do servidor.
+ */
+export async function listarConflitosServidor({ fetchFn = fetchPadrao } = {}) {
+  const dados = await chamarAutenticado('/api/sync/conflitos', null, { fetchFn, metodo: 'GET' })
+  if (Number.isInteger(dados.total_pendentes)) {
+    await gravarMeta({ conflitos_servidor: dados.total_pendentes })
+  }
+  // Reconcilia o registro local: conflito já decidido (aqui ou em outro
+  // aparelho do Admin) sai da contagem deste aparelho também.
+  const pendentesIds = new Set((dados.conflitos || []).map(c => c.op_id))
+  for (const c of await db.conflitos_pendentes.toArray()) {
+    if (!pendentesIds.has(c.op_id)) await db.conflitos_pendentes.delete(c.id)
+  }
+  return dados
+}
+
+/**
+ * Decide um conflito: 'manter_servidor' ou 'aplicar_operacao'. A decisão
+ * vira operação no servidor; aqui só limpa o registro local deste
+ * aparelho e atualiza a contagem. Quem chama sincroniza depois para
+ * receber o estado resultante (quando aplicar muda algo).
+ */
+export async function decidirConflitoServidor(id, decisao, { fetchFn = fetchPadrao } = {}) {
+  const dados = await chamarAutenticado('/api/sync/conflitos', { id, decisao }, { fetchFn })
+  const local = await db.conflitos_pendentes.toArray()
+  for (const c of local) {
+    // O id do conflito no servidor não é o op_id local; a lista recém-
+    // buscada é quem diz qual saiu. Sem correspondência segura, o sync
+    // seguinte reconcilia pela contagem do servidor.
+    if (c.conflito_id === id) await db.conflitos_pendentes.delete(c.id)
+  }
+  if (Number.isInteger(dados.total_pendentes)) {
+    await gravarMeta({ conflitos_servidor: dados.total_pendentes })
+  }
+  return dados
 }
 
 // ── Aplicar estado que veio do servidor ───────────────────────────────────
@@ -373,6 +430,9 @@ async function sincronizarAgora(fetchFn) {
       ...(precisaSnapshot ? { snapshot: {} } : {}),
     }, fetchFn)
     resumo.rodadas++
+    if (Number.isInteger(resposta.conflitos_pendentes)) {
+      await gravarMeta({ conflitos_servidor: resposta.conflitos_pendentes })
+    }
     resumo.enviadas += pendentes.length
     const aplicado = await aplicarRespostaSync(resposta)
     resumo.confirmadas += aplicado.confirmadas

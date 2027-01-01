@@ -434,6 +434,13 @@
           <div class="aj-row-txt">
             <strong class="aj-resumo-titulo">{{ s.segurancaDados.titulo }}</strong>
             <span class="aj-row-sub">{{ s.segurancaDados.msg }}</span>
+            <button
+              v-if="s.segurancaDados.acao === 'conflitos'"
+              class="btn btn-primary aj-resumo-btn"
+              @click="abrirConflitosSignal++"
+            >
+              <i class="fas fa-code-branch"></i> Ver conflitos e decidir
+            </button>
           </div>
         </div>
 
@@ -443,6 +450,8 @@
           </div>
 
           <SyncServidorPiloto permitir-criar-usuarios />
+
+          <ConflitosSync :abrir-signal="abrirConflitosSignal" @atualizado="s.atualizarStatusBackup()" />
 
           <!-- Google Drive: cópia opcional -->
 
@@ -895,6 +904,7 @@ import ConfigurarAparelho from './ConfigurarAparelho.vue'
 import { aparelho, temPin, removerPin } from '../store/aparelho.js'
 import AjusteImpressaoModal from '../components/AjusteImpressaoModal.vue'
 import SyncServidorPiloto from '../components/SyncServidorPiloto.vue'
+import ConflitosSync from '../components/ConflitosSync.vue'
 import { lerMetodo, lerCalibracao, carregarPrefsEtiquetas, calibracaoAtiva } from '../composables/useEtiquetasPdf.js'
 
 const s = useStore()
@@ -1134,6 +1144,7 @@ onMounted(async () => {
 })
 // Estado geral: regra única servidor-primeiro (modules/alertaBackup.js)
 const statusBackup = computed(() => s.segurancaDados?.nivel === 'aviso' ? 'warn' : 'ok')
+const abrirConflitosSignal = ref(0)
 
 async function confirmarRestaurarSnapshotSeguranca(snap) {
   // A escolha (manter a Caderneta atual ou trocar tudo pela cópia, com as
@@ -1238,9 +1249,10 @@ function abrirModalConta(conta = null) {
 // com o formulário de conta. Fica depois de abrirModalConta pra primeira
 // montagem (immediate) não chamar função com refs ainda não criados.
 watch(() => s.pedidoNavegacao, () => {
-  const pedido = s.consumirPedidoNavegacao('ajustes', ['backup', 'contas', 'empresa', 'vendedor'])
+  const pedido = s.consumirPedidoNavegacao('ajustes', ['backup', 'conflitos', 'contas', 'empresa', 'vendedor'])
   if (!pedido) return
-  if (pedido.modo === 'backup' || pedido.modo === 'vendedor') abaAtiva.value = 'backup'
+  if (pedido.modo === 'conflitos') { abaAtiva.value = 'backup'; abrirConflitosSignal.value++ }
+  else if (pedido.modo === 'backup' || pedido.modo === 'vendedor') abaAtiva.value = 'backup'
   else if (pedido.modo === 'empresa') abaAtiva.value = 'perfil'
   else { abaAtiva.value = 'financeiro'; abrirModalConta() }
 }, { immediate: true })
@@ -1589,6 +1601,7 @@ async function zerarDados() {
 /* Resumo do backup */
 .aj-resumo { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface);  }
 .aj-resumo-icone { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--cream); color: var(--muted); font-size: var(--fs-3xl); }
+.aj-resumo-btn { margin-top: 10px; min-height: 48px; width: 100%; white-space: normal; }
 .aj-resumo-titulo { font-size: var(--fs-xl); font-weight: 800; line-height: 1.3; color: var(--brown-dark); }
 .aj-resumo--off { background: var(--gold-bg); border-color: var(--orange-dim); }
 .aj-resumo--off .aj-resumo-icone { background: var(--gold); color: var(--surface); }

@@ -26,12 +26,13 @@ function diasDesde(iso, agora) {
 /**
  * Estado de segurança dos dados: { nivel: 'ok'|'aviso', titulo, msg, acao }
  * ou null no banco zerado. `acao` diz o botão que resolve:
- * 'servidor' (sincronizar), 'manual' (baixar cópia), 'drive' (salvar no
+ * 'servidor' (sincronizar), 'conflitos' (área de decisão do Admin),
+ * 'manual' (baixar cópia), 'drive' (salvar no
  * Drive, só quando ele é a única proteção ligada).
  */
 export function avaliarSegurancaDados({
   temDados = false,
-  servidor = null, // { logado, pendentes, filaMaisAntigaEm, ultimoSyncEm, conflitos }
+  servidor = null, // { logado, papel, pendentes, filaMaisAntigaEm, ultimoSyncEm, conflitos }
   googleDriveConfigured = false,
   ultimoSyncTs = null, // último envio ao Drive
   backupManualTs = null,
@@ -44,10 +45,13 @@ export function avaliarSegurancaDados({
   if (servidor?.logado) {
     const pendentes = servidor.pendentes || 0
     if (servidor.conflitos > 0) {
+      const vendedor = servidor.papel === 'vendedor'
       return {
-        nivel: 'aviso', acao: 'servidor',
+        nivel: 'aviso', acao: 'conflitos',
         titulo: 'Há conflito para decidir',
-        msg: `${servidor.conflitos} conflito(s) de sincronização esperando sua decisão. Nada foi apagado.`,
+        msg: vendedor
+          ? `${servidor.conflitos} conflito(s) de sincronização esperando a decisão do Admin. Nada foi apagado.`
+          : `${servidor.conflitos} conflito(s) de sincronização esperando sua decisão. Nada foi apagado.`,
       }
     }
     if (pendentes > 0) {

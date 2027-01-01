@@ -71,7 +71,7 @@ export const useStore = defineStore('choco', () => {
   // Pedido: { id, destino, modo, origem, params }
   //   destino: aba/tela ('painel', 'cardapio', 'clientes', ...)
   //   modo:    o que abrir lá dentro (null = só trocar de aba):
-  //            painel→'compras' · ajustes→'backup' | 'contas' | 'empresa' | 'vendedor'
+  //            painel→'compras' · ajustes→'backup' | 'conflitos' | 'contas' | 'empresa' | 'vendedor'
   //            clientes→'fiado' | 'novo-cliente'
   //            receitas→'nova-receita' · financeiro→'importar'
   //            insumos→'abrir-insumo' (params.uuid) | 'novo-insumo'
@@ -260,7 +260,15 @@ export const useStore = defineStore('choco', () => {
   /** Botão que resolve o aviso, conforme a ação da regra única. */
   async function resolverSegurancaDados() {
     const acao = alertaBackup.value?.acao
-    if (acao === 'servidor') await sincronizarServidorSePiloto().catch(() => {})
+    if (acao === 'conflitos' && estadoServidor.value?.papel === 'admin') {
+      // Aviso cai direto na área de decisão (Ajustes → Dados e backup).
+      navegar('ajustes', { modo: 'conflitos', origem: 'aviso' })
+      return
+    }
+    if (acao === 'servidor' || acao === 'conflitos') {
+      // Vendedor não decide conflito: sincronizar só atualiza o estado.
+      await sincronizarServidorSePiloto().catch(() => {})
+    }
     else if (acao === 'drive') await backupAgora()
     else await backupGeral()
     await atualizarStatusBackup()
@@ -976,7 +984,7 @@ export const useStore = defineStore('choco', () => {
   // de abrir a tela errada ou deixar pedido pendurado pra visita seguinte.
   const MODOS_NAVEGACAO = {
     painel: ['compras'],
-    ajustes: ['backup', 'contas', 'empresa', 'vendedor'],
+    ajustes: ['backup', 'conflitos', 'contas', 'empresa', 'vendedor'],
     clientes: ['fiado', 'novo-cliente'],
     receitas: ['nova-receita'],
     financeiro: ['importar'],
