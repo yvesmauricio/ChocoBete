@@ -556,6 +556,25 @@ backup.
 - O PIN do Admin viaja no backup de forma protegida e continua o
   mesmo no aparelho novo.
 
+#### Gerenciar cópias no Google Drive
+
+As cópias de segurança ficam numa área oculta do Drive que só o
+ChocoBete enxerga — pelo site do Drive não dá para ver nem apagar.
+Para limpar cópias de uma conta (por exemplo, uma conta conectada por
+engano), abra **Ajustes › Sistema › Modo avançado do dono › Gerenciar
+cópias no Google Drive**:
+
+- Toque em **Conectar conta para ver as cópias** e escolha a conta na
+  janela do Google. Isso conecta **só para listar e excluir**: nada é
+  baixado, mesclado ou sincronizado, e os dados do aparelho e do
+  servidor não mudam.
+- A lista mostra nome, data e tamanho de cada cópia daquela conta.
+- Exclua uma cópia no botão da lixeira ou todas de uma vez; a
+  confirmação mostra de qual conta é antes de apagar. Não dá para
+  desfazer.
+- **Desconectar** encerra essa sessão; a conexão normal de backup do
+  aparelho continua como estava.
+
 #### Erros recentes neste aparelho
 
 Se algo estranho acontecer, abra **Ajustes › Sistema › Modo avançado do dono › Erros

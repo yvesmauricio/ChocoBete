@@ -6,6 +6,14 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Gerenciar cópias no Google Drive** (Ajustes → Sistema → Modo
+  avançado do dono): conecta numa conta Google só para ver e excluir
+  as cópias guardadas na área oculta do Drive — aquela que não aparece
+  no site do Drive. Nada é baixado, mesclado ou sincronizado, a
+  conexão normal do aparelho não é tocada e toda exclusão pede
+  confirmação mostrando de qual conta é. Serve para limpar cópias
+  velhas de uma conta conectada por engano.
+
 - **Ajustes reorganizados**: “Erros recentes neste aparelho” saiu de
   Dados e backup para Sistema → Modo avançado do dono (diagnóstico,
   junto da infraestrutura); a aba Vendas virou **Operação**

@@ -700,7 +700,7 @@
               <div class="aj-tile"><i class="fas fa-lock"></i></div>
               <div class="aj-row-txt">
                 <div class="aj-row-titulo">Modo avançado do dono</div>
-                <div class="aj-row-sub">Publicação do cardápio, servidor e diagnóstico. Só para quem cuida da infraestrutura.</div>
+                <div class="aj-row-sub">Publicação do cardápio, servidor, cópias no Drive e diagnóstico. Só para quem cuida da infraestrutura.</div>
               </div>
             </summary>
             <div class="aj-outras">
@@ -748,6 +748,8 @@
                 </template>
               </div>
             </details>
+            <!-- Cópias na área oculta do Drive: conectar só pra listar/excluir -->
+            <GerenciarCopiasDrive />
             </div>
           </details>
         </div>
@@ -905,6 +907,7 @@ import { aparelho, temPin, removerPin } from '../store/aparelho.js'
 import AjusteImpressaoModal from '../components/AjusteImpressaoModal.vue'
 import SyncServidorPiloto from '../components/SyncServidorPiloto.vue'
 import ConflitosSync from '../components/ConflitosSync.vue'
+import GerenciarCopiasDrive from '../components/GerenciarCopiasDrive.vue'
 import { lerMetodo, lerCalibracao, carregarPrefsEtiquetas, calibracaoAtiva } from '../composables/useEtiquetasPdf.js'
 
 const s = useStore()

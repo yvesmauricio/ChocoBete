@@ -1,4 +1,5 @@
 import { compararContaGoogle } from '../modules/contaGoogle.js'
+import { normalizarCopiaDrive, ordenarCopiasDrive } from '../modules/copiasDrive.js'
 
 export { compararContaGoogle }
 
@@ -806,4 +807,141 @@ export async function restaurarVersaoHistoricoDrive(fileId) {
   )
   const data = await response.json()
   return data?.backup || data
+}
+// ── Gerenciador de cópias (Ajustes → Modo avançado) ───────────────────────
+//
+// Conecta numa conta Google SÓ para listar e excluir os arquivos da área
+// oculta (appData) — ex.: limpar cópias velhas de uma conta conectada por
+// engano. Sessão totalmente isolada da conexão normal de backup:
+//  • token próprio, só em memória (nada em localStorage);
+//  • NÃO marca "conectado", NÃO grava conta/última conta, NÃO dispara o
+//    evento de token renovado — ou seja, nada baixa, mescla ou sincroniza;
+//  • sempre pede para escolher a conta (select_account), sem login_hint,
+//    porque a conta alvo pode ser justamente a que não é a do aparelho;
+//  • mesmo escopo mínimo de sempre: drive.appdata (só a área do app).
+// Desconectar só esquece o token (sem revoke): revogar poderia derrubar o
+// acesso da conexão normal se for a mesma conta; o token expira sozinho.
+
+let tokenClientGerenciador = null
+let tokenGerenciador = null
+let contaGerenciador = null
+
+export function contaGerenciadorCopiasDrive() {
+  return contaGerenciador
+}
+
+async function fetchGerenciador(url, options = {}) {
+  if (!navigator.onLine) throw new Error('Sem conexão com a internet.')
+  if (!tokenGerenciador) throw new Error('Conecte uma conta Google para ver as cópias.')
+  const response = await fetch(url, {
+    ...options,
+    headers: { Authorization: `Bearer ${tokenGerenciador}`, ...(options.headers || {}) },
+  })
+  if (response.status === 401) {
+    tokenGerenciador = null
+    contaGerenciador = null
+    throw new Error('O acesso a essa conta venceu. Conecte de novo para continuar.')
+  }
+  if (!response.ok && response.status !== 404) {
+    const message = await response.text().catch(() => '')
+    throw new Error(message || `Google Drive respondeu com erro ${response.status}`)
+  }
+  return response
+}
+
+/** Conecta (escolhendo a conta) só para gerenciar cópias. Devolve a conta. */
+export async function conectarGerenciadorCopiasDrive() {
+  ensureConfigured()
+  await loadGoogleIdentityScript()
+  if (!tokenClientGerenciador) {
+    tokenClientGerenciador = window.google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: DRIVE_SCOPE,
+      callback: () => {},
+    })
+  }
+  const token = await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('Autenticação cancelada ou não respondeu.')), 120_000)
+    tokenClientGerenciador.callback = (response) => {
+      clearTimeout(timeout)
+      if (response?.error || !response?.access_token) {
+        reject(new Error('Não foi possível conectar nessa conta Google.'))
+        return
+      }
+      resolve(response.access_token)
+    }
+    try {
+      tokenClientGerenciador.requestAccessToken({ prompt: 'select_account' })
+    } catch {
+      clearTimeout(timeout)
+      reject(new Error('Não foi possível conectar nessa conta Google.'))
+    }
+  })
+  tokenGerenciador = token
+  try {
+    const res = await fetchGerenciador(
+      'https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)')
+    const { user } = await res.json()
+    contaGerenciador = { nome: user?.displayName || '', email: user?.emailAddress || '' }
+  } catch (e) {
+    tokenGerenciador = null
+    contaGerenciador = null
+    throw e
+  }
+  return contaGerenciador
+}
+
+/** Lista TODOS os arquivos do app na área oculta da conta conectada
+ *  (nome/data/tamanho), paginando. Não baixa conteúdo nenhum. */
+export async function listarCopiasDriveGerenciador() {
+  ensureConfigured()
+  const copias = []
+  let pageToken = null
+  do {
+    const url = new URL('https://www.googleapis.com/drive/v3/files')
+    url.searchParams.set('spaces', 'appDataFolder')
+    url.searchParams.set('q', "trashed=false and 'appDataFolder' in parents")
+    url.searchParams.set('fields', 'nextPageToken,files(id,name,modifiedTime,size,appProperties)')
+    url.searchParams.set('pageSize', '100')
+    url.searchParams.set('orderBy', 'modifiedTime desc')
+    if (pageToken) url.searchParams.set('pageToken', pageToken)
+    const res = await fetchGerenciador(url.toString())
+    const data = await res.json()
+    for (const arquivo of data.files || []) {
+      const copia = normalizarCopiaDrive(arquivo)
+      if (copia) copias.push(copia)
+    }
+    pageToken = data.nextPageToken || null
+  } while (pageToken)
+  return ordenarCopiasDrive(copias)
+}
+
+/** Exclui um arquivo da área oculta. Já não existir (404) conta como feito. */
+export async function excluirCopiaDriveGerenciador(fileId) {
+  ensureConfigured()
+  await fetchGerenciador(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`,
+    { method: 'DELETE' })
+}
+
+/** Exclui a lista inteira, item a item. Devolve { excluidas, falhas }. */
+export async function excluirTodasCopiasDriveGerenciador(copias) {
+  let excluidas = 0
+  const falhas = []
+  for (const copia of copias || []) {
+    try {
+      await excluirCopiaDriveGerenciador(copia.id)
+      excluidas++
+    } catch {
+      falhas.push(copia.id)
+    }
+  }
+  return { excluidas, falhas }
+}
+
+/** Esquece a sessão do gerenciador. Não mexe na conexão normal de backup. */
+export function desconectarGerenciadorCopiasDrive() {
+  tokenGerenciador = null
+  contaGerenciador = null
+  tokenClientGerenciador = null
 }
