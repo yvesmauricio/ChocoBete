@@ -80,7 +80,8 @@
         </button>
       </EstadoVazio>
 
-      <EstadoVazio v-else variante="cartao" icone="fas fa-box-open" titulo="Nenhum item no estoque">
+      <EstadoVazio v-else variante="cartao" icone="fas fa-box-open" titulo="Nenhum item no estoque"
+        texto="Cadastre o que você compra — chocolate, leite condensado, embalagem — com o preço que paga.">
         <button class="btn btn-primary mt-12" @click="abrir(null)">
           <i class="fas fa-plus"></i> Novo Ingrediente
         </button>

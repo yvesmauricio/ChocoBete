@@ -84,6 +84,27 @@
             Desligar piloto
           </button>
         </div>
+
+        <!-- Recuperação: só Admin, só em Ajustes (nunca na folha da Bete).
+             Para quando uma versão errada subiu pro servidor e este
+             aparelho é o que tem os dados certos. -->
+        <details v-if="permitirCriarUsuarios && estado.papel === 'admin'" class="ssp-criar">
+          <summary>Subiu uma versão errada? Restabelecer o servidor</summary>
+          <div class="ssp-criar-corpo">
+            <p>
+              <strong>Restabelecer servidor a partir deste aparelho</strong> faz o
+              servidor passar a valer exatamente o que está aqui — use só se
+              este aparelho tem os dados certos e uma versão errada subiu de
+              outro. Nada é apagado sem registro: fica gravado no histórico
+              do servidor, o que não existe aqui é marcado como apagado lá,
+              e os outros aparelhos recebem a correção no próximo sync.
+              Antes, sincronize e deixe a fila zerada.
+            </p>
+            <button class="btn btn-secondary ssp-btn" :disabled="ocupado" @click="restabelecer">
+              <i class="fas fa-cloud-arrow-up"></i> Restabelecer servidor a partir deste aparelho
+            </button>
+          </div>
+        </details>
       </template>
 
       <p v-if="mensagem" class="ssp-msg" :class="{ 'ssp-msg--erro': erro }">{{ mensagem }}</p>
@@ -96,7 +117,11 @@ import { ref, computed } from 'vue'
 import {
   estadoPilotoSync, loginSyncServidor, desligarPilotoSync,
   sincronizarServidorSePiloto, criarUsuarioPiloto,
+  restabelecerServidorAPartirDesteAparelho, resumoRestabelecerServidor,
 } from '../services/syncServidor.js'
+import { useConfirm } from '../composables/useConfirm.js'
+
+const confirmar = useConfirm()
 
 // Criar usuário pede o ADMIN_TOKEN: só aparece onde o pai permite
 // (Ajustes do Admin). Na folha "Este aparelho" da Bete, nunca.
@@ -209,6 +234,47 @@ async function sincronizar() {
   } catch (e) {
     erro.value = true
     mensagem.value = e.message || 'Falha ao sincronizar. A fila continua guardada neste aparelho.'
+  } finally {
+    ocupado.value = false
+    await recarregar()
+  }
+}
+async function restabelecer() {
+  let numeros = ''
+  try {
+    const r = await resumoRestabelecerServidor()
+    numeros =
+      `Neste aparelho agora: ${r.clientes} cliente(s), ${r.fiados} lançamento(s) de fiado, ` +
+      `${r.financeiro} lançamento(s) financeiro(s), ${r.lojas} loja(s) — ${r.registros} registro(s) no total.\n\n`
+  } catch { /* sem números, a confirmação segue com o aviso */ }
+  const ok = await confirmar.ask(
+    'O servidor vai passar a valer exatamente os dados DESTE aparelho.\n\n' +
+    numeros +
+    '• Use só se este aparelho tem os dados certos e uma versão errada subiu de outro aparelho.\n' +
+    '• Nada é apagado sem registro: a correção fica no histórico do servidor e o que não existe aqui é marcado como apagado lá.\n' +
+    '• Os outros aparelhos recebem a correção no próximo sync — peça pra sincronizarem antes de lançar venda nova.\n\n' +
+    'A fila deste aparelho precisa estar zerada. Continuar?',
+    {
+      title: 'Restabelecer servidor a partir deste aparelho',
+      confirmLabel: 'Restabelecer servidor',
+      cancelLabel: 'Cancelar',
+      type: 'danger',
+      icon: 'fas fa-cloud-arrow-up',
+    }
+  )
+  if (!ok) return
+  ocupado.value = true
+  mensagem.value = ''
+  erro.value = false
+  try {
+    const r = await restabelecerServidorAPartirDesteAparelho()
+    mensagem.value =
+      `Servidor restabelecido a partir deste aparelho: ${r.gravados} registro(s) gravado(s)` +
+      (r.apagados ? `, ${r.apagados} marcado(s) como apagado(s) no servidor.` : '.') +
+      ' Agora sincronize os outros aparelhos.'
+  } catch (e) {
+    erro.value = true
+    mensagem.value = e.message || 'Não foi possível restabelecer o servidor.'
   } finally {
     ocupado.value = false
     await recarregar()

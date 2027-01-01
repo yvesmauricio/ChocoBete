@@ -6,6 +6,19 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Proteções anti-sobrescrita**: restaurar (arquivo, Drive, versão do
+  histórico ou cópia local) mostra a comparação de números — clientes,
+  fiados e financeiro do arquivo × deste aparelho — e pergunta se a
+  Caderneta atual fica ou é trocada; arquivo menor ou mais antigo exige
+  uma segunda confirmação explícita. A conta Google conectada mostra o
+  e-mail e, se for diferente da última usada no aparelho, avisa antes de
+  sincronizar/restaurar (sync automático pausa). No servidor, lote que
+  apagaria muitos registros de uma vez vira conflito para o Admin
+  decidir, baseline bem menor que o servidor é recusada, e o Admin tem
+  **Restabelecer servidor a partir deste aparelho** (com os números na
+  confirmação; nada é apagado sem registro).
+
+
 - **Publicação pelo GitHub removida**: cardápio publica só no servidor
   (D1). Saíram o serviço de commit no repositório, o campo de token nos
   Ajustes e os caminhos reserva; sem a chave do servidor configurada, o

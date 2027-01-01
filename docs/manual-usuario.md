@@ -112,7 +112,13 @@ Na primeira abertura, o app pergunta o tipo do aparelho:
 
 Se o negócio já tem dados salvos, a tela inicial também oferece
 **Restaurar do Google Drive** ou de um arquivo de backup. Use isso ao
-trocar de celular, em vez de começar do zero.
+trocar de celular, em vez de começar do zero. Antes de restaurar, o app
+mostra a comparação de números (clientes, fiados e financeiro do backup
+× deste aparelho), pergunta se a Caderneta atual fica ou é trocada e, se
+o backup for menor ou mais antigo, pede uma segunda confirmação — confira
+o e-mail da conta Google mostrada: conta diferente da última usada gera
+aviso e pausa a sincronização, para backup velho de outra conta não
+sobrescrever os dados certos.
 
 Para mudar o tipo do aparelho depois, é preciso o **PIN do Admin**
 (veja abaixo). Por isso, escolha com calma: aparelho da vendedora é

@@ -9,7 +9,10 @@ import {
   lerEstadoRemoto,
   restaurarBackupDoDriveComInfo,
   lerContaGoogleEmCache,
+  getContaGoogle,
+  lerUltimaContaGoogle,
 } from './services/googleDriveBackup.js'
+import { compararContaGoogle } from './modules/contaGoogle.js'
 import { normalizar, getMesRef, arredondar, arredondarCima, casasEstoque } from './utils.js'
 import { ABAS_RAIZ, ABAS_SEM_ANIMACAO_TELA } from './modules/navegacao.js'
 import { useConfirm } from './composables/useConfirm.js'
@@ -18,6 +21,10 @@ import { salvarSnapshot, listarSnapshots, lerSnapshot, apagarSnapshot, salvarBas
 import { mesclar, igual } from './services/merge.js'
 import { normalizarPerfis } from './store/perfis.js'
 import { ehAparelhoAdmin } from './store/aparelho.js'
+import {
+  resumoRestauracao, mensagemEscolhaRestauracao, mensagemConfirmacaoRegressao,
+  avaliarRegressaoRestauracao, interpretarEscolhaRestauracao,
+} from './modules/restauracao.js'
 import { criarRegrasFinanceiras } from './store/financeiroRegras.js'
 import { criarCustos } from './store/custos.js'
 import { criarAnalytics } from './store/analytics.js'
@@ -411,6 +418,24 @@ export const useStore = defineStore('choco', () => {
    * Devolve 'ok' | 'offline' | 'token' | 'error' | 'conflict'.
    */
   async function _sincronizar({ arquivarSempre = false } = {}) {
+    // Trava anti-conta-errada: se a conta Google conectada é diferente da
+    // última usada neste aparelho, NÃO sincroniza (nem mescla, nem baixa
+    // por cima) até a pessoa conferir em Ajustes. Backup velho de outra
+    // conta não sobrescreve em silêncio.
+    try {
+      const conta = await getContaGoogle()
+      const divergencia = compararContaGoogle(conta, lerUltimaContaGoogle())
+      if (divergencia) {
+        contaGoogle.value = { ...conta, divergenteDe: divergencia.ultima }
+        syncStatus.value = 'conflict'
+        notify(
+          `Conta Google diferente da última usada (${divergencia.atual} × ${divergencia.ultima}). ` +
+          'Sincronização pausada para não sobrescrever — confira em Ajustes → Backup.',
+          'warning')
+        return 'conta-divergente'
+      }
+      if (conta) contaGoogle.value = conta
+    } catch { /* sem leitura da conta: segue o sync normal */ }
     if (!navigator.onLine) {
       syncStatus.value = 'idle'
       return 'offline'
@@ -584,6 +609,14 @@ export const useStore = defineStore('choco', () => {
     listaComprasSalva.value = await configGet('lista_compras_salva', null)
   }
 
+  /** Sync pelo servidor aplicou snapshot/delta direto no Dexie: recarrega
+   *  o estado reativo e avisa as telas que carregam uma vez só. Sem isso,
+   *  aparelho novo sincronizava mas a tela seguia vazia até recarregar. */
+  async function recarregarAposSyncServidor() {
+    await _recarregarEstadoAposImport()
+    dadosVersao.value++
+  }
+
   // ── Cópias locais de segurança (antes de sobrescrever dados) ──────────
   // Guardadas num IndexedDB à parte (ver services/safetyBackup.js): várias
   // cópias, sem o limite do localStorage, e fora do alcance do importarDados.
@@ -619,11 +652,53 @@ export const useStore = defineStore('choco', () => {
       if (!alvoId) return { ok: false, erro: 'Nenhuma cópia local de segurança encontrada neste aparelho.' }
       const snap = await lerSnapshot(alvoId)
       if (!snap?.dados) return { ok: false, erro: 'Essa cópia não pôde ser lida.' }
+      // Mesma escolha/comparação das outras restaurações: Admin decide o
+      // destino da Caderneta; cópia menor/mais antiga exige segunda
+      // confirmação explícita. Cancelar não grava nada.
+      const ehAdmin = ehAparelhoAdmin()
+      const comparacao = {
+        origem: 'dessa cópia local',
+        atual: resumoRestauracao(await exportarDados()),
+        arquivo: resumoRestauracao(snap.dados),
+        dataArquivo: snap.ts || null,
+        dataAtual: await configGet('sync_last_change', null).catch(() => null)
+          || await configGet('sync_ts', null).catch(() => null),
+      }
+      const resposta = ehAdmin
+        ? await confirmarAcao.ask(
+            mensagemEscolhaRestauracao(comparacao),
+            {
+              title: 'Restaurar cópia local',
+              confirmLabel: 'Manter Caderneta atual',
+              alternativaLabel: 'Trocar tudo pela cópia',
+              cancelLabel: 'Cancelar',
+              type: 'warning',
+              icon: 'fas fa-rotate-left',
+            }
+          )
+        : await confirmarAcao.ask(
+            mensagemEscolhaRestauracao({ ...comparacao, ehAdmin: false }),
+            { title: 'Restaurar cópia local', confirmLabel: 'Restaurar', cancelLabel: 'Cancelar', type: 'warning' }
+          )
+      const escolha = interpretarEscolhaRestauracao(resposta, ehAdmin)
+      if (!escolha) return { ok: false, cancelado: true }
+      if (avaliarRegressaoRestauracao(comparacao).regressao) {
+        const ok = await confirmarAcao.ask(
+          mensagemConfirmacaoRegressao(comparacao),
+          {
+            title: '⚠️ Cópia menor ou mais antiga',
+            confirmLabel: 'Sim, restaurar mesmo assim',
+            cancelLabel: 'Cancelar — não restaurar',
+            type: 'danger',
+            icon: 'fas fa-triangle-exclamation',
+          }
+        )
+        if (ok !== true) return { ok: false, cancelado: true }
+      }
       if (!(await _guardarSnapshot('antes de restaurar uma cópia local'))) {
         return { ok: false, erro: 'Não foi possível guardar a cópia de segurança do estado atual — nada foi alterado.' }
       }
-      // No Admin, vendas/clientes não voltam no tempo (ver importarDados).
-      await importarDados(snap.dados, { manterCaderneta: ehAparelhoAdmin() })
+      await importarDados(snap.dados, { manterCaderneta: escolha.manterCaderneta })
       await _recarregarEstadoAposImport()
       dadosVersao.value++
       await _aposRestauracaoManual()
@@ -662,12 +737,14 @@ export const useStore = defineStore('choco', () => {
   }
 
   /** Baixa a versão do Drive e a aplica, guardando antes uma cópia local.
-   *  Devolve false se não conseguiu guardar a cópia (e então não aplica). */
-  async function _aplicarVersaoDoDrive(motivoSnapshot) {
+   *  Devolve false se não conseguiu guardar a cópia (e então não aplica).
+   *  `jaBaixado` evita baixar duas vezes quando quem chamou já mostrou a
+   *  escolha da Caderneta com as contagens dessa versão. */
+  async function _aplicarVersaoDoDrive(motivoSnapshot, { manterCaderneta = false, jaBaixado = null } = {}) {
     const copiaOk = await _guardarSnapshot(motivoSnapshot)
     if (!copiaOk) return false
-    const { backup, modifiedTime } = await restaurarBackupDoDriveComInfo()
-    await importarDados(backup)
+    const { backup, modifiedTime } = jaBaixado || await restaurarBackupDoDriveComInfo()
+    await importarDados(backup, { manterCaderneta })
     await _registrarSyncBaixado(modifiedTime, await exportarDados())
     await _recarregarEstadoAposImport()
     dadosVersao.value++
@@ -2660,7 +2737,7 @@ async function registrarProducaoFantasma(dados) {
     alertaBackup, infoBackupDrive, tamanhoDadosBytes, medirTamanhoDados, ultimoSyncTs,
     historicoDrive, carregandoHistoricoDrive, carregarHistoricoDrive, restaurarGoogleDriveVersao,
     snapshotsSeguranca, carregarSnapshotsSeguranca, restaurarSnapshotSeguranca, descartarSnapshotSeguranca,
-    resolverConflitoSync, dadosVersao, salvarBackupLocalAgora,
+    resolverConflitoSync, dadosVersao, recarregarAposSyncServidor, salvarBackupLocalAgora,
     bancoVazio, recuperandoDados, suportaPastaBackupLocal,
     recuperarDeGoogleDrive, recuperarDaPastaLocal, recuperarDeArquivoLocal,
     conectarGoogleDrive, desconectarGoogleDrive, contaGoogle, carregarContaGoogle,

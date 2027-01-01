@@ -182,8 +182,9 @@ async function continuar() {
 .ca-papel-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ca-papel-nome { font-size: var(--fs-xl); font-weight: 800; color: var(--text); }
 .ca-papel-desc { font-size: var(--fs-sm); line-height: 1.35; color: var(--muted); }
-.ca-papel-ok { font-size: var(--fs-3xl); color: var(--border2); transition: color var(--t); }
-.ca-papel.sel .ca-papel-ok { color: var(--green); }
+/* Check só no selecionado: nos dois, parecia que os dois já estavam escolhidos. */
+.ca-papel-ok { font-size: var(--fs-3xl); color: var(--border2); opacity: 0; transition: opacity var(--t), color var(--t); }
+.ca-papel.sel .ca-papel-ok { color: var(--green); opacity: 1; }
 
 .ca-nota {
   display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; padding: 11px 13px;

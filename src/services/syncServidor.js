@@ -344,6 +344,9 @@ async function garantirBaseline(fetchFn, resumo) {
     await chamarSync({
       sync_v: 1, cursor: meta.cursor_seq || 0, operacoes: [],
       snapshot_enviar: lote,
+      // Total declarado: o servidor recusa baseline bem menor que o que
+      // já tem (trava de regressão anti-sobrescrita silenciosa).
+      snapshot_total: registros.length,
     }, fetchFn)
     resumo.rodadas++
     resumo.baselineEnviados += lote.length
@@ -403,6 +406,86 @@ async function sincronizarAgora(fetchFn) {
   return resumo
 }
 
+/** Números deste aparelho para a confirmação do restabelecer. */
+export async function resumoRestabelecerServidor() {
+  const dados = await exportarDados()
+  const contar = (t) => (Array.isArray(dados[t]) ? dados[t].length : 0)
+  const registros = await prepararBaselineLocal()
+  return {
+    clientes: contar('cad_clientes'),
+    fiados: contar('cad_fiados'),
+    financeiro: contar('financeiro'),
+    lojas: contar('cad_lojas'),
+    registros: registros.length,
+  }
+}
+
+/**
+ * Restabelece o servidor a partir DESTE aparelho (re-baseline forçada,
+ * só Admin): o estado local vira a verdade do servidor. Para quando uma
+ * versão errada subiu — ex.: backup de outra conta restaurou a Caderneta
+ * antiga num aparelho e ela sincronizou por cima.
+ *
+ * No servidor nada é apagado sem registro: cada parte vira operação
+ * `servidor.rebaseline` no livro-caixa, o que não veio no snapshot é
+ * marcado apagado (soft-delete) e os outros aparelhos convergem pelo
+ * delta no próximo sync. Fila pendente bloqueia: primeiro sincroniza
+ * (ou resolve) o que este aparelho ainda deve ao servidor.
+ */
+export async function restabelecerServidorAPartirDesteAparelho(
+  { motivo = '', fetchFn = fetchPadrao } = {},
+) {
+  if (sincronizando) throw new Error('Já há uma sincronização em andamento. Espere terminar.')
+  const sessao = await configGet(CHAVE_SESSAO, null)
+  if (!sessao?.refresh_token) throw new Error('Faça login no piloto de sincronização.')
+  if (sessao.usuario?.papel !== 'admin') {
+    throw new Error('Só o Admin restabelece o servidor a partir de um aparelho.')
+  }
+  const pendentes = await db.fila_operacoes.where('estado').equals('pendente').count()
+  if (pendentes) {
+    throw new Error(
+      `Este aparelho ainda tem ${pendentes} operação(ões) na fila. ` +
+      'Sincronize primeiro e só restabeleça com a fila zerada.')
+  }
+  const registros = await prepararBaselineLocal()
+  const lotes = agruparPorTamanho(registros, LOTE_BASELINE)
+  const id = globalThis.crypto?.randomUUID?.() || `rb-${Date.now()}`
+  const meta = await metaAtual()
+  let seqInicio = null
+  let gravados = 0
+  let apagados = 0
+  let cursor = meta.cursor_seq || 0
+  // Sem registro nenhum também precisa abrir e finalizar (servidor zera
+  // por soft-delete registrado, nunca em silêncio).
+  const partes = lotes.length ? lotes : [[]]
+  for (let parte = 0; parte < partes.length; parte++) {
+    const resposta = await chamarSync({
+      sync_v: 1,
+      cursor,
+      operacoes: [],
+      rebaseline: {
+        id,
+        parte,
+        total_partes: partes.length,
+        total_registros: registros.length,
+        registros: partes[parte],
+        finalizar: parte === partes.length - 1,
+        ...(seqInicio ? { seq_inicio: seqInicio } : {}),
+        ...(motivo ? { motivo } : {}),
+      },
+    }, fetchFn)
+    seqInicio = resposta.rebaseline?.seq_inicio ?? seqInicio
+    gravados += resposta.rebaseline?.gravados || 0
+    apagados += resposta.rebaseline?.apagados || 0
+    cursor = Math.max(cursor, Number(resposta.cursor) || 0)
+  }
+  await gravarMeta({
+    baseline_feita: true, snapshot_recebido: true,
+    cursor_seq: cursor, ultimo_sync_em: new Date().toISOString(),
+  })
+  return { registros: registros.length, gravados, apagados, cursor }
+}
+
 /** Sincroniza se o piloto estiver ligado neste aparelho; senão, não faz nada. */
 export function sincronizarServidorSePiloto({ fetchFn = fetchPadrao } = {}) {
   if (sincronizando) return sincronizando
@@ -411,7 +494,14 @@ export function sincronizarServidorSePiloto({ fetchFn = fetchPadrao } = {}) {
     if (!(await configGet(CHAVE_SESSAO, null))?.refresh_token) {
       return { ignorado: true, motivo: 'sem login' }
     }
-    return sincronizarAgora(fetchFn)
+    const resumo = await sincronizarAgora(fetchFn)
+    // Snapshot/delta grava direto no Dexie: sem avisar, a tela continuava
+    // mostrando o estado antigo (aparelho novo "sincronizado" mas vazio
+    // até recarregar na mão). O App escuta e recarrega o estado reativo.
+    if (resumo.recebidos > 0 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sync-servidor:aplicado', { detail: resumo }))
+    }
+    return resumo
   })().finally(() => { sincronizando = null })
   return sincronizando
 }

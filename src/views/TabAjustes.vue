@@ -460,6 +460,7 @@
                 <template v-if="s.googleDriveConfigured">
                   <div v-if="s.contaGoogle" class="aj-row-sub aj-row-sub--forte">{{ s.contaGoogle.nome || s.contaGoogle.email }}</div>
                   <div v-if="s.contaGoogle && s.contaGoogle.nome && s.contaGoogle.email" class="aj-row-sub">{{ s.contaGoogle.email }}</div>
+                  <div v-if="s.contaGoogle?.divergenteDe" class="aj-row-sub aj-row-sub--alerta">⚠️ Conta diferente da última usada neste aparelho ({{ s.contaGoogle.divergenteDe }}). Confira antes de restaurar ou sincronizar.</div>
                   <div v-if="!s.contaGoogle" class="aj-row-sub">Salva sozinho a cada alteração</div>
                 </template>
               </div>
@@ -507,7 +508,7 @@
                 </summary>
                 <div class="aj-item-corpo">
                   <p>O app confere o Drive ao abrir, ao voltar para ele e a cada alteração. Se dois aparelhos mudarem dados ao mesmo tempo, ele junta o trabalho dos dois.</p>
-                  <p><strong>Restaurar</strong> troca tudo deste aparelho pelo que está salvo no Drive. Antes disso, uma cópia de segurança do estado atual fica guardada.</p>
+                  <p><strong>Restaurar</strong> substitui os dados deste aparelho pelo que está salvo no Drive — e pergunta se a Caderneta (vendas e clientes) fica como está agora ou também é trocada, mostrando as contagens dos dois lados. Antes disso, uma cópia de segurança do estado atual fica guardada.</p>
                 </div>
               </details>
 
@@ -597,7 +598,7 @@
               <span class="aj-contagem">{{ s.snapshotsSeguranca.length }}</span>
             </summary>
             <div class="aj-item-corpo aj-item-corpo--solto">
-              <p>Elas são criadas sozinhas antes de uma sincronização, restauração ou escolha num conflito entre aparelhos. Restaurar troca os dados atuais pelos da cópia, e o estado atual também fica guardado.</p>
+              <p>Elas são criadas sozinhas antes de uma sincronização, restauração ou escolha num conflito entre aparelhos. Restaurar pergunta se a Caderneta atual fica ou é trocada pela da cópia, e o estado atual também fica guardado.</p>
               <div v-for="snap in s.snapshotsSeguranca" :key="snap.id" class="aj-versao">
                 <span class="aj-versao-txt">
                   {{ dataHoraBR(snap.ts) }}
@@ -1138,14 +1139,10 @@ onMounted(async () => {
 const statusBackup = computed(() => !s.googleDriveConfigured ? 'off' : (s.alertaBackup ? 'warn' : 'ok'))
 
 async function confirmarRestaurarSnapshotSeguranca(snap) {
-  const quando = snap?.ts ? dataHoraBR(snap.ts) : 'essa cópia'
-  const ok = await confirmar.ask(
-    `Isso vai substituir os dados atuais deste aparelho pela cópia de ${quando}. O estado atual fica guardado como mais uma cópia, então dá pra desfazer. Deseja continuar?`,
-    { title: 'Restaurar cópia local', confirmLabel: 'Restaurar', type: 'warning' }
-  )
-  if (!ok) return
+  // A escolha (manter a Caderneta atual ou trocar tudo pela cópia, com as
+  // contagens dos dois lados) é feita dentro de restaurarSnapshotSeguranca.
   const res = await s.restaurarSnapshotSeguranca(snap?.id)
-  if (!res.ok) s.notify?.(res.erro || 'Não foi possível restaurar a cópia local.', 'error')
+  if (!res.ok && !res.cancelado) s.notify?.(res.erro || 'Não foi possível restaurar a cópia local.', 'error')
 }
 
 // ── Pasta de backup automático (File System Access) ──
@@ -1578,6 +1575,7 @@ async function zerarDados() {
 .aj-row-titulo { font-size: var(--fs-xl); font-weight: 800; line-height: 1.3; color: var(--brown-dark); }
 .aj-row-sub { font-size: var(--fs-sm); overflow-wrap: break-word; line-height: 1.45; font-weight: 500; color: var(--muted); overflow-wrap: break-word; }
 .aj-row-sub--forte { font-weight: 700; color: var(--text); }
+.aj-row-sub--alerta { font-weight: 700; color: var(--erro, #b3261e); }
 
 .aj-tile { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--cream); color: var(--brown-mid); font-size: var(--fs-2xl); transition: background var(--t), color var(--t); }
 .aj-tile--on { background: var(--green-bg); color: var(--green); }

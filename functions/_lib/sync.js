@@ -424,7 +424,50 @@ async function gravarOperacao(env, identidade, op, seq, decisao, agora) {
   return estados
 }
 
-async function aplicarOperacao(env, identidade, op) {
+// ── Trava de regressão ──────────────────────────────────────────────────
+// Sync/baseline que apaga muitos registros de uma vez NÃO sobe em
+// silêncio: vira conflito humano registrado. É o caso do aparelho que
+// restaurou backup velho (outra conta Google) e a fila gerou exclusões
+// em massa contra o servidor certo. Limiar: 10+ alvos destrutivos num
+// lote E pelo menos 10% dos registros ativos do tenant (limpar conta
+// cada uid). A re-baseline explícita do Admin (botão com confirmação e
+// números) é o caminho legítimo e não passa por aqui.
+export const REGRESSAO_MIN_ALVOS = 10
+export const REGRESSAO_FRACAO = 0.1
+
+const ehDestrutiva = (op) =>
+  typeof op?.tipo === 'string' &&
+  (op.tipo.endsWith('.apagar') || op.tipo.endsWith('.limpar') || op.tipo.endsWith('.cancelar'))
+
+function alvosDestrutivos(op) {
+  if (op.tipo.endsWith('.limpar')) {
+    const uids = Array.isArray(op.payload?.uids) ? op.payload.uids : []
+    return Math.min(uids.length, 500)
+  }
+  return 1
+}
+
+async function detectarRegressaoLote(env, identidade, operacoes) {
+  const destrutivas = (operacoes || []).filter(ehDestrutiva)
+  const alvos = destrutivas.reduce((soma, op) => soma + alvosDestrutivos(op), 0)
+  if (alvos < REGRESSAO_MIN_ALVOS) return null
+  const linha = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM registros_sync
+      WHERE tenant_id = ? AND apagado_em IS NULL`)
+    .bind(identidade.tenant_id).first()
+  const ativos = Number(linha?.n || 0)
+  if (!ativos || alvos < ativos * REGRESSAO_FRACAO) return null
+  return {
+    alvos,
+    ativos,
+    motivo:
+      `trava de regressão: este lote apagaria/cancelaria ${alvos} de ${ativos} ` +
+      'registros do servidor de uma vez — virou conflito para o Admin decidir, ' +
+      'nada foi apagado em silêncio',
+  }
+}
+
+async function aplicarOperacao(env, identidade, op, regressao = null) {
   const erro = validarOperacao(op)
   if (erro) {
     // Sem op_id confiável não dá para gravar idempotência; devolve recusada.
@@ -439,7 +482,9 @@ async function aplicarOperacao(env, identidade, op) {
 
   const agora = Date.now()
   let decisao
-  if (!podeEscrever(identidade, op)) {
+  if (regressao && ehDestrutiva(op)) {
+    decisao = { resultado: 'conflito', motivo: regressao.motivo }
+  } else if (!podeEscrever(identidade, op)) {
     decisao = { resultado: 'recusada', motivo: 'papel sem permissão para esta operação' }
   } else if (op.tipo.endsWith('.limpar')) {
     decisao = decidirEstado(op, null, agora)
@@ -536,28 +581,215 @@ async function lerSnapshot(env, identidade, pedido) {
   }
 }
 
-async function gravarBaseline(env, identidade, registros) {
+const MAX_REBASELINE_LOTE = 100
+
+function validarRegistrosSnapshot(registros) {
+  if (!Array.isArray(registros) || registros.length > MAX_BASELINE_LOTE) {
+    return 'lote de snapshot inválido'
+  }
+  for (const r of registros) {
+    if (!ENTIDADES.has(r?.entidade) || !textoOk(String(r?.entidade_uuid ?? ''), 200) ||
+        !ehObjeto(r?.dados) || JSON.stringify(r.dados).length > 65_536 ||
+        contemSegredoOuFoto(r.dados)) {
+      return 'registro de snapshot inválido'
+    }
+  }
+  return null
+}
+
+/**
+ * Re-baseline forçada (só Admin): "o servidor passa a valer o estado
+ * DESTE aparelho". Para quando uma versão errada subiu (ex.: backup de
+ * outra conta restaurou a Caderneta antiga e sincronizou).
+ *
+ * Nada é apagado sem registro: cada parte vira uma operação
+ * `servidor.rebaseline` em `operacoes` (o livro-caixa fica intacto), os
+ * registros do aparelho sobrescrevem o estado com versão nova, e o que
+ * existe no servidor e NÃO veio no snapshot é marcado apagado
+ * (soft-delete) na parte final — nunca DELETE. Os estados resultantes
+ * vão no delta, então os outros aparelhos convergem sozinhos no próximo
+ * sync (inclusive recebendo os apagados).
+ *
+ * Protocolo em partes (lote tem teto): a primeira parte abre a
+ * re-baseline e devolve `seq_inicio`; as seguintes mandam os registros;
+ * a parte com `finalizar` apaga (soft) tudo que não foi tocado desde o
+ * início — registro criado por operação durante a re-baseline tem seq
+ * maior e fica protegido.
+ */
+async function processarRebaseline(env, identidade, pedido) {
+  if (identidade.papel !== 'admin') {
+    return { erro: 'só o Admin restabelece o servidor a partir de um aparelho', status: 403 }
+  }
+  if (!ehObjeto(pedido) || !textoOk(String(pedido.id ?? ''), 128) ||
+      !/^[0-9a-zA-Z._:-]+$/.test(String(pedido.id))) {
+    return { erro: 're-baseline sem identificador válido', status: 422 }
+  }
+  const registros = pedido.registros ?? []
+  const erroRegistros = validarRegistrosSnapshot(registros)
+  if (erroRegistros) return { erro: erroRegistros, status: 422 }
+  const parte = pedido.parte ?? 0
+  const totalPartes = pedido.total_partes ?? 1
+  if (!Number.isInteger(parte) || parte < 0 ||
+      !Number.isInteger(totalPartes) || totalPartes < 1 || parte >= totalPartes) {
+    return { erro: 'parte de re-baseline inválida', status: 422 }
+  }
+  const agora = Date.now()
+
+  // Abertura: registra a intenção antes de tocar em qualquer estado.
+  let seqInicio = Number(pedido.seq_inicio) || null
+  if (parte === 0) {
+    seqInicio = await proximoSeq(env, identidade.tenant_id)
+    await env.DB.prepare(
+      `INSERT INTO operacoes (tenant_id, seq, op_id, aparelho_id, usuario_id, papel, tipo,
+                              entidade, entidade_uuid, base_versao, payload, relogio,
+                              criado_aparelho_em, recebido_em, resultado, motivo, estado_resultante)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .bind(identidade.tenant_id, seqInicio, `rebaseline:${pedido.id}:abertura`,
+            identidade.aparelho_id, identidade.usuario_id, identidade.papel,
+            'servidor.rebaseline', 'config', String(pedido.id), null,
+            JSON.stringify({
+              total_partes: totalPartes,
+              total_registros: Number(pedido.total_registros) || null,
+              motivo: String(pedido.motivo || 'restabelecer servidor a partir deste aparelho').slice(0, 200),
+            }),
+            `rebaseline.${seqInicio}`, agora, agora, 'aplicada', null, '[]')
+      .run()
+  } else {
+    if (!seqInicio) return { erro: 're-baseline sem seq_inicio', status: 422 }
+    const abertura = await env.DB.prepare(
+      `SELECT seq FROM operacoes
+        WHERE tenant_id = ? AND op_id = ? AND tipo = 'servidor.rebaseline'`)
+      .bind(identidade.tenant_id, `rebaseline:${pedido.id}:abertura`).first()
+    if (!abertura || Number(abertura.seq) !== seqInicio) {
+      return { erro: 're-baseline não foi aberta neste servidor', status: 409 }
+    }
+  }
+
+  // Registros desta parte: sobrescrevem o estado (versão nova) e o estado
+  // resultante entra no delta desta operação.
+  let gravados = 0
+  if (registros.length) {
+    const seq = await proximoSeq(env, identidade.tenant_id)
+    const estados = []
+    const stmts = []
+    for (const r of registros) {
+      if (r.entidade === 'config' && String(r.entidade_uuid) === 'admin_pin') continue
+      const dados = semMarcadorImagem(r.dados)
+      estados.push({ entidade: r.entidade, entidade_uuid: String(r.entidade_uuid), dados, apagado: false })
+      stmts.push(env.DB.prepare(
+        `INSERT INTO registros_sync (tenant_id, entidade, entidade_uuid, versao, dados,
+                                     apagado_em, atualizado_seq, atualizado_em, ultimo_op_id)
+         VALUES (?,?,?,1,?,NULL,?,?,?)
+         ON CONFLICT(tenant_id, entidade, entidade_uuid) DO UPDATE SET
+           versao = registros_sync.versao + 1,
+           dados = excluded.dados,
+           apagado_em = NULL,
+           atualizado_seq = excluded.atualizado_seq,
+           atualizado_em = excluded.atualizado_em,
+           ultimo_op_id = excluded.ultimo_op_id`)
+        .bind(identidade.tenant_id, r.entidade, String(r.entidade_uuid),
+              JSON.stringify(dados), seq, agora, `rebaseline:${pedido.id}`))
+      gravados++
+    }
+    stmts.unshift(env.DB.prepare(
+      `INSERT INTO operacoes (tenant_id, seq, op_id, aparelho_id, usuario_id, papel, tipo,
+                              entidade, entidade_uuid, base_versao, payload, relogio,
+                              criado_aparelho_em, recebido_em, resultado, motivo, estado_resultante)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .bind(identidade.tenant_id, seq, `rebaseline:${pedido.id}:parte:${parte}`,
+            identidade.aparelho_id, identidade.usuario_id, identidade.papel,
+            'servidor.rebaseline', 'config', String(pedido.id), null,
+            JSON.stringify({ parte, total_partes: totalPartes, registros: gravados }),
+            `rebaseline.${seq}`, agora, agora, 'aplicada', null,
+            JSON.stringify(estados)))
+    await env.DB.batch(stmts)
+  }
+
+  // Final: o que o servidor tinha e não veio no snapshot é marcado
+  // apagado (soft-delete registrado), em lotes que viram delta.
+  let apagados = 0
+  if (pedido.finalizar) {
+    for (;;) {
+      const { results } = await env.DB.prepare(
+        `SELECT entidade, entidade_uuid, dados FROM registros_sync
+          WHERE tenant_id = ? AND apagado_em IS NULL AND atualizado_seq < ?
+          ORDER BY entidade ASC, entidade_uuid ASC LIMIT ?`)
+        .bind(identidade.tenant_id, seqInicio, MAX_REBASELINE_LOTE).all()
+      if (!results.length) break
+      const seq = await proximoSeq(env, identidade.tenant_id)
+      const estados = results.map(l => ({
+        entidade: l.entidade, entidade_uuid: l.entidade_uuid,
+        dados: parseJson(l.dados, {}), apagado: true,
+      }))
+      const stmts = [env.DB.prepare(
+        `INSERT INTO operacoes (tenant_id, seq, op_id, aparelho_id, usuario_id, papel, tipo,
+                                entidade, entidade_uuid, base_versao, payload, relogio,
+                                criado_aparelho_em, recebido_em, resultado, motivo, estado_resultante)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .bind(identidade.tenant_id, seq,
+              `rebaseline:${pedido.id}:apagados:${seq}`,
+              identidade.aparelho_id, identidade.usuario_id, identidade.papel,
+              'servidor.rebaseline', 'config', String(pedido.id), null,
+              JSON.stringify({ apagados: results.length }),
+              `rebaseline.${seq}`, agora, agora, 'aplicada', null,
+              JSON.stringify(estados))]
+      for (const l of results) {
+        stmts.push(env.DB.prepare(
+          `UPDATE registros_sync
+              SET apagado_em = ?, versao = versao + 1, atualizado_seq = ?,
+                  atualizado_em = ?, ultimo_op_id = ?
+            WHERE tenant_id = ? AND entidade = ? AND entidade_uuid = ?`)
+          .bind(agora, seq, agora, `rebaseline:${pedido.id}`,
+                identidade.tenant_id, l.entidade, l.entidade_uuid))
+      }
+      await env.DB.batch(stmts)
+      apagados += results.length
+    }
+    await env.DB.prepare(
+      `UPDATE sync_estado SET baseline_em = ?, baseline_aparelho_id = ?,
+              atualizado_em = ? WHERE tenant_id = ?`)
+      .bind(agora, identidade.aparelho_id, agora, identidade.tenant_id).run()
+  }
+
+  return { id: String(pedido.id), parte, seq_inicio: seqInicio, gravados, apagados }
+}
+
+async function gravarBaseline(env, identidade, registros, totalDeclarado = null) {
   if (identidade.papel !== 'admin') {
     return { erro: 'só o Admin envia o snapshot inicial', status: 403 }
   }
-  if (!Array.isArray(registros) || registros.length > MAX_BASELINE_LOTE) {
-    return { erro: 'lote de snapshot inválido', status: 422 }
-  }
+  const erroRegistros = validarRegistrosSnapshot(registros)
+  if (erroRegistros) return { erro: erroRegistros, status: 422 }
   const estado = await env.DB.prepare(
     'SELECT ultimo_seq, baseline_em, baseline_aparelho_id FROM sync_estado WHERE tenant_id = ?')
     .bind(identidade.tenant_id).first()
   if (estado?.baseline_em && estado.baseline_aparelho_id !== identidade.aparelho_id) {
     return { erro: 'snapshot inicial já foi enviado por outro aparelho', status: 409 }
   }
+  // Trava de regressão da baseline: servidor já tem muitos registros e o
+  // snapshot declarado é bem menor — não marca baseline nem aceita em
+  // silêncio (aparelho com backup velho tentando semear por cima).
+  if (Number.isInteger(totalDeclarado) && totalDeclarado >= 0) {
+    const linha = await env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM registros_sync
+        WHERE tenant_id = ? AND apagado_em IS NULL`)
+      .bind(identidade.tenant_id).first()
+    const ativos = Number(linha?.n || 0)
+    if (ativos >= 20 && totalDeclarado < ativos / 2) {
+      return {
+        erro:
+          `trava de regressão: snapshot com ${totalDeclarado} registros contra ` +
+          `${ativos} já no servidor — baseline recusada para não sobrescrever ` +
+          'em silêncio; sincronize para receber o estado do servidor ou use ' +
+          '"Restabelecer servidor a partir deste aparelho" se este aparelho é o certo',
+        status: 409,
+      }
+    }
+  }
   const agora = Date.now()
   const stmts = []
   let gravados = 0
   for (const r of registros) {
-    if (!ENTIDADES.has(r?.entidade) || !textoOk(String(r?.entidade_uuid ?? ''), 200) ||
-        !ehObjeto(r?.dados) || JSON.stringify(r.dados).length > 65_536 ||
-        contemSegredoOuFoto(r.dados)) {
-      return { erro: 'registro de snapshot inválido', status: 422 }
-    }
     if (r.entidade === 'config' && String(r.entidade_uuid) === 'admin_pin') continue
     stmts.push(env.DB.prepare(
       `INSERT INTO registros_sync (tenant_id, entidade, entidade_uuid, versao, dados,
@@ -596,14 +828,21 @@ export async function processarSync(env, identidade, corpo) {
 
   let baseline = null
   if (corpo.snapshot_enviar) {
-    baseline = await gravarBaseline(env, identidade, corpo.snapshot_enviar)
+    baseline = await gravarBaseline(env, identidade, corpo.snapshot_enviar, corpo.snapshot_total ?? null)
     if (baseline.erro) return baseline
   }
 
+  let rebaseline = null
+  if (corpo.rebaseline) {
+    rebaseline = await processarRebaseline(env, identidade, corpo.rebaseline)
+    if (rebaseline.erro) return rebaseline
+  }
+
+  const regressao = await detectarRegressaoLote(env, identidade, operacoes)
   const resultados = []
   for (const op of operacoes) {
     // Ordem da fila é sagrada: venda antes do cancelamento dela, sempre.
-    resultados.push(await aplicarOperacao(env, identidade, op))
+    resultados.push(await aplicarOperacao(env, identidade, op, regressao))
   }
 
   const snapshot = corpo.snapshot ? await lerSnapshot(env, identidade, corpo.snapshot) : null
@@ -629,6 +868,8 @@ export async function processarSync(env, identidade, corpo) {
     cursor: tem_mais ? cursor_delta : Math.max(cursor, Number(estado?.ultimo_seq || 0)),
     snapshot,
     baseline,
+    rebaseline,
+    ...(regressao ? { regressao: { alvos: regressao.alvos, ativos: regressao.ativos } } : {}),
     servidor_em: Date.now(),
   }
 }

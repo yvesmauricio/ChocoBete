@@ -94,7 +94,8 @@
       </EstadoVazio>
 
       <EstadoVazio v-else icone="fas fa-book-open"
-        :titulo="tipoAtivo === 'bases' ? 'Nenhuma base ainda' : tipoAtivo === 'kits' ? 'Nenhum kit ainda' : 'Nenhuma receita ainda'">
+        :titulo="tipoAtivo === 'bases' ? 'Nenhuma base ainda' : tipoAtivo === 'kits' ? 'Nenhum kit ainda' : 'Nenhuma receita ainda'"
+        texto="A receita junta os ingredientes e o preço: é dela que saem o custo, a produção e o cardápio.">
         <button class="btn btn-primary mt-12" @click="abrir(null)">
           <i class="fas fa-plus"></i> Nova Receita
         </button>

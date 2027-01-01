@@ -1,3 +1,7 @@
+import { compararContaGoogle } from '../modules/contaGoogle.js'
+
+export { compararContaGoogle }
+
 const GOOGLE_IDENTITY_SCRIPT = 'https://accounts.google.com/gsi/client'
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
 const DRIVE_FILE_NAME = 'ChocoBete-backup.json'
@@ -28,6 +32,9 @@ const DRIVE_APP_PROPERTY_VALUE = 'ChocoBete'
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || ''
 const DRIVE_CONNECTED_KEY = 'ChocoBete-google-drive-connected'
 const DRIVE_CONTA_KEY = 'ChocoBete-google-drive-conta'
+// Última conta usada de propósito neste aparelho. Sobrevive ao desconectar:
+// é ela que denuncia a conexão acidental em outra conta (backup velho).
+const DRIVE_ULTIMA_CONTA_KEY = 'ChocoBete-google-drive-ultima-conta'
 
 // Chave no localStorage para guardar token + expiração
 const TOKEN_CACHE_KEY = 'ChocoBete-gtoken'
@@ -548,8 +555,28 @@ export async function getContaGoogle() {
   }
 }
 
+/** Última conta Google usada de propósito neste aparelho (ou null). */
+export function lerUltimaContaGoogle() {
+  if (!isBrowser()) return null
+  try {
+    const c = JSON.parse(localStorage.getItem(DRIVE_ULTIMA_CONTA_KEY) || 'null')
+    return c && c.email ? c : null
+  } catch { return null }
+}
+
+/** Registra a conta como a última usada (só após conferência/confirmação). */
+export function registrarUltimaContaGoogle(conta) {
+  if (!isBrowser() || !conta?.email) return
+  try {
+    localStorage.setItem(DRIVE_ULTIMA_CONTA_KEY,
+      JSON.stringify({ nome: conta.nome || '', email: conta.email }))
+  } catch { /* sem localStorage */ }
+}
+
 export async function desconectarGoogleDriveBackup() {
   ensureBrowserSupport()
+  // Remove a conta atual, mas NÃO a última usada: ela é a referência que
+  // denuncia uma reconexão acidental em outra conta.
   if (isBrowser()) localStorage.removeItem(DRIVE_CONTA_KEY)
   const token = accessToken
   accessToken = null

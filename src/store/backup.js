@@ -1,14 +1,15 @@
 // Backup e restauração (arquivo local, Google Drive, pasta local) e recuperação inicial.
 import { ref } from 'vue'
-import { configSet, exportarDados, importarDados, backupValido } from '../db.js'
+import { configGet, configSet, exportarDados, importarDados, backupValido } from '../db.js'
 import { dataHoraBR } from '../utils.js'
-import { conectarGoogleDriveBackup, desconectarGoogleDriveBackup, restaurarBackupDoDriveComInfo, listarHistoricoDrive, getInfoBackupDrive, getContaGoogle, restaurarVersaoHistoricoDrive } from '../services/googleDriveBackup.js'
+import { conectarGoogleDriveBackup, desconectarGoogleDriveBackup, restaurarBackupDoDriveComInfo, listarHistoricoDrive, getInfoBackupDrive, getContaGoogle, restaurarVersaoHistoricoDrive, lerUltimaContaGoogle, registrarUltimaContaGoogle, compararContaGoogle } from '../services/googleDriveBackup.js'
 import { suportaBackupLocalAutomatico, recuperarEscolhendoPastaBackupLocal } from '../services/localBackup.js'
 import { salvarBase, apagarBase } from '../services/safetyBackup.js'
 import { ehAparelhoAdmin } from './aparelho.js'
-
-// Aviso extra nas restaurações feitas num aparelho Admin: vendas e clientes não voltam no tempo.
-const AVISO_CADERNETA = '\n\nAs vendas, clientes, lojas e preços da Caderneta NÃO são alterados — ficam como estão agora (o vendedor é quem controla esses dados).'
+import {
+  resumoRestauracao, mensagemEscolhaRestauracao, mensagemConfirmacaoRegressao,
+  avaliarRegressaoRestauracao, interpretarEscolhaRestauracao,
+} from '../modules/restauracao.js'
 
 // ctx: refs e funções do store que o backup precisa (sync, snapshots, toast, confirmação).
 export function criarBackup(ctx) {
@@ -35,6 +36,60 @@ export function criarBackup(ctx) {
   // menos uma tabela conhecida do banco apareça como array no arquivo.
   function validarBackupValido(dados) {
     return backupValido(dados)
+  }
+
+  /**
+   * Pergunta o destino da Caderneta antes de restaurar, mostrando a
+   * comparação de números (clientes/fiados/financeiro arquivo × atual).
+   * Admin escolhe manter a atual (padrão seguro) ou trocar tudo; se o
+   * arquivo for menor/mais antigo, exige segunda confirmação explícita.
+   * Devolve { manterCaderneta } ou null (cancelou: nada grava).
+   */
+  async function escolherRestauracao(dados, { titulo, origem, dataArquivo = null }) {
+    const ehAdmin = ehAparelhoAdmin()
+    const atual = resumoRestauracao(await exportarDados())
+    const arquivo = resumoRestauracao(dados)
+    const dataAtual = await configGet('sync_last_change', null).catch(() => null)
+      || await configGet('sync_ts', null).catch(() => null)
+    const comparacao = { origem, atual, arquivo, dataArquivo, dataAtual }
+    let escolha
+    if (!ehAdmin) {
+      const ok = await confirmarAcao.ask(
+        mensagemEscolhaRestauracao({ ...comparacao, ehAdmin: false }),
+        { title: titulo, confirmLabel: 'Restaurar e substituir', cancelLabel: 'Cancelar', type: 'danger' }
+      )
+      escolha = interpretarEscolhaRestauracao(ok, false)
+    } else {
+      const resposta = await confirmarAcao.ask(
+        mensagemEscolhaRestauracao(comparacao),
+        {
+          title: titulo,
+          confirmLabel: 'Manter Caderneta atual',
+          alternativaLabel: 'Trocar tudo pela restauração',
+          cancelLabel: 'Cancelar',
+          type: 'warning',
+          icon: 'fas fa-rotate-left',
+        }
+      )
+      escolha = interpretarEscolhaRestauracao(resposta, true)
+    }
+    if (!escolha) return null
+    // Arquivo menor/mais antigo (conta Google errada, backup velho):
+    // segunda confirmação explícita, com os números de novo.
+    if (avaliarRegressaoRestauracao(comparacao).regressao) {
+      const ok = await confirmarAcao.ask(
+        mensagemConfirmacaoRegressao(comparacao),
+        {
+          title: '⚠️ Restauração menor ou mais antiga',
+          confirmLabel: 'Sim, restaurar mesmo assim',
+          cancelLabel: 'Cancelar — não restaurar',
+          type: 'danger',
+          icon: 'fas fa-triangle-exclamation',
+        }
+      )
+      if (ok !== true) return null
+    }
+    return escolha
   }
 
   async function backupGeral() {
@@ -85,6 +140,8 @@ export function criarBackup(ctx) {
         notify('Sessão Google expirada. Reconecte o Drive nos Ajustes.', 'warning')
       } else if (resultado === 'offline') {
         notify('Sem internet agora — nada foi salvo no Drive. As alterações ficam pendentes e sobem quando a conexão voltar.', 'warning')
+      } else if (resultado === 'conta-divergente') {
+        notify('Conta Google diferente da última usada — sincronização pausada. Confira a conta em Ajustes → Backup.', 'warning')
       } else if (resultado === 'conflict') {
         notify('Há uma decisão de sincronização pendente — resolva para salvar no Drive.', 'warning')
       } else {
@@ -105,18 +162,18 @@ export function criarBackup(ctx) {
           notify('Esse arquivo não parece ser um backup do app.', 'error')
           return
         }
-        const ok = await confirmarAcao.ask(
-          'Isso vai substituir os dados atuais pelo conteúdo desse arquivo. Essa ação não pode ser desfeita. Deseja continuar?' + (ehAparelhoAdmin() ? AVISO_CADERNETA : ''),
-          { title: 'Restaurar arquivo local', confirmLabel: 'Restaurar e substituir', type: 'danger' }
-        )
-        if (!ok) return
+        const escolha = await escolherRestauracao(dados, {
+          titulo: 'Restaurar arquivo local', origem: 'desse arquivo',
+          dataArquivo: arquivo?.lastModified ? new Date(arquivo.lastModified).toISOString() : null,
+        })
+        if (!escolha) return
         if (ehAparelhoAdmin()) { try { await iniciarSync() } catch { /* segue com o que há aqui */ } }
         // S5: sem cópia de segurança guardada, não sobrescreve nada.
         if (!(await _guardarSnapshot('antes de restaurar arquivo local'))) {
           notify('Não foi possível guardar a cópia de segurança — nada foi alterado.', 'error')
           return
         }
-        await importarDados(dados, { manterCaderneta: ehAparelhoAdmin() })
+        await importarDados(dados, { manterCaderneta: escolha.manterCaderneta })
         await _aposRestauracaoManual()
         notify('Dados restaurados! Recarregando…')
         setTimeout(() => location.reload(), 1500)
@@ -137,14 +194,22 @@ export function criarBackup(ctx) {
       return
     }
 
-    const ok = await confirmarAcao.ask(
-      'Isso vai substituir todos os dados atuais pela última versão salva no Drive. Essa ação não pode ser desfeita. Deseja continuar?',
-      { title: 'Restaurar do Google Drive', confirmLabel: 'Restaurar e substituir', type: 'danger' }
-    )
-    if (!ok) return
-
     try {
-      const ok = await _aplicarVersaoDoDrive('antes de restaurar do Drive')
+      // Baixa antes de perguntar: a escolha da Caderneta mostra as
+      // contagens dos dois lados, e cancelar não altera nada.
+      const jaBaixado = await restaurarBackupDoDriveComInfo()
+      if (!validarBackupValido(jaBaixado.backup)) {
+        notify('O backup do Drive não parece ser um backup do app.', 'error')
+        return
+      }
+      const escolha = await escolherRestauracao(jaBaixado.backup, {
+        titulo: 'Restaurar do Google Drive', origem: 'da última versão salva no Drive',
+        dataArquivo: jaBaixado.modifiedTime || null,
+      })
+      if (!escolha) return
+      const ok = await _aplicarVersaoDoDrive('antes de restaurar do Drive', {
+        manterCaderneta: escolha.manterCaderneta, jaBaixado,
+      })
       if (!ok) {
         notify('Não foi possível guardar a cópia de segurança — nada foi alterado.', 'error')
         return
@@ -187,19 +252,23 @@ export function criarBackup(ctx) {
       return
     }
     const quando = item?.modifiedTime ? dataHoraBR(item.modifiedTime) : 'essa versão'
-    const ok = await confirmarAcao.ask(
-      `Isso vai substituir os dados atuais pela versão de ${quando}. Essa ação não pode ser desfeita. Deseja continuar?` + (ehAparelhoAdmin() ? AVISO_CADERNETA : ''),
-      { title: 'Restaurar versão do histórico', confirmLabel: 'Restaurar e substituir', type: 'danger' }
-    )
-    if (!ok) return
     try {
       const dados = await restaurarVersaoHistoricoDrive(item.id)
+      if (!validarBackupValido(dados)) {
+        notify('Essa versão não parece ser um backup do app.', 'error')
+        return
+      }
+      const escolha = await escolherRestauracao(dados, {
+        titulo: 'Restaurar versão do histórico', origem: `da versão de ${quando}`,
+        dataArquivo: item?.modifiedTime || null,
+      })
+      if (!escolha) return
       if (ehAparelhoAdmin()) { try { await iniciarSync() } catch { /* segue com o que há aqui */ } }
       if (!(await _guardarSnapshot('antes de restaurar versão do histórico'))) {
         notify('Não foi possível guardar a cópia de segurança — nada foi alterado.', 'error')
         return
       }
-      await importarDados(dados, { manterCaderneta: ehAparelhoAdmin() })
+      await importarDados(dados, { manterCaderneta: escolha.manterCaderneta })
       // A versão restaurada vira a verdade deste aparelho e é enviada ao Drive
       // (arquivando antes a versão que estava lá).
       await _aposRestauracaoManual()
@@ -220,12 +289,23 @@ export function criarBackup(ctx) {
   const recuperandoDados = ref(false)
   const suportaPastaBackupLocal = suportaBackupLocalAutomatico()
 
-  async function _aplicarRecuperacaoInicial(dados, origemLabel) {
+  async function _aplicarRecuperacaoInicial(dados, origemLabel, dataArquivo = null) {
     if (!validarBackupValido(dados)) {
       notify('Não encontramos um backup reconhecível do app aí.', 'error')
       return { ok: false }
     }
-    await importarDados(dados)
+    // Mesmo na recuperação inicial: comparação de números e, se menor/
+    // mais antigo, confirmação explícita (conta Google errada não entra
+    // em silêncio nem na primeira tela).
+    const escolha = await escolherRestauracao(dados, {
+      titulo: 'Restaurar dados', origem: origemLabel || 'dessa restauração', dataArquivo,
+    })
+    if (!escolha) return { ok: false, cancelado: true }
+    if (!(await _guardarSnapshot('antes da recuperação inicial'))) {
+      notify('Não foi possível guardar a cópia de segurança — nada foi alterado.', 'error')
+      return { ok: false }
+    }
+    await importarDados(dados, { manterCaderneta: escolha.manterCaderneta })
     notify(`Dados restaurados${origemLabel ? ' ' + origemLabel : ''}! Recarregando…`)
     setTimeout(() => location.reload(), 1200)
     return { ok: true }
@@ -241,9 +321,12 @@ export function criarBackup(ctx) {
       if (!googleDriveConfigured.value) {
         await conectarGoogleDriveBackup() // abre o popup de login Google
         googleDriveConnected.value = true
+        if (!(await confirmarContaGoogleConectada())) return
+      } else if (!(await confirmarContaGoogleConectada())) {
+        return
       }
       const { backup, modifiedTime } = await restaurarBackupDoDriveComInfo()
-      const r = await _aplicarRecuperacaoInicial(backup, 'do Google Drive')
+      const r = await _aplicarRecuperacaoInicial(backup, 'do Google Drive', modifiedTime || null)
       if (r.ok) {
         await configSet('sync_ts', new Date().toISOString())
         if (modifiedTime) await configSet('sync_remote_ts', modifiedTime)
@@ -281,7 +364,7 @@ export function criarBackup(ctx) {
     try {
       const texto = await arquivo.text()
       const dados = JSON.parse(texto)
-      await _aplicarRecuperacaoInicial(dados, 'do arquivo')
+      await _aplicarRecuperacaoInicial(dados, 'do arquivo', arquivo?.lastModified ? new Date(arquivo.lastModified).toISOString() : null)
     } catch (error) {
       console.error('[recuperação inicial] Arquivo:', error)
       notify('Erro ao ler o arquivo de backup.', 'error')
@@ -292,7 +375,56 @@ export function criarBackup(ctx) {
 
   async function carregarContaGoogle() {
     if (!googleDriveConfigured.value) { contaGoogle.value = null; return }
-    contaGoogle.value = await getContaGoogle()
+    const conta = await getContaGoogle()
+    const divergencia = compararContaGoogle(conta, lerUltimaContaGoogle())
+    contaGoogle.value = conta ? { ...conta, ...(divergencia ? { divergenteDe: divergencia.ultima } : {}) } : null
+  }
+
+  /**
+   * Depois de conectar: mostra o e-mail e, se for diferente da última
+   * conta usada neste aparelho, avisa e pede confirmação explícita
+   * ANTES de sincronizar/restaurar. Cancelar desconecta e nada muda.
+   * Aceitar troca a conta de referência e limpa base/referência do
+   * merge (senão registros da outra conta pareceriam "apagados aqui").
+   */
+  async function confirmarContaGoogleConectada() {
+    const conta = await getContaGoogle()
+    if (!conta?.email) {
+      contaGoogle.value = conta
+      return true // sem e-mail legível: não trava, mas também não registra
+    }
+    const divergencia = compararContaGoogle(conta, lerUltimaContaGoogle())
+    if (!divergencia) {
+      registrarUltimaContaGoogle(conta)
+      contaGoogle.value = conta
+      return true
+    }
+    const ok = await confirmarAcao.ask(
+      `⚠️ Conta Google diferente da última usada neste aparelho.\n\n` +
+      `• Última conta usada: ${divergencia.ultima}\n` +
+      `• Conta conectada agora: ${divergencia.atual}\n\n` +
+      'Se você entrou sem querer em outra conta, cancele: o backup dela pode ser antigo e sobrescrever os dados daqui. ' +
+      'Só continue se a troca de conta for de propósito.',
+      {
+        title: 'Conta Google diferente',
+        confirmLabel: `Continuar com ${divergencia.atual}`,
+        cancelLabel: 'Cancelar — conta errada',
+        type: 'danger',
+        icon: 'fab fa-google',
+      }
+    )
+    if (ok !== true) {
+      try { await desconectarGoogleDriveBackup() } catch { /* segue desconectando local */ }
+      googleDriveConnected.value = false
+      contaGoogle.value = null
+      notify('Conta Google diferente desconectada — nada foi sincronizado nem restaurado.', 'warning')
+      return false
+    }
+    registrarUltimaContaGoogle(conta)
+    contaGoogle.value = conta
+    await apagarBase()
+    await configSet('sync_remote_ts', null)
+    return true
   }
 
   async function conectarGoogleDrive() {
@@ -303,10 +435,11 @@ export function criarBackup(ctx) {
     try {
       await conectarGoogleDriveBackup()
       googleDriveConnected.value = true
-      notify('Google Drive conectado!')
+      // E-mail conferido antes de qualquer sync: conta errada não sincroniza.
+      if (!(await confirmarContaGoogleConectada())) return
+      notify(`Google Drive conectado${contaGoogle.value?.email ? `: ${contaGoogle.value.email}` : ''}!`)
       await iniciarSync()
       carregarHistoricoDrive() // em segundo plano — não trava a conexão se demorar
-      carregarContaGoogle()
     } catch (error) {
       console.error(error)
       notify('Não foi possível conectar o Google Drive', 'error')

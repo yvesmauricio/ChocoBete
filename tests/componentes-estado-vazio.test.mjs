@@ -125,7 +125,7 @@ test('Insumos: .empty x2 vira cartao, botões e handlers de sempre', () => {
   assert.equal(contar(insumos, '<EstadoVazio'), 2)
   assert.match(insumos, /<EstadoVazio v-else-if="filtrosAtivos" variante="cartao" icone="fas fa-filter-circle-xmark" titulo="Nada neste filtro">/)
   assert.match(insumos, /<button class="btn btn-secondary mt-12" @click="limparFiltros">/)
-  assert.match(insumos, /<EstadoVazio v-else variante="cartao" icone="fas fa-box-open" titulo="Nenhum item no estoque">/)
+  assert.match(insumos, /<EstadoVazio v-else variante="cartao" icone="fas fa-box-open" titulo="Nenhum item no estoque"\s+texto="Cadastre o que você compra/)
   assert.match(insumos, /<button class="btn btn-primary mt-12" @click="abrir\(null\)">/)
   assert.doesNotMatch(insumos, /class="empty"/)
   assert.match(insumos, /import EstadoVazio from '\.\.\/components\/ui\/EstadoVazio\.vue'/)

@@ -333,7 +333,8 @@ const atalhoPerfil = computed(() => {
   if (aparelho.value.papel === 'vendedor') return null
   const nome = s.perfis.bete.nome || 'Bete'
   return {
-    label: `Vendas da ${nome}`,
+    // Nome padrão do perfil é "Vendas": "Vendas da Vendas" não diz nada.
+    label: nome === 'Vendas' ? 'Caderneta de vendas' : `Vendas da ${nome}`,
     descricao: 'Lojas, clientes e cobranças · somente consulta',
     icone: 'fa-book-open',
     acao: abrirVendasConsulta
@@ -382,6 +383,9 @@ const onVisibilityChange = async () => {
 // Piloto offline-first (etapa 3): só roda se ligado neste aparelho; o Drive
 // continua em paralelo. Falha aqui não bloqueia nada — a fila fica guardada.
 const sincronizarPiloto = () => { sincronizarServidorSePiloto().catch(() => {}) }
+// Snapshot/delta aplicado no Dexie: a tela recarrega na hora, sem o
+// usuário precisar fechar e reabrir para ver os dados que chegaram.
+const aoSyncServidorAplicado = () => { s.recarregarAposSyncServidor().catch(() => {}) }
 
 // Voltou a internet: envia o que ficou pendente enquanto estava offline.
 const onOnline = () => { if (s.hasLocalChanges) s.syncImediato(); sincronizarPiloto() }
@@ -436,6 +440,7 @@ function aoChegarPedidosDoSite(qtd, atualizados = 0) {
 }
 
 onMounted(async () => {
+  window.addEventListener('sync-servidor:aplicado', aoSyncServidorAplicado)
   await s.init()
   await carregarAparelho()
   await entrarConformeAparelho()
@@ -460,6 +465,7 @@ onUnmounted(() => {
   window.removeEventListener('pedidos-site:datas', aoMudarDatasDePedidos)
   clearInterval(timerDrive)
   window.removeEventListener('google-drive:token-renovado', aoTokenDriveRenovado)
+  window.removeEventListener('sync-servidor:aplicado', aoSyncServidorAplicado)
 })
 </script>
 
