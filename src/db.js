@@ -606,8 +606,7 @@ export async function configSet(chave, valor) {
         tipo: 'config.alterar',
         entidade: 'config',
         entidade_uuid: chave,
-        // PIN viaja no backup só como hash; na operação nem o hash precisa ir.
-        payload: chave === 'admin_pin' ? { chave } : { chave, valor: valorSerializavel },
+        payload: { chave, valor: valorSerializavel },
       }, () => db.config.put({ chave, valor: valorSerializavel }), ['config'])
     }
     return true
@@ -735,6 +734,8 @@ export const CONFIG_CHAVES_DO_APARELHO = [
   'github_publish_config', // LEGADO removido (v16 apaga): trava pra backup antigo não reintroduzir o token
   'sync_servidor_piloto', // piloto offline-first ligado NESTE aparelho (etapa 3)
   'sync_servidor_sessao', // SEGREDO: tokens do login novo deste aparelho — nunca viaja
+  'admin_pin',        // PIN é trava LOCAL deste aparelho (etapa 4): hash nunca viaja
+  'restauracao_manual_pendente', // importação manual ainda não restabelecida no servidor
 ]
 
 const ehChaveDoAparelho = (chave) => CONFIG_CHAVES_DO_APARELHO.includes(chave)

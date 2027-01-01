@@ -1,11 +1,14 @@
-// Backup e restauração (arquivo local, Google Drive, pasta local) e recuperação inicial.
+// Cópias manuais (arquivo, Google Drive, pasta local) e recuperação inicial.
+// Etapa 4: Drive NÃO sincroniza — exportar/importar é sempre toque manual
+// com travas (conta conferida, comparação de números, fila zerada). A
+// verdade entre aparelhos é o servidor (snapshot/ delta).
 import { ref } from 'vue'
 import { configGet, configSet, exportarDados, importarDados, backupValido } from '../db.js'
 import { dataHoraBR } from '../utils.js'
-import { conectarGoogleDriveBackup, desconectarGoogleDriveBackup, restaurarBackupDoDriveComInfo, listarHistoricoDrive, getInfoBackupDrive, getContaGoogle, restaurarVersaoHistoricoDrive, lerUltimaContaGoogle, registrarUltimaContaGoogle, compararContaGoogle } from '../services/googleDriveBackup.js'
+import { conectarGoogleDriveBackup, desconectarGoogleDriveBackup, restaurarBackupDoDriveComInfo, listarHistoricoDrive, getInfoBackupDrive, getContaGoogle, restaurarVersaoHistoricoDrive, lerUltimaContaGoogle, registrarUltimaContaGoogle, compararContaGoogle, salvarBackupNoDrive, lerEstadoRemoto } from '../services/googleDriveBackup.js'
 import { suportaBackupLocalAutomatico, recuperarEscolhendoPastaBackupLocal } from '../services/localBackup.js'
-import { salvarBase, apagarBase } from '../services/safetyBackup.js'
 import { ehAparelhoAdmin } from './aparelho.js'
+import { estadoPilotoSync } from '../services/syncServidor.js'
 import {
   resumoRestauracao, mensagemEscolhaRestauracao, mensagemConfirmacaoRegressao,
   avaliarRegressaoRestauracao, interpretarEscolhaRestauracao,
@@ -46,6 +49,13 @@ export function criarBackup(ctx) {
    * Devolve { manterCaderneta } ou null (cancelou: nada grava).
    */
   async function escolherRestauracao(dados, { titulo, origem, dataArquivo = null }) {
+    // Fila offline pendente + importação manual = venda ainda não enviada
+    // seria sobrescrita. Sincroniza primeiro (quem chama já tentou).
+    const estadoSrv = await estadoPilotoSync().catch(() => null)
+    if (estadoSrv?.logado && estadoSrv.pendentes > 0) {
+      notify(`Este aparelho ainda tem ${estadoSrv.pendentes} operação(ões) na fila. Sincronize com o servidor antes de importar.`, 'warning', 6000)
+      return null
+    }
     const ehAdmin = ehAparelhoAdmin()
     const atual = resumoRestauracao(await exportarDados())
     const arquivo = resumoRestauracao(dados)
@@ -118,38 +128,80 @@ export function criarBackup(ctx) {
     else await backupGeral()
   }
 
+  /**
+   * Exportação MANUAL para o Drive (etapa 4): nunca automática, nunca
+   * mescla nem baixa. Mostra conta + números, confirma a substituição da
+   * cópia principal (a anterior é arquivada no histórico) e, se a cópia
+   * do Drive mudou desde a última exportação deste aparelho, exige uma
+   * segunda confirmação antes de forçar.
+   */
   async function backupGoogleDrive() {
     if (!googleDriveAvailable.value) {
       notify('Drive não configurado', 'error')
       return
     }
     if (!googleDriveConfigured.value) {
-      notify('Conecte o Google Drive para usar o backup automático', 'warning')
+      notify('Conecte o Google Drive para exportar uma cópia manual', 'warning')
       return
     }
-
-    // S1: "Salvar agora" passa pelo sync normal (confere o Drive, mescla o
-    // trabalho do outro aparelho e só então envia) — nunca o upload cru, que
-    // sobrescrevia o outro aparelho em silêncio.
     try {
-      const resultado = await iniciarSync()
-      if (resultado === 'ok' || resultado === 'enfileirado') {
-        notify('Sincronizado com o Drive!')
-        carregarHistoricoDrive() // atualiza a lista de versões anteriores em segundo plano
-      } else if (resultado === 'token') {
-        notify('Sessão Google expirada. Reconecte o Drive nos Ajustes.', 'warning')
-      } else if (resultado === 'offline') {
-        notify('Sem internet agora — nada foi salvo no Drive. As alterações ficam pendentes e sobem quando a conexão voltar.', 'warning')
-      } else if (resultado === 'conta-divergente') {
-        notify('Conta Google diferente da última usada — sincronização pausada. Confira a conta em Ajustes → Backup.', 'warning')
-      } else if (resultado === 'conflict') {
-        notify('Há uma decisão de sincronização pendente — resolva para salvar no Drive.', 'warning')
-      } else {
-        notify('Erro ao salvar no Drive', 'error')
+      if (!(await confirmarContaGoogleConectada())) return
+      const dados = await exportarDados()
+      const r = resumoRestauracao(dados)
+      const conta = contaGoogle.value?.email || 'conta conectada'
+      const ok = await confirmarAcao.ask(
+        `Exportar uma cópia manual para o Google Drive (${conta})?\n\n` +
+        `Neste aparelho agora: ${r.clientes} cliente(s), ${r.fiados} lançamento(s) de fiado, ` +
+        `${r.financeiro} lançamento(s) financeiro(s), ${r.lojas} loja(s).\n\n` +
+        '• Isto NÃO sincroniza aparelhos: o servidor continua sendo a verdade.\n' +
+        '• A cópia principal do Drive é substituída; a anterior fica no histórico de versões.',
+        {
+          title: 'Exportar cópia para o Drive',
+          confirmLabel: 'Exportar cópia',
+          cancelLabel: 'Cancelar',
+          type: 'warning',
+          icon: 'fab fa-google-drive',
+        }
+      )
+      if (ok !== true) return
+      const remoto = await lerEstadoRemoto().catch(() => null)
+      const referencia = await configGet('sync_remote_ts', null)
+      let resultado
+      try {
+        resultado = await salvarBackupNoDrive(dados, {
+          verificarContra: referencia || remoto?.modifiedTime || undefined,
+          arquivarSempre: true,
+        })
+      } catch (e) {
+        if (e?.message !== 'CONFLICT') throw e
+        const forcar = await confirmarAcao.ask(
+          'A cópia que está no Drive mudou desde a última exportação deste aparelho ' +
+          '(outro aparelho ou outra conta pode ter salvo lá).\n\n' +
+          'Substituir mesmo assim? A cópia atual do Drive fica arquivada e fixada no histórico.',
+          {
+            title: 'Cópia do Drive mudou',
+            confirmLabel: 'Substituir mesmo assim',
+            cancelLabel: 'Cancelar — não exportar',
+            type: 'danger',
+            icon: 'fas fa-triangle-exclamation',
+          }
+        )
+        if (forcar !== true) return
+        resultado = await salvarBackupNoDrive(dados, { verificarContra: '', forcar: true, arquivarSempre: true })
       }
+      if (resultado?.modifiedTime) await configSet('sync_remote_ts', resultado.modifiedTime)
+      await configSet('sync_ts', new Date().toISOString())
+      marcarBackupManual()
+      notify('Cópia manual exportada para o Drive!')
+      carregarHistoricoDrive()
     } catch (error) {
       console.error(error)
-      notify('Erro ao salvar no Drive', 'error')
+      notify(
+        error?.message === 'TOKEN_NEEDED'
+          ? 'Sessão Google expirada. Reconecte o Drive nos Ajustes.'
+          : 'Erro ao exportar cópia para o Drive',
+        'error'
+      )
     }
   }
 
@@ -162,12 +214,12 @@ export function criarBackup(ctx) {
           notify('Esse arquivo não parece ser um backup do app.', 'error')
           return
         }
+        try { await iniciarSync() } catch { /* fila pendente bloqueia na escolha */ }
         const escolha = await escolherRestauracao(dados, {
           titulo: 'Restaurar arquivo local', origem: 'desse arquivo',
           dataArquivo: arquivo?.lastModified ? new Date(arquivo.lastModified).toISOString() : null,
         })
         if (!escolha) return
-        if (ehAparelhoAdmin()) { try { await iniciarSync() } catch { /* segue com o que há aqui */ } }
         // S5: sem cópia de segurança guardada, não sobrescreve nada.
         if (!(await _guardarSnapshot('antes de restaurar arquivo local'))) {
           notify('Não foi possível guardar a cópia de segurança — nada foi alterado.', 'error')
@@ -258,12 +310,12 @@ export function criarBackup(ctx) {
         notify('Essa versão não parece ser um backup do app.', 'error')
         return
       }
+      try { await iniciarSync() } catch { /* fila pendente bloqueia na escolha */ }
       const escolha = await escolherRestauracao(dados, {
         titulo: 'Restaurar versão do histórico', origem: `da versão de ${quando}`,
         dataArquivo: item?.modifiedTime || null,
       })
       if (!escolha) return
-      if (ehAparelhoAdmin()) { try { await iniciarSync() } catch { /* segue com o que há aqui */ } }
       if (!(await _guardarSnapshot('antes de restaurar versão do histórico'))) {
         notify('Não foi possível guardar a cópia de segurança — nada foi alterado.', 'error')
         return
@@ -306,6 +358,7 @@ export function criarBackup(ctx) {
       return { ok: false }
     }
     await importarDados(dados, { manterCaderneta: escolha.manterCaderneta })
+    await _aposRestauracaoManual()
     notify(`Dados restaurados${origemLabel ? ' ' + origemLabel : ''}! Recarregando…`)
     setTimeout(() => location.reload(), 1200)
     return { ok: true }
@@ -330,7 +383,6 @@ export function criarBackup(ctx) {
       if (r.ok) {
         await configSet('sync_ts', new Date().toISOString())
         if (modifiedTime) await configSet('sync_remote_ts', modifiedTime)
-        await salvarBase(await exportarDados())
       }
     } catch (error) {
       console.error('[recuperação inicial] Drive:', error)
@@ -404,7 +456,7 @@ export function criarBackup(ctx) {
       `• Última conta usada: ${divergencia.ultima}\n` +
       `• Conta conectada agora: ${divergencia.atual}\n\n` +
       'Se você entrou sem querer em outra conta, cancele: o backup dela pode ser antigo e sobrescrever os dados daqui. ' +
-      'Só continue se a troca de conta for de propósito.',
+      'Só continue se a troca de conta for de propósito. Nada sincroniza sozinho: exportar/importar continua manual.',
       {
         title: 'Conta Google diferente',
         confirmLabel: `Continuar com ${divergencia.atual}`,
@@ -422,7 +474,6 @@ export function criarBackup(ctx) {
     }
     registrarUltimaContaGoogle(conta)
     contaGoogle.value = conta
-    await apagarBase()
     await configSet('sync_remote_ts', null)
     return true
   }
@@ -437,8 +488,7 @@ export function criarBackup(ctx) {
       googleDriveConnected.value = true
       // E-mail conferido antes de qualquer sync: conta errada não sincroniza.
       if (!(await confirmarContaGoogleConectada())) return
-      notify(`Google Drive conectado${contaGoogle.value?.email ? `: ${contaGoogle.value.email}` : ''}!`)
-      await iniciarSync()
+      notify(`Google Drive conectado${contaGoogle.value?.email ? `: ${contaGoogle.value.email}` : ''}! Exportar/importar é manual; nada sincroniza sozinho.`)
       carregarHistoricoDrive() // em segundo plano — não trava a conexão se demorar
     } catch (error) {
       console.error(error)
@@ -449,10 +499,8 @@ export function criarBackup(ctx) {
   async function desconectarGoogleDrive() {
     try {
       await desconectarGoogleDriveBackup()
-      // A base e a referência pertencem a ESTA conta Google; ao reconectar
-      // (talvez em outra conta) recomeçam do zero, senão o merge trataria
-      // registros da outra conta como "apagados aqui".
-      await apagarBase()
+      // A referência da cópia manual pertence a ESTA conta Google; ao
+      // reconectar (talvez em outra conta) ela recomeça do zero.
       await configSet('sync_remote_ts', null)
     } catch (error) {
       console.error(error)

@@ -24,31 +24,28 @@ import { useStore } from '../store.js'
 
 const s = useStore()
 
-// Esse perfil (Admin) não sincroniza sozinho a cada alteração — diferente
-// do perfil da Bete. Por isso o estado "pendente" (alterações aguardando
-// envio) aparece e continua clicável, não só o erro.
+// Servidor é a verdade: pendente = operação na fila aguardando subir.
+// O ícone só aparece com pendência/erro/conflito e continua clicável.
 const syncEstado = computed(() => {
   if (s.syncStatus === 'error' || s.syncStatus === 'conflict') return 'error'
   if (s.syncStatus === 'syncing') return 'syncing'
   if (s.hasLocalChanges) return 'pendente'
   return 'ok' // sincronizado ou nunca mexeu: nada a mostrar
 })
-const mostrarSync = computed(() => s.googleDriveConfigured && syncEstado.value !== 'ok')
+const mostrarSync = computed(() => !!s.estadoServidor?.logado && syncEstado.value !== 'ok')
 const temAlteracoesPendentes = computed(() => s.hasLocalChanges && s.syncStatus !== 'syncing')
 const syncClicavel = computed(() => s.syncStatus === 'error' || s.syncStatus === 'conflict' || temAlteracoesPendentes.value)
 const syncTitulo = computed(() => {
-  if (s.syncStatus === 'conflict') return 'Outro aparelho também alterou os dados — toque para escolher qual versão manter'
-  if (s.syncStatus === 'error') return 'Falha ao salvar no Drive — toque para tentar de novo'
-  if (s.syncStatus === 'syncing') return 'Salvando no Drive…'
-  if (s.hasLocalChanges) return 'Há alterações que ainda não foram enviadas ao Drive — toque para enviar agora'
+  if (s.syncStatus === 'conflict') return 'Há conflito de sincronização para decidir em Ajustes → Dados e backup'
+  if (s.syncStatus === 'error') return 'Falha ao sincronizar com o servidor — toque para tentar de novo'
+  if (s.syncStatus === 'syncing') return 'Sincronizando com o servidor…'
+  if (s.hasLocalChanges) return 'Há alterações que ainda não subiram ao servidor — toque para enviar agora'
   return ''
 })
 const syncIcone = computed(() => (syncEstado.value === 'error' ? 'fa-triangle-exclamation' : 'fa-cloud-arrow-up'))
 
 async function onClickSync() {
   if (!syncClicavel.value) return
-  // O envio confere se outro aparelho salvou no Drive desde a última
-  // sincronização: se sim, abre a decisão (não sobrescreve sem escolha).
   await s.syncImediato({ manual: true })
 }
 </script>

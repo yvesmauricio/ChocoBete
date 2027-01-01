@@ -25,7 +25,7 @@
           <!-- Sync discreto: só aparece pendente/salvando (âmbar) ou erro
                (vermelho, toque para tentar de novo). Salvo, some. -->
           <button
-            v-if="s.googleDriveConfigured && syncEstado !== 'ok'"
+            v-if="s.estadoServidor?.logado && syncEstado !== 'ok'"
             class="cd-icbtn cd-sync"
             :class="`cd-sync--${syncEstado}`"
             :disabled="!syncClicavel"
@@ -2052,7 +2052,7 @@ const paraExcluirLoja = ref(null)
 const lojasArquivadas = ref([])
 const clientesArquivados = ref([])
 const mostrarArquivadas = ref(false)
-// ── Botão de sync com o Drive (mesma lógica do cabeçalho do outro perfil) ──
+// ── Botão de sync com o servidor (mesma lógica do cabeçalho do outro perfil) ──
 const confirmar = useConfirm()
 const syncEstado = computed(() => {
   if (s.syncStatus === 'error' || s.syncStatus === 'conflict') return 'error'
@@ -2063,19 +2063,16 @@ const syncEstado = computed(() => {
 const temAlteracoesPendentes = computed(() => s.hasLocalChanges && s.syncStatus !== 'syncing')
 const syncClicavel = computed(() => s.syncStatus === 'error' || s.syncStatus === 'conflict' || temAlteracoesPendentes.value)
 const syncTitulo = computed(() => {
-  if (s.syncStatus === 'conflict') return 'Outro aparelho também alterou os dados — toque para escolher qual versão manter'
-  if (s.syncStatus === 'error') return 'Falha ao salvar no Drive — toque para tentar de novo'
-  if (s.syncStatus === 'syncing') return 'Salvando no Drive…'
-  if (s.hasLocalChanges) return 'Há alterações que ainda não foram enviadas ao Drive — toque para enviar agora'
+  if (s.syncStatus === 'conflict') return 'Há conflito de sincronização para decidir em Ajustes → Dados e backup'
+  if (s.syncStatus === 'error') return 'Falha ao sincronizar com o servidor — toque para tentar de novo'
+  if (s.syncStatus === 'syncing') return 'Sincronizando com o servidor…'
+  if (s.hasLocalChanges) return 'Há alterações que ainda não subiram ao servidor — toque para enviar agora'
   return ''
 })
 const syncIcone = computed(() => (syncEstado.value === 'error' ? 'fa-triangle-exclamation' : 'fa-cloud-arrow-up'))
 
 async function onClickSync() {
   if (!syncClicavel.value) return
-  // O envio agora confere se outro aparelho salvou no Drive desde a última
-  // sincronização: se sim, abre a decisão (não sobrescreve nada sem escolha),
-  // então não precisa mais do aviso genérico antes de enviar.
   await s.syncImediato({ manual: true })
 }
 
@@ -2213,7 +2210,7 @@ async function gravarLoja(obj) {
         : r.renomeou && r.vendasAtualizadas ? `Loja renomeada — ${r.vendasAtualizadas} venda(s) atualizada(s) nas Cobranças`
         : 'Loja atualizada!'
     )
-    s.syncImediato()   // sync imediato no Drive
+    s.syncImediato()   // sync imediato com o servidor
     await carregarLojas()
     // Cobranças e alertas já carregados passam a mostrar o nome novo sem precisar reabrir.
     if (r.renomeou) {
@@ -2419,7 +2416,7 @@ function abrirModalCliente(c = null) {
 async function finalizarSalvarCliente(msg, clienteId = null, avancar = false) {
   modalCliente.value = null
   s.notify(msg)
-  s.syncImediato()   // sync imediato no Drive
+  s.syncImediato()   // sync imediato com o servidor
   await carregarClientes()
   await carregarResumo()
   // Cadastrada no meio da venda: já seleciona e abre a Nova Venda com
@@ -3209,7 +3206,7 @@ async function salvarFiado(ignorarRepetida = false) {
     }
     fiado.id = await dbSalvarFiado(fiado)
     fiadoSalvo.value = fiado
-    s.syncImediato()   // sync imediato no Drive
+    s.syncImediato()   // sync imediato com o servidor
     Object.assign(stats, await getStats())
     tela.value = 'fiado-salvo'
   } catch (err) {
@@ -3814,7 +3811,7 @@ async function confirmarReceber() {
     await registrarPagamentoFiado(f.id, valor, extraDataPagamento())
     fiadoReceber.value = null
     s.notify('Pagamento registrado!')
-    s.syncImediato()   // sync imediato no Drive
+    s.syncImediato()   // sync imediato com o servidor
     await carregarResumo()
     const s2 = await getStats()
     Object.assign(stats, s2)
@@ -3896,7 +3893,7 @@ function fecharQuitar() {
   clienteQuitar.value = null
 }
 async function atualizarAposQuitar() {
-  s.syncImediato()   // sync imediato no Drive
+  s.syncImediato()   // sync imediato com o servidor
   await carregarResumo()
   const s2 = await getStats()
   Object.assign(stats, s2)
@@ -3970,7 +3967,7 @@ async function confirmarEstorno() {
       }
     }
     s.notify(r.reabriu ? 'Pagamento estornado — compra reaberta' : 'Pagamento estornado')
-    s.syncImediato()   // sync imediato no Drive
+    s.syncImediato()   // sync imediato com o servidor
     await carregarResumo()
     const s2 = await getStats()
     Object.assign(stats, s2)
@@ -4032,7 +4029,7 @@ async function excluirFiado_() {
     await dbExcluirFiado(f.id)
     fiadoExcluir.value = null
     s.notify('Compra removida')
-    s.syncImediato()   // sync imediato no Drive
+    s.syncImediato()   // sync imediato com o servidor
     await carregarResumo()
   } catch (err) {
     console.error(err)
@@ -4072,7 +4069,7 @@ async function salvarVencimento() {
   await atualizarFiado(fiadoEditarVenc.value.id, { dataVenc: dataVencEditar.value })
   fiadoEditarVenc.value = null
   s.notify('Vencimento salvo!')
-  s.syncImediato()   // sync imediato no Drive
+  s.syncImediato()   // sync imediato com o servidor
   await carregarResumo()
 }
 
@@ -4322,7 +4319,7 @@ let pararSaldos = null
 onMounted(() => { pararSaldos = observarSaldosClientes(m => { saldoPorCliente.value = m }) })
 onBeforeUnmount(() => { pararSaldos?.() })
 
-// Quando os dados são trocados por uma importação (baixou do Drive, restaurou),
+// Quando os dados são trocados por sync/snapshot/importação,
 // recarrega o que esta tela carrega uma vez só.
 watch(() => s.dadosVersao, async () => {
   await carregarDashboard()
@@ -4412,7 +4409,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 }
 .cad-hdr-icon-btn.ativo { background: var(--gold); color: var(--surface); border-color: var(--gold); }
 .cad-hdr-icon-btn .cad-aa { font-weight: 800; font-size: var(--fs-sm); }
-/* Botão de sync com o Drive no cabeçalho (mesmas cores do outro perfil) */
+/* Botão de sync com o servidor no cabeçalho (mesmas cores do outro perfil) */
 
 /* ── Dashboard body ──────────────────────────────────── */
 

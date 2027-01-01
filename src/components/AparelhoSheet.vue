@@ -23,18 +23,14 @@
             </div>
 
             <template v-if="servidorLogado">
-              <p class="ap-txt">As vendas deste aparelho ficam guardadas no servidor e aparecem para o Admin. O Google Drive é opcional.</p>
+              <p class="ap-txt">As vendas deste aparelho ficam guardadas no servidor e aparecem para o Admin. O Google Drive é só cópia manual.</p>
               <button class="ap-btn ap-btn--pri" :disabled="ocupado" @click="sincronizarServidor">
                 <i class="fas fa-rotate" :class="{ 'fa-spin': ocupado }"></i> Sincronizar com o servidor
               </button>
             </template>
-            <template v-else-if="s.googleDriveAvailable && !s.googleDriveConfigured">
-              <p class="ap-txt">Entre no servidor aqui embaixo para as vendas ficarem guardadas. Sem isso, conecte o Google Drive como cópia.</p>
-              <button class="ap-btn" :disabled="ocupado" @click="conectar"><i class="fab fa-google-drive"></i> Conectar cópia no Drive</button>
+            <template v-else>
+              <p class="ap-txt">Entre no servidor aqui embaixo para as vendas ficarem guardadas e aparecerem para o Admin. O Google Drive é só cópia manual e não sincroniza.</p>
             </template>
-            <button v-else-if="s.googleDriveConfigured" class="ap-btn ap-btn--pri" :disabled="ocupado || s.syncStatus === 'syncing'" @click="sincronizar">
-              <i class="fas fa-rotate" :class="{ 'fa-spin': ocupado || s.syncStatus === 'syncing' }"></i> Sincronizar agora
-            </button>
             <p class="ap-dica">Sincronizar envia o que está aqui e recebe o que mudou nos outros aparelhos. Nada é apagado.</p>
           </div>
 
@@ -45,7 +41,7 @@
             <div class="ap-card-tit"><i class="fas fa-lock"></i> Área do Admin</div>
 
             <template v-if="!liberado && semPin">
-              <p class="ap-txt ap-txt--alerta"><i class="fas fa-triangle-exclamation"></i> Nenhum PIN foi definido ainda. Sem PIN, qualquer pessoa abre esta área. Defina um agora, neste aparelho mesmo — ele vale para todos.</p>
+              <p class="ap-txt ap-txt--alerta"><i class="fas fa-triangle-exclamation"></i> Nenhum PIN foi definido ainda. Sem PIN, qualquer pessoa abre esta área. Defina um agora: ele é a trava deste aparelho.</p>
               <button class="ap-btn ap-btn--pri" :disabled="ocupado" @click="criandoPin = true"><i class="fas fa-key"></i> Definir PIN agora</button>
             </template>
 
@@ -57,7 +53,7 @@
             <template v-else>
               <p v-if="!semPin" class="ap-txt ap-txt--ok"><i class="fas fa-lock-open"></i> Liberado enquanto esta tela estiver aberta.</p>
               <template v-else>
-                <p class="ap-txt ap-txt--alerta"><i class="fas fa-triangle-exclamation"></i> Nenhum PIN foi definido ainda. Sem PIN, qualquer pessoa abre esta área. Defina um agora, neste aparelho mesmo — ele vale para todos.</p>
+                <p class="ap-txt ap-txt--alerta"><i class="fas fa-triangle-exclamation"></i> Nenhum PIN foi definido ainda. Sem PIN, qualquer pessoa abre esta área. Defina um agora: ele é a trava deste aparelho.</p>
                 <button class="ap-btn ap-btn--pri" :disabled="ocupado" @click="criandoPin = true"><i class="fas fa-key"></i> Definir PIN agora</button>
               </template>
 
@@ -121,20 +117,11 @@ function aoCriarPin() {
   semPin.value = false
   liberado.value = true
   s.notify('PIN salvo')
-  s.syncImediato() // o PIN vale em todos os aparelhos: sobe já, não espera o próximo sync
 }
 
-async function sincronizar() {
-  ocupado.value = true
-  try { await s.syncImediato({ manual: true }) } finally { ocupado.value = false }
-}
 async function sincronizarServidor() {
   ocupado.value = true
   try { await s.resolverSegurancaDados() } finally { ocupado.value = false }
-}
-async function conectar() {
-  ocupado.value = true
-  try { await s.conectarGoogleDrive() } finally { ocupado.value = false }
 }
 
 const servidorLogado = computed(() => !!s.estadoServidor?.logado)
@@ -144,16 +131,12 @@ const estado = computed(() => {
     if (seg?.nivel === 'aviso') return { tipo: 'pend', icone: 'fa-triangle-exclamation', titulo: seg.titulo }
     return { tipo: 'ok', icone: 'fa-cloud-check', titulo: 'Tudo guardado no servidor' }
   }
-  if (!s.googleDriveConfigured) return { tipo: 'off', icone: 'fa-cloud-slash', titulo: 'Sem cópia ligada' }
-  if (s.syncStatus === 'conflict') return { tipo: 'erro', icone: 'fa-triangle-exclamation', titulo: 'Conflito: toque em Sincronizar para resolver' }
-  if (s.syncStatus === 'error') return { tipo: 'erro', icone: 'fa-triangle-exclamation', titulo: 'Falha ao sincronizar' }
-  if (s.syncStatus === 'syncing') return { tipo: 'sync', icone: 'fa-cloud-arrow-up fa-beat-fade', titulo: 'Sincronizando…' }
-  if (s.hasLocalChanges) return { tipo: 'pend', icone: 'fa-cloud-arrow-up', titulo: 'Há vendas ainda não enviadas' }
-  return { tipo: 'ok', icone: 'fa-cloud-check', titulo: 'Cópia do Drive em dia' }
+  if (s.syncStatus === 'syncing') return { tipo: 'sync', icone: 'fa-cloud-arrow-up fa-beat-fade', titulo: 'Sincronizando com o servidor…' }
+  return { tipo: 'off', icone: 'fa-cloud-slash', titulo: 'Servidor não ligado neste aparelho' }
 })
 
 const ultimaSync = computed(() => {
-  const iso = servidorLogado.value ? s.estadoServidor?.ultimoSyncEm : s.ultimoSyncTs
+  const iso = s.estadoServidor?.ultimoSyncEm
   if (!iso) return ''
   const d = new Date(iso)
   if (isNaN(d)) return ''

@@ -55,8 +55,14 @@
           <i class="fas fa-chevron-down ca-seta" :class="{ aberta: mostrarRecuperar }"></i>
         </button>
         <div v-if="mostrarRecuperar" class="ca-recuperar-ops">
+          <p class="ca-recuperar-nota">
+            Caminho principal: continue a configuração e entre no servidor —
+            os dados oficiais descem sozinhos. As opções abaixo são
+            recuperação manual.
+          </p>
+          <SyncServidorPiloto />
           <button class="ca-op" :disabled="s.recuperandoDados" @click="s.recuperarDeGoogleDrive">
-            <i class="fab fa-google-drive"></i><span>Restaurar do Google Drive</span>
+            <i class="fab fa-google-drive"></i><span>Importar cópia do Google Drive</span>
           </button>
           <button v-if="s.suportaPastaBackupLocal" class="ca-op" :disabled="s.recuperandoDados" @click="s.recuperarDaPastaLocal">
             <i class="fas fa-folder-open"></i><span>Restaurar de uma pasta local</span>
@@ -71,7 +77,7 @@
       </div>
     </div>
 
-    <!-- Escolher Admin num aparelho de um negócio que já tem PIN: confirma. -->
+    <!-- Escolher Admin num aparelho que já tem PIN local: confirma. -->
     <PinDialog
       v-if="pedindoPin === 'verificar'"
       titulo="PIN do Admin" subtitulo="Para usar este aparelho como Admin, digite o PIN."
@@ -81,7 +87,7 @@
     <PinDialog
       v-if="pedindoPin === 'criar'" modo="criar"
       titulo="Crie um PIN de Admin"
-      subtitulo="Ele protege restaurar dados e trocar o tipo dos aparelhos. De 4 a 6 números."
+      subtitulo="Trava local deste aparelho: protege restaurar dados e trocar o tipo dele. De 4 a 6 números."
       rotuloCancelar="Agora não"
       @ok="pedindoPin = null; gravar()" @cancelar="pedindoPin = null; gravar()"
     />
@@ -92,6 +98,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useStore } from '../store.js'
 import PinDialog from '../components/PinDialog.vue'
+import SyncServidorPiloto from '../components/SyncServidorPiloto.vue'
 import { aparelho, salvarAparelho, temPin } from '../store/aparelho.js'
 
 const props = defineProps({ edicao: { type: Boolean, default: false } })
@@ -222,6 +229,7 @@ async function continuar() {
 .ca-op i:first-child { width: 16px; text-align: center; color: var(--brown); }
 .ca-op:active { transform: scale(.98); border-color: var(--brown-light); }
 .ca-op:disabled, .ca-op.off { opacity: .55; pointer-events: none; }
+.ca-recuperar-nota { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); font-weight: 600; }
 .ca-carregando { display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 .ca-spin { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--brown); border-radius: 50%; animation: ca-giro .7s linear infinite; }
 @keyframes ca-giro { to { transform: rotate(360deg); } }

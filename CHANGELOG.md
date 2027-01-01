@@ -6,6 +6,25 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Etapa 4: servidor é a verdade de vez** (só a loja do Yves, sem
+  cadastro público nem cobrança). O Google Drive **não sincroniza
+  mais**: virou cópia manual em Ajustes → Dados e backup —
+  **Exportar cópia para o Drive** e **Importar cópia do Drive**, os
+  dois com confirmação mostrando conta e números; exportar avisa se a
+  cópia de lá mudou e importar é bloqueado com venda ainda não enviada
+  ao servidor. Importação feita pelo Admin logado restabelece o
+  servidor a partir do aparelho; sem Admin, fica o aviso “Importação
+  ainda não vale no servidor”. Aparelho bagunçado se conserta com
+  **Restaurar pelo servidor** (guarda cópia local antes, bloqueia com
+  fila pendente e apaga o que só existe naquele aparelho). Novo
+  **Aparelhos com acesso** (Ajustes → Dados, só Admin): lista quem está
+  conectado e permite **Revogar** aparelho perdido/aposentado — ele não
+  sincroniza mais. O **PIN do Admin virou trava de cada aparelho**: o
+  PIN que já existia continua valendo naquele celular, aparelho novo
+  define o próprio e o PIN nunca vai para o servidor nem para backup.
+  Nenhuma migration nova; flags `LOGIN_NOVO`/`SYNC_NOVO` continuam
+  ligadas.
+
 - **Gerenciar cópias no Google Drive** (Ajustes → Sistema → Modo
   avançado do dono): conecta numa conta Google só para ver e excluir
   as cópias guardadas na área oculta do Drive — aquela que não aparece

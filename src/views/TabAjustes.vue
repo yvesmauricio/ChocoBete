@@ -453,7 +453,9 @@
 
           <ConflitosSync :abrir-signal="abrirConflitosSignal" @atualizado="s.atualizarStatusBackup()" />
 
-          <!-- Google Drive: cópia opcional -->
+          <AparelhosServidor />
+
+          <!-- Google Drive: cópia manual opcional, sem sincronização -->
 
           <article class="aj-card">
             <div class="aj-row">
@@ -467,8 +469,8 @@
                 <template v-if="s.googleDriveConfigured">
                   <div v-if="s.contaGoogle" class="aj-row-sub aj-row-sub--forte">{{ s.contaGoogle.nome || s.contaGoogle.email }}</div>
                   <div v-if="s.contaGoogle && s.contaGoogle.nome && s.contaGoogle.email" class="aj-row-sub">{{ s.contaGoogle.email }}</div>
-                  <div v-if="s.contaGoogle?.divergenteDe" class="aj-row-sub aj-row-sub--alerta">⚠️ Conta diferente da última usada neste aparelho ({{ s.contaGoogle.divergenteDe }}). Confira antes de restaurar ou sincronizar.</div>
-                  <div v-if="!s.contaGoogle" class="aj-row-sub">Salva sozinho a cada alteração</div>
+                  <div v-if="s.contaGoogle?.divergenteDe" class="aj-row-sub aj-row-sub--alerta">⚠️ Conta diferente da última usada neste aparelho ({{ s.contaGoogle.divergenteDe }}). Confira antes de exportar ou importar.</div>
+                  <div class="aj-row-sub">Cópia manual: nada sincroniza pelo Drive</div>
                 </template>
               </div>
             </div>
@@ -482,10 +484,10 @@
             <template v-else>
               <div class="aj-acoes">
                 <button class="btn btn-primary" @click="s.backupGoogleDrive">
-                  <i class="fas fa-cloud-arrow-up"></i> Salvar agora
+                  <i class="fas fa-cloud-arrow-up"></i> Exportar cópia
                 </button>
                 <button class="btn btn-secondary" @click="s.restaurarGoogleDrive">
-                  <i class="fas fa-cloud-arrow-down"></i> Restaurar
+                  <i class="fas fa-cloud-arrow-down"></i> Importar cópia
                 </button>
               </div>
 
@@ -497,7 +499,7 @@
                 </summary>
                 <div class="aj-item-corpo">
                   <p v-if="s.carregandoHistoricoDrive">Carregando…</p>
-                  <p v-else-if="!s.historicoDrive.length">Ainda não há versões anteriores. Elas aparecem aqui conforme você usa o app.</p>
+                  <p v-else-if="!s.historicoDrive.length">Ainda não há versões anteriores. Elas aparecem aqui conforme você exporta cópias manuais.</p>
                   <template v-else>
                     <div v-for="item in s.historicoDrive" :key="item.id" class="aj-versao">
                       <span>{{ dataHoraBR(item.modifiedTime) }}<span v-if="item.fixada" title="Fixada: não é apagada automaticamente"> 📌</span></span>
@@ -514,8 +516,8 @@
                   <span>Como funciona</span>
                 </summary>
                 <div class="aj-item-corpo">
-                  <p>O app confere o Drive ao abrir, ao voltar para ele e a cada alteração. Se dois aparelhos mudarem dados ao mesmo tempo, ele junta o trabalho dos dois.</p>
-                  <p><strong>Restaurar</strong> substitui os dados deste aparelho pelo que está salvo no Drive — e pergunta se a Caderneta (vendas e clientes) fica como está agora ou também é trocada, mostrando as contagens dos dois lados. Antes disso, uma cópia de segurança do estado atual fica guardada.</p>
+                  <p>O Drive não sincroniza aparelhos: quem faz isso é o servidor. Aqui é só cópia manual, quando você toca em exportar/importar.</p>
+                  <p><strong>Importar cópia</strong> substitui os dados deste aparelho pelo que está salvo no Drive — e pergunta se a Caderneta (vendas e clientes) fica como está agora ou também é trocada, mostrando as contagens dos dois lados. Antes disso, uma cópia de segurança do estado atual fica guardada. Como Admin logado no servidor, a importação restabelece o servidor a partir deste aparelho.</p>
                 </div>
               </details>
 
@@ -604,7 +606,7 @@
               <span class="aj-contagem">{{ s.snapshotsSeguranca.length }}</span>
             </summary>
             <div class="aj-item-corpo aj-item-corpo--solto">
-              <p>Elas são criadas sozinhas antes de uma sincronização, restauração ou escolha num conflito entre aparelhos. Restaurar pergunta se a Caderneta atual fica ou é trocada pela da cópia, e o estado atual também fica guardado.</p>
+              <p>Elas são criadas sozinhas antes de restaurar pelo servidor ou importar uma cópia manual. Restaurar pergunta se a Caderneta atual fica ou é trocada pela da cópia, e o estado atual também fica guardado.</p>
               <div v-for="snap in s.snapshotsSeguranca" :key="snap.id" class="aj-versao">
                 <span class="aj-versao-txt">
                   {{ dataHoraBR(snap.ts) }}
@@ -907,6 +909,7 @@ import { aparelho, temPin, removerPin } from '../store/aparelho.js'
 import AjusteImpressaoModal from '../components/AjusteImpressaoModal.vue'
 import SyncServidorPiloto from '../components/SyncServidorPiloto.vue'
 import ConflitosSync from '../components/ConflitosSync.vue'
+import AparelhosServidor from '../components/AparelhosServidor.vue'
 import GerenciarCopiasDrive from '../components/GerenciarCopiasDrive.vue'
 import { lerMetodo, lerCalibracao, carregarPrefsEtiquetas, calibracaoAtiva } from '../composables/useEtiquetasPdf.js'
 
@@ -951,7 +954,6 @@ async function aoSalvarPin() {
   criandoPin.value = false
   pinExiste.value = await temPin()
   s.notify('PIN salvo')
-  s.syncImediato() // o PIN vale em todos os aparelhos: sobe já, não espera o próximo sync
 }
 async function tirarPin() {
   const ok = await confirmar.ask('Sem PIN, qualquer pessoa consegue abrir a área do Admin num aparelho Vendedor. Remover mesmo assim?', { title: 'Remover o PIN?', confirmLabel: 'Remover', type: 'warning' })

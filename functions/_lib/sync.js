@@ -10,7 +10,7 @@
 //  · custo só desce conforme o papel (vendedor: só na encomenda/pedido);
 //    cliente/cardápio público não lê esta camada.
 // CPU do free é enxuta: lote e delta têm teto, delta é indexado por seq e
-// snapshot é paginado por chave. Drive continua backup em paralelo no piloto.
+// snapshot é paginado por chave. Drive é só cópia manual (etapa 4).
 import { loginNovoAtivo } from './auth.js'
 
 export const SYNC_V = 1
@@ -129,6 +129,8 @@ function limparCusto(valor) {
 
 /** Estado/payload como este papel pode ver. Cliente nunca chega aqui. */
 export function filtrarPorPapel(papel, entidade, entidadeUuid, valor) {
+  // PIN é trava local do aparelho (etapa 4): nem Admin recebe pelo servidor.
+  if (entidade === 'config' && String(entidadeUuid) === 'admin_pin') return null
   if (papel === 'admin') return valor
   if (ENTIDADES_SEM_VENDEDOR.has(entidade)) return null
   if (entidade === 'config' && CONFIG_SEM_VENDEDOR.has(String(entidadeUuid))) return null
@@ -154,6 +156,7 @@ function validarOperacao(op) {
 }
 
 function podeEscrever(identidade, op) {
+  if (op.entidade === 'config' && String(op.entidade_uuid) === 'admin_pin') return false
   if (identidade.papel === 'admin') return true
   if (!TIPOS_VENDEDOR.has(op.tipo)) return false
   if (op.tipo === 'config.alterar') return CONFIG_VENDEDOR.test(String(op.entidade_uuid))
@@ -589,6 +592,7 @@ function validarRegistrosSnapshot(registros) {
   }
   for (const r of registros) {
     if (!ENTIDADES.has(r?.entidade) || !textoOk(String(r?.entidade_uuid ?? ''), 200) ||
+        (r.entidade === 'config' && String(r.entidade_uuid) === 'admin_pin') ||
         !ehObjeto(r?.dados) || JSON.stringify(r.dados).length > 65_536 ||
         contemSegredoOuFoto(r.dados)) {
       return 'registro de snapshot inválido'

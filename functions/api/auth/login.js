@@ -52,6 +52,7 @@ export async function onRequestPost({ request, env }) {
     acesso_token: sessao.acesso_token,
     refresh_token: sessao.refresh_token,
     acesso_expira_em: sessao.acesso_expira_em,
+    aparelho_id: sessao.aparelho_id,
     tenant: { id: tenant.id, slug: tenant.slug, nome: tenant.nome },
     usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, papel: usuario.papel },
   })

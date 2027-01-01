@@ -1,8 +1,10 @@
-// Sync com o servidor (offline-first, ETAPA 3 — piloto Admin + Bete).
+// Sync com o servidor (offline-first, ETAPA 4 — servidor é a verdade).
 //
 // Atrás de duas chaves: a flag do servidor (LOGIN_NOVO + SYNC_NOVO no Pages)
-// e o piloto ligado NESTE aparelho (config do aparelho, fora do backup).
-// Desligado, nada aqui roda e o Drive continua transporte/backup em paralelo.
+// e o login ligado NESTE aparelho (config do aparelho, fora do backup).
+// O Drive não sincroniza mais: é só exportação/importação manual com travas.
+// Restaurar um aparelho = baixar o snapshot do servidor (caminho principal);
+// arquivo/Drive são recuperação manual, nunca transporte entre aparelhos.
 //
 // Fluxo: login novo uma vez -> Admin envia o snapshot inicial (baseline) ->
 // cada aparelho envia a fila em ordem e aplica o delta (estado resultante
@@ -11,6 +13,7 @@
 // seguintes. Custo já vem filtrado pelo papel do servidor.
 import {
   db, configGet, configSet, exportarDados, listarOperacoesPendentes,
+  CONFIG_CHAVES_DO_APARELHO,
 } from '../db.js'
 import { TABELA_POR_ENTIDADE, entidadeUuidDe, sanitizarPayload } from '../operacoes.js'
 
@@ -57,6 +60,7 @@ export async function estadoPilotoSync() {
     logado: !!sessao?.refresh_token,
     papel: sessao?.usuario?.papel || null,
     email: sessao?.usuario?.email || null,
+    aparelhoId: sessao?.aparelho_id || null,
     cursor: meta.cursor_seq || 0,
     ultimoSyncEm: meta.ultimo_sync_em || null,
     baselineFeita: !!meta.baseline_feita,
@@ -89,13 +93,19 @@ async function chamarApi(caminho, corpo, { sessao = null, adminToken = '', fetch
 
 /** Login do piloto neste aparelho. Tokens ficam só aqui (config do aparelho). */
 export async function loginSyncServidor(email, senha, { fetchFn = fetchPadrao, aparelhoNome = '' } = {}) {
+  // Nome do aparelho na lista do Admin: o nome que a pessoa deu a este
+  // aparelho ("Celular da Bete"), sem ela precisar digitar de novo.
+  const perfilAparelho = aparelhoNome ? null : await configGet('aparelho_perfil', null).catch(() => null)
   const dados = await chamarApi('/api/auth/login', {
-    email, senha, aparelho_nome: aparelhoNome, plataforma: 'pwa',
+    email, senha,
+    aparelho_nome: aparelhoNome || perfilAparelho?.nome || '',
+    plataforma: 'pwa',
   }, { fetchFn })
   const sessao = {
     acesso_token: dados.acesso_token,
     refresh_token: dados.refresh_token,
     acesso_expira_em: dados.acesso_expira_em,
+    aparelho_id: dados.aparelho_id || null,
     tenant: dados.tenant,
     usuario: dados.usuario,
   }
@@ -129,8 +139,21 @@ export async function desligarPilotoSync() {
 }
 
 async function renovarSessao(sessao, fetchFn) {
-  const dados = await chamarApi('/api/auth/refresh',
-    { refresh_token: sessao.refresh_token }, { fetchFn })
+  let dados
+  try {
+    dados = await chamarApi('/api/auth/refresh',
+      { refresh_token: sessao.refresh_token }, { fetchFn })
+  } catch (e) {
+    if (e.status === 401) {
+      const erro = new Error(
+        'A sessão deste aparelho não vale mais (pode ter sido revogada pelo Admin). ' +
+        'Entre de novo com e-mail e senha; a fila offline continua guardada aqui.')
+      erro.status = 401
+      erro.sessaoRevogada = true
+      throw erro
+    }
+    throw e
+  }
   const nova = { ...sessao, ...dados }
   await configSet(CHAVE_SESSAO, nova)
   return nova
@@ -138,7 +161,7 @@ async function renovarSessao(sessao, fetchFn) {
 
 async function chamarSync(corpo, fetchFn) {
   let sessao = await configGet(CHAVE_SESSAO, null)
-  if (!sessao?.refresh_token) throw new Error('Faça login no piloto de sincronização.')
+  if (!sessao?.refresh_token) throw new Error('Faça login no servidor neste aparelho.')
   if (!sessao.acesso_token || Date.now() > Number(sessao.acesso_expira_em || 0) - 30_000) {
     sessao = await renovarSessao(sessao, fetchFn)
   }
@@ -203,6 +226,20 @@ export async function decidirConflitoServidor(id, decisao, { fetchFn = fetchPadr
     await gravarMeta({ conflitos_servidor: dados.total_pendentes })
   }
   return dados
+}
+
+/** Aparelhos da loja (só Admin; servidor recusa Vendedor com 403). */
+export async function listarAparelhosServidor({ fetchFn = fetchPadrao } = {}) {
+  return chamarAutenticado('/api/auth/aparelhos', null, { fetchFn, metodo: 'GET' })
+}
+
+/**
+ * Revoga um aparelho (só Admin): sessões dele morrem na hora e a fila
+ * offline que ainda estiver lá não sobe mais. Não apaga dado nenhum do
+ * servidor nem do aparelho revogado — ele só perde o acesso.
+ */
+export async function revogarAparelhoServidor(id, { fetchFn = fetchPadrao } = {}) {
+  return chamarAutenticado('/api/auth/aparelhos', { id }, { fetchFn })
 }
 
 // ── Aplicar estado que veio do servidor ───────────────────────────────────
@@ -466,6 +503,122 @@ async function sincronizarAgora(fetchFn) {
   return resumo
 }
 
+// Entidades que o vendedor não recebe (espelho do filtro do servidor):
+// restaurar o snapshot dela não pode apagar financeiro/histórico local
+// que simplesmente não desce para o papel dela.
+const ENTIDADES_SEM_VENDEDOR = new Set(['financeiro', 'historico_preco', 'historico_preco_venda'])
+
+/**
+ * Aplica um snapshot COMPLETO como restauração: além de gravar o estado
+ * do servidor, remove deste aparelho os registros das entidades visíveis
+ * ao papel que não existem (ou estão apagados) no servidor. É o que faz
+ * "restaurar pelo servidor" corrigir um aparelho que restaurou backup
+ * velho — só aplicar por cima manteria os registros fantasmas.
+ * Config do aparelho (sessão, perfil, PIN local) nunca é tocada; para o
+ * vendedor, config ausente também fica (parte dela é filtrada por papel).
+ */
+export async function aplicarSnapshotCompleto(registros, { papel = 'admin' } = {}) {
+  const visiveis = Object.keys(TABELA_POR_ENTIDADE)
+    .filter(e => papel === 'admin' || !ENTIDADES_SEM_VENDEDOR.has(e))
+  const noServidor = new Map(visiveis.map(e => [e, new Set()]))
+  for (const r of registros || []) {
+    if (!r.apagado && noServidor.has(r.entidade)) {
+      noServidor.get(r.entidade).add(String(r.entidade_uuid))
+    }
+  }
+  const { aplicados } = await aplicarEstadosServidor(registros || [], { preservarPendentes: false })
+  let removidos = 0
+  for (const entidade of visiveis) {
+    const tabela = TABELA_POR_ENTIDADE[entidade]
+    if (!db[tabela]) continue
+    if (entidade === 'config') {
+      if (papel !== 'admin') continue
+      for (const row of await db.config.toArray()) {
+        if (CONFIG_CHAVES_DO_APARELHO.includes(row.chave)) continue
+        if (row.chave === 'admin_pin') continue // trava local deste aparelho
+        if (!noServidor.get('config').has(String(row.chave))) {
+          await db.config.delete(row.chave)
+          removidos++
+        }
+      }
+      continue
+    }
+    for (const row of await db[tabela].toArray()) {
+      const uuid = entidadeUuidDe(tabela, row)
+      if (uuid && !noServidor.get(entidade).has(uuid)) {
+        await db[tabela].delete(row.uuid ?? row.id ?? row.chave)
+        removidos++
+      }
+    }
+  }
+  return { aplicados, removidos }
+}
+
+/**
+ * Restauração principal da etapa 4: baixa o snapshot inteiro do servidor
+ * (paginado) e faz este aparelho valer exatamente o servidor, no que o
+ * papel pode ver. Fila pendente bloqueia — primeiro sincroniza, senão a
+ * restauração apagaria venda offline ainda não enviada.
+ * `antesDeAplicar` guarda a cópia de segurança local; se devolver false,
+ * nada é aplicado.
+ */
+export async function restaurarSnapshotServidor(
+  { fetchFn = fetchPadrao, antesDeAplicar = null } = {},
+) {
+  if (sincronizando) throw new Error('Já há uma sincronização em andamento. Espere terminar.')
+  const sessao = await configGet(CHAVE_SESSAO, null)
+  if (!sessao?.refresh_token) throw new Error('Faça login no servidor neste aparelho.')
+  const pendentes = await db.fila_operacoes.where('estado').equals('pendente').count()
+  if (pendentes) {
+    throw new Error(
+      `Este aparelho ainda tem ${pendentes} operação(ões) na fila. ` +
+      'Sincronize primeiro; restaurar agora apagaria o que ainda não subiu.')
+  }
+  const meta = await metaAtual()
+  const registros = []
+  let snapshot = null
+  let rodadas = 0
+  do {
+    const resposta = await chamarSync({
+      sync_v: 1,
+      cursor: meta.cursor_seq || 0,
+      operacoes: [],
+      snapshot: snapshot
+        ? { snapshot_seq: snapshot.snapshot_seq, depois: snapshot.depois }
+        : {},
+    }, fetchFn)
+    snapshot = resposta.snapshot
+    if (!snapshot) throw new Error('O servidor não devolveu o snapshot.')
+    registros.push(...(snapshot.registros || []))
+    rodadas++
+  } while (snapshot.tem_mais && rodadas < MAX_RODADAS)
+  if (snapshot.tem_mais) throw new Error('Snapshot grande demais para restaurar de uma vez.')
+  if (!snapshot.baseline_feita && !registros.length) {
+    throw new Error(sessao.usuario?.papel === 'admin'
+      ? 'O servidor ainda não tem os dados iniciais. Sincronize como Admin para enviar.'
+      : 'O servidor ainda não tem os dados iniciais. Peça ao Admin para sincronizar primeiro.')
+  }
+  if (antesDeAplicar && !(await antesDeAplicar())) {
+    throw new Error('Não foi possível guardar a cópia de segurança — nada foi alterado.')
+  }
+  const { aplicados, removidos } = await aplicarSnapshotCompleto(
+    registros, { papel: sessao.usuario?.papel || 'admin' })
+  await gravarMeta({
+    baseline_feita: true, snapshot_recebido: true,
+    cursor_seq: snapshot.snapshot_seq,
+    ultimo_sync_em: new Date().toISOString(),
+  })
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('sync-servidor:aplicado', {
+      detail: { recebidos: aplicados, removidos },
+    }))
+  }
+  return {
+    registros: registros.filter(r => !r.apagado).length,
+    aplicados, removidos, cursor: snapshot.snapshot_seq,
+  }
+}
+
 /** Números deste aparelho para a confirmação do restabelecer. */
 export async function resumoRestabelecerServidor() {
   const dados = await exportarDados()
@@ -497,7 +650,7 @@ export async function restabelecerServidorAPartirDesteAparelho(
 ) {
   if (sincronizando) throw new Error('Já há uma sincronização em andamento. Espere terminar.')
   const sessao = await configGet(CHAVE_SESSAO, null)
-  if (!sessao?.refresh_token) throw new Error('Faça login no piloto de sincronização.')
+  if (!sessao?.refresh_token) throw new Error('Faça login no servidor neste aparelho.')
   if (sessao.usuario?.papel !== 'admin') {
     throw new Error('Só o Admin restabelece o servidor a partir de um aparelho.')
   }

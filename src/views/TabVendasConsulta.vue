@@ -20,13 +20,13 @@
     </header>
 
     <div ref="corpoEl" class="vc-corpo" @scroll.passive="aoRolar">
-      <div v-if="temDadosConsulta && !s.googleDriveConfigured" class="vc-aviso">
+      <div v-if="temDadosConsulta && !s.estadoServidor?.logado" class="vc-aviso">
         <i class="fas fa-cloud-slash"></i>
-        <span>O Google Drive não está conectado neste aparelho. Você vê só os dados que já estão aqui.</span>
+        <span>O servidor não está ligado neste aparelho. Você vê só os dados que já estão aqui.</span>
       </div>
       <div v-else-if="s.syncStatus === 'conflict'" class="vc-aviso vc-aviso--alerta">
         <i class="fas fa-triangle-exclamation"></i>
-        <span>Dois aparelhos alteraram dados ao mesmo tempo. Toque em atualizar para escolher qual versão manter.</span>
+        <span>Há conflito de sincronização esperando decisão do Admin em Ajustes → Dados e backup.</span>
       </div>
 
       <!-- Números do dia -->
@@ -351,15 +351,12 @@ async function carregar() {
   }
 }
 
-// Busca no Drive o que o vendedor salvou e relê a tela. Não grava nada do lado das vendas.
+// Sincroniza com o servidor (delta do vendedor) e relê a tela.
 async function atualizar({ silencioso = false } = {}) {
   if (atualizando.value) return
   atualizando.value = true
   try {
-    if (s.googleDriveConfigured) {
-      if (s.syncStatus === 'conflict') await s.resolverConflitoSync()
-      else await s.iniciarSync()
-    }
+    await s.iniciarSync()
     await carregar()
     agora.value = Date.now()
   } catch (e) {
@@ -391,14 +388,14 @@ onBeforeUnmount(() => {
   clearInterval(timerRelogio)
   document.removeEventListener('visibilitychange', aoVoltar)
 })
-// Dados trocados por um sync (baixou/mesclou do Drive): relê.
+// Dados trocados por sync/snapshot do servidor: relê.
 watch(() => s.dadosVersao, carregar)
 
 const rotuloAtualizacao = computed(() => {
   if (estado.value === 'erro') return 'Falha ao atualizar'
   if (atualizando.value) return 'Atualizando…'
-  const ts = s.ultimoSyncTs ? Date.parse(s.ultimoSyncTs) : 0
-  if (!ts) return s.googleDriveConfigured ? 'Ainda não atualizado' : 'Dados deste aparelho'
+  const ts = s.estadoServidor?.ultimoSyncEm ? Date.parse(s.estadoServidor.ultimoSyncEm) : 0
+  if (!ts) return s.estadoServidor?.logado ? 'Ainda não atualizado' : 'Dados deste aparelho'
   const min = Math.floor((agora.value - ts) / 60000)
   if (min < 1) return 'Atualizado agora'
   if (min < 60) return `Atualizado há ${min} min`

@@ -8,7 +8,7 @@
     <div class="ssp-corpo">
       <p>
         O servidor é a fonte da verdade e a proteção principal dos dados.
-        O Google Drive vira só uma cópia opcional.
+        O Google Drive é só cópia manual: nada sincroniza por ele.
       </p>
 
       <template v-if="!estado.logado">
@@ -85,6 +85,24 @@
           </button>
         </div>
 
+        <!-- Restauração principal: snapshot do servidor por cima deste
+             aparelho. Arquivo/Drive são recuperação manual, não o caminho. -->
+        <details class="ssp-criar">
+          <summary>Aparelho bagunçado? Restaurar pelo servidor</summary>
+          <div class="ssp-criar-corpo">
+            <p>
+              <strong>Restaurar pelo servidor</strong> baixa os dados oficiais
+              e faz este aparelho valer exatamente o servidor. Use se este
+              aparelho restaurou backup velho ou está divergindo. A fila
+              precisa estar zerada (sincronize antes) e uma cópia de
+              segurança do estado atual fica guardada neste aparelho.
+            </p>
+            <button class="btn btn-secondary ssp-btn" :disabled="ocupado" @click="restaurarServidor">
+              <i class="fas fa-cloud-arrow-down"></i> Restaurar pelo servidor
+            </button>
+          </div>
+        </details>
+
         <!-- Recuperação: só Admin, só em Ajustes (nunca na folha da Bete).
              Para quando uma versão errada subiu pro servidor e este
              aparelho é o que tem os dados certos. -->
@@ -118,7 +136,10 @@ import {
   estadoPilotoSync, loginSyncServidor, desligarPilotoSync,
   sincronizarServidorSePiloto, criarUsuarioPiloto,
   restabelecerServidorAPartirDesteAparelho, resumoRestabelecerServidor,
+  restaurarSnapshotServidor,
 } from '../services/syncServidor.js'
+import { exportarDados } from '../db.js'
+import { salvarSnapshot } from '../services/safetyBackup.js'
 import { useConfirm } from '../composables/useConfirm.js'
 
 const confirmar = useConfirm()
@@ -214,7 +235,7 @@ async function entrar() {
   } catch (e) {
     erro.value = true
     mensagem.value = e.status === 404
-      ? 'O servidor ainda não ligou o piloto (flags desligadas).'
+      ? 'O servidor ainda não ligou o login/sync (flags LOGIN_NOVO e SYNC_NOVO desligadas).'
       : (e.message || 'Não foi possível entrar.')
   } finally {
     ocupado.value = false
@@ -234,6 +255,43 @@ async function sincronizar() {
   } catch (e) {
     erro.value = true
     mensagem.value = e.message || 'Falha ao sincronizar. A fila continua guardada neste aparelho.'
+  } finally {
+    ocupado.value = false
+    await recarregar()
+  }
+}
+async function restaurarServidor() {
+  const ok = await confirmar.ask(
+    'Este aparelho vai passar a valer exatamente os dados do servidor.\n\n' +
+    '• Registro que só existe aqui (backup velho, importação errada) sai da tela.\n' +
+    '• A fila precisa estar zerada: sincronize antes, senão venda offline seria apagada.\n' +
+    '• Uma cópia de segurança do estado atual fica guardada neste aparelho.',
+    {
+      title: 'Restaurar pelo servidor',
+      confirmLabel: 'Restaurar pelo servidor',
+      cancelLabel: 'Cancelar',
+      type: 'warning',
+      icon: 'fas fa-cloud-arrow-down',
+    }
+  )
+  if (!ok) return
+  ocupado.value = true
+  mensagem.value = ''
+  erro.value = false
+  try {
+    const r = await restaurarSnapshotServidor({
+      antesDeAplicar: async () => {
+        const dados = await exportarDados()
+        const vazio = Object.entries(dados).every(([nome, linhas]) => nome === 'config' || !linhas.length)
+        return vazio || Boolean(await salvarSnapshot(dados, 'antes de restaurar pelo servidor'))
+      },
+    })
+    mensagem.value =
+      `Restaurado pelo servidor: ${r.registros} registro(s) oficial(is)` +
+      (r.removidos ? `, ${r.removidos} registro(s) só deste aparelho removido(s).` : '.')
+  } catch (e) {
+    erro.value = true
+    mensagem.value = e.message || 'Não foi possível restaurar pelo servidor.'
   } finally {
     ocupado.value = false
     await recarregar()
@@ -284,7 +342,7 @@ async function desligar() {
   ocupado.value = true
   try {
     await desligarPilotoSync()
-    mensagem.value = 'Servidor desligado neste aparelho. Sem ele, ligue uma cópia no Drive ou baixe backups.'
+    mensagem.value = 'Servidor desligado neste aparelho. Os dados daqui param de sincronizar; a fila continua guardada.'
     erro.value = false
   } finally {
     ocupado.value = false

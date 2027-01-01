@@ -91,14 +91,12 @@ test('gêmeas: neutro cancela a importação inteira e os importadores avisam', 
   }
 })
 
-test('conflito de sync: um diálogo de escolha só, neutro mantém pendente', () => {
-  const fn = trecho(store, 'async function resolverConflitoSync()', 'async function iniciarSync()')
-  assert.equal(fn.split('.ask(').length - 1, 1)
-  assert.match(fn, /confirmLabel: 'Usar a versão do Drive', alternativaLabel: 'Enviar a versão deste aparelho', cancelLabel: 'Decidir depois'/)
-  assert.match(fn, /if \(!escolhaConflito\) \{\s+syncStatus\.value = 'conflict'/)
-  assert.match(fn, /if \(escolhaConflito === true\) \{/)
+test('etapa 4: sem diálogo de conflito do Drive; conflito é do servidor', () => {
+  // O merge automático do Drive saiu: não existe mais escolha
+  // "versão do Drive × deste aparelho" nem resolverConflitoSync.
+  assert.doesNotMatch(store, /resolverConflitoSync|Usar a versão do Drive/)
+  assert.match(store, /Drive NÃO sincroniza mais/)
 })
-
 // ── Item 6: confirmações nomeando a ação ──────────────────────────────
 test('limpar lote da Cozinha confirma; pós-produzir não empilha', () => {
   assert.match(cozinha, /else if \(id === 'limpar'\) confirmarLimparLote\(\)/)

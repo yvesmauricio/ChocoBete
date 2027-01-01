@@ -26,7 +26,7 @@ async function semear() {
     { chave: 'aparelho_perfil', valor: { nome: 'Celular da Bete', papel: 'vendedor' } },
     { chave: 'sync_ts', valor: '2026-12-30T00:00:00.000Z' },
     { chave: 'active_timer', valor: { rodando: true } },
-    // PIN: por desenho (store/aparelho.js) é dado do negócio e viaja — mas só o hash
+    // PIN: trava local do aparelho (etapa 4) — hash nunca viaja
     { chave: 'admin_pin', valor: { v: 2, salt: 'abc', iter: 150000, hash: 'deadbeef' } },
   ])
 }
@@ -51,14 +51,12 @@ test('backup ida-e-volta preserva os dados do negócio', async () => {
 test('segredos e estado do aparelho NÃO entram no backup', async () => {
   const backup = await exportarDados()
   const chaves = backup.config.map(r => r.chave)
-  for (const proibida of ['d1_publish_config', 'github_publish_config', 'aparelho_perfil', 'sync_ts', 'active_timer']) {
+  for (const proibida of ['d1_publish_config', 'github_publish_config', 'aparelho_perfil', 'sync_ts', 'active_timer', 'admin_pin']) {
     assert.ok(!chaves.includes(proibida), `${proibida} vazou pro backup`)
     assert.ok(CONFIG_CHAVES_DO_APARELHO.includes(proibida))
   }
   assert.ok(!JSON.stringify(backup).includes('SEGREDO'), 'valor de segredo vazou pro backup')
-  // O PIN viaja só como hash PBKDF2 (desenho documentado em store/aparelho.js)
-  const pin = backup.config.find(r => r.chave === 'admin_pin')
-  assert.deepEqual(Object.keys(pin.valor).sort(), ['hash', 'iter', 'salt', 'v'])
+  assert.ok(!JSON.stringify(backup).includes('deadbeef'), 'hash do PIN vazou pro backup')
 })
 
 test('restaurar preserva segredos/perfil DESTE aparelho, mesmo se o arquivo trouxer outros', async () => {

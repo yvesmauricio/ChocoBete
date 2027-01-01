@@ -110,15 +110,16 @@ Na primeira abertura, o app pergunta o tipo do aparelho:
 2. Escolha **Vendedor** (só Caderneta) ou **Admin** (tudo).
 3. Confirme.
 
-Se o negócio já tem dados salvos, a tela inicial também oferece
-**Restaurar do Google Drive** ou de um arquivo de backup. Use isso ao
-trocar de celular, em vez de começar do zero. Antes de restaurar, o app
-mostra a comparação de números (clientes, fiados e financeiro do backup
-× deste aparelho), pergunta se a Caderneta atual fica ou é trocada e, se
-o backup for menor ou mais antigo, pede uma segunda confirmação — confira
-o e-mail da conta Google mostrada: conta diferente da última usada gera
-aviso e pausa a sincronização, para backup velho de outra conta não
-sobrescrever os dados certos.
+Se o negócio já tem dados salvos, o caminho principal é **entrar no
+servidor** (Ajustes › Dados e backup › Sincronização pelo servidor):
+o aparelho novo baixa os dados da loja direto do servidor. Importar
+cópia do Google Drive ou de arquivo continua possível como alternativa
+manual — antes de importar, o app mostra a comparação de números
+(clientes, fiados e financeiro da cópia × deste aparelho), pergunta se a
+Caderneta atual fica ou é trocada e, se a cópia for menor ou mais
+antiga, pede uma segunda confirmação. Confira o e-mail da conta Google
+mostrada: conta diferente da última usada gera aviso e pausa, para
+cópia velha de outra conta não sobrescrever os dados certos.
 
 Para mudar o tipo do aparelho depois, é preciso o **PIN do Admin**
 (veja abaixo). Por isso, escolha com calma: aparelho da vendedora é
@@ -129,8 +130,9 @@ Para mudar o tipo do aparelho depois, é preciso o **PIN do Admin**
 O PIN é uma senha de 4 a 6 números que protege as partes delicadas:
 virar Admin, restaurar dados, importar e mudar o tipo do aparelho.
 
-- O PIN é **do negócio, não do celular**: o mesmo PIN vale em todos
-  os aparelhos.
+- O PIN é **deste aparelho**: cada celular tem o seu. Trocar o PIN num
+  aparelho não muda o dos outros, e aparelho novo precisa definir o
+  próprio PIN.
 - Se ainda não existe PIN, o primeiro aparelho Admin convida a criar
   um. Também dá para criar no aparelho da vendedora, em
   **Este aparelho › Área do Admin › Definir PIN agora**, sem trocar o
@@ -545,16 +547,37 @@ backup.
   ou **Aplicar o que o aparelho tentou** — a decisão fica registrada
   no histórico e nada é apagado em silêncio. Só o Admin decide; no
   aparelho da Bete o aviso diz que a decisão é do Admin.
-- O **Google Drive** é uma cópia opcional, não a principal.
+- O **Google Drive** é só cópia manual opcional: nada sincroniza por
+  ele. Em **Ajustes › Dados e backup** há **Exportar cópia para o
+  Drive** e **Importar cópia do Drive** — os dois pedem confirmação
+  mostrando a conta e os números. Exportar substitui a cópia principal
+  daquela conta; se a cópia de lá mudou desde a última exportação, o
+  app avisa e pede uma segunda confirmação. Importar com venda ainda
+  não enviada ao servidor é bloqueado até sincronizar.
+- Importou uma cópia e quer que ela vire a verdade? No Admin logado no
+  servidor, o app restabelece o servidor a partir deste aparelho. Sem
+  Admin, fica o aviso **Importação ainda não vale no servidor** até o
+  Yves confirmar em Ajustes › Dados.
+- **Aparelho bagunçado?** Em Ajustes › Dados e backup › Sincronização
+  pelo servidor, **Restaurar pelo servidor** apaga o que só existe
+  neste aparelho e deixa tudo igual ao servidor. Antes, ele guarda uma
+  cópia de segurança local. Com fila pendente, ele bloqueia: sincronize
+  primeiro.
+- **Aparelhos com acesso** (Ajustes › Dados e backup, só Admin): lista
+  quem está conectado, marca este aparelho e permite **Revogar** um
+  aparelho perdido ou aposentado. Revogado não sincroniza mais; venda
+  offline que ainda estiver nele não sobe — sincronize antes de
+  revogar aparelho que ainda está na mão.
 - Em **Outras formas de backup** (recolhido) há as alternativas,
   como arquivo no aparelho.
-- Ao trocar de celular: instale o app, escolha restaurar do Drive (ou
-  do arquivo) e confira os dados antes de apagar o aparelho antigo.
+- Ao trocar de celular: instale o app, entre no servidor e confira os
+  dados antes de apagar o aparelho antigo. Depois, revogue o antigo na
+  lista de aparelhos.
 - A chave de publicação do servidor **não** vai no backup, por
   segurança. Num aparelho novo, ela precisa ser digitada de novo em
   Ajustes. Guarde essa chave num gerenciador de senhas.
-- O PIN do Admin viaja no backup de forma protegida e continua o
-  mesmo no aparelho novo.
+- O PIN do Admin **não** viaja no backup nem no servidor: é trava
+  deste aparelho. Aparelho novo define o próprio PIN.
 
 #### Gerenciar cópias no Google Drive
 
@@ -632,8 +655,10 @@ link numa janela anônima depois de publicar.
 Não há botão de “esqueci minha senha”: o PIN não fica guardado em
 lugar nenhum legível. Quem sabe o PIN pode trocá-lo em
 **Ajustes › Sistema › PIN do Admin** num aparelho Admin. Se ninguém
-sabe, fale com quem cuida do sistema antes de tentar restaurar ou
-reinstalar — restaurar backup não apaga o PIN, ele continua o mesmo.
+sabe, o PIN é só deste aparelho: outro aparelho Admin tem o PIN dele e
+continua funcionando. Restaurar pelo servidor ou importar cópia não
+apaga nem troca o PIN daqui. Se este é o único aparelho e o PIN se
+perdeu, fale com quem cuida do sistema antes de reinstalar.
 
 Cinco erros seguidos travam por 30 segundos. Não adianta insistir
 rápido: espere e digite com calma.

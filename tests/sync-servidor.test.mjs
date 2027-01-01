@@ -378,6 +378,8 @@ test('formulário de criar usuário só em Ajustes, nunca na folha da Bete', () 
   const cartao = ler('src/components/SyncServidorPiloto.vue')
   assert.match(cartao, /v-if="permitirCriarUsuarios"/)
   assert.match(cartao, /v-model="adminToken" type="password" autocomplete="off"/)
-  // Token nunca passa por config/backup/operação a partir da tela.
-  assert.doesNotMatch(cartao, /configSet|exportarDados|registrarOperacao/)
+  // Token nunca passa por config/operação a partir da tela. exportarDados
+  // só aparece para a cópia de segurança local antes de restaurar snapshot.
+  assert.doesNotMatch(cartao, /configSet|registrarOperacao/)
+  assert.match(cartao, /salvarSnapshot\(dados, 'antes de restaurar pelo servidor'\)/)
 })

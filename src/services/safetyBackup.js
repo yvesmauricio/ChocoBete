@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Cópias de segurança locais ("snapshots") guardadas neste aparelho ANTES de
-// qualquer operação que sobrescreve os dados: baixar do Drive, restaurar
-// arquivo/versão do histórico, resolver conflito.
+// qualquer operação que sobrescreve os dados: restaurar snapshot do
+// servidor, importar arquivo/Drive/cópia local.
 //
 // Antes isso ficava no localStorage (limite ~5 MB — o banco inteiro com logo
 // em base64 estourava em silêncio) e guardava UMA só cópia, que o puxão
@@ -12,8 +12,6 @@
 
 const DB_NAME = 'chocobeteSafetyDB'
 const STORE = 'snapshots'
-const BASE_STORE = 'base'   // ponto em comum da última sincronização (base do merge de 3 vias)
-const BASE_KEY = 'base'
 const MAX_SNAPSHOTS = 8
 const LEGACY_LS_KEY = 'ChocoBete-pre-pull-snapshot'
 
@@ -23,9 +21,6 @@ function abrir() {
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains(STORE)) {
         req.result.createObjectStore(STORE, { keyPath: 'id' })
-      }
-      if (!req.result.objectStoreNames.contains(BASE_STORE)) {
-        req.result.createObjectStore(BASE_STORE)
       }
     }
     req.onsuccess = () => resolve(req.result)
@@ -139,46 +134,3 @@ export async function apagarSnapshot(id) {
   } catch { /* sem problema */ }
 }
 
-// ── Base do merge ──────────────────────────────────────────────────────────
-// Cópia exata do que este aparelho e o Drive tinham em comum na última
-// sincronização. Sem ela o merge não sabe distinguir "criado lá" de "apagado
-// aqui". Vive só neste aparelho (nunca entra em backup).
-
-export async function salvarBase(dados) {
-  try {
-    const idb = await abrir()
-    try {
-      const tx = idb.transaction(BASE_STORE, 'readwrite')
-      tx.objectStore(BASE_STORE).put({ ts: new Date().toISOString(), dados }, BASE_KEY)
-      await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error) })
-      return true
-    } finally { idb.close() }
-  } catch (e) {
-    console.warn('[sync] Não foi possível guardar a base do merge:', e)
-    return false
-  }
-}
-
-/** { ts, dados } ou null. */
-export async function lerBase() {
-  try {
-    const idb = await abrir()
-    try {
-      const tx = idb.transaction(BASE_STORE, 'readonly')
-      return (await pedido(tx.objectStore(BASE_STORE).get(BASE_KEY))) || null
-    } finally { idb.close() }
-  } catch {
-    return null
-  }
-}
-
-export async function apagarBase() {
-  try {
-    const idb = await abrir()
-    try {
-      const tx = idb.transaction(BASE_STORE, 'readwrite')
-      tx.objectStore(BASE_STORE).delete(BASE_KEY)
-      await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error) })
-    } finally { idb.close() }
-  } catch { /* sem problema */ }
-}

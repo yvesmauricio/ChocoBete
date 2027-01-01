@@ -135,7 +135,6 @@ import { useStore } from './store.js'
 import { useAndroidBackGuard } from './composables/useAndroidBackGuard.js'
 import { useVoltarAndroid } from './composables/useVoltarAndroid.js'
 import { garantirSentinelaVoltar } from './composables/overlayHistory.js'
-import { tentarReconectarSilenciosamente, iniciarRenovacaoPorToque } from './services/googleDriveBackup.js'
 import { iniciarMonitorPedidosSite } from './services/pedidosSite.js'
 import { sincronizarProducaoAgendada } from './services/producaoAgendada.js'
 import { sincronizarServidorSePiloto } from './services/syncServidor.js'
@@ -245,15 +244,12 @@ onMounted(() => document.addEventListener('click', aoTocarAba, true))
 onUnmounted(() => document.removeEventListener('click', aoTocarAba, true))
 
 async function onSelecionarPerfil(p) {
-  // Para a Bete: antes de abrir, traz o que outro aparelho tiver salvo no
-  // Drive (se não há alterações pendentes aqui). Antes ela só ENVIAVA ao
-  // entrar — um app que ficou aberto por horas mandava a foto velha por
-  // cima do que o outro aparelho tinha feito. O limite de 4 s evita travar
-  // a entrada com internet ruim.
-  if (p === 'bete' && aparelho.value?.papel === 'vendedor' && s.googleDriveConfigured) {
+  // Para a Bete: antes de abrir, sincroniza com o servidor (fila sobe,
+  // delta desce). Limite de 4 s para não travar a entrada com internet
+  // ruim — a fila continua guardada e sobe na próxima tentativa.
+  if (p === 'bete' && aparelho.value?.papel === 'vendedor') {
     await Promise.race([s.iniciarSync(), new Promise(resolve => setTimeout(resolve, 4000))])
     perfil.value = p
-    if (s.hasLocalChanges) s.syncImediato()
     return
   }
   perfil.value = p
@@ -267,7 +263,7 @@ function voltarAoAdmin() { perfil.value = 'ym' }
 function voltarParaVendas() {
   modoAdminTemporario.value = false
   perfil.value = 'bete'
-  if (s.hasLocalChanges) s.syncImediato()
+  s.syncImediato()
 }
 
 function abrirAdminTemporario() {
@@ -343,11 +339,9 @@ const atalhoPerfil = computed(() => {
 provide('atalhoPerfil', atalhoPerfil)
 
 // ── Sync ─────────────────────────────────────────────────
-// Nota: para a Bete, o sync já dispara em cada alteração real de dados
-// (ver s.syncImediato() nas funções de salvar/receber/quitar/excluir em
-// TabCaderneta.vue). Não sincronizamos aqui de novo ao voltar o foco —
-// isso disparava um sync extra a cada troca de tela ou volta do WhatsApp,
-// mesmo sem nada ter mudado.
+// Servidor é a verdade (etapa 4): alteração dispara syncImediato/
+// agendarSync para o servidor; voltar ao app confere o delta. O Drive
+// não tem nenhum gatilho automático aqui.
 let escondidoDesde = 0
 const REVERIFICAR_APOS_MS = 5 * 60_000
 // Loader travado: depois de ~12 s oferece "Recarregar" (não perde nada: os dados ficam salvos no aparelho)
@@ -367,28 +361,27 @@ const onVisibilityChange = async () => {
     return
   }
   if (document.visibilityState === 'visible') {
-    sincronizarPiloto()
     if (perfilInfo.value?.tipo === 'admin') {
       await s.iniciarSync()
     } else if (perfilInfo.value?.tipo === 'consulta') {
       // A própria tela de consulta atualiza ao voltar (TabVendasConsulta).
     } else if (perfilInfo.value?.tipo === 'caderneta' && escondidoDesde && Date.now() - escondidoDesde > REVERIFICAR_APOS_MS) {
-      // Bete: só reconfere o Drive se ficou um tempo fora do app (voltar do
-      // WhatsApp em segundos não precisa) — evita enviar por cima de algo novo.
+      // Bete: só reconfere o servidor se ficou um tempo fora do app
+      // (voltar do WhatsApp em segundos não precisa).
       await s.iniciarSync()
     }
   }
 }
 
-// Piloto offline-first (etapa 3): só roda se ligado neste aparelho; o Drive
-// continua em paralelo. Falha aqui não bloqueia nada — a fila fica guardada.
+// Sync direto ao servidor (sem passar pela store): usado ao voltar a
+// internet. Falha não bloqueia nada — a fila fica guardada.
 const sincronizarPiloto = () => { sincronizarServidorSePiloto().catch(() => {}) }
 // Snapshot/delta aplicado no Dexie: a tela recarrega na hora, sem o
 // usuário precisar fechar e reabrir para ver os dados que chegaram.
 const aoSyncServidorAplicado = () => { s.recarregarAposSyncServidor().catch(() => {}) }
 
 // Voltou a internet: envia o que ficou pendente enquanto estava offline.
-const onOnline = () => { if (s.hasLocalChanges) s.syncImediato(); sincronizarPiloto() }
+const onOnline = () => { s.syncImediato() }
 
 // Impede que o botão/gesto "Voltar" do Android feche o app de primeira —
 // o primeiro toque navega para a aba inicial; só sai do app a partir dela.
@@ -407,36 +400,34 @@ useVoltarAndroid(computed(() => editandoAparelho.value), () => { editandoAparelh
 watch(() => s.tab, (t) => { if (t !== 'painel') garantirSentinelaVoltar() })
 
 // Pedidos feitos no site: o app confere o servidor enquanto está aberto. Sem a chave do
-// servidor em Ajustes isto não faz nada. Pedido novo vira aviso + vai pro Drive (outros aparelhos).
+// servidor em Ajustes isto não faz nada. Pedido novo vira aviso + operação na fila.
 let pararMonitorPedidosSite = null
-// Acesso ao Google Drive: renova no toque quando vence e sincroniza o que ficou esperando.
-let pararRenovacaoDrive = null
-function aoTokenDriveRenovado() { s.agendarSync?.(); s.syncImediato?.() }
 // Pedido mudou em OUTRO aparelho (reagendado, cancelado, entregue): recalcula o lote agendado dessas datas.
-// Primeiro sincroniza o Drive, para este aparelho já ter os pedidos de balcão antes de calcular.
+// Primeiro sincroniza com o servidor, para este aparelho já ter os pedidos de balcão antes de calcular.
 async function aoMudarDatasDePedidos(e) {
   const datas = e?.detail?.datas || []
   if (!datas.length) return
   try {
-    if (s.googleDriveConfigured) await s.syncImediato?.()
+    await s.syncImediato?.()
     await sincronizarProducaoAgendada(s, datas, { silencioso: true })
-    if (s.googleDriveConfigured) s.syncImediato?.()
+    s.syncImediato?.()
   } catch { /* a próxima mudança tenta de novo */ }
 }
-// Drive: confere de tempos em tempos (só quando o app está visível) se outro aparelho salvou algo
-let timerDrive = null
-const INTERVALO_DRIVE_MS = 30_000
-function iniciarConsultaDrive() {
-  timerDrive = setInterval(() => {
+// Servidor: confere de tempos em tempos (só com o app visível) se outro
+// aparelho salvou algo — delta desce sem precisar sair e voltar.
+let timerServidor = null
+const INTERVALO_SERVIDOR_MS = 30_000
+function iniciarConsultaServidor() {
+  timerServidor = setInterval(() => {
     if (document.visibilityState !== 'visible') return
     const tipo = perfilInfo.value?.tipo
-    if (tipo === 'admin' || tipo === 'caderneta') s.verificarDriveMudou?.()
-  }, INTERVALO_DRIVE_MS)
+    if (tipo === 'admin' || tipo === 'caderneta') s.verificarServidorMudou?.()
+  }, INTERVALO_SERVIDOR_MS)
 }
 function aoChegarPedidosDoSite(qtd, atualizados = 0) {
   if (qtd > 0) s.notify?.(qtd === 1 ? 'Novo pedido do site!' : `${qtd} novos pedidos do site!`, 'success')
   window.dispatchEvent(new CustomEvent('pedidos-site:novos'))
-  if (s.googleDriveConfigured) { s.agendarSync?.(); s.syncImediato?.() }
+  s.agendarSync?.()
 }
 
 onMounted(async () => {
@@ -445,14 +436,11 @@ onMounted(async () => {
   await carregarAparelho()
   await entrarConformeAparelho()
   sincronizarPiloto()
-  tentarReconectarSilenciosamente()
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('online', onOnline)
   pararMonitorPedidosSite = iniciarMonitorPedidosSite({ aoChegar: aoChegarPedidosDoSite, intervaloMs: 15000 })
-  pararRenovacaoDrive = iniciarRenovacaoPorToque()
   window.addEventListener('pedidos-site:datas', aoMudarDatasDePedidos)
-  iniciarConsultaDrive()
-  window.addEventListener('google-drive:token-renovado', aoTokenDriveRenovado)
+  iniciarConsultaServidor()
 })
 
 onUnmounted(() => {
@@ -461,10 +449,8 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
   window.removeEventListener('online', onOnline)
   pararMonitorPedidosSite?.()
-  pararRenovacaoDrive?.()
   window.removeEventListener('pedidos-site:datas', aoMudarDatasDePedidos)
-  clearInterval(timerDrive)
-  window.removeEventListener('google-drive:token-renovado', aoTokenDriveRenovado)
+  clearInterval(timerServidor)
   window.removeEventListener('sync-servidor:aplicado', aoSyncServidorAplicado)
 })
 </script>

@@ -95,10 +95,11 @@ test('config gera operação coalescida; chave do aparelho/segredo não gera', a
   await configSet('admin_pin', { v: 2, salt: 'abc', hash: 'deadbeef' })
 
   const fila = await listarOperacoesPendentes()
-  assert.deepEqual(fila.map(op => op.entidade_uuid), ['company', 'admin_pin'])
+  // Etapa 4: PIN é trava local — nem operação gera.
+  assert.deepEqual(fila.map(op => op.entidade_uuid), ['company'])
   assert.equal(fila[0].payload.valor.nome, 'ChocoBete Doces')
   assert.ok(!JSON.stringify(fila).includes('SEGREDO'))
-  assert.ok(!JSON.stringify(fila).includes('deadbeef'), 'hash do PIN não vai na operação')
+  assert.ok(!JSON.stringify(fila).includes('deadbeef'), 'hash do PIN não vai na fila')
 })
 
 test('payload não carrega segredo nem foto em base64', () => {

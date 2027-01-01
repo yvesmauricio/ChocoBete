@@ -3,8 +3,11 @@
 // dele. Fica numa chave local (CONFIG_CHAVES_DO_APARELHO em db.js): não entra no
 // backup nem no sync, senão um aparelho viraria o outro.
 //
-// O PIN do Admin, ao contrário, é um dado do NEGÓCIO: vai no backup e vale em
-// todos os aparelhos. Guardamos só o hash (PBKDF2 com sal), nunca o número.
+// O PIN do Admin é trava LOCAL deste aparelho (etapa 4): cada aparelho tem
+// o seu, ele não viaja em backup nem sync e o servidor nunca o conhece.
+// Guardamos só o hash (PBKDF2 com sal), nunca o número. A identidade de
+// verdade é o login no servidor; o PIN só protege a tela na mão de outra
+// pessoa.
 import { ref } from 'vue'
 import { configGet, configSet } from '../db.js'
 
@@ -64,20 +67,15 @@ export async function temPin() {
 export async function definirPin(pin) {
   if (!pinValido(pin)) throw new Error('PIN_INVALIDO')
   const salt = hex(crypto.getRandomValues(new Uint8Array(12)))
-  // `atualizadoEm` é o carimbo que protege o PIN no merge do sync: sem ele,
-  // um PIN recém-criado aqui podia perder pra cópia antiga do Drive quando
-  // não havia base de merge e o desempate genérico preferia o remoto —
-  // o PIN "certo" passava a dar inválido ao voltar pro Admin.
   const gravou = await configSet(CHAVE_PIN, {
-    v: 2, salt, iter: ITERACOES_PIN, hash: await hashPin(pin, salt), atualizadoEm: Date.now(),
+    v: 2, salt, iter: ITERACOES_PIN, hash: await hashPin(pin, salt),
   })
   if (!gravou) throw new Error('PIN_NAO_GRAVOU')
 }
 
 export async function removerPin() {
-  // Lápide com carimbo (em vez de apagar): o merge precisa saber que a
-  // remoção é mais nova que a cópia do PIN que ainda está no outro aparelho.
-  const gravou = await configSet(CHAVE_PIN, { v: 2, removido: true, atualizadoEm: Date.now() })
+  // Trava local: remover aqui não afeta o PIN de nenhum outro aparelho.
+  const gravou = await configSet(CHAVE_PIN, null)
   if (!gravou) throw new Error('PIN_NAO_GRAVOU')
 }
 

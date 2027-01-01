@@ -10,7 +10,7 @@ negócio em `docs/regras-de-negocio.md`, visual em `docs/design-system.md`.
 ┌─────────────────────────────┐        ┌──────────────────────────────┐
 │ App (PWA Vue)               │        │ Cloudflare Pages             │
 │ · Dexie/IndexedDB (local)   │◄──────►│ · Functions (functions/)     │
-│ · backup/sync Google Drive  │  token │ · D1: cardápios, itens,      │
+│ · sync servidor (verdade)   │  token │ · D1: cardápios, itens,      │
 │ · perfis Admin / Vendedor   │        │   pedidos (preço no servidor)│
 └─────────────────────────────┘        │ · R2: fotos (binding FOTOS)  │
                                        └──────────────┬───────────────┘
@@ -23,12 +23,19 @@ negócio em `docs/regras-de-negocio.md`, visual em `docs/design-system.md`.
 
 - **App**: PWA em Vue 3 + Vite + Pinia, pensado para celular (~360px,
   Samsung A22/A14). Funciona offline; os dados moram no aparelho.
-- **Dados locais**: Dexie sobre IndexedDB (`src/db.js`). Backup e
-  sincronização entre aparelhos via Google Drive
-  (`src/services/googleDriveBackup.js`), com versões/snapshots.
+- **Dados locais**: Dexie sobre IndexedDB (`src/db.js`) — cache + fila de
+  operações do aparelho. **O servidor (D1) é a verdade** (etapa 4, só a
+  loja do Yves): sync por operações com delta/snapshot
+  (`src/services/syncServidor.js`, `POST /api/sync`), conflitos para
+  decisão do Admin e revogação de aparelho (`/api/auth/aparelhos`).
+  Google Drive é só exportação/importação manual com travas
+  (`src/services/googleDriveBackup.js`, `src/store/backup.js`): nada
+  sincroniza por ele.
 - **Servidor**: Cloudflare Pages Functions (`functions/`) + D1 (banco) +
-  R2 (fotos). Só existe para o cardápio público e os pedidos do site —
-  a gestão em si não depende dele.
+  R2 (fotos): cardápio público, pedidos do site e a verdade dos dados da
+  gestão. Offline o app continua vendendo; a fila sobe quando houver rede.
+- **PIN do Admin**: trava local de cada aparelho (hash PBKDF2 em
+  `admin_pin`, chave do aparelho): nunca sobe, nunca vai em backup.
 - **Cardápio público**: páginas geradas pelo app
   (`gerarHtmlPedidoInterativo` em `src/composables/useCardapio.js`) e
   publicadas só no servidor (D1); sem a chave configurada, não há publicação nem link.
@@ -59,6 +66,10 @@ O aparelho diz quem é, e só abre o módulo dele (`src/App.vue`,
 | `GET/PUT /api/admin/capa` | App (token) | Fotos dos cartões da tela inicial `/pedido` |
 | `PUT /api/admin/foto-publica/:hash` | App (token) | Sobe foto pública do cardápio pro R2 (chave = hash do conteúdo) |
 | `GET/HEAD /api/foto-publica/:hash` | Cliente | Serve a foto pública com cache de 1 ano |
+| `POST /api/auth/login` · `/refresh` · `/usuarios` | App | Login por usuário (tenant da sessão), atrás de `LOGIN_NOVO` |
+| `GET/POST /api/auth/aparelhos` | App (Admin) | Lista aparelhos do tenant; revoga (soft) matando as sessões |
+| `POST /api/sync` | App | Lote de operações + delta/snapshot, atrás de `LOGIN_NOVO`+`SYNC_NOVO` |
+| `GET/POST /api/sync/conflitos` | App (Admin) | Conflitos pendentes e decisão registrada |
 
 Proteções do servidor (`functions/_lib/`): token admin com comparação
 em tempo constante e mínimo de 32 caracteres; preço decidido no

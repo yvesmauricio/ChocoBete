@@ -167,8 +167,12 @@ confeitaria). **Não apagar.**
   `0003`** e antes de ligar as flags do piloto. Com as flags desligadas,
   as tabelas ficam vazias e nada muda.
 
-**Piloto de sync pelo servidor (etapa 3)** — só nos aparelhos do Yves e da
-Bete, com o Drive continuando em paralelo como backup/transporte:
+**Sync pelo servidor (etapas 3–4)** — só a loja do Yves (tenant nº 1), sem
+cadastro público nem cobrança. Na etapa 4 o servidor é a verdade de vez:
+o Drive virou só exportação/importação manual com travas (nada sincroniza
+por ele), restaurar aparelho é pelo snapshot do servidor, o Admin revoga
+aparelho em Ajustes › Dados › Aparelhos com acesso e o PIN é trava local
+de cada aparelho (hash nunca sobe nem vai em backup). Ativação inicial:
 
 1. Aplicar `0003` e depois `0004` no D1 (uma vez cada).
 2. Publicar o zip com este código.
@@ -191,13 +195,22 @@ Bete, com o Drive continuando em paralelo como backup/transporte:
 6. **Depois no aparelho da Bete**: folha “Este aparelho” → mesmo piloto →
    entrar como Vendedor. Ela recebe o snapshot filtrado pelo papel (custo
    só na encomenda; financeiro não desce) e passa a enviar a fila dela.
-7. Conferir por uma semana contra o Drive antes de pensar em desligar
-   qualquer coisa: venda/cancelamento offline, pagamento nos dois
-   aparelhos e a contagem de conflitos no cartão do piloto. Conflito
-   (ex.: cancelar venda já recebida) não some em silêncio: fica registrado
-   para decisão do Admin. Para sair do piloto num aparelho, “Desligar
-   piloto” no mesmo cartão; para desligar para todos, remover `SYNC_NOVO`
-   no Pages e redeployar.
+7. Conflito (ex.: cancelar venda já recebida) não some em silêncio: fica
+   registrado para decisão do Admin em Ajustes › Dados › Conflitos para
+   decidir. Para desligar o servidor num aparelho, “Desligar servidor
+   neste aparelho” no mesmo cartão; para desligar para todos, remover
+   `SYNC_NOVO` no Pages e redeployar.
+
+**Ativar a etapa 4** (migrations 0003+0004 já aplicadas, flags já ligadas):
+publicar o zip mantendo `LOGIN_NOVO=1` e `SYNC_NOVO=1` — nenhuma migration
+nova. Em cada aparelho, abrir o app com internet e conferir fila zerada em
+Ajustes › Dados. Entrar de novo uma vez (desligar/ligar o servidor no
+cartão) para o nome do aparelho aparecer na lista de aparelhos. Conferir
+**Aparelhos com acesso** e revogar só aparelho velho/perdido, depois de
+sincronizar os que ainda estão na mão. Definir o PIN local em cada
+aparelho (o PIN que já existia continua valendo naquele aparelho).
+Opcional: exportar uma cópia manual para o Drive. Testar **Restaurar pelo
+servidor** primeiro num aparelho secundário/desktop.
 
 ## CSP (Content-Security-Policy)
 

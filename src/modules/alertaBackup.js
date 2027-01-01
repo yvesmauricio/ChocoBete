@@ -43,6 +43,16 @@ export function avaliarSegurancaDados({
 
   // ── Servidor ligado neste aparelho: ele é a proteção principal ──
   if (servidor?.logado) {
+    if (servidor.restauracaoManualPendente) {
+      const vendedor = servidor.papel === 'vendedor'
+      return {
+        nivel: 'aviso', acao: 'restabelecer',
+        titulo: 'Importação ainda não vale no servidor',
+        msg: vendedor
+          ? 'Este aparelho importou dados manualmente e eles ainda não foram restabelecidos no servidor pelo Admin.'
+          : 'Você importou dados manualmente e o servidor ainda não foi restabelecido a partir deste aparelho.',
+      }
+    }
     const pendentes = servidor.pendentes || 0
     if (servidor.conflitos > 0) {
       const vendedor = servidor.papel === 'vendedor'
@@ -108,8 +118,8 @@ export function avaliarSegurancaDados({
     }
     return {
       nivel: 'ok', acao: 'drive',
-      titulo: 'Dados protegidos no Drive',
-      msg: 'Cópia automática em dia.',
+      titulo: 'Cópia manual no Drive em dia',
+      msg: 'Cópia manual recente no Drive. O servidor continua sendo a verdade quando ligado.',
     }
   }
   if (manual <= 7) {

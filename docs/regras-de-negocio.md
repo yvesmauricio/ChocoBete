@@ -151,17 +151,14 @@ precisa ser atualizado na mesma entrega.
 - **PIN do Admin**: 4 a 6 dígitos, guardado só como hash **PBKDF2**
   com sal (150 mil iterações) — nunca o número. Hash antigo (SHA-256)
   migra automaticamente no primeiro desbloqueio correto. Cinco erros
-  seguidos travam por 30 segundos. O PIN é do negócio: viaja no
-  backup/sincronização (só o hash) e vale igual em todos os aparelhos
-  — decisão confirmada por Yves em 2026-12-30. Se ainda não existe
-  PIN, ele pode ser criado no próprio aparelho Vendedor (Área do
-  Admin › Definir PIN agora), sem trocar o tipo do aparelho; com PIN
-  existente, trocar continua exigindo o PIN atual/Admin. Criar, trocar
-  ou remover o PIN grava um carimbo (`atualizadoEm`) e sobe na hora pro
-  Drive; no merge do sync o PIN é atômico e **nunca regride**: sem base
-  de merge ou com os dois lados alterados, vale o registro inteiro com
-  o carimbo mais novo (a remoção é uma lápide com carimbo), nunca a
-  cópia antiga do outro aparelho nem sal/hash misturados.
+  seguidos travam por 30 segundos. Desde a etapa 4 o PIN é **trava
+  local de cada aparelho** (substitui a decisão de 2026-12-30 de PIN
+  igual em todos): cada celular tem o seu, o hash nunca sobe para o
+  servidor nem vai em backup, importar cópia antiga não troca o PIN
+  daqui e aparelho novo define o próprio. Se ainda não existe PIN
+  neste aparelho, ele pode ser criado no próprio aparelho Vendedor
+  (Área do Admin › Definir PIN agora), sem trocar o tipo do aparelho;
+  com PIN existente, trocar continua exigindo o PIN atual/Admin.
 - **Segredos fora do backup**: token do servidor (`ADMIN_TOKEN`) e
   perfil do aparelho ficam só no aparelho onde foram digitados — nunca
   vão para backup nem sincronização (`src/db.js`). Restaurar backup em

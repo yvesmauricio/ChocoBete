@@ -5,20 +5,14 @@ import { db, configGet, configSet, listarPedidosCardapio, exportarDados, importa
 import {
   isGoogleDriveBackupConfigured,
   isGoogleDriveBackupConnected,
-  salvarBackupNoDrive,
-  lerEstadoRemoto,
   restaurarBackupDoDriveComInfo,
   lerContaGoogleEmCache,
-  getContaGoogle,
-  lerUltimaContaGoogle,
 } from './services/googleDriveBackup.js'
-import { compararContaGoogle } from './modules/contaGoogle.js'
 import { normalizar, getMesRef, arredondar, arredondarCima, casasEstoque } from './utils.js'
 import { ABAS_RAIZ, ABAS_SEM_ANIMACAO_TELA } from './modules/navegacao.js'
 import { useConfirm } from './composables/useConfirm.js'
 import { suportaBackupLocalAutomatico, salvarBackupLocalAutomatico } from './services/localBackup.js'
-import { salvarSnapshot, listarSnapshots, lerSnapshot, apagarSnapshot, salvarBase, lerBase, assinaturaDeDados } from './services/safetyBackup.js'
-import { mesclar, igual } from './services/merge.js'
+import { salvarSnapshot, listarSnapshots, lerSnapshot, apagarSnapshot } from './services/safetyBackup.js'
 import { normalizarPerfis } from './store/perfis.js'
 import { ehAparelhoAdmin } from './store/aparelho.js'
 import {
@@ -32,7 +26,7 @@ import { criarBackup } from './store/backup.js'
 import { ehLotePedido, entregaDoLote } from './modules/producaoPedidos.js'
 import { receitaAfetaSite } from './modules/publicacaoPendente.js'
 import { avaliarSegurancaDados } from './modules/alertaBackup.js'
-import { estadoPilotoSync, sincronizarServidorSePiloto } from './services/syncServidor.js'
+import { estadoPilotoSync, sincronizarServidorSePiloto, restabelecerServidorAPartirDesteAparelho } from './services/syncServidor.js'
 import { aplicarMovimentoEstoque } from './modules/estoqueProducao.js'
 import { atualizarPedidoNoServidor } from './services/pedidosSite.js'
 
@@ -201,7 +195,7 @@ export const useStore = defineStore('choco', () => {
   const googleDriveConfigured = computed(() => googleDriveAvailable.value && googleDriveConnected.value)
 
   // ── Saúde do backup ───────────────────────
-  // Quando foi o último envio ao Drive (config 'sync_ts', salvo no banco) e a última
+  // Quando foi a última cópia manual no Drive (config 'sync_ts') e a última
   // exportação manual DESTE aparelho (localStorage — não entra no backup de propósito:
   // um .json baixado em outro aparelho não protege este).
   const MANUAL_TS_KEY = 'ChocoBete-backup-manual-ts'
@@ -227,7 +221,12 @@ export const useStore = defineStore('choco', () => {
         estadoPilotoSync(),
         db.fila_operacoes.where('estado').equals('pendente').first(),
       ])
-      estadoServidor.value = { ...piloto, filaMaisAntigaEm: maisAntiga?.criado_em || null }
+      const restauracaoManualPendente = await configGet('restauracao_manual_pendente', false)
+      estadoServidor.value = {
+        ...piloto, filaMaisAntigaEm: maisAntiga?.criado_em || null,
+        restauracaoManualPendente: !!restauracaoManualPendente,
+      }
+      hasLocalChanges.value = piloto.pendentes > 0 || !!restauracaoManualPendente
     } catch { estadoServidor.value = null }
   }
   function marcarBackupManual() {
@@ -260,6 +259,10 @@ export const useStore = defineStore('choco', () => {
   /** Botão que resolve o aviso, conforme a ação da regra única. */
   async function resolverSegurancaDados() {
     const acao = alertaBackup.value?.acao
+    if (acao === 'restabelecer') {
+      navegar('ajustes', { modo: 'backup', origem: 'aviso' })
+      return
+    }
     if (acao === 'conflitos' && estadoServidor.value?.papel === 'admin') {
       // Aviso cai direto na área de decisão (Ajustes → Dados e backup).
       navegar('ajustes', { modo: 'conflitos', origem: 'aviso' })
@@ -274,48 +277,36 @@ export const useStore = defineStore('choco', () => {
     await atualizarStatusBackup()
   }
 
-  // ── Sync automático ───────────────────────
+  // ── Sync com o servidor (etapa 4: fonte da verdade) ───────
   // 'idle' | 'syncing' | 'ok' | 'error' | 'conflict'
+  // O Drive NÃO sincroniza mais: exportar/importar é manual, com travas,
+  // em store/backup.js. Toda alteração vira operação na fila (db.js) e
+  // sobe para o servidor; delta/snapshot descem pelo mesmo caminho.
   const syncStatus = ref('idle')
   const hasLocalChanges = ref(false)
   // Sobe a cada vez que os dados do banco são TROCADOS por uma importação
-  // (baixar do Drive, restaurar). Telas que carregam dados uma vez só (ex.:
-  // Caderneta) observam isso pra recarregar.
+  // ou snapshot. Telas que carregam dados uma vez só (ex.: Caderneta)
+  // observam isso pra recarregar.
   const dadosVersao = ref(0)
 
-  // Contador de alterações locais. O envio ao Drive anota o valor de antes de
-  // exportar e só limpa a marca de "pendente" se o contador não andou durante
-  // o envio — senão uma edição feita no meio do upload ficava sem marca e só
-  // seria enviada na próxima alteração (ou perdida por um pull).
-  let mudancaSeq = 0
+  let _timerSyncServidor = null
+  let _syncServidorRodando = null
 
   /**
-   * Marca que existem alterações locais pendentes de sincronização.
-   * Chamado após toda mutação de dados.
-   *
-   * Além de marcar em memória, persiste no IndexedDB (chave 'sync_pending'):
-   * se o app fechar antes do envio, ao reabrir ele lembra que há algo
-   * pendente e não baixa do Drive por cima.
+   * Marca alteração local e agenda o envio ao servidor (debounce curto:
+   * rajada de edições vira um sync só). Sem login no servidor, só marca —
+   * a fila continua guardada e sobe quando entrar.
    */
   function agendarSync() {
     agendarBackupLocal()
-    if (!googleDriveConfigured.value) return
-    mudancaSeq++
-    if (!hasLocalChanges.value) configSet('sync_pending', true)
     hasLocalChanges.value = true
-    // Quando foi a última alteração aqui: desempata um mesmo campo editado nos
-    // dois aparelhos (vale o mais recente). No máx. uma gravação a cada 2 s.
-    const agora = Date.now()
-    if (agora - _ultimoCarimbo > 2000) {
-      _ultimoCarimbo = agora
-      configSet('sync_last_change', new Date(agora).toISOString())
-    }
+    configSet('sync_pending', true)
+    clearTimeout(_timerSyncServidor)
+    _timerSyncServidor = setTimeout(() => { syncImediato().catch(() => {}) }, 1200)
   }
-  let _ultimoCarimbo = 0
 
   // ── Backup automático em pasta local (File System Access) ──
-  // Antes, localBackup.js existia mas nada chamava salvarBackupLocalAutomatico.
-  // Agora toda alteração agenda uma gravação (no máximo uma a cada 30 s).
+  // Cópia local opcional no computador; não é transporte entre aparelhos.
   let _localTimer = null
   const LOCAL_BACKUP_ESPERA_MS = 30_000
   async function _gravarBackupLocal() {
@@ -337,258 +328,52 @@ export const useStore = defineStore('choco', () => {
     await _gravarBackupLocal()
   }
 
-  // ── Referência ao que está no Drive ────────
-  // `sync_remote_ts` = modifiedTime (relógio do Google) do arquivo no Drive
-  // na última vez que ESTE aparelho enviou ou baixou. Comparar com o valor
-  // atual do Drive diz, sem depender do relógio do celular, se outro aparelho
-  // salvou nesse meio-tempo. (Antes comparava com o relógio local, que andava
-  // alguns segundos atrás do Drive: o aparelho baixava o próprio backup.)
-  async function _remotoMudou(remoto) {
-    const ref = await configGet('sync_remote_ts', null)
-    if (ref) return remoto.modifiedTime !== ref
-    // Instalação anterior a esta versão (sem referência): cai no critério
-    // antigo, com 2 min de tolerância pra diferença de relógio.
-    const tsLocalStr = await configGet('sync_ts', null)
-    if (!tsLocalStr) return true
-    return new Date(remoto.modifiedTime).getTime() > new Date(tsLocalStr).getTime() + 120_000
-  }
-
-  /** O que passar em `verificarContra` ao enviar: o modifiedTime que vimos
-   *  por último; '' se há divergência já conhecida; undefined se não há
-   *  arquivo no Drive ainda. */
-  async function _baseParaEnvio() {
-    const ref = await configGet('sync_remote_ts', null)
-    if (ref) return ref
-    const remoto = await lerEstadoRemoto()
-    if (!remoto) return undefined
-    return (await _remotoMudou(remoto)) ? '' : remoto.modifiedTime
-  }
-
-  /** Registra que este aparelho e o Drive estão iguais agora: guarda a
-   *  referência do Drive e a BASE do próximo merge (`dadosBase` = exatamente o
-   *  que está nos dois lados). */
-  async function _registrarSyncOk(remoteTs, seq, dadosBase) {
-    const tsAgora = new Date().toISOString()
-    await configSet('sync_ts', tsAgora)
-    ultimoSyncTs.value = tsAgora
-    if (remoteTs) await configSet('sync_remote_ts', remoteTs)
-    if (dadosBase) await salvarBase(dadosBase)
-    if (seq === mudancaSeq) {
-      hasLocalChanges.value = false
-      await configSet('sync_pending', false)
-    }
-  }
-
-  async function _registrarSyncBaixado(remoteTs, dadosBase) {
-    const tsAgora = new Date().toISOString()
-    await configSet('sync_ts', tsAgora)
-    ultimoSyncTs.value = tsAgora
-    if (remoteTs) await configSet('sync_remote_ts', remoteTs)
-    if (dadosBase) await salvarBase(dadosBase)
-    hasLocalChanges.value = false
-    await configSet('sync_pending', false)
-  }
-
-  // ── Fila de envios ─────────────────────────
-  // Só um envio por vez; pedidos que chegam durante um envio viram UM envio
-  // extra depois. Sem isso, dois uploads concorrentes (a Bete dispara um por
-  // ação) podiam terminar fora de ordem e a foto mais velha sobrescrever a nova.
-  let _syncRodando = false
-  let _syncPediuDeNovo = false
-  let _resolvendoConflito = false
-  let _arquivarSempreNoProximo = false
-
-  // Devolve 'ok' | 'offline' | 'token' | 'error' | 'conflict' | 'enfileirado' | 'sem-drive'.
-  async function _executarSync({ manual = false, arquivarSempre = false } = {}) {
-    if (!googleDriveConfigured.value) return 'sem-drive'
-    if (arquivarSempre) _arquivarSempreNoProximo = true
-    // Com conflito aberto, envios automáticos esperam — só o toque manual
-    // (que abre a decisão) segue.
-    if (syncStatus.value === 'conflict' && !manual) return 'conflict'
-    if (_syncRodando) { _syncPediuDeNovo = true; return 'enfileirado' }
-
-    _syncRodando = true
-    let resultado = 'ok'
-    try {
-      do {
-        _syncPediuDeNovo = false
-        const arquivar = _arquivarSempreNoProximo
-        _arquivarSempreNoProximo = false
-        resultado = await _sincronizar({ arquivarSempre: arquivar })
-      } while (_syncPediuDeNovo && resultado === 'ok')
-    } finally {
-      _syncRodando = false
-    }
-    if (resultado === 'conflict') await resolverConflitoSync()
-    return resultado
-  }
-
-  const MARCA_MIGRACAO = { chave: '__legacy_migrated__', valor: true }
-  const comMarcaMigracao = (dados) => {
-    const cfg = Array.isArray(dados.config) ? dados.config : []
-    return cfg.some(r => r.chave === MARCA_MIGRACAO.chave) ? dados : { ...dados, config: [...cfg, { ...MARCA_MIGRACAO }] }
-  }
-
   /**
-   * Sincronização de duas vias com MERGE (Fase 2).
-   *
-   * 1. Lê o estado local e o do Drive.
-   * 2. Drive igual ao que este aparelho viu na última vez → só envia se houver
-   *    algo novo aqui.
-   * 3. Drive mudou (outro aparelho salvou) → baixa e faz o merge de 3 vias
-   *    (base = último ponto em comum, local, Drive): o trabalho dos dois
-   *    aparelhos é juntado, nada é descartado. O resultado é gravado aqui e
-   *    enviado ao Drive.
-   *
-   * Corridas: o merge só é aplicado se o banco local continua exatamente como
-   * foi lido (conferido DENTRO da transação de gravação); senão recomeça. O
-   * envio confere de novo o Drive logo antes de gravar. Depois de 4 voltas sem
-   * convergir, cai na decisão manual (resolverConflitoSync).
-   * Devolve 'ok' | 'offline' | 'token' | 'error' | 'conflict'.
+   * Sincroniza com o servidor agora (fila sobe em ordem, delta desce).
+   * Devolve o resumo, 'sem-servidor' sem login, ou 'error'/'offline'.
+   * Falha nunca apaga a fila: ela fica guardada para a próxima tentativa.
    */
-  async function _sincronizar({ arquivarSempre = false } = {}) {
-    // Trava anti-conta-errada: se a conta Google conectada é diferente da
-    // última usada neste aparelho, NÃO sincroniza (nem mescla, nem baixa
-    // por cima) até a pessoa conferir em Ajustes. Backup velho de outra
-    // conta não sobrescreve em silêncio.
-    try {
-      const conta = await getContaGoogle()
-      const divergencia = compararContaGoogle(conta, lerUltimaContaGoogle())
-      if (divergencia) {
-        contaGoogle.value = { ...conta, divergenteDe: divergencia.ultima }
-        syncStatus.value = 'conflict'
-        notify(
-          `Conta Google diferente da última usada (${divergencia.atual} × ${divergencia.ultima}). ` +
-          'Sincronização pausada para não sobrescrever — confira em Ajustes → Backup.',
-          'warning')
-        return 'conta-divergente'
-      }
-      if (conta) contaGoogle.value = conta
-    } catch { /* sem leitura da conta: segue o sync normal */ }
-    if (!navigator.onLine) {
-      syncStatus.value = 'idle'
-      return 'offline'
-    }
-    syncStatus.value = 'syncing'
-    try {
-      for (let volta = 0; volta < 4; volta++) {
-        const seq = mudancaSeq
-        const local = await exportarDados()
-        const remoto = await lerEstadoRemoto()
-
-        // Drive ainda vazio: sobe o que há aqui.
-        if (!remoto) {
-          const { modifiedTime } = await salvarBackupNoDrive(local, { arquivarSempre })
-          await _registrarSyncOk(modifiedTime, seq, local)
-          concluirSyncComAviso('Drive atualizado')
-          return 'ok'
-        }
-
-        let base = await lerBase()
-        const mudou = await _remotoMudou(remoto)
-
-        // Sem base mas em dia com o Drive e sem pendências (ex.: primeira vez
-        // depois da atualização do app): o estado atual É o ponto em comum.
-        if (!base && !mudou && !hasLocalChanges.value) {
-          await salvarBase(local)
-          base = { dados: local }
-        }
-        const localSujo = !base || !igual(local, base.dados)
-
-        if (!mudou) {
-          if (!localSujo) {
-            // Igual ao último ponto em comum (inclui "editou e desfez"): nada a enviar.
-            if (seq === mudancaSeq && hasLocalChanges.value) {
-              hasLocalChanges.value = false
-              await configSet('sync_pending', false)
-            }
-            syncStatus.value = 'idle'
-            return 'ok'
-          }
-          try {
-            const { modifiedTime } = await salvarBackupNoDrive(local, { verificarContra: remoto.modifiedTime, arquivarSempre })
-            await _registrarSyncOk(modifiedTime, seq, local)
-            concluirSyncComAviso('Drive atualizado')
-            return 'ok'
-          } catch (err) {
-            if (err?.message === 'CONFLICT') continue // alguém salvou nesse instante: refaz com o merge
-            throw err
-          }
-        }
-
-        // Drive mudou: baixa e junta.
-        const { backup: remotoDados, modifiedTime: remotoTs } = await restaurarBackupDoDriveComInfo()
-        const ultimaLocalMs = Date.parse(await configGet('sync_last_change', null) || '') || 0
-        const preferirLocal = ultimaLocalMs >= (Date.parse(remotoTs || remoto.modifiedTime) || 0)
-        const res = mesclar({ base: base?.dados || null, local, remote: remotoDados, preferirLocal })
-        const dadosMesclados = comMarcaMigracao(res.dados)
-
-        if (!res.igualAoLocal) {
-          // Há dados do outro aparelho entrando: guarda uma cópia antes (só
-          // quando este aparelho também tinha alterações suas — o merge de
-          // verdade; num simples "baixar" não há nada local a proteger).
-          // S5: sem cópia de segurança, o merge não sobrescreve nada.
-          if (localSujo && !(await _guardarSnapshot('antes de mesclar com o Drive'))) {
-            throw new Error('SNAPSHOT_FALHOU')
-          }
-          const assinatura = assinaturaDeDados(local)
-          try {
-            await importarDados(dadosMesclados, { guarda: (atual) => assinaturaDeDados(atual) === assinatura })
-          } catch (err) {
-            if (err?.message === 'LOCAL_MUDOU') continue // gravaram algo durante o merge: refaz
-            throw err
-          }
-          await _recarregarEstadoAposImport()
-          dadosVersao.value++
-        }
-
-        if (!res.igualAoRemoto) {
-          try {
-            const { modifiedTime } = await salvarBackupNoDrive(dadosMesclados, { verificarContra: remotoTs || remoto.modifiedTime, arquivarSempre })
-            await _registrarSyncOk(modifiedTime, seq, dadosMesclados)
-          } catch (err) {
-            if (err?.message === 'CONFLICT') continue
-            throw err
-          }
-        } else {
-          await _registrarSyncBaixado(remotoTs || remoto.modifiedTime, dadosMesclados)
-        }
-
-        if (!res.igualAoLocal && localSujo) {
-          concluirSyncComAviso(
-            res.resumo.conflitos
-              ? 'Alterações dos dois aparelhos foram juntadas (em itens editados dos dois lados vale o mais recente)'
-              : 'Alterações dos dois aparelhos foram juntadas',
-            { toast: true }
-          )
-        } else {
-          concluirSyncComAviso('Dados atualizados pelo Drive')
-        }
-        return 'ok'
-      }
-      // Não convergiu (mudanças simultâneas sem parar): decisão manual.
-      syncStatus.value = 'conflict'
-      return 'conflict'
-    } catch (err) {
-      // TOKEN_NEEDED: sessão expirada, aguarda próximo login explícito sem mostrar erro
-      if (err?.message === 'TOKEN_NEEDED') {
-        syncStatus.value = 'idle'
-        console.info('[sync] Token expirado, aguardando reconexão')
-        return 'token'
-      }
-      if (err?.message === 'OFFLINE') {
+  async function _sincronizarServidor({ manual = false } = {}) {
+    if (_syncServidorRodando) return _syncServidorRodando
+    _syncServidorRodando = (async () => {
+      const estado = await estadoPilotoSync().catch(() => null)
+      if (!estado?.logado) { syncStatus.value = 'idle'; return 'sem-servidor' }
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
         syncStatus.value = 'idle'
         return 'offline'
       }
-      if (err?.message === 'SNAPSHOT_FALHOU') {
+      syncStatus.value = 'syncing'
+      try {
+        const resumo = await sincronizarServidorSePiloto()
+        await atualizarStatusBackup()
+        syncStatus.value = resumo?.conflitos ? 'conflict' : 'ok'
+        setTimeout(() => { if (syncStatus.value === 'ok') syncStatus.value = 'idle' }, 4000)
+        return resumo
+      } catch (e) {
         syncStatus.value = 'error'
-        notify('Não foi possível guardar a cópia de segurança — sincronização interrompida e nada foi alterado.', 'error')
+        if (manual) notify(e.message || 'Falha ao sincronizar com o servidor. A fila continua guardada.', 'error')
         return 'error'
       }
-      console.error('[sync] Falha ao sincronizar com o Drive:', err)
-      syncStatus.value = 'error'
-      return 'error'
-    }
+    })().finally(() => { _syncServidorRodando = null })
+    return _syncServidorRodando
+  }
+
+  /** Sync ao abrir/voltar ao app: servidor, nunca Drive. */
+  async function iniciarSync() {
+    return _sincronizarServidor()
+  }
+
+  /** Consulta periódica: delta do servidor (outro aparelho salvou?). */
+  async function verificarServidorMudou() {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return false
+    const r = await _sincronizarServidor()
+    return !!r && r !== 'error' && r !== 'offline' && r !== 'sem-servidor'
+  }
+
+  /** Envio imediato ao servidor (sem debounce). */
+  async function syncImediato({ manual = false } = {}) {
+    clearTimeout(_timerSyncServidor)
+    return _sincronizarServidor({ manual })
   }
 
   /** Recarrega os arrays reativos a partir do IndexedDB sem precisar dar
@@ -681,6 +466,10 @@ export const useStore = defineStore('choco', () => {
       if (!alvoId) return { ok: false, erro: 'Nenhuma cópia local de segurança encontrada neste aparelho.' }
       const snap = await lerSnapshot(alvoId)
       if (!snap?.dados) return { ok: false, erro: 'Essa cópia não pôde ser lida.' }
+      const estadoSrv = await estadoPilotoSync().catch(() => null)
+      if (estadoSrv?.logado && estadoSrv.pendentes > 0) {
+        return { ok: false, erro: `Este aparelho ainda tem ${estadoSrv.pendentes} operação(ões) na fila. Sincronize com o servidor antes de restaurar uma cópia.` }
+      }
       // Mesma escolha/comparação das outras restaurações: Admin decide o
       // destino da Caderneta; cópia menor/mais antiga exige segunda
       // confirmação explícita. Cancelar não grava nada.
@@ -744,133 +533,57 @@ export const useStore = defineStore('choco', () => {
     await carregarSnapshotsSeguranca()
   }
 
-  /** Depois de substituir os dados por uma restauração manual (arquivo,
-   *  versão do histórico, cópia local): aquele conteúdo passa a ser a
-   *  verdade DESTE aparelho, então marca como pendente — assim o próximo
-   *  sync não baixa o Drive por cima — e, se o Drive está conectado, já envia
-   *  (arquivando sempre a versão que estava lá). */
+  /**
+   * Depois de uma importação manual (arquivo/Drive/cópia local): o
+   * conteúdo importado NÃO vira verdade sozinho. Se este aparelho é
+   * Admin logado no servidor, ele restabelece o servidor a partir daqui
+   * (registrado, com soft-delete do que não veio) — é a confirmação que
+   * a pessoa já deu nas travas da restauração. Sem Admin logado, fica a
+   * marca de pendência e o aviso: sincronizar normal não sobrescreve a
+   * importação, mas ela também não sobe até o Admin restabelecer ou
+   * restaurar o snapshot do servidor por cima.
+   */
   async function _aposRestauracaoManual() {
-    if (!googleDriveConfigured.value) return
-    mudancaSeq++
-    hasLocalChanges.value = true
-    await configSet('sync_pending', true)
-    await _executarSync({ manual: true, arquivarSempre: true })
+    const estado = await estadoPilotoSync().catch(() => null)
+    if (!estado?.logado) {
+      await configSet('restauracao_manual_pendente', false)
+      return { servidor: 'sem-login' }
+    }
+    if (estado.papel !== 'admin') {
+      await configSet('restauracao_manual_pendente', true)
+      await atualizarStatusBackup()
+      notify('Dados importados só neste aparelho. Para valerem no servidor, o Admin precisa restabelecer — ou restaure o snapshot do servidor.', 'warning', 6000)
+      return { servidor: 'pendente-admin' }
+    }
+    try {
+      const r = await restabelecerServidorAPartirDesteAparelho({
+        motivo: 'importação manual confirmada pelo Admin',
+      })
+      await configSet('restauracao_manual_pendente', false)
+      await atualizarStatusBackup()
+      return { servidor: 'restabelecido', ...r }
+    } catch (e) {
+      await configSet('restauracao_manual_pendente', true)
+      await atualizarStatusBackup()
+      notify(`Importado neste aparelho, mas o servidor não foi restabelecido: ${e.message || 'falha'}. Veja Ajustes → Dados e backup.`, 'error', 6000)
+      return { servidor: 'falhou' }
+    }
   }
 
-  function concluirSyncComAviso(message, { toast = false } = {}) {
-    syncStatus.value = 'ok'
-    if (toast) notify(message)
-    setTimeout(() => {
-      if (syncStatus.value === 'ok') syncStatus.value = 'idle'
-    }, 4000)
-  }
-
-  /** Baixa a versão do Drive e a aplica, guardando antes uma cópia local.
-   *  Devolve false se não conseguiu guardar a cópia (e então não aplica).
-   *  `jaBaixado` evita baixar duas vezes quando quem chamou já mostrou a
-   *  escolha da Caderneta com as contagens dessa versão. */
+  /** Importação manual da versão do Drive (nunca automática): guarda
+   *  cópia local antes, aplica com a escolha da Caderneta já feita e
+   *  fecha pelo _aposRestauracaoManual. */
   async function _aplicarVersaoDoDrive(motivoSnapshot, { manterCaderneta = false, jaBaixado = null } = {}) {
     const copiaOk = await _guardarSnapshot(motivoSnapshot)
     if (!copiaOk) return false
     const { backup, modifiedTime } = jaBaixado || await restaurarBackupDoDriveComInfo()
     await importarDados(backup, { manterCaderneta })
-    await _registrarSyncBaixado(modifiedTime, await exportarDados())
+    if (modifiedTime) await configSet('sync_remote_ts', modifiedTime)
+    await configSet('sync_ts', new Date().toISOString())
     await _recarregarEstadoAposImport()
     dadosVersao.value++
+    await _aposRestauracaoManual()
     return true
-  }
-
-  /** Decisão quando dois aparelhos alteraram os dados: nada é sobrescrito
-   *  sem a pessoa escolher, e as DUAS versões ficam guardadas de qualquer
-   *  jeito (a deste aparelho numa cópia local, a do Drive fixada no histórico). */
-  async function resolverConflitoSync() {
-    if (_resolvendoConflito) return
-    _resolvendoConflito = true
-    try {
-      // Um diálogo de escolha só (sem empilhar): tocar fora / "Decidir
-      // depois" não grava nada e o conflito segue pendente.
-      const escolhaConflito = await confirmarAcao.ask(
-        'Outro aparelho salvou alterações no Google Drive depois da última sincronização deste aparelho, e este aparelho também tem alterações que ainda não foram enviadas.\n\n• Usar a versão do Drive: as alterações deste aparelho ficam guardadas numa cópia de segurança (Ajustes → Backup), mas deixam de aparecer no app.\n\n• Enviar a versão deste aparelho: ela entra no Drive no lugar da que está lá; a versão do Drive fica guardada e fixada no histórico (Ajustes → Backup → Versões anteriores), mas as alterações do outro aparelho deixam de aparecer.',
-        { title: 'Dois aparelhos alteraram os dados', confirmLabel: 'Usar a versão do Drive', alternativaLabel: 'Enviar a versão deste aparelho', cancelLabel: 'Decidir depois', type: 'warning', icon: 'fas fa-code-compare' }
-      )
-      if (!escolhaConflito) {
-        syncStatus.value = 'conflict' // segue pendente; o ícone da nuvem reabre esta decisão
-        return
-      }
-      if (escolhaConflito === true) {
-        syncStatus.value = 'syncing'
-        try {
-          const ok = await _aplicarVersaoDoDrive('antes de baixar do Drive (conflito)')
-          if (!ok) {
-            syncStatus.value = 'conflict'
-            notify('Não foi possível guardar a cópia de segurança — nada foi alterado.', 'error')
-            return
-          }
-          concluirSyncComAviso('Dados atualizados pelo Drive', { toast: true })
-        } catch (err) {
-          console.error('[sync] Falha ao baixar do Drive no conflito:', err)
-          syncStatus.value = 'conflict'
-          notify('Não foi possível baixar do Drive. Nada foi alterado.', 'error')
-        }
-        return
-      }
-
-      syncStatus.value = 'syncing'
-      const seq = mudancaSeq
-      try {
-        const dados = await exportarDados()
-        const { modifiedTime } = await salvarBackupNoDrive(dados, { verificarContra: '', forcar: true })
-        await _registrarSyncOk(modifiedTime, seq, dados)
-        concluirSyncComAviso('Drive atualizado com a versão deste aparelho', { toast: true })
-      } catch (err) {
-        console.error('[sync] Falha ao enviar no conflito:', err)
-        syncStatus.value = 'conflict'
-        notify('Não foi possível enviar ao Drive agora.', 'error')
-      }
-    } finally {
-      _resolvendoConflito = false
-    }
-  }
-
-  /**
-   * Confere o Drive e sincroniza (baixa, junta e envia o que for preciso).
-   * Chamado ao abrir o app, ao entrar no perfil da Bete e ao voltar de outra
-   * aba/app. Não faz nada se não há diferença. Passa pela mesma fila dos
-   * envios, então nunca roda em paralelo com um.
-   */
-  async function iniciarSync() {
-    if (!googleDriveConfigured.value) return 'sem-drive'
-    return _executarSync()
-  }
-
-  /** Consulta leve (só a data do arquivo no Drive): se outro aparelho salvou, faz a sincronização.
-   *  Chamada de tempos em tempos pelo App enquanto está aberto, para mudanças de outros aparelhos
-   *  (ex.: pedido de balcão cancelado) aparecerem sem precisar sair e voltar ao app. */
-  async function verificarDriveMudou() {
-    if (!googleDriveConfigured.value || _syncRodando || !navigator.onLine) return false
-    if (syncStatus.value === 'conflict') return false
-    try {
-      const remoto = await lerEstadoRemoto()
-      if (!remoto || !(await _remotoMudou(remoto))) return false
-    } catch { return false }
-    await _executarSync()
-    return true
-  }
-
-  /**
-   * Envio imediato (sem debounce). Marca as alterações como pendentes antes
-   * de enviar — assim, se o envio falhar (offline, token), a marca fica e o
-   * próximo pull não baixa o Drive por cima.
-   * `manual: true` = toque da pessoa no ícone da nuvem (reabre a decisão se
-   * houver conflito).
-   */
-  async function syncImediato({ manual = false } = {}) {
-    agendarSync()
-    if (manual && syncStatus.value === 'conflict') {
-      await resolverConflitoSync()
-      return
-    }
-    await _executarSync({ manual })
   }
 
   const clean = (obj) => JSON.parse(JSON.stringify(obj))
@@ -1118,9 +831,8 @@ export const useStore = defineStore('choco', () => {
         configGet('sync_pending', false),
         configGet('publicacao_pendente', false)
       ])
-      // Restaura a marca de "mudança pendente" de uma sessão anterior —
-      // sem isso, fechar o app antes de sincronizar fazia o aviso sumir e
-      // o próximo pull do Drive podia sobrescrever essa mudança sem avisar.
+      // Restaura a marca de "mudança pendente" de uma sessão anterior:
+      // a fila offline continua existindo e precisa subir ao servidor.
       if (pendenteSalvo) hasLocalChanges.value = true
       if (publicacaoPendenteSalva) publicacaoPendente.value = true
       carregarSnapshotsSeguranca()
@@ -1185,7 +897,7 @@ export const useStore = defineStore('choco', () => {
       loading.value = false
     }
 
-    // Verifica se há dados mais recentes no Drive (sync entre dispositivos)
+    // Servidor é a verdade: sincroniza ao abrir (Drive nunca automático)
     iniciarSync()
     // Garante que a pasta de backup local (se configurada) tenha uma cópia atual
     agendarBackupLocal()
@@ -2766,11 +2478,11 @@ async function registrarProducaoFantasma(dados) {
     alertaBackup, segurancaDados, estadoServidor, resolverSegurancaDados, atualizarStatusBackup, infoBackupDrive, tamanhoDadosBytes, medirTamanhoDados, ultimoSyncTs,
     historicoDrive, carregandoHistoricoDrive, carregarHistoricoDrive, restaurarGoogleDriveVersao,
     snapshotsSeguranca, carregarSnapshotsSeguranca, restaurarSnapshotSeguranca, descartarSnapshotSeguranca,
-    resolverConflitoSync, dadosVersao, recarregarAposSyncServidor, salvarBackupLocalAgora,
+    dadosVersao, recarregarAposSyncServidor, salvarBackupLocalAgora,
     bancoVazio, recuperandoDados, suportaPastaBackupLocal,
     recuperarDeGoogleDrive, recuperarDaPastaLocal, recuperarDeArquivoLocal,
     conectarGoogleDrive, desconectarGoogleDrive, contaGoogle, carregarContaGoogle,
-    syncStatus, iniciarSync, syncImediato, agendarSync, verificarDriveMudou,
+    syncStatus, iniciarSync, syncImediato, agendarSync, verificarServidorMudou,
 
     // Analytics e Resumos
     resumoFinanceiroPorMes, totalRecebidoAnoAtual, relatorioMensalMei,
