@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { onRequestPost } from '../functions/api/pedido.js'
 import { onRequestGet as adminPedidos } from '../functions/api/admin/pedidos.js'
+import { onRequestPut as adminPedidoPut } from '../functions/api/admin/pedidos/[uuid].js'
 import { calcularPedido } from '../functions/_lib/preco.js'
 import { tokenValido } from '../functions/_lib/util.js'
 
@@ -51,10 +52,10 @@ function criarD1Falso() {
     }
     if (s.startsWith('INSERT OR IGNORE INTO pedidos')) {
       const [tenant_id, uuid, cardapio_id, origem, cliente_nome, cliente_telefone, recebimento,
-        subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos, ip_hash, dados, criado_em, atualizado_em] = params
+        subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos, ip_hash, dados, criado_em, atualizado_em, status] = params
       if (!estado.pedidos.some(p => p.uuid === uuid)) {
         estado.pedidos.push({ tenant_id, uuid, cardapio_id, origem, cliente_nome, cliente_telefone, recebimento,
-          subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos, ip_hash, dados, criado_em, atualizado_em, apagado_em: null, status: 'pendente' })
+          subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos, ip_hash, dados, criado_em, atualizado_em, apagado_em: null, status: status || 'pendente' })
       }
       return {}
     }
@@ -64,6 +65,17 @@ function criarD1Falso() {
         estado.pedido_itens.push({ tenant_id, pedido_uuid, item_uuid, nome, categoria, preco_centavos, qtd })
       }
       return {}
+    }
+    if (s.startsWith('UPDATE pedidos SET status = ?')) {
+      const campos = [...s.matchAll(/'\$\.(\w+)', \?/g)].map(m => m[1])
+      const pedido = estado.pedidos.find(p => p.tenant_id === params[params.length - 2] && p.uuid === params[params.length - 1] && p.apagado_em == null)
+      if (!pedido) return { meta: { changes: 0 } }
+      pedido.status = params[0]
+      const dados = JSON.parse(pedido.dados || '{}')
+      campos.forEach((k, i) => { dados[k] = params[1 + i] })
+      pedido.dados = JSON.stringify(dados)
+      pedido.atualizado_em = params[1 + campos.length]
+      return { meta: { changes: 1 } }
     }
     if (s.startsWith('DELETE FROM pedido_itens WHERE tenant_id')) {
       const [tenant_id, tenantPedidos, limite] = params
@@ -95,6 +107,7 @@ function criarD1Falso() {
         bind(...p) { params = p; return stmt },
         async first() { return executar(sql, params).first ?? null },
         async all() { return { results: executar(sql, params).results ?? [] } },
+        async run() { return executar(sql, params) },
         _rodar() { return executar(sql, params) },
       }
       return stmt
@@ -295,4 +308,37 @@ test('pedido de outro tenant não vaza: nem na listagem admin, nem no reenvio', 
   const dele = estado.pedidos.find(p => p.uuid === 'pedido-outro-tenant')
   assert.equal(dele.tenant_id, '2')
   assert.equal(dele.total_centavos, 99900)
+})
+
+test('pré-pedido sempre: WhatsApp direto grava pre_pedido com canal; confirmar e cancelar com motivo', async () => {
+  const { DB, estado } = criarD1Falso()
+  const env = { DB, ADMIN_TOKEN: TOKEN }
+  const r = await onRequestPost({ request: pedidoRequest(corpoBase({ canal: 'whatsapp', cliente_telefone: '' })), env })
+  const corpo = await r.json()
+  assert.equal(r.status, 200)
+  assert.equal(corpo.status, 'pre_pedido')
+  assert.equal(corpo.canal, 'whatsapp')
+  assert.equal(estado.pedidos[0].status, 'pre_pedido')
+  assert.equal(JSON.parse(estado.pedidos[0].dados).canal, 'whatsapp')
+  // custo nunca vai pro cliente: resposta só tem preço/total/pix
+  assert.doesNotMatch(JSON.stringify(corpo), /custo|margem|lucro/i)
+
+  const put = (dados) => adminPedidoPut({
+    request: new Request('https://loja.exemplo/api/admin/pedidos/pedido-uuid-0001', {
+      method: 'PUT', headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },
+      body: JSON.stringify(dados),
+    }), env, params: { uuid: 'pedido-uuid-0001' },
+  })
+  // Confirmar vira pendente com carimbo; transição seguinte não apaga o carimbo
+  assert.equal((await put({ status: 'pendente', confirmadoEm: '2027-01-01T20:00:00.000Z' })).status, 200)
+  assert.equal(estado.pedidos[0].status, 'pendente')
+  assert.equal((await put({ status: 'agendado', agendadoPara: '2027-01-03' })).status, 200)
+  assert.equal(JSON.parse(estado.pedidos[0].dados).confirmadoEm, '2027-01-01T20:00:00.000Z')
+  // Cancelar com motivo (chip + texto); motivo inventado é descartado
+  assert.equal((await put({ status: 'cancelado', canceladoEm: '2027-01-01T21:00:00.000Z', motivoCancelamento: 'preco', motivoCancelamentoTexto: 'achou caro' })).status, 200)
+  const dados = JSON.parse(estado.pedidos[0].dados)
+  assert.equal(dados.motivoCancelamento, 'preco')
+  assert.equal(dados.motivoCancelamentoTexto, 'achou caro')
+  assert.equal((await put({ status: 'pre_pedido', motivoCancelamento: 'inventado' })).status, 200)
+  assert.equal(JSON.parse(estado.pedidos[0].dados).motivoCancelamento, null)
 })

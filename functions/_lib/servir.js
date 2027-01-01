@@ -3,20 +3,20 @@
 //
 // Tema único: Morning Fold (src/assets/tokens.css no app; o cardápio
 // público espelha os tokens em src/assets/cardapio-publico.css, asset
-// /cardapio-publico-v12.css|js). Não há segundo tema.
+// /cardapio-publico-v13.css|js). Não há segundo tema.
 //
 // Compatibilidade: página antiga já publicada continua abrindo sem
 // republicar — referência a asset versionado antigo (v1–v10, removidos
 // do repo) ou ao tema antigo (/tema-atelier.css, removido) é reescrita
-// aqui para o v12, o único que existe; página sem asset nenhum recebe
-// o <link> do v12 depois do <style> inline, que prevalece sobre ele.
+// aqui para o v13, o único que existe; página sem asset nenhum recebe
+// o <link> do v13 depois do <style> inline, que prevalece sobre ele.
 // Os estáticos de reserva (public/pedido-diaadia.html e
 // pedido-festa.html) já foram regenerados no gerador atual.
 import { CSP_CARDAPIO } from './csp.js'
 import { TENANT_PADRAO } from './tenant.js'
 
-const LINK_ASSET = '<link rel="stylesheet" href="/cardapio-publico-v12.css">'
-const ASSET_ATUAL = 'v12'
+const LINK_ASSET = '<link rel="stylesheet" href="/cardapio-publico-v13.css">'
+const ASSET_ATUAL = 'v13'
 
 export function injetarTema(html) {
   // Asset antigo não existe mais no deploy: aponta pro atual (mesma

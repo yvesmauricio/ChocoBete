@@ -6,6 +6,18 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Pré-pedido sempre registrado.** Todo pedido do cardápio online nasce
+  **pré-pedido** no sistema, mesmo com **Pedido direto pelo WhatsApp**
+  ligado: o cliente cai na conversa com o nº do pré-pedido e a loja
+  confirma ou cancela em **Pedidos** (filtro Pré-pedidos, no topo da
+  lista). Cancelar pede motivo **opcional** em chips rápidos (Preço,
+  Prazo, Desistiu, Sem resposta, Outro) + detalhe livre — dá pra
+  cancelar sem dizer nada. O histórico mostra a origem (WhatsApp ×
+  sistema) e o motivo; pré-pedido não confirmado não entra no total a
+  entregar nem no a receber. Asset do cardápio público subiu pra v13:
+  depois de publicar, **republicar os cardápios uma vez** pra página
+  nova registrar o pré-pedido também no modo WhatsApp.
+
 - **Editar cardápio no perfil vendedor corrigido.** A tela não rolava
   (o corpo crescia além da tela e era cortado) e os botões flutuantes
   Publicar e tela cheia não apareciam. Agora a edição se contém em

@@ -50,9 +50,9 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
 
-# CSS/JS compartilhado das páginas públicas: só o asset atual (v12),
+# CSS/JS compartilhado das páginas públicas: só o asset atual (v13),
 # nome versionado, cache longo. Versões antigas foram removidas;
-# página antiga guardada no D1 é reescrita pra v12 em servir.js.
+# página antiga guardada no D1 é reescrita pra v13 em servir.js.
 
 # Fotos da capa /pedido e logotipo: arquivos estáveis, cache de 1 dia
 # (trocar a foto no repositório vale no máximo no dia seguinte; fotos
@@ -63,10 +63,10 @@
 /logo-chocobete.png
   Cache-Control: public, max-age=86400
 
-/cardapio-publico-v12.css
+/cardapio-publico-v13.css
   Cache-Control: public, max-age=31536000, immutable
 
-/cardapio-publico-v12.js
+/cardapio-publico-v13.js
   Cache-Control: public, max-age=31536000, immutable
 
 # ── Content-Security-Policy (CSP) ─────────────────────────────────────

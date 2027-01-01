@@ -1,4 +1,7 @@
 // POST /api/pedido — público. Recebe SÓ ids e quantidades; o servidor decide o preço.
+// Todo pedido online nasce PRÉ-PEDIDO (status 'pre_pedido'), aguardando a loja
+// confirmar no app — inclusive no modo WhatsApp direto (canal 'whatsapp'), em
+// que o cliente também cai na conversa. Confirmar/cancelar é decisão da loja.
 import { calcularPedido } from '../_lib/preco.js'
 import { montarPayloadPix } from '../_lib/pix.js'
 import { json, uuidOk, mesmaOrigem, lerJson, hashIp } from '../_lib/util.js'
@@ -14,7 +17,7 @@ const codigoDoPedido = (id) => String(id).slice(-6).toUpperCase()
 function resposta(config, id, v, extra = {}) {
   const codigo = codigoDoPedido(id)
   const payload = montarPayloadPix({ pix: config.pix, valorCentavos: v.sinal, txid: 'CB' + codigo })
-  return json({ ok: true, pedido_id: id, codigo, subtotal: v.subtotal, taxa: v.taxa, total: v.total, sinal: v.sinal,
+  return json({ ok: true, pedido_id: id, codigo, status: 'pre_pedido', subtotal: v.subtotal, taxa: v.taxa, total: v.total, sinal: v.sinal,
                 pix: payload ? { payload, valor: v.sinal } : null, ...extra })
 }
 
@@ -43,9 +46,9 @@ export async function onRequestPost({ request, env }) {
   const config = JSON.parse(cab.config || '{}')
 
   // Reenvio do MESMO pedido (clique duplo, rede ruim): devolve o que já existe, sem contar como spam
-  const ja = await env.DB.prepare('SELECT subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos FROM pedidos WHERE tenant_id = ? AND uuid = ?')
+  const ja = await env.DB.prepare('SELECT subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos, status FROM pedidos WHERE tenant_id = ? AND uuid = ?')
     .bind(TENANT_PADRAO, b.pedido_id).first()
-  if (ja) return resposta(config, b.pedido_id, { subtotal: ja.subtotal_centavos, taxa: ja.taxa_centavos, total: ja.total_centavos, sinal: ja.sinal_centavos }, { repetido: true })
+  if (ja) return resposta(config, b.pedido_id, { subtotal: ja.subtotal_centavos, taxa: ja.taxa_centavos, total: ja.total_centavos, sinal: ja.sinal_centavos }, { repetido: true, status: ja.status || 'pre_pedido' })
 
   // Limite de spam: por IP (anônimo) e global
   const [porIp, global] = await Promise.all([
@@ -72,7 +75,9 @@ export async function onRequestPost({ request, env }) {
   // telefone: só dígitos, 10 a 13 (DDD + número, com ou sem 55); fora disso guarda vazio em vez de lixo
   const digitos = String(b.cliente_telefone ?? '').replace(/\D/g, '')
   const telefone = digitos.length >= 10 && digitos.length <= 13 ? digitos : null
-  const extra = { obs: texto(b.obs, 500), endereco }
+  // Canal de entrada (histórico da loja): WhatsApp direto ou sistema.
+  const canal = b.canal === 'whatsapp' ? 'whatsapp' : 'sistema'
+  const extra = { obs: texto(b.obs, 500), endereco, canal }
   // Pedido e itens entram JUNTOS (uma transação): o app do dono nunca lê um pedido sem itens.
   // OR IGNORE: se dois envios do mesmo pedido_id chegarem ao mesmo tempo, o segundo não duplica nem falha.
   // Carimbo tirado AGORA (não no início da requisição): o app busca por atualizado_em > cursor, e um
@@ -82,14 +87,14 @@ export async function onRequestPost({ request, env }) {
     env.DB.prepare(
       `INSERT OR IGNORE INTO pedidos
          (tenant_id, uuid, cardapio_id, origem, cliente_nome, cliente_telefone, recebimento,
-          subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos, ip_hash, dados, criado_em, atualizado_em)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+          subtotal_centavos, taxa_centavos, total_centavos, sinal_centavos, ip_hash, dados, criado_em, atualizado_em, status)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
       .bind(TENANT_PADRAO, b.pedido_id, cardapioId, 'site', texto(b.cliente_nome, 80), telefone, recebimento,
-            r.subtotal, r.taxa, r.total, r.sinal, ipHash, JSON.stringify(extra), carimbo, carimbo),
+            r.subtotal, r.taxa, r.total, r.sinal, ipHash, JSON.stringify(extra), carimbo, carimbo, 'pre_pedido'),
     ...r.linhas.map(l => env.DB.prepare(
       `INSERT OR IGNORE INTO pedido_itens (tenant_id, pedido_uuid, item_uuid, nome, categoria, preco_centavos, qtd) VALUES (?,?,?,?,?,?,?)`)
       .bind(TENANT_PADRAO, b.pedido_id, l.uuid, l.nome, l.categoria, l.preco_centavos, l.qtd)),
   ])
 
-  return resposta(config, b.pedido_id, r)
+  return resposta(config, b.pedido_id, r, { canal })
 }

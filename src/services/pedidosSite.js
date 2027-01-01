@@ -50,7 +50,12 @@ export function pedidoSiteParaApp(p, itens) {
     valorPix: pedeSinal ? reais(p.sinal_centavos) : 0,
     valorRestante: pedeSinal ? reais(Number(p.total_centavos) - Number(p.sinal_centavos)) : 0,
     temFesta: p.cardapio_id === 'festa',
-    status: p.status || 'pendente',
+    // Pré-pedido aguardando confirmação da loja; canal diz por onde entrou.
+    status: p.status || 'pre_pedido',
+    canal: extra.canal === 'whatsapp' ? 'whatsapp' : 'sistema',
+    confirmadoEm: extra.confirmadoEm || null,
+    motivoCancelamento: extra.motivoCancelamento || null,
+    motivoCancelamentoTexto: extra.motivoCancelamentoTexto || null,
     agendadoPara: extra.agendadoPara || null,
     horaAgendada: extra.horaAgendada || null,
     entregueEm: extra.entregueEm || null,
@@ -119,6 +124,10 @@ export async function atualizarPedidoNoServidor(uuid, status, campos = {}) {
     const item = { uuid, status, agendadoPara: campos.agendadoPara || null, horaAgendada: campos.horaAgendada || null,
                   entregueEm: campos.entregueEm || null, canceladoEm: campos.canceladoEm || null }
     if (Object.prototype.hasOwnProperty.call(campos, 'producaoData')) item.producaoData = campos.producaoData || null
+    // Confirmação do pré-pedido e motivo do cancelamento viajam junto.
+    if (Object.prototype.hasOwnProperty.call(campos, 'confirmadoEm')) item.confirmadoEm = campos.confirmadoEm || null
+    if (Object.prototype.hasOwnProperty.call(campos, 'motivoCancelamento')) item.motivoCancelamento = campos.motivoCancelamento || null
+    if (Object.prototype.hasOwnProperty.call(campos, 'motivoCancelamentoTexto')) item.motivoCancelamentoTexto = campos.motivoCancelamentoTexto || null
     await configSet(CHAVE_FILA_STATUS, [...fila.filter(x => x.uuid !== uuid), item])
     const cfg = await carregarConfigD1()
     if (d1Configurado(cfg)) await descarregarFilaStatus(cfg)

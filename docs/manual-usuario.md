@@ -352,6 +352,16 @@ Pedido que chega pelo site já vem com o preço certo: quem decide o
 preço é o sistema, não o celular do cliente. Se o cliente enviar o
 mesmo pedido duas vezes, ele não duplica.
 
+Todo pedido online chega como **pré-pedido** aguardando você
+confirmar — inclusive quando o **Pedido direto pelo WhatsApp** está
+ligado (o cliente cai na conversa, mas o registro fica no sistema com
+o nº do pré-pedido). Em **Pedidos**, toque no pré-pedido e escolha
+**Confirmar pedido** (vira encomenda normal) ou **Cancelar**. Ao
+cancelar, o motivo é opcional: toque num chip rápido (Preço, Prazo,
+Desistiu, Sem resposta, Outro) e/ou escreva um detalhe, ou só
+confirme o cancelamento. No **Histórico** fica registrado que o
+cliente pediu pelo WhatsApp (ou pelo sistema), cancelou e por quê.
+
 ### Cardápio: montar e publicar
 
 O **Cardápio** é o que o cliente vê no link. São dois: **Dia a dia**

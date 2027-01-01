@@ -1,6 +1,6 @@
 /* JS compartilhado das páginas públicas de pedido (diaadia/festa).
    Fonte única: o gerador embute isto no modo balcão/arquivo e referencia
-   /cardapio-publico-v12.js nas páginas publicadas. Os dados (ITENS, NUMERO,
+   /cardapio-publico-v13.js nas páginas publicadas. Os dados (ITENS, NUMERO,
    CHAVE_PIX etc.) vêm de um <script> inline curto antes deste arquivo.
    Não editar a cópia em public/. */
     var qtds = ITENS.map(function () { return 0 });
@@ -1212,7 +1212,8 @@ if (typeof NOVO_FLUXO !== 'undefined' && NOVO_FLUXO) {
       RAPIDO.linhas = ls;
       var corpo = {
         cardapio_id: CARDAPIO_ID, pedido_id: RAPIDO.id, itens: itensApi, recebimento: RAPIDO.recebimento,
-        cliente_nome: nome, cliente_telefone: tel, endereco: enderecoTxt, total_visto: rTotais().total
+        cliente_nome: nome, cliente_telefone: tel, endereco: enderecoTxt, total_visto: rTotais().total,
+        canal: 'sistema'
       };
       if (RAPIDO.pagamento) corpo.obs = 'Pagamento: ' + NOME_PAGAMENTO[RAPIDO.pagamento];
       rEnviando(true);
@@ -1243,7 +1244,7 @@ if (typeof NOVO_FLUXO !== 'undefined' && NOVO_FLUXO) {
       rEl('ip-r-form').style.display = 'none';
       rEl('ip-r-ok').style.display = 'flex';
       EDITOR = null;
-      rEl('ip-r-ok-titulo').textContent = 'Pedido #' + d.codigo + ' registrado!';
+      rEl('ip-r-ok-titulo').textContent = 'Pré-pedido #' + d.codigo + ' registrado!';
       var sub;
       if (ehFesta) {
         sub = parcial ? 'Recebi seu pedido! Para reservar a data, envie o sinal pelo Pix abaixo e depois me mande o comprovante.'
@@ -1327,10 +1328,14 @@ if (typeof NOVO_FLUXO !== 'undefined' && NOVO_FLUXO) {
     }
 
     // ═══════════════════════════════════════════════════════════════════
-    // PEDIDO DIRETO — sem servidor. "Confirmar pedido" abre uma gaveta curta
-    // (itens editáveis, "Leve junto", nome opcional); o botão grande abre o
-    // WhatsApp da loja com o pedido já escrito. Entrega/retirada e pagamento
-    // se combinam na própria conversa.
+    // PEDIDO DIRETO — WhatsApp ligado, pré-pedido sempre registrado.
+    // "Confirmar pedido" abre uma gaveta curta (itens editáveis, "Leve
+    // junto", nome opcional); o botão grande grava o PRÉ-PEDIDO no sistema
+    // (API_PEDIDO, canal 'whatsapp') e só então abre o WhatsApp da loja com
+    // o pedido já escrito e o nº do pré-pedido. A loja confirma ou cancela
+    // no app; se não for pra frente, fica no histórico. Entrega/retirada e
+    // pagamento se combinam na própria conversa. Sem API (arquivo solto),
+    // abre o WhatsApp direto, como antes.
     // ═══════════════════════════════════════════════════════════════════
     function dTotal() {
       var total = 0, i;
@@ -1361,7 +1366,9 @@ if (typeof NOVO_FLUXO !== 'undefined' && NOVO_FLUXO) {
       EDITOR = null;
       document.getElementById('ip-d-overlay').style.display = 'none';
     }
+    var DIRETO = { id: null, assinatura: '', enviando: false };
     function enviarPedidoDireto() {
+      if (DIRETO.enviando) return;
       var linhas = [], total = 0, i;
       for (i = 0; i < ITENS.length; i++) {
         if (qtds[i] > 0) {
@@ -1384,11 +1391,35 @@ if (typeof NOVO_FLUXO !== 'undefined' && NOVO_FLUXO) {
       }
       var nome = document.getElementById('ip-d-nome').value.trim();
       if (nome) { try { localStorage.setItem('cb_cliente', JSON.stringify({ nome: nome })); } catch (e) {} }
-      var msg = 'Olá! ' + (nome ? 'Meu nome é ' + nome + '. ' : '') + 'Gostaria de fazer o seguinte pedido:\n\n' + linhas.join('\n') + '\n\nTotal: ' + fmtBRL(total);
-      msg += '\n\nPodemos combinar a entrega ou retirada e o pagamento por aqui? 😊';
-      var pol = politicaAtual();
-      if (pol) msg += '\n\n' + pol;
-      window.location.href = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(msg);
+      var abrirWhats = function (codigo) {
+        var msg = 'Olá! ' + (nome ? 'Meu nome é ' + nome + '. ' : '') + 'Gostaria de fazer o seguinte pedido' + (codigo ? ' (pré-pedido nº ' + codigo + ')' : '') + ':\n\n' + linhas.join('\n') + '\n\nTotal: ' + fmtBRL(total);
+        msg += '\n\nPodemos combinar a entrega ou retirada e o pagamento por aqui? 😊';
+        var pol = politicaAtual();
+        if (pol) msg += '\n\n' + pol;
+        window.location.href = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(msg);
+      };
+      // Sem servidor (arquivo solto) ou com kit montado (só balcão, o
+      // servidor não precifica kit): WhatsApp direto, sem registro.
+      if (!API_PEDIDO || kitsPedido.length) { abrirWhats(''); return; }
+      var itensApi = [];
+      for (i = 0; i < ITENS.length; i++) if (qtds[i] > 0) itensApi.push({ uuid: ITENS[i].uuid, qtd: qtds[i] });
+      if (!itensApi.length) { abrirWhats(''); return; }
+      var assinatura = JSON.stringify(itensApi);
+      if (!DIRETO.id || assinatura !== DIRETO.assinatura) { DIRETO.id = rNovoId(); DIRETO.assinatura = assinatura; }
+      var btn = document.getElementById('ip-d-enviar');
+      DIRETO.enviando = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Registrando…'; }
+      rPost({
+        cardapio_id: CARDAPIO_ID, pedido_id: DIRETO.id, itens: itensApi, recebimento: 'retirada',
+        cliente_nome: nome, cliente_telefone: '', endereco: '',
+        total_visto: Math.round(total * 100), canal: 'whatsapp'
+      }, function (err, status, d) {
+        DIRETO.enviando = false;
+        if (btn) { btn.disabled = false; dAtualizar(); }
+        // Registrado: a mensagem leva o nº. Se o servidor não respondeu, o
+        // cliente não perde o pedido: cai no WhatsApp do mesmo jeito.
+        abrirWhats(!err && status === 200 && d.ok ? d.codigo : '');
+      });
     }
     // ── Modo balcão: em vez de abrir o WhatsApp (não faz sentido quando é
     // você segurando o celular na frente do cliente), salva o pedido — com

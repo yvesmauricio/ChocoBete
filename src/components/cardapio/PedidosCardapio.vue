@@ -20,6 +20,7 @@
               </div>
               <div class="vc-kpi-pilulas">
                 <span class="vc-kpi-pilula"><i class="fas fa-clipboard-list"></i><b>{{ kpiPedidos.qtd }}</b> {{ kpiPedidos.qtd === 1 ? 'pedido' : 'pedidos' }}</span>
+                <span v-if="kpiPedidos.qtdPrePedidos > 0" class="vc-kpi-pilula"><i class="fas fa-hourglass-half"></i><b>{{ kpiPedidos.qtdPrePedidos }}</b> {{ kpiPedidos.qtdPrePedidos === 1 ? 'pré-pedido' : 'pré-pedidos' }} pra confirmar</span>
                 <span v-if="kpiPedidos.qtdSemData > 0" class="vc-kpi-pilula"><i class="fas fa-calendar-xmark"></i><b>{{ kpiPedidos.qtdSemData }}</b> sem data</span>
               </div>
             </div>
@@ -125,11 +126,11 @@
           <!-- Quem / situação -->
           <div class="pd-hero">
             <span class="vc-av pd-hero-av" :class="{ 'vc-av--pago': pedidoDetalhe.status === 'entregue', 'pd-av--atraso': pedidoAtrasado(pedidoDetalhe), 'pd-av--cancelado': pedidoDetalhe.status === 'cancelado' }">
-              <i class="fas" :class="pedidoDetalhe.status === 'entregue' ? 'fa-check' : pedidoDetalhe.status === 'cancelado' ? 'fa-ban' : pedidoDetalhe.origem === 'site' ? 'fa-globe' : 'fa-store'"></i>
+              <i :class="pedidoDetalhe.status === 'entregue' ? 'fas fa-check' : pedidoDetalhe.status === 'cancelado' ? 'fas fa-ban' : canalDoPedido(pedidoDetalhe) === 'whatsapp' ? 'fab fa-whatsapp' : pedidoDetalhe.origem === 'site' ? 'fas fa-globe' : 'fas fa-store'"></i>
             </span>
             <div class="pd-hero-txt">
               <b>{{ nomePedido(pedidoDetalhe) }}</b>
-              <span>{{ pedidoDetalhe.origem === 'site' ? 'Pedido do site' : 'Venda de balcão' }}</span>
+              <span>{{ rotuloOrigemPedido(pedidoDetalhe) }}</span>
             </div>
             <span class="pd-chip pd-chip--grande" :class="'is-' + (pedidoAtrasado(pedidoDetalhe) ? 'atrasado' : pedidoDetalhe.status)">{{ rotuloStatusPedido(pedidoDetalhe) }}</span>
           </div>
@@ -170,6 +171,12 @@
             </div>
             <div v-if="pedidoDetalhe.status === 'cancelado' && pedidoDetalhe.canceladoEm" class="pd-linha">
               <span>Cancelado em</span><b>{{ formatarDataHoraISO(pedidoDetalhe.canceladoEm) }}</b>
+            </div>
+            <div v-if="pedidoDetalhe.status === 'cancelado' && rotuloMotivoCancelamento(pedidoDetalhe)" class="pd-linha">
+              <span>Motivo</span><b>{{ rotuloMotivoCancelamento(pedidoDetalhe) }}</b>
+            </div>
+            <div v-if="pedidoDetalhe.confirmadoEm" class="pd-linha">
+              <span>Confirmado em</span><b>{{ formatarDataHoraISO(pedidoDetalhe.confirmadoEm) }}</b>
             </div>
           </div>
 
@@ -249,7 +256,7 @@
           </div>
 
           <!-- Entrega junto: acréscimos do mesmo cliente saem numa entrega só -->
-          <div v-if="grupoDetalhe.length > 1 || candidatosJuntar.length" class="pd-card pd-junto">
+          <div v-if="!ehPrePedido(pedidoDetalhe) && (grupoDetalhe.length > 1 || candidatosJuntar.length)" class="pd-card pd-junto">
             <div class="pd-card-tit"><i class="fas fa-link"></i> Entrega junto</div>
             <template v-if="grupoDetalhe.length > 1">
               <div v-for="m in grupoDetalhe" :key="m.uuid" class="pd-linha">
@@ -266,9 +273,23 @@
             </template>
           </div>
 
+          <!-- Editor: cancelar com motivo opcional (chip rápido e/ou texto) -->
+          <div v-if="cancelandoPedido === pedidoDetalhe.uuid" id="pd-editor-pedido" class="pd-card pd-editor">
+            <div class="pd-card-tit"><i class="fas fa-ban"></i> Cancelar {{ ehPrePedido(pedidoDetalhe) ? 'pré-pedido' : 'pedido' }}</div>
+            <p class="pd-vazio pd-prod-nota">Fica no histórico{{ canalDoPedido(pedidoDetalhe) ? ' como pedido pelo ' + (canalDoPedido(pedidoDetalhe) === 'whatsapp' ? 'WhatsApp' : 'sistema') + ' que não foi pra frente' : '' }}. Motivo é opcional — só pra você enxergar o padrão depois.</p>
+            <div class="pd-motivos" role="radiogroup" aria-label="Motivo do cancelamento (opcional)">
+              <button v-for="m in MOTIVOS_CANCELAMENTO" :key="m.id" type="button" role="radio" class="pd-motivo-chip"
+                :aria-checked="motivoCancelamentoSel === m.id" :class="{ sel: motivoCancelamentoSel === m.id }"
+                @click="motivoCancelamentoSel = motivoCancelamentoSel === m.id ? '' : m.id">{{ m.rotulo }}</button>
+            </div>
+            <label class="pd-motivo-texto"><span>Detalhe (opcional)</span>
+              <input type="text" maxlength="200" v-model="motivoCancelamentoTexto" placeholder="Ex.: achou caro, queria pra hoje...">
+            </label>
+          </div>
+
           <!-- Editor: combinar data -->
           <!-- Produção: véspera (ou o próprio dia, se a entrega é hoje), somando todos os pedidos do mesmo dia -->
-          <div v-if="pedidoEmAberto(pedidoDetalhe)" class="pd-card">
+          <div v-if="pedidoEmAberto(pedidoDetalhe) && !ehPrePedido(pedidoDetalhe)" class="pd-card">
             <button type="button" class="pd-prod-cab" :aria-expanded="producaoAberta" @click="producaoAberta = !producaoAberta">
               <i class="fas fa-fire-burner"></i> <span>Produção</span>
               <em>{{ resumoProducao }}</em>
@@ -358,7 +379,11 @@
              (combinar data → marcar pronto → entregar, conforme o estado). Com um
              editor aberto, o rodapé vira o confirmar/cancelar dele. -->
         <div class="pd-rodape">
-          <template v-if="pedidoAgendando === pedidoDetalhe.uuid">
+          <template v-if="cancelandoPedido === pedidoDetalhe.uuid">
+            <button type="button" class="cp-acao pd-rodape-btn pd-rodape-btn--principal pd-rodape-btn--perigo" @click="confirmarCancelamento(pedidoDetalhe)"><i class="fas fa-ban" aria-hidden="true"></i> Cancelar {{ ehPrePedido(pedidoDetalhe) ? 'pré-pedido' : 'pedido' }}</button>
+            <button type="button" class="cp-acao pd-rodape-btn pd-rodape-btn--cancelar" @click="fecharCancelamento">Manter</button>
+          </template>
+          <template v-else-if="pedidoAgendando === pedidoDetalhe.uuid">
             <button type="button" class="cp-acao cp-acao--principal pd-rodape-btn pd-rodape-btn--principal" :disabled="!dataAgendamentoEdicao" @click="confirmarAgendamento(pedidoDetalhe)"><i class="fas fa-check" aria-hidden="true"></i> Confirmar data</button>
             <button type="button" class="cp-acao pd-rodape-btn pd-rodape-btn--cancelar" @click="cancelarEdicaoAgendamento">Cancelar</button>
           </template>
@@ -370,7 +395,10 @@
             <button type="button" class="cp-acao cp-acao--principal pd-rodape-btn pd-rodape-btn--principal" @click="acaoDoPedido(acaoPrincipal(pedidoDetalhe).id)">
               <i :class="acaoPrincipal(pedidoDetalhe).icone" aria-hidden="true"></i> {{ acaoPrincipal(pedidoDetalhe).rotulo }}
             </button>
-            <button v-if="pedidoEmAberto(pedidoDetalhe) && acaoPrincipal(pedidoDetalhe).id !== 'entregar'" type="button" class="cp-acao pd-rodape-btn" @click="iniciarEntrega(pedidoDetalhe)">
+            <button v-if="ehPrePedido(pedidoDetalhe)" type="button" class="cp-acao pd-rodape-btn" @click="iniciarCancelamento(pedidoDetalhe)">
+              <i class="fas fa-ban" aria-hidden="true"></i> Cancelar
+            </button>
+            <button v-else-if="pedidoEmAberto(pedidoDetalhe) && acaoPrincipal(pedidoDetalhe).id !== 'entregar'" type="button" class="cp-acao pd-rodape-btn" @click="iniciarEntrega(pedidoDetalhe)">
               <i class="fas fa-circle-check" aria-hidden="true"></i> {{ rotuloEntregar(pedidoDetalhe) }}
             </button>
             <button type="button" class="cp-acao pd-rodape-btn pd-rodape-btn--mais" aria-haspopup="dialog" aria-label="Mais ações" @click="menuPedido = true">
@@ -407,6 +435,7 @@ import { estadoPagamento, fiadoQuitado, fiadoAberto, registroDestinoRecebido, de
 import { montarSnapshotCustoPedido } from '../../modules/snapshotCustoPedido.js'
 import { zerarTaxaComplemento, restaurarTaxaComplemento } from '../../modules/entregaConjunta.js'
 import { gerarImagemComprovante } from '../../modules/comprovante.js'
+import { MOTIVOS_CANCELAMENTO, ehPrePedido, canalDoPedido, rotuloOrigemPedido, rotuloMotivoCancelamento, normalizarMotivoCancelamento, statusAoConfirmar } from '../../modules/prePedido.js'
 import { carregarKits, custoFixoKit, quebraPrecoKit } from '../../modules/kitsMontaveis.js'
 import { useConfirm } from '../../composables/useConfirm.js'
 import { useVoltarAndroid } from '../../composables/useVoltarAndroid.js'
@@ -550,7 +579,8 @@ function avisarPedido(msg) { s.notify?.(msg, 'success', 2000) }
 // ── Agendamento e entrega do pedido do balcão ──
 // A data aqui é o COMBINADO COM O CLIENTE; a produção é outra coisa (aba Produção).
 // Status possíveis:
-//   'pendente'  → ainda sem data combinada
+//   'pre_pedido' → pedido online aguardando a loja confirmar (WhatsApp ou sistema)
+//   'pendente'  → confirmado, ainda sem data combinada
 //   'agendado'  → tem data (e opcionalmente hora) combinada com o cliente
 //   'pronto'    → o produto já foi feito (lote concluído em Produção, produção da Cozinha ou marcado à mão).
 //                 Mudar a data ou limpá-la NÃO mexe na produção feita nem no estoque.
@@ -665,16 +695,34 @@ async function marcarEntregue(pedido, entregueEm = new Date().toISOString()) {
   sincronizarDepois(true)
 }
 
+// Confirma o pré-pedido online: vira pedido normal (pendente, ou agendado
+// se já tinha data) e entra no fluxo de produção/entrega.
+async function confirmarPrePedido(pedido) {
+  const confirmadoEm = new Date().toISOString()
+  const novoStatus = statusAoConfirmar(pedido)
+  pedido.status = novoStatus // otimista
+  pedido.confirmadoEm = confirmadoEm
+  await atualizarStatusPedidoCardapio(pedido.uuid, novoStatus, { confirmadoEm })
+  if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, novoStatus, pedido)
+  sincronizarDepois(true)
+  avisarPedido('Pré-pedido confirmado.')
+  if (pedido.agendadoPara) await atualizarProducaoNaCozinha(pedido.agendadoPara)
+}
+
 // Reabre um pedido marcado como entregue por engano — volta pra "agendado"
 // se já tinha data combinada, senão volta pra "pendente".
 async function reabrirPedido(pedido) {
   // Já foi produzido (lote ou marcado pronto)? Reabrir devolve para "Pronto", sem mexer na produção.
   const estavaPronto = !!pedido.producaoData || !!pedido.prontoEm
-  const novoStatus = estavaPronto ? 'pronto' : (pedido.agendadoPara ? 'agendado' : 'pendente')
+  // Pré-pedido cancelado e nunca confirmado volta a ser pré-pedido.
+  const eraPrePedido = pedido.status === 'cancelado' && !pedido.confirmadoEm && !!canalDoPedido(pedido)
+  const novoStatus = eraPrePedido ? 'pre_pedido' : estavaPronto ? 'pronto' : (pedido.agendadoPara ? 'agendado' : 'pendente')
   pedido.status = novoStatus // otimista
   pedido.entregueEm = null
   pedido.canceladoEm = null
-  await atualizarStatusPedidoCardapio(pedido.uuid, novoStatus, { entregueEm: null, canceladoEm: null })
+  pedido.motivoCancelamento = null
+  pedido.motivoCancelamentoTexto = null
+  await atualizarStatusPedidoCardapio(pedido.uuid, novoStatus, { entregueEm: null, canceladoEm: null, motivoCancelamento: null, motivoCancelamentoTexto: null })
   if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, novoStatus, pedido)
   sincronizarDepois(true)
   avisarPedido('Pedido reaberto.')
@@ -729,6 +777,7 @@ async function salvarEdicao(pedido, campos) {
 // já está pronto → entregar/retirado (reabrir no histórico). "Ver produção"
 // continua no cartão Produção da folha e em Mais ações.
 function acaoPrincipal(p) {
+  if (ehPrePedido(p)) return { id: 'confirmar', rotulo: 'Confirmar pedido', icone: 'fas fa-check' }
   if (p.status === 'entregue' || p.status === 'cancelado') return { id: 'reabrir', rotulo: 'Reabrir pedido', icone: 'fas fa-rotate-left' }
   if (p.status === 'pronto') return { id: 'entregar', rotulo: rotuloEntregar(p), icone: 'fas fa-circle-check' }
   if (!p.agendadoPara) return { id: 'agendar', rotulo: 'Combinar data', icone: 'fas fa-calendar-plus' }
@@ -737,6 +786,12 @@ function acaoPrincipal(p) {
 function acoesDoPedido(p) {
   const aberto = p.status !== 'entregue' && p.status !== 'cancelado'
   const item = (id, rotulo, icone, perigo) => ({ id, rotulo, icone, perigo })
+  if (ehPrePedido(p)) return [
+    item('confirmar', 'Confirmar pedido', 'fas fa-check'),
+    item('resumo', 'Enviar resumo pra cliente confirmar', 'fab fa-whatsapp'),
+    item('cancelar', 'Cancelar pré-pedido (fica no histórico)', 'fas fa-ban', true),
+    item('excluir', 'Excluir (apaga de vez)', 'fas fa-trash', true),
+  ]
   return [
     aberto && item('editar', 'Editar pedido', 'fas fa-pen-to-square'),
     aberto && item('resumo', 'Enviar resumo pra cliente confirmar', 'fab fa-whatsapp'),
@@ -756,6 +811,7 @@ function acaoDoPedido(id) {
   const p = pedidoDetalhe.value
   if (!p) return
   const acoes = {
+    confirmar: () => confirmarPrePedido(p),
     editar: () => { editandoPedido.value = true },
     entregar: () => iniciarEntrega(p),
     corrigirEntrega: () => iniciarEntrega(p, true),
@@ -764,7 +820,7 @@ function acaoDoPedido(id) {
     pronto: () => marcarPronto(p),
     desfazerPronto: () => desfazerPronto(p),
     reabrir: () => reabrirPedido(p),
-    cancelar: () => cancelarPedido(p),
+    cancelar: () => iniciarCancelamento(p),
     excluir: () => removerPedido(p),
     resumo: () => window.open(linkNotaPedido(p), '_blank', 'noopener'),
     comprovante: () => enviarComprovante(p),
@@ -782,15 +838,34 @@ function temFiadoAberto(p) {
   return true
 }
 
-async function cancelarPedido(pedido) {
+// Cancelar abre o editor de motivo (opcional) na própria folha; o rodapé
+// confirma. Sem motivo nenhum também cancela — nada de engessar.
+const cancelandoPedido = ref(null)
+const motivoCancelamentoSel = ref('')
+const motivoCancelamentoTexto = ref('')
+function iniciarCancelamento(pedido) {
+  if (temFiadoAberto(pedido)) return
+  cancelandoPedido.value = pedido.uuid
+  motivoCancelamentoSel.value = ''
+  motivoCancelamentoTexto.value = ''
+  rolarAteEditorPedido()
+}
+function fecharCancelamento() {
+  cancelandoPedido.value = null
+  motivoCancelamentoSel.value = ''
+  motivoCancelamentoTexto.value = ''
+}
+async function confirmarCancelamento(pedido) {
   if (temFiadoAberto(pedido)) return
   const fiado = fiadosPorPedido.value[pedido.uuid]
   const recebido = estadoPagamento(pedido, fiado).recebido
-  const avisoPronto = pedido.status === 'pronto' ? '\n\nO pedido já está pronto: o produto continua feito e vira sobra (venda avulsa, doação ou perda).' : ''
-  const avisoRecebido = recebido > 0 ? `\n\nJá foram recebidos ${R$(recebido)}${fiadoQuitado(fiado) ? ' (fiado quitado — o histórico fica na Caderneta)' : ''}.` : ''
-  const ok = await confirmar.ask(`Cancelar o pedido ${pedido.codigo ? `nº ${pedido.codigo}` : ''} de ${nomeDoCliente(pedido) || 'cliente'}? Ele continua no histórico.${avisoPronto}${avisoRecebido}`,
-    { title: 'Cancelar pedido', confirmLabel: 'Cancelar pedido', cancelLabel: 'Manter' })
-  if (!ok) return
+  if (pedido.status === 'pronto' || recebido > 0) {
+    const avisoPronto = pedido.status === 'pronto' ? '\n\nO pedido já está pronto: o produto continua feito e vira sobra (venda avulsa, doação ou perda).' : ''
+    const avisoRecebido = recebido > 0 ? `\n\nJá foram recebidos ${R$(recebido)}${fiadoQuitado(fiado) ? ' (fiado quitado — o histórico fica na Caderneta)' : ''}.` : ''
+    const ok = await confirmar.ask(`Cancelar o pedido ${pedido.codigo ? `nº ${pedido.codigo}` : ''} de ${nomeDoCliente(pedido) || 'cliente'}? Ele continua no histórico.${avisoPronto}${avisoRecebido}`,
+      { title: 'Cancelar pedido', confirmLabel: 'Cancelar pedido', cancelLabel: 'Manter' })
+    if (!ok) return
+  }
   // Destino do valor recebido: só registro aditivo no pedido, sem mexer no fiado.
   let destino = 'sem_recebimento'
   if (recebido > 0) {
@@ -801,11 +876,15 @@ async function cancelarPedido(pedido) {
   }
   const canceladoEm = new Date().toISOString()
   const cancelamentoDestino = registroDestinoRecebido(pedido, fiado, destino, canceladoEm)
+  const motivo = normalizarMotivoCancelamento({ motivo: motivoCancelamentoSel.value, texto: motivoCancelamentoTexto.value })
   pedido.status = 'cancelado'
   pedido.canceladoEm = canceladoEm
   pedido.cancelamentoDestino = cancelamentoDestino
-  await atualizarStatusPedidoCardapio(pedido.uuid, 'cancelado', { canceladoEm, cancelamentoDestino })
+  pedido.motivoCancelamento = motivo.motivoCancelamento
+  pedido.motivoCancelamentoTexto = motivo.motivoCancelamentoTexto
+  await atualizarStatusPedidoCardapio(pedido.uuid, 'cancelado', { canceladoEm, cancelamentoDestino, ...motivo })
   if (pedido.origem === 'site') atualizarPedidoNoServidor(pedido.uuid, 'cancelado', pedido)
+  fecharCancelamento()
   sincronizarDepois(true)
   avisarPedido('Pedido cancelado.')
   await atualizarProducaoNaCozinha(pedido.agendadoPara)
@@ -856,11 +935,12 @@ const soma = (l) => l.reduce((t, p) => t + pedidoTotal(p), 0)
 
 const kpiPedidos = computed(() => {
   const hj = hojeISO()
-  const abertos = pedidosSalvos.value.filter(pedidoEmAberto)
+  const abertos = pedidosSalvos.value.filter(p => pedidoEmAberto(p) && !ehPrePedido(p))
   const atrasados = abertos.filter(pedidoAtrasado)
   const hoje = abertos.filter(p => (p.status === 'agendado' || p.status === 'pronto') && p.agendadoPara === hj)
   return {
     total: soma(abertos), qtd: abertos.length,
+    qtdPrePedidos: pedidosSalvos.value.filter(ehPrePedido).length,
     qtdSemData: abertos.filter(p => p.status === 'pendente').length,
     totalAtrasados: soma(atrasados), qtdAtrasados: atrasados.length,
     totalHoje: soma(hoje), qtdHoje: hoje.length
@@ -874,7 +954,7 @@ const casaPedido = (p) => !termoPedidos.value || normalizar([
 
 // A entregar: agendados primeiro (data mais próxima/atrasada no topo), depois os sem data (mais recentes primeiro).
 const pedidosAbertosOrdenados = computed(() => {
-  const chave = (p) => ['agendado', 'pronto'].includes(p.status) && p.agendadoPara ? `0${p.agendadoPara || ''}${p.horaAgendada || '00:00'}` : null
+  const chave = (p) => ehPrePedido(p) ? `-1${p.criadoEm || ''}` : ['agendado', 'pronto'].includes(p.status) && p.agendadoPara ? `0${p.agendadoPara || ''}${p.horaAgendada || '00:00'}` : null
   return pedidosSalvos.value.filter(pedidoEmAberto).sort((a, b) => {
     const ka = chave(a), kb = chave(b)
     if (ka && kb) return ka.localeCompare(kb)
@@ -884,7 +964,7 @@ const pedidosAbertosOrdenados = computed(() => {
   })
 })
 const pedidosOrdenados = computed(() => abaPedidos.value === 'historico'
-  ? [...pedidosSalvos.value].sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)))
+  ? pedidosSalvos.value.filter(p => !pedidoEmAberto(p)).sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)))
   : pedidosAbertosOrdenados.value)
 
 const pedidosFiltrados = computed(() => {
@@ -894,7 +974,7 @@ const pedidosFiltrados = computed(() => {
     if (!casaPedido(p)) return false
     if (sel === 'todos') return true
     if (hist) return sel === 'entregues' ? p.status === 'entregue' : p.status === 'cancelado'
-    return sel === 'agendados' ? p.status === 'agendado' : sel === 'prontos' ? p.status === 'pronto' : p.status === 'pendente'
+    return sel === 'pre_pedidos' ? ehPrePedido(p) : sel === 'agendados' ? p.status === 'agendado' : sel === 'prontos' ? p.status === 'pronto' : p.status === 'pendente'
   })
   return termoPedidos.value ? lista : lista.slice(0, LIMITE_PEDIDOS)
 })
@@ -909,6 +989,7 @@ const filtrosListaPedidos = computed(() => {
   const ab = t.filter(pedidoEmAberto)
   return [
     { id: 'todos',     nome: 'Todos',     n: ab.length },
+    { id: 'pre_pedidos', nome: 'Pré-pedidos', n: ab.filter(ehPrePedido).length },
     { id: 'semdata',   nome: 'Sem data',  n: ab.filter(p => p.status === 'pendente').length },
     { id: 'prontos',   nome: 'Prontos',   n: ab.filter(p => p.status === 'pronto').length },
     { id: 'agendados', nome: 'Agendados', n: ab.filter(p => p.status === 'agendado').length }
@@ -939,6 +1020,7 @@ function quandoPedido(p) {
     if (d && !Number.isNaN(d.getTime())) return `${p.status === 'entregue' ? (isEntrega(p) ? 'Entregue' : 'Retirado') : 'Cancelado'} ${d.toLocaleDateString('pt-BR')}`
     return p.status === 'entregue' ? 'Entregue' : 'Cancelado'
   }
+  if (ehPrePedido(p)) return rotuloOrigemPedido(p)
   if (!p.agendadoPara) return 'Sem data combinada'
   return dataCurtaPedido(p.agendadoPara) + (p.horaAgendada ? ` • ${p.horaAgendada}` : '')
 }
@@ -952,7 +1034,7 @@ function detalheRapidoPedido(p) {
   return [fim, taxa].filter(Boolean).join(' • ') || 'Entrega'
 }
 function rotuloPagamentoLista(p) {
-  if (p.status === 'cancelado') return ''
+  if (p.status === 'cancelado' || ehPrePedido(p)) return ''
   const e = estadoPagamento(p, fiadosPorPedido.value[p.uuid])
   return { pago: 'Pago', receber: `Receber ${R$(e.falta)}`, fiado: `Fiado ${R$(e.falta)}`, indefinido: '' }[e.id]
 }
@@ -973,7 +1055,7 @@ function infoCardPedido(p) {
 const nomePedido = (p) => nomeDoCliente(p) || (p.origem === 'site' ? 'Pedido do site' : 'Venda de balcão')
 function rotuloStatusPedido(p) {
   if (pedidoAtrasado(p)) return p.status === 'pronto' ? 'Pronto · atrasado' : 'Atrasado'
-  return p.status === 'pronto' ? 'Pronto' : p.status === 'agendado' ? 'Agendado' : p.status === 'entregue' ? 'Entregue' : p.status === 'cancelado' ? 'Cancelado' : 'Sem data'
+  return ehPrePedido(p) ? 'Pré-pedido' : p.status === 'pronto' ? 'Pronto' : p.status === 'agendado' ? 'Agendado' : p.status === 'entregue' ? 'Entregue' : p.status === 'cancelado' ? 'Cancelado' : 'Sem data'
 }
 
 // ── Entrega conjunta: mais de um pedido do mesmo cliente na mesma entrega ──
@@ -1093,7 +1175,7 @@ function notaPronto(p) {
 // A folha lê o pedido da lista (não uma cópia): marcar entregue/agendar atualiza na hora; se for removido, fecha sozinha.
 const pedidoDetalhe = computed(() => pedidosSalvos.value.find(p => p.uuid === pedidoDetalheUuid.value) || null)
 function abrirPedidoDetalhe(p) { editandoPedido.value = false; custosAbertos.value = false; insumosAbertos.value = false; pedidoDetalheUuid.value = p.uuid }
-function fecharPedidoDetalhe() { pedidoDetalheUuid.value = null; cancelarEdicaoAgendamento(); cancelarEdicaoEntrega() }
+function fecharPedidoDetalhe() { pedidoDetalheUuid.value = null; cancelarEdicaoAgendamento(); cancelarEdicaoEntrega(); fecharCancelamento() }
 // "Voltar" do Android fecha só a folha de detalhes e deixa a lista de Pedidos aberta.
 useVoltarAndroid(computed(() => !!pedidoDetalhe.value), fecharPedidoDetalhe)
 
@@ -1602,6 +1684,13 @@ function linkWhatsAppCliente(pedido) {
 .pd-chip.is-entregue { background: var(--green-bg); color: var(--green); }
 .pd-chip.is-atrasado { background: var(--red-bg); color: var(--red); }
 .pd-chip.is-cancelado { background: var(--cream-deep); color: var(--muted); }
+.pd-chip.is-pre_pedido { background: var(--orange-bg); color: var(--orange); }
+.pd-motivos { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.pd-motivo-chip { min-height: 44px; padding: 8px 16px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.pd-motivo-chip.sel { background: var(--brown-dark); border-color: var(--brown-dark); color: var(--cream); }
+.pd-motivo-texto { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.pd-motivo-texto input { min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: inherit; }
+.pd-rodape-btn--perigo { background: var(--red); color: var(--surface); }
 .pd-av--atraso { background: var(--red-bg); color: var(--red); }
 .pd-av--cancelado { background: var(--cream-deep); color: var(--muted); }
 .pd-sub--atraso { color: var(--red); }

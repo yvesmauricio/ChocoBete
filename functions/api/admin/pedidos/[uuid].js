@@ -3,7 +3,9 @@
 import { json, tokenValido, uuidOk, lerJson } from '../../../_lib/util.js'
 import { TENANT_PADRAO } from '../../../_lib/tenant.js'
 
-const STATUS_VALIDOS = new Set(['pendente', 'agendado', 'pronto', 'entregue', 'cancelado'])
+const STATUS_VALIDOS = new Set(['pre_pedido', 'pendente', 'agendado', 'pronto', 'entregue', 'cancelado'])
+// Motivo do cancelamento é opcional (chip rápido e/ou texto livre) e interno.
+const MOTIVOS_CANCELAMENTO = new Set(['preco', 'prazo', 'desistiu', 'sem_resposta', 'outro'])
 
 export async function onRequestPut({ request, env, params }) {
   if (!tokenValido(request, env)) return json({ erro: 'Não autorizado' }, 401)
@@ -21,12 +23,26 @@ export async function onRequestPut({ request, env, params }) {
   }
   if (!STATUS_VALIDOS.has(dados?.status)) return json({ erro: 'Status inválido' }, 400)
   const agora = Date.now()
-  const atualizaProducao = Object.prototype.hasOwnProperty.call(dados, 'producaoData')
-  const sql = atualizaProducao
-    ? 'UPDATE pedidos SET status = ?, dados = json_set(COALESCE(dados, \'{}\'), \'$.agendadoPara\', ?, \'$.horaAgendada\', ?, \'$.entregueEm\', ?, \'$.canceladoEm\', ?, \'$.producaoData\', ?), atualizado_em = ? WHERE tenant_id = ? AND uuid = ? AND apagado_em IS NULL'
-    : 'UPDATE pedidos SET status = ?, dados = json_set(COALESCE(dados, \'{}\'), \'$.agendadoPara\', ?, \'$.horaAgendada\', ?, \'$.entregueEm\', ?, \'$.canceladoEm\', ?), atualizado_em = ? WHERE tenant_id = ? AND uuid = ? AND apagado_em IS NULL'
-  const binds = [dados.status, dados.agendadoPara || null, dados.horaAgendada || null, dados.entregueEm || null, dados.canceladoEm || null]
-  if (atualizaProducao) binds.push(dados.producaoData || null)
+  // Campos em dados: só grava o que veio no corpo (transição sem motivo não
+  // apaga o motivo/confirmação já registrados).
+  const camposDados = [
+    ['agendadoPara', dados.agendadoPara || null],
+    ['horaAgendada', dados.horaAgendada || null],
+    ['entregueEm', dados.entregueEm || null],
+    ['canceladoEm', dados.canceladoEm || null],
+  ]
+  if (Object.prototype.hasOwnProperty.call(dados, 'producaoData')) camposDados.push(['producaoData', dados.producaoData || null])
+  if (Object.prototype.hasOwnProperty.call(dados, 'confirmadoEm')) camposDados.push(['confirmadoEm', dados.confirmadoEm || null])
+  if (Object.prototype.hasOwnProperty.call(dados, 'motivoCancelamento')) {
+    camposDados.push(['motivoCancelamento', MOTIVOS_CANCELAMENTO.has(dados.motivoCancelamento) ? dados.motivoCancelamento : null])
+  }
+  if (Object.prototype.hasOwnProperty.call(dados, 'motivoCancelamentoTexto')) {
+    const texto = typeof dados.motivoCancelamentoTexto === 'string' ? dados.motivoCancelamentoTexto.trim().slice(0, 200) : ''
+    camposDados.push(['motivoCancelamentoTexto', texto || null])
+  }
+  const pares = camposDados.map(([k]) => `'$.${k}', ?`).join(', ')
+  const sql = `UPDATE pedidos SET status = ?, dados = json_set(COALESCE(dados, '{}'), ${pares}), atualizado_em = ? WHERE tenant_id = ? AND uuid = ? AND apagado_em IS NULL`
+  const binds = [dados.status, ...camposDados.map(([, v]) => v)]
   const resultado = await env.DB.prepare(sql).bind(...binds, agora, TENANT_PADRAO, params.uuid).run()
   if (!resultado.meta?.changes) return json({ erro: 'Pedido não encontrado' }, 404)
   return json({ ok: true, atualizado_em: agora })

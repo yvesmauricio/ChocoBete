@@ -172,7 +172,9 @@ test('rodapé fixo fica fora da área que rola, com principal + entregar + Mais'
   const rodape = folha.slice(corpoFim)
   assert.match(rodape, /@click="acaoDoPedido\(acaoPrincipal\(pedidoDetalhe\)\.id\)"/)
   assert.match(rodape, /acaoPrincipal\(pedidoDetalhe\)\.rotulo/)
-  assert.match(rodape, /v-if="pedidoEmAberto\(pedidoDetalhe\) && acaoPrincipal\(pedidoDetalhe\)\.id !== 'entregar'"[^>]*@click="iniciarEntrega\(pedidoDetalhe\)"/)
+  assert.match(rodape, /v-else-if="pedidoEmAberto\(pedidoDetalhe\) && acaoPrincipal\(pedidoDetalhe\)\.id !== 'entregar'"[^>]*@click="iniciarEntrega\(pedidoDetalhe\)"/)
+  // pré-pedido: principal confirma, secundário cancela (com motivo opcional)
+  assert.match(rodape, /v-if="ehPrePedido\(pedidoDetalhe\)"[^>]*@click="iniciarCancelamento\(pedidoDetalhe\)"/)
   assert.match(rodape, /aria-label="Mais ações" @click="menuPedido = true"/)
   // ações não moram mais no fim da rolagem
   assert.doesNotMatch(folha, /class="pd-acoes"/)
@@ -193,7 +195,8 @@ test('ação principal conforme o estado: combinar → pronto → entregar; Ver 
 
 test('editor aberto: rodapé vira confirmar/cancelar e a folha rola até o editor', () => {
   const rodape = trecho(pedidos, '<div class="pd-rodape">', '</Teleport>')
-  assert.match(rodape, /v-if="pedidoAgendando === pedidoDetalhe\.uuid"[\s\S]*?@click="confirmarAgendamento\(pedidoDetalhe\)"[\s\S]*?Confirmar data/)
+  assert.match(rodape, /v-else-if="pedidoAgendando === pedidoDetalhe\.uuid"[\s\S]*?@click="confirmarAgendamento\(pedidoDetalhe\)"[\s\S]*?Confirmar data/)
+  assert.match(rodape, /v-if="cancelandoPedido === pedidoDetalhe\.uuid"[\s\S]*?@click="confirmarCancelamento\(pedidoDetalhe\)"/)
   assert.match(rodape, /@click="cancelarEdicaoAgendamento">Cancelar/)
   assert.match(rodape, /v-else-if="entregaEditando === pedidoDetalhe\.uuid"[\s\S]*?@click="confirmarEntrega\(pedidoDetalhe\)"/)
   assert.match(rodape, /@click="cancelarEdicaoEntrega">Cancelar/)
@@ -203,7 +206,7 @@ test('editor aberto: rodapé vira confirmar/cancelar e a folha rola até o edito
   const editores = trecho(pedidos, '<!-- Editores:', '<p v-else-if="pedidoDetalhe.status')
   assert.doesNotMatch(editores, /pd-editor-acoes|confirmarAgendamento|confirmarEntrega/)
   assert.match(pedidos, /function rolarAteEditorPedido\(\) \{[\s\S]*?getElementById\('pd-editor-pedido'\)\?\.scrollIntoView/)
-  assert.equal(pedidos.split('rolarAteEditorPedido()').length - 1, 3, 'definição + abrir data + abrir entrega')
+  assert.equal(pedidos.split('rolarAteEditorPedido()').length - 1, 4, 'definição + abrir data + abrir entrega + abrir cancelamento')
 })
 
 // ── Item 15: fiado dentro do editor de entrega ────────────────────────

@@ -29,7 +29,7 @@ export function estadoPagamento(p, fiado) {
  *  fiado não entra (o saldo já conta no fiado, seria dobrar); pagamento
  *  não informado também não (não se sabe se deve). Cancelado não deve. */
 export function recebivelDoPedido(pedido, fiado) {
-  if (!pedido || pedido.status === 'cancelado' || fiado) return 0
+  if (!pedido || pedido.status === 'cancelado' || pedido.status === 'pre_pedido' || fiado) return 0
   const e = estadoPagamento(pedido)
   return e.id === 'receber' ? e.falta : 0
 }

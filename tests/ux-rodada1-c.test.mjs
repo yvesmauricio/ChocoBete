@@ -58,7 +58,7 @@ test('nenhum diálogo de escolha usa o cancelar como opção substantiva', () =>
 })
 
 test('cancelar pedido: destino do recebido neutro não cancela nem registra', () => {
-  const fn = trecho(pedidos, 'async function cancelarPedido(pedido)', 'async function removerPedido')
+  const fn = trecho(pedidos, 'async function confirmarCancelamento(pedido)', 'async function removerPedido')
   assert.match(fn, /alternativaLabel: 'Ficou retido \/ crédito', cancelLabel: 'Agora não'/)
   assert.match(fn, /if \(!destinoEscolhido\) return/)
   assert.match(fn, /destino = destinoEscolhido === true \? 'devolvido' : 'retido_credito'/)

@@ -98,7 +98,7 @@ test('sucesso de ação do pedido ganha toast curto (2s)', () => {
     ['async function marcarPronto(pedido)', 'async function desfazerPronto', /avisarPedido\('Pedido marcado como pronto\.'\)/],
     ['async function desfazerPronto(pedido)', 'async function marcarEntregue', /avisarPedido\('Pronto desfeito\.'\)/],
     ['async function reabrirPedido(pedido)', 'const menuPedido', /avisarPedido\('Pedido reaberto\.'\)/],
-    ['async function cancelarPedido(pedido)', 'async function removerPedido', /avisarPedido\('Pedido cancelado\.'\)/],
+    ['async function confirmarCancelamento(pedido)', 'async function removerPedido', /avisarPedido\('Pedido cancelado\.'\)/],
     ['async function removerPedido(pedido)', 'async function atualizarProducaoNaCozinha', /avisarPedido\('Pedido excluído\.'\)/],
     ['async function desfazerEntregaJunta(pedido)', 'const rotuloEntregar', /avisarPedido\('Entrega conjunta desfeita\.'\)/],
     ['async function confirmarEntrega(pedido)', 'const isEntrega', /avisarPedido\(isEntrega\(pedido\) \? 'Pedido entregue\.' : 'Pedido retirado\.'\)/],
@@ -107,7 +107,7 @@ test('sucesso de ação do pedido ganha toast curto (2s)', () => {
     assert.match(trecho(pedidos, inicio, fim), esperado, inicio)
   }
   // entregue avisa uma vez só na confirmação (grupo junto não repete)
-  assert.doesNotMatch(trecho(pedidos, 'async function marcarEntregue', 'async function reabrirPedido'), /avisarPedido/)
+  assert.doesNotMatch(trecho(pedidos, 'async function marcarEntregue', 'async function confirmarPrePedido'), /avisarPedido/)
   // recebido pelo Pagamento avisa; o silencioso da entrega não dobra
   const recebido = trecho(pedidos, 'async function salvarRecebidoComAviso', 'async function confirmarEntrega')
   assert.match(recebido, /avisarPedido\(valor == null \? 'Recebido limpo\.' : `Recebido registrado: /)

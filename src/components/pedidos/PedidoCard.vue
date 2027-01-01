@@ -93,6 +93,7 @@ const emit = defineEmits(['abrir'])
 .pc-status.is-pronto, .pc-status.is-entregue { background: var(--green-bg); color: var(--green); }
 .pc-status.is-atrasado  { background: var(--red-bg); color: var(--red); }
 .pc-status.is-cancelado { background: var(--cream-deep); color: var(--muted); }
+.pc-status.is-pre_pedido { background: var(--orange-bg); color: var(--orange); }
 
 .pc-junto { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 800; color: var(--accent); line-height: 1.3; overflow-wrap: break-word; }
 .pc-junto i { font-size: var(--fs-2xs); }

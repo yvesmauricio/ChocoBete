@@ -4,7 +4,7 @@
    src/assets/tokens.css: papel, chocolate, framboesa; Young Serif +
    Plus Jakarta Sans). Nao ha camada de tema por cima: o que esta aqui e
    o visual final. Fonte unica: o gerador embute isto no balcao/arquivo e
-   referencia /cardapio-publico-v12.css nas paginas publicadas. Nao editar
+   referencia /cardapio-publico-v13.css nas paginas publicadas. Nao editar
    a copia em public/. Pagina antiga e reescrita pra este asset ao
    servir (functions/_lib/servir.js). */
 :root {  /* Tokens do cardapio: espelham src/assets/tokens.css do app (mesmos

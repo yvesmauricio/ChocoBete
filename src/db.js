@@ -651,6 +651,7 @@ export async function listarPedidosCardapio() {
  *  manda { agendadoPara, horaAgendada }; ao marcar entregue, não precisa
  *  passar nada — a data/hora combinada continua salva no pedido). */
 const TIPO_POR_STATUS_PEDIDO = {
+  pendente: 'pedido.corrigir', // confirmar pré-pedido (confirmadoEm vai nos campos)
   agendado: 'pedido.agendar',
   pronto: 'pedido.pronto',
   entregue: 'pedido.entregar',
@@ -694,7 +695,11 @@ export async function importarPedidosSite(pedidos, datas = null) {
       if (!atual) { await db.cardapio_pedidos.add(p); novos++; if (datas && p.agendadoPara) datas.add(p.agendadoPara); continue }
       if (atual.origem === 'site' && Number(p.atualizadoServidorEm) > Number(atual.atualizadoServidorEm || 0)) {
         await db.cardapio_pedidos.update(p.uuid, { status: p.status, agendadoPara: p.agendadoPara, horaAgendada: p.horaAgendada, entregueEm: p.status === 'entregue' ? (p.entregueEm || atual.entregueEm || null) : null,
-          canceladoEm: p.status === 'cancelado' ? (p.canceladoEm || atual.canceladoEm || null) : null, producaoData: p.producaoData || null, atualizadoServidorEm: p.atualizadoServidorEm })
+          canceladoEm: p.status === 'cancelado' ? (p.canceladoEm || atual.canceladoEm || null) : null, producaoData: p.producaoData || null,
+          canal: p.canal || atual.canal || null, confirmadoEm: p.confirmadoEm || atual.confirmadoEm || null,
+          motivoCancelamento: p.status === 'cancelado' ? (p.motivoCancelamento ?? atual.motivoCancelamento ?? null) : null,
+          motivoCancelamentoTexto: p.status === 'cancelado' ? (p.motivoCancelamentoTexto ?? atual.motivoCancelamentoTexto ?? null) : null,
+          atualizadoServidorEm: p.atualizadoServidorEm })
         // Edição feita em outro aparelho: só vale se for mais nova que a daqui.
         if (p.editadoEm && p.editadoEm > String(atual.editadoEm || '')) {
           const editados = {}

@@ -493,7 +493,7 @@
 
             <div class="cx-bloco--lista">
               <label class="cx-linha-switch">
-                <span class="cx-linha-txt"><strong>Pedido direto pelo WhatsApp</strong><small>Cliente monta o pedido e cai no seu WhatsApp. Vale ao publicar.</small></span>
+                <span class="cx-linha-txt"><strong>Pedido direto pelo WhatsApp</strong><small>Cliente monta o pedido e cai no seu WhatsApp. Fica registrado como pré-pedido pra você confirmar. Vale ao publicar.</small></span>
                 <input type="checkbox" role="switch" class="cx-switch" v-model="config.pedido_direto_whatsapp" @change="salvar">
               </label>
               <label class="cx-linha-switch">
@@ -2359,7 +2359,7 @@ async function dadosParaPublicar(id) {
 async function publicarUmCardapio({ dados, empresaComNumero }) {
   empresaComNumero = { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }
   const htmlServidor = gerarHtmlPedidoInterativo({
-    config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: dados.config.pedido_direto_whatsapp ? '' : '/api/pedido', assetsExternos: true,
+    config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: '/api/pedido', assetsExternos: true,
   })
   // Imagens vão pro R2 e a página referencia a URL (cache eterno no cliente);
   // o que não subir fica em base64 e o caberNoServidor reduz se precisar.

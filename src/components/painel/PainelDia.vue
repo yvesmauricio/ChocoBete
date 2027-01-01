@@ -21,7 +21,7 @@
       <button v-if="verPedidos" type="button" class="dia-kpi" @click="s.setTab('pedidos')">
         <small>Pedidos em aberto</small>
         <strong>{{ reais(totalAberto) }}</strong>
-        <span>{{ abertos.length }} {{ abertos.length === 1 ? 'pedido' : 'pedidos' }}</span>
+        <span>{{ abertos.length }} {{ abertos.length === 1 ? 'pedido' : 'pedidos' }}<template v-if="prePedidos.length"> · {{ prePedidos.length }} {{ prePedidos.length === 1 ? 'pré-pedido' : 'pré-pedidos' }} pra confirmar</template></span>
       </button>
       <button v-if="verFiado" type="button" class="dia-kpi" @click="abrirAReceber">
         <small>A receber</small>
@@ -107,7 +107,8 @@ onUnmounted(() => { unregisterFab?.('painel'); eventos.forEach(e => window.remov
 watch(() => [s.dadosVersao, s.tab], () => { sincronizarFab(); if (s.tab === 'painel') carregar() })
 
 const hoje = computed(() => getNowLocal().slice(0, 10))
-const abertos = computed(() => pedidos.value.filter(p => p.status !== 'entregue' && p.status !== 'cancelado'))
+const prePedidos = computed(() => pedidos.value.filter(p => p.status === 'pre_pedido'))
+const abertos = computed(() => pedidos.value.filter(p => p.status !== 'entregue' && p.status !== 'cancelado' && p.status !== 'pre_pedido'))
 const totalAberto = computed(() => abertos.value.reduce((t, p) => t + (Number(p.total) || 0), 0))
 
 const fiadosAbertos = computed(() => fiados.value.filter(f => Number(f.saldo) > 0.01))

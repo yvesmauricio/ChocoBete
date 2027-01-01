@@ -25,7 +25,7 @@ import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // Estilo do cardápio público: arquivo ÚNICO e consolidado em
 // src/assets/cardapio-publico.css (layout clássico + cores/fontes do sistema,
 // sem camada de tema por cima). Publicado no servidor, a página
-// referencia /cardapio-publico-v12.css|js (cache longo); balcão/arquivo embute
+// referencia /cardapio-publico-v13.css|js (cache longo); balcão/arquivo embute
 // o mesmo conteúdo (autossuficiente). Página antiga é reescrita pra
 // este asset ao servir; ver functions/_lib/servir.js.
 import CARDAPIO_PUBLICO_CSS from '../assets/cardapio-publico.css?raw'
@@ -92,7 +92,7 @@ const CONFIG_DEFAULT = (id = 'festa') => ({
   subtitulo: id === 'diaadia' ? 'Doces para o dia a dia' : 'Festas e encomendas',
   mensagem_rodape: 'Peça já e encomende o seu! 🍫',
   abrir_tela_cheia_padrao: false, // true = abre direto na tela cheia (modo "mostrar pro cliente")
-  pedido_direto_whatsapp: false, // true = a página publicada monta o pedido e abre o WhatsApp da loja com tudo pronto
+  pedido_direto_whatsapp: false, // true = cliente cai no WhatsApp da loja; o pré-pedido fica registrado no sistema pra loja confirmar
   pagamento_ativo: true, // false = pedido direto pelo WhatsApp, sem etapas de recebimento ou pagamento no cardápio
   antecedencia_dias: 2, // aviso de antecedência mínima pra encomendas — 0 = não mostrar
   sinal_ativo: true,    // exige sinal pra confirmar encomenda
@@ -1092,7 +1092,9 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
   // Online o frete é sempre "a combinar" no WhatsApp; o valor fixo vale só no balcão.
   const taxaEntrega = modoBalcao && cardapioId === 'diaadia' ? Number(config.taxa_entrega || 0) : 0
   // Modo rápido: páginas publicadas no servidor (apiPedido) e que não são o balcão.
-  // Pedido direto: sem servidor. Também é o fluxo quando o pagamento no cardápio está desligado.
+  // Pedido direto: cliente cai no WhatsApp, mas o PRÉ-PEDIDO é gravado no
+  // servidor antes (apiPedido continua presente) pra loja confirmar/cancelar.
+  // Também é o fluxo quando o pagamento no cardápio está desligado.
   const pedidoDireto = !modoBalcao && (!!config?.pedido_direto_whatsapp || !pagamentoAtivo)
   const modoRapido = !!apiPedido && !modoBalcao && !pedidoDireto
   const comEscolhaRapido = cardapioId === 'diaadia'
@@ -1393,7 +1395,7 @@ export function gerarHtmlPedidoInterativo({ config, grupos, empresa, modoBalcao 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${GOOGLE_FONTS_URL}" media="print" onload="this.media='all'">
 ${assetsExternos
-  ? '<link rel="stylesheet" href="/cardapio-publico-v12.css">'
+  ? '<link rel="stylesheet" href="/cardapio-publico-v13.css">'
   : `<style>${CARDAPIO_PUBLICO_CSS}</style>`}
 </head>
 <body${modoBalcao ? '' : ' class="ip-online"'}>
@@ -1701,12 +1703,12 @@ ${assetsExternos
     var PAGAMENTO_ATIVO = ${jsonParaScript(pagamentoAtivo)};
     var COM_ESCOLHA_RECEBIMENTO = ${jsonParaScript(comEscolhaRecebimento)};
     var TAXA_ENTREGA = ${jsonParaScript(taxaEntrega)};
-    var API_PEDIDO = ${jsonParaScript(apiPedido && !modoBalcao && !pedidoDireto ? apiPedido : '')};
+    var API_PEDIDO = ${jsonParaScript(apiPedido && !modoBalcao ? apiPedido : '')};
     var R_COM_ESCOLHA = ${jsonParaScript(!!comEscolhaRapido)};
     var BARRA_PROGRESSO_MINIMO = ${jsonParaScript(config?.barra_progresso_minimo === true)};
   </script>
 ${modoBalcao ? `<script>${QRCODE_LIB_JS}</script>` : ''}
-${assetsExternos ? '<script src="/cardapio-publico-v12.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
+${assetsExternos ? '<script src="/cardapio-publico-v13.js" defer></script>' : `<script>${CARDAPIO_PUBLICO_JS}</script>`}
 </body>
 </html>`
 }
