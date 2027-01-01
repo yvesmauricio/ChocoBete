@@ -24,16 +24,20 @@ test('BuscaChips variante caderneta: respiro da antiga cad-search-bar, sem ✕ n
   assert.match(buscaChips, /\.bc--caderneta \.bc-input::-webkit-search-cancel-button/)
 })
 
-test('Lojas e clientes: busca única e vazio único, mesmos textos', () => {
-  assert.match(cad, /<BuscaChips v-model:busca="buscaLojas" variante="caderneta" placeholder="Buscar loja\.\.\." \/>/)
-  assert.match(cad, /<BuscaChips v-model:busca="buscaClientes" variante="caderneta" placeholder="Buscar cliente\.\.\." \/>/)
-  assert.equal(contar(cad, '<EstadoVazio'), 4)
+test('Lojas e clientes: busca única e vazio único, com ação primária (P1)', () => {
+  // Busca só existe com pelo menos 1 item; vazio tem botão, não "toque em +".
+  assert.match(cad, /<BuscaChips v-if="lojas\.length" v-model:busca="buscaLojas" variante="caderneta" placeholder="Buscar loja\.\.\." \/>/)
+  assert.match(cad, /<BuscaChips v-if="clientes\.length" v-model:busca="buscaClientes" variante="caderneta" placeholder="Buscar cliente\.\.\." \/>/)
+  assert.equal(contar(cad, '<EstadoVazio'), 5)
   assert.match(cad, /variante="caderneta" icone="fas fa-store"/)
-  assert.match(cad, /'Nenhuma loja cadastrada\.\\nToque em \+ para adicionar\.'/)
+  assert.match(cad, /'Nenhuma loja cadastrada ainda\./)
+  assert.match(cad, /@click="abrirModalLoja\(\)">[\s\S]*?Adicionar loja/)
   assert.match(cad, /variante="caderneta" icone="fas fa-user"/)
-  assert.match(cad, /'Nenhuma cliente nesta loja\.\\nToque em \+ para adicionar\.'/)
-  // cobranças e histórico vazios, mesmo desenho de antes
-  assert.match(cad, /<EstadoVazio v-if="!gruposResumo\.length" variante="caderneta" icone="fas fa-inbox" :texto="textoVazioResumo" \/>/)
+  assert.match(cad, /'Nenhum cliente nesta loja ainda\./)
+  assert.match(cad, /@click="abrirModalCliente\(\)">[\s\S]*?Adicionar cliente/)
+  assert.doesNotMatch(cad, /Toque em \+ para adicionar/)
+  // cobranças e histórico vazios com Lançar fiado
+  assert.match(cad, /<EstadoVazio v-if="!gruposResumo\.length" variante="caderneta" icone="fas fa-inbox" :texto="textoVazioResumo">/)
   assert.match(cad, /<EstadoVazio v-else variante="consulta"/)
   assert.match(cad, /'Nenhum pagamento encontrado\.' : 'Nenhuma venda encontrada\.'/)
   // morto fora: busca/vazio escritos à mão

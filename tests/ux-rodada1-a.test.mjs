@@ -121,7 +121,7 @@ test('Cardápio lê a pendência da store (sem ref local duplicado) e publicar l
   assert.doesNotMatch(cardapio, /alteracoesPendentes\.value =/)
   assert.match(trecho(cardapio, 'function salvar()', 'async function flushSalvar'),
     /s\.marcarPublicacaoPendente\(\)/)
-  assert.match(trecho(cardapio, 'function marcarLinkPublicado(usarServidor)', 'function textoResultadoPublicacao'),
+  assert.match(trecho(cardapio, 'function marcarLinkPublicado()', 'function textoResultadoPublicacao'),
     /s\.limparPublicacaoPendente\(\)/)
   // FAB continua mostrando Publicado só sem pendência
   assert.match(cardapio, /linkStatus === 'pronto' && !alteracoesPendentes \? 'Publicado' : 'Publicar'/)

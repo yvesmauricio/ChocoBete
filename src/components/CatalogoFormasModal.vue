@@ -3,7 +3,7 @@
     <div>
       <!-- Lista (mesmo padrão das listas do sistema) -->
       <template v-if="!item">
-        <div class="cf-topo">
+        <div v-if="lista.length" class="cf-topo">
           <div class="search-wrap">
             <i class="fas fa-search search-icon"></i>
             <input v-model="busca" class="search-input" type="search" placeholder="Buscar por código ou nome…" />
@@ -25,7 +25,11 @@
           </button>
         </div>
         <EstadoVazio v-else variante="mini" :icone="'fas ' + icone(aba)"
-          :texto="busca ? 'Nada encontrado.' : aba === 'forma' ? 'Cadastre sua primeira forma' : 'Cadastre sua primeira embalagem'" />
+          :texto="busca ? 'Nada encontrado.' : aba === 'forma' ? 'Cadastre sua primeira forma para usar nas receitas.' : 'Cadastre sua primeira embalagem para usar nos kits e pedidos.'">
+          <button v-if="!busca" type="button" class="btn btn-primary btn-sm" @click="novo(aba)">
+            <i class="fas fa-plus" aria-hidden="true"></i> {{ aba === 'forma' ? 'Nova forma' : 'Nova embalagem' }}
+          </button>
+        </EstadoVazio>
       </template>
 
       <!-- Cadastro: abre direto editando (mesmas seções do cadastro de receitas) -->

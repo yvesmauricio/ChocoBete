@@ -7,7 +7,9 @@
       </button>
     </template>
     <div class="cp-pedidos-corpo cp-pedidos-corpo--lista">
-      <div class="vc-topo">
+      <!-- KPI, abas, busca e filtros só existem com pelo menos 1 pedido:
+           zerados, ocupavam metade da tela sobre o nada. -->
+      <div v-if="pedidosSalvos.length" class="vc-topo">
         <!-- Números do momento (mesmo bloco da consulta de vendas e das Cobranças) -->
         <div class="vc-kpis">
           <div class="vc-kpi vc-kpi--main">
@@ -87,8 +89,17 @@
       </div>
 
       <EstadoVazio v-if="!pedidosSalvos.length" variante="simples" class="cp-pedidos-vazio"
-        icone="fas fa-clipboard-list" titulo="Nenhum pedido ainda."
-        texto="Pedidos feitos no site chegam aqui sozinhos. Para vender no balcão, abra a &quot;Tela cheia&quot;, monte o pedido com o cliente e toque em &quot;Finalizar pedido&quot;." />
+        icone="fas fa-clipboard-list" titulo="Nenhum pedido ainda." :texto="textoVazioPedidos">
+        <button v-if="semReceita && telaCheia" type="button" class="btn btn-primary" @click="emit('cadastrar-receita')">
+          <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar receita
+        </button>
+        <button v-else-if="semReceita" type="button" class="btn btn-primary" @click="emit('pedir-admin')">
+          <i class="fas fa-copy" aria-hidden="true"></i> Copiar aviso para o Admin
+        </button>
+        <button v-else type="button" class="btn btn-primary" @click="emit('novo-pedido')">
+          <i class="fas fa-plus" aria-hidden="true"></i> Novo pedido
+        </button>
+      </EstadoVazio>
 
       <template v-else>
         <div v-if="pedidosFiltrados.length" class="vc-lista ped-lista">
@@ -99,7 +110,7 @@
       </template>
     </div>
 
-    <button type="button" class="ped-fab" title="Novo pedido" aria-label="Novo pedido" @click="emit('novo-pedido')"><i class="fas fa-plus"></i></button>
+    <button v-if="pedidosSalvos.length" type="button" class="ped-fab" title="Novo pedido" aria-label="Novo pedido" @click="emit('novo-pedido')"><i class="fas fa-plus"></i></button>
   </component>
 
     <!-- Folha de detalhes do pedido (as ações ficam aqui, não na lista) -->
@@ -414,7 +425,7 @@ const props = defineProps({
   publicandoNoServidor: { type: Boolean, default: false }, // mostra o botão de buscar pedidos do site
   kits: { type: Array, default: () => [] }, // formatos de kit montável (custo/snapshot)
 })
-const emit = defineEmits(['fechar', 'novo-pedido', 'ver-producao', 'sincronizar'])
+const emit = defineEmits(['fechar', 'novo-pedido', 'ver-producao', 'sincronizar', 'cadastrar-receita', 'pedir-admin'])
 
 const s = useStore()
 const R$ = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -439,6 +450,21 @@ async function snapshotCusto(pedido) {
 }
 
 const pedidosSalvos = ref([])
+// Vazio de verdade: sem receita não há o que vender — o próximo passo é
+// cadastrar (Admin) ou pedir ao Admin (Bete, janela sem tela cheia).
+// Com receita, o passo é o primeiro pedido. Pedido do site só é
+// prometido com o servidor ligado (publicandoNoServidor).
+const semReceita = computed(() => !(s.receitas || []).some(r => !r.eh_intermediaria))
+const textoVazioPedidos = computed(() => {
+  if (semReceita.value) {
+    return props.telaCheia
+      ? 'Cadastre uma receita com preço para começar a vender: ela entra no cardápio e o pedido sai daqui.'
+      : 'Ainda não há receita cadastrada para vender. Peça ao Admin para cadastrar as receitas e publicar o cardápio.'
+  }
+  return props.publicandoNoServidor
+    ? 'Pedidos feitos no site chegam aqui sozinhos. Para vender no balcão, monte o pedido com o cliente e toque em "Finalizar pedido".'
+    : 'Para vender no balcão, monte o pedido com o cliente e toque em "Finalizar pedido".'
+})
 // Fiados nascidos de pedidos (uuid do pedido → fiado); acompanha o que muda na Caderneta.
 const fiadosPorPedido = ref({})
 const assinaturaFiados = liveQuery(() => db.cad_fiados.filter(f => !!f.pedidoUuid).toArray())

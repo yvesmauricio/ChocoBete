@@ -10,7 +10,7 @@
          do site. -->
     <PedidosCardapio v-if="s.tab === 'pedidos'" ref="pedidosRef" tela-cheia
       :publicando-no-servidor="publicandoNoServidor" :kits="kitsMontaveis"
-      @fechar="s.voltar()" @novo-pedido="novoPedido"
+      @fechar="s.voltar()" @novo-pedido="novoPedido" @cadastrar-receita="cadastrarReceita"
       @ver-producao="verProducao" @sincronizar="sincronizar" />
   </div>
 </template>
@@ -52,6 +52,11 @@ watch(() => s.tab, (aba) => { if (aba === 'pedidos') carregarApoio() })
 // "+" da lista: novo pedido é o balcão em tela cheia (TabCardapio
 // escondido, como o FAB do Painel) com origem 'pedidos' — voltar sem
 // finalizar retorna pra cá e finalizar cai nesta lista recarregada.
+// Sem receita não há pedido: o vazio manda cadastrar a primeira.
+function cadastrarReceita() {
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'pedidos' })
+}
+
 function novoPedido() {
   s.navegar('cardapio', { modo: 'novo-pedido', origem: 'pedidos' })
 }

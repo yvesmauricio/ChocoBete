@@ -88,8 +88,25 @@ export function retornoEstimado({ total, aumentoUnidSemana, sobraUnit }) {
   return { ganhoMes, paybackMeses: Math.round((t / ganhoMes) * 10) / 10, aumentoUnidMes: Math.round(a * SEMANAS_POR_MES) }
 }
 
+/** Faturado para a proposta: na virada do ano (janeiro, ou ano corrente
+ *  ainda zerado), quem prova faturamento é o ano fechado anterior — mostrar
+ *  "R$ 0 no ano" em 01/01 apaga o negócio justamente na proposta. */
+export function faturadoParaProposta({ relatorio = [], hoje }) {
+  const anoAtual = Number(String(hoje || '').slice(0, 4)) || new Date().getFullYear()
+  const mesAtual = Number(String(hoje || '').slice(5, 7)) || 1
+  const totalAno = (ano) => c2((relatorio || [])
+    .filter(r => String(r.mes_ref || '').endsWith('/' + ano))
+    .reduce((s, r) => s + Number(r.receitas_mei || 0), 0))
+  const atual = totalAno(anoAtual)
+  const anterior = totalAno(anoAtual - 1)
+  if ((mesAtual === 1 || atual <= 0) && anterior > 0) {
+    return { valor: anterior, ano: anoAtual - 1, anoFechado: true }
+  }
+  return { valor: atual, ano: anoAtual, anoFechado: false }
+}
+
 /** Números do negócio que entram na proposta (só o que o app sabe de verdade). */
-export function resumoParaProposta({ base, mes, produtos, tetoMei, faturadoAno }) {
+export function resumoParaProposta({ base, mes, produtos, tetoMei, faturadoAno, faturadoAnoRef = null, faturadoAnoFechado = false }) {
   const registrado = base?.fonte === 'financeiro'
   const top = (produtos || []).slice(0, 5).map(p => ({
     nome: p.nome, qtd: p.qtd, faturamento: p.faturamento, margem: p.margem,
@@ -107,6 +124,8 @@ export function resumoParaProposta({ base, mes, produtos, tetoMei, faturadoAno }
     produtos: top,
     tetoMei: teto,
     faturadoAno: c2(fat),
+    faturadoAnoRef,
+    faturadoAnoFechado: !!faturadoAnoFechado,
     pctTeto: teto > 0 ? Math.round((fat / teto) * 100) : null,
   }
 }
@@ -169,7 +188,7 @@ Contexto: o governo federal anunciou o Pix MEI (pacote Prospera MEI): repasse a 
 COMO RESPONDER
 - Português simples, sem jargão, em primeira pessoa.
 - Use SOMENTE os números acima. Não invente faturamento, clientes ou prazos.
-- Parte da produção e das vendas acontece fora do sistema: não trate os números registrados como o total do negócio; o extrato é a referência de dinheiro.
+- Os números registrados podem não ser o total do negócio; o extrato é a referência de dinheiro.
 - Não prometa aprovação nem valor; é um rascunho para eu revisar.`)
   return L.join('\n')
 }

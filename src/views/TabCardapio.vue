@@ -15,7 +15,7 @@
       <section class="cx-compartilhar">
         <div class="cx-atalhos">
           <!-- Imprimir e PDF geram a MESMA folha (A4 paisagem, 2 painéis, QR code): um atalho só, e a escolha de saída na folha de opções -->
-          <button class="cx-atalho" :disabled="gerandoPdf" @click="folhaImprimirAberta = true">
+          <button class="cx-atalho" :disabled="gerandoPdf || balcaoVazio" :title="balcaoVazio ? 'Imprimir indisponível: nenhum item ativo no cardápio' : 'Imprimir cardápio'" @click="folhaImprimirAberta = true">
             <i class="fas" :class="gerandoPdf ? 'fa-spinner fa-spin' : 'fa-print'"></i><span>{{ gerandoPdf ? 'Aguarde' : 'Imprimir' }}</span>
           </button>
           <button class="cx-atalho" @click="kitsModalAberto = true">
@@ -51,8 +51,8 @@
 
       <!-- Botões flutuantes sempre à mão nesta tela: publicar as alterações e abrir o cardápio em tela cheia -->
       <div v-if="!props.standalone && s.tab === 'cardapio'" class="cx-fab-grupo">
-        <button type="button" class="cx-fab-publicar" :class="{ 'cx-fab-publicar--pendente': alteracoesPendentes && !publicandoLink }" :disabled="publicandoLink"
-          title="Publicar as alterações (Festa e Dia a dia)" @click="publicarAlteracoes">
+        <button type="button" class="cx-fab-publicar" :class="{ 'cx-fab-publicar--pendente': alteracoesPendentes && !publicandoLink }" :disabled="publicandoLink || balcaoVazio"
+          :title="balcaoVazio ? 'Publicar indisponível: nenhum item ativo no cardápio' : 'Publicar as alterações (Festa e Dia a dia)'" @click="publicarAlteracoes">
           <i class="fas" :class="publicandoLink ? 'fa-spinner fa-spin' : (linkStatus === 'pronto' && !alteracoesPendentes ? 'fa-circle-check' : 'fa-cloud-arrow-up')"></i>
           <span>{{ publicandoLink ? 'Publicando…' : (linkStatus === 'pronto' && !alteracoesPendentes ? 'Publicado' : 'Publicar') }}</span>
           <span v-if="alteracoesPendentes && !publicandoLink" class="cx-fab-ponto" aria-label="Há alterações não publicadas"></span>
@@ -67,7 +67,7 @@
          visual do swipe: arrasta o dedo pra esquerda/direita em qualquer
          ponto do conteúdo abaixo pra trocar. Tocar na aba também troca,
          pra quem prefere/usa mouse. -->
-    <div class="cp-tabs cp-tabs--sticky" :style="{ '--cp-seg-count': CARDAPIOS.length, '--cp-seg-index': cardapioAtivoIndex }">
+    <div v-if="todosGrupos.length" class="cp-tabs cp-tabs--sticky" :style="{ '--cp-seg-count': CARDAPIOS.length, '--cp-seg-index': cardapioAtivoIndex }">
       <span class="cp-tabs-underline"></span>
       <button v-for="c in CARDAPIOS" :key="c.id" class="cp-tab" :class="{ active: cardapioAtivo === c.id }"
         @click="trocarCardapio(c.id)">
@@ -79,8 +79,8 @@
       <div class="cp-conteudo" @touchstart.passive="onSwipeStart" @touchend="onSwipeEnd">
 
 
-      <p v-if="!todosItensAtivos.length" class="cp-aviso">
-        <i class="fas fa-circle-info"></i> Nenhum item ativo ainda — ative pelo menos uma receita na lista abaixo pra gerar o cardápio.
+      <p v-if="todosGrupos.length && !todosItensAtivos.length" class="cp-aviso">
+        <i class="fas fa-circle-info"></i> Nenhum item ativo ainda — ative pelo menos uma receita nesta lista pra gerar o cardápio.
       </p>
 
       <details v-if="itensSemDescricao.length || itensSemFoto.length" class="cp-aviso cp-aviso--cadastro">
@@ -115,7 +115,7 @@
               <span>{{ r.nome }}</span>
             </button>
           </section>
-          <p v-if="!todosItensAtivos.length" class="cp-hoje-dica">Nada marcado: o cardápio anterior continua no ar.</p>
+          <p v-if="!todosItensAtivos.length" class="cp-hoje-dica">Nada marcado: nenhum item deste cardápio aparece para o cliente.</p>
         </div>
         <template #foot>
           <button type="button" class="cp-hoje-acao" @click="desmarcarTudoHoje">Desmarcar tudo</button>
@@ -124,17 +124,29 @@
       </BaseModal>
 
       <!-- ── Busca ── -->
-      <div class="cad-search-bar">
+      <div v-if="todosGrupos.length" class="cad-search-bar">
         <div class="cad-search-wrap">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
           <input class="cad-search-input" placeholder="Buscar receita..." v-model="busca">
         </div>
       </div>
 
-      <div v-if="!gruposFiltrados.length" class="cad-empty">
+      <EstadoVazio v-if="!todosGrupos.length" variante="destaque" icone="fas fa-cookie-bite"
+        titulo="Nenhuma receita cadastrada ainda"
+        :texto="props.standalone
+          ? 'O cardápio nasce das receitas cadastradas pelo Admin. Peça ao Admin para cadastrar as receitas e publicar o cardápio.'
+          : 'O cardápio nasce das suas receitas: cadastre a primeira com preço e ela aparece aqui para ativar e publicar.'">
+        <button v-if="props.standalone" type="button" class="btn btn-primary" @click="copiarAvisoAdmin">
+          <i class="fas fa-copy" aria-hidden="true"></i> Copiar aviso para o Admin
+        </button>
+        <button v-else type="button" class="btn btn-primary" @click="irParaReceitas">
+          <i class="fas fa-book-open" aria-hidden="true"></i> Ir para Receitas
+        </button>
+      </EstadoVazio>
+      <div v-else-if="!gruposFiltrados.length" class="cad-empty">
         <div class="cad-empty-ico"><i class="fas fa-cookie-bite"></i></div>
-        <p v-if="!todosGrupos.length">Nenhuma receita cadastrada ainda. Cadastre na aba Receitas pra montar seu cardápio.</p>
-        <p v-else>Nenhum sabor encontrado.</p>
+        <p>Nenhum sabor encontrado.</p>
+        <button type="button" class="btn btn-secondary mt-12" @click="busca = ''">Limpar busca</button>
       </div>
 
       <!-- ── Lista por categoria ── -->
@@ -413,7 +425,7 @@
       </template>
     </BaseModal>
 
-    <KitsCardapio v-if="kitsModalAberto" :itens="itensParaKits" @fechar="fecharKits" @salvo="(k, c) => { kitsMontaveis = k; capaKits = c || '' }" />
+    <KitsCardapio v-if="kitsModalAberto" :itens="itensParaKits" @fechar="fecharKits" @salvo="(k, c) => { kitsMontaveis = k; capaKits = c || '' }" @cadastrar-receita="cadastrarReceitaDoKit" />
     <BaseModal v-if="configModalAberto" :title="cardapioAtivoObj ? `Configurações · ${cardapioAtivoObj.label}` : 'Configurações'" @close="configModalAberto = false">
       <div class="cp-modal-config-body">
 
@@ -739,8 +751,10 @@
     <BalcaoCardapio v-if="telaCheiaAberta" :cardapio-ativo="cardapioAtivo" :html="htmlBalcao"
       :travado="modoBalcaoTravado" :gerando="gerandoPedidoInterativo"
       :publicacao-disponivel="publicacaoDisponivel" :publicando="publicandoLink"
+      :vazio="balcaoVazio" :texto-vazio="textoBalcaoVazio" :rotulo-acao-vazia="rotuloAcaoBalcaoVazio"
       @voltar="fecharTelaCheia" @editar="editarDaTelaCheia" @trocar="trocarCardapio"
-      @enviar="enviarAoCliente" @abrir-online="abrirCardapioOnline" @atualizar-link="atualizarLinkDaFolha" />
+      @enviar="enviarAoCliente" @abrir-online="abrirCardapioOnline" @atualizar-link="atualizarLinkDaFolha"
+      @acao-vazio="acaoBalcaoVazio" />
 
     <!-- ══ PEDIDOS (só Bete standalone) ═════════════════
          No Admin, Pedidos é tela própria (TabPedidos). Aqui a lista
@@ -748,7 +762,7 @@
          Lista/detalhe/ações em PedidosCardapio (props/emits). -->
     <PedidosCardapio v-if="pedidosPainelAberto" ref="pedidosRef"
       :publicando-no-servidor="publicandoNoServidor" :kits="kitsMontaveis"
-      @fechar="fecharPainelPedidos" @novo-pedido="novoPedido('pedidos')"
+      @fechar="fecharPainelPedidos" @novo-pedido="novoPedido('pedidos')" @pedir-admin="copiarAvisoAdmin"
       @ver-producao="verProducao" @sincronizar="sincronizarDepois(true)" />
 
     <!-- ─── Modal Histórico de Preço de Venda ──────────────────── -->
@@ -821,12 +835,14 @@ import {
   gerarHtmlPedidoInterativo, dadosPixDoCardapio, compartilharArquivo, extrairTelefoneDeTexto,
   garantirFontesCarregadas,
 } from '../composables/useCardapio.js'
-import { publicarArquivoGitHub, carregarConfigPublicacao, publicacaoConfigurada, urlPublicaFinal } from '../services/githubPublish.js'
+import { linkDoCardapioProprio } from '../services/linkCardapio.js'
+import { dominioPublico } from '../services/dominioPublico.js'
 import { carregarConfigD1, d1Configurado, publicarCardapioD1 } from '../services/d1Publish.js'
 import { caberNoServidor } from '../services/htmlLeve.js'
 import { externalizarImagensCardapio } from '../services/fotosCardapioR2.js'
 import { carregarPrefsEtiquetas, lerCalibracao } from '../composables/useEtiquetasPdf.js'
-import { db, salvarPedidoCardapio } from '../db.js'
+import { db, configGet, configSet, salvarPedidoCardapio } from '../db.js'
+import { CHAVE_SESSAO } from '../services/syncServidor.js'
 import BaseModal from '../components/BaseModal.vue'
 import BalcaoCardapio from '../components/cardapio/BalcaoCardapio.vue'
 import KitsCardapio from '../components/cardapio/KitsCardapio.vue'
@@ -836,6 +852,7 @@ import TelaHeader from '../components/TelaHeader.vue'
 import CampoTexto from '../components/ui/CampoTexto.vue'
 import CampoNumero from '../components/ui/CampoNumero.vue'
 import CampoSelecao from '../components/ui/CampoSelecao.vue'
+import EstadoVazio from '../components/ui/EstadoVazio.vue'
 import { carregarKits, carregarCapaKits } from '../modules/kitsMontaveis.js'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import { nivelMargem, MARGEM_NIVEIS } from '../modules/margem.js'
@@ -896,36 +913,9 @@ watch(secaoConfig, (v) => { if (v === 'exibicao' && !capa.fotos.value) capa.carr
 function alternarSecaoConfig(id) { secaoConfig.value = secaoConfig.value === id ? null : id }
 const gerandoPedidoInterativo = ref(false)
 const publicandoLink = ref(false)
-const configPublicacao = ref(null)
-// Status do link permanente nesta sessão: 'idle' (nada feito ainda) →
-// 'publicando' (chamando o GitHub) → 'aguardando' (commit ok, mas o
-// Cloudflare ainda pode estar propagando a versão nova) → 'pronto' (tempo
-// estimado de propagação já passou). Não é uma confirmação real de que o
-// Cloudflare já atualizou (isso exigiria checar o conteúdo do link, o que
-// esbarra em CORS pro domínio publicado) — é uma estimativa de tempo
-// exibida de forma clara, em vez de um único aviso genérico depois do fato.
+// Status do link nesta sessão: 'idle' → 'publicando' → 'pronto'. O servidor
+// vale na hora (sem deploy), então não há contagem de propagação.
 const linkStatus = ref('idle')
-const linkSegundosRestantes = ref(0)
-let linkTimerId = null
-
-function pararContagemLink() {
-  if (linkTimerId) { clearInterval(linkTimerId); linkTimerId = null }
-}
-
-function iniciarContagemLink(segundos = 75) {
-  pararContagemLink()
-  linkSegundosRestantes.value = segundos
-  linkStatus.value = 'aguardando'
-  linkTimerId = setInterval(() => {
-    linkSegundosRestantes.value -= 1
-    if (linkSegundosRestantes.value <= 0) {
-      pararContagemLink()
-      linkStatus.value = 'pronto'
-    }
-  }, 1000)
-}
-
-onUnmounted(pararContagemLink)
 const opcoesGrupoAberto = ref(null)
 const novoNomeCategoria = ref('')
 
@@ -933,7 +923,7 @@ const novoNomeCategoria = ref('')
 // fica salvo como "adereço" de cada item (cfg.categoria) — só vale pra este
 // cardápio, sem mexer na categoria da receita em si (usada nas outras abas).
 // Como o nome exibido (categoriaExibicao) é a mesma fonte usada no PDF, na
-// imagem, na tela cheia, no link publicado e no HTML do GitHub, renomear
+// imagem, na tela cheia, no link publicado, renomear
 // aqui já reflete em tudo isso — não precisa mudar em mais nenhum lugar.
 function renomearCategoria(grupo) {
   const novoNome = novoNomeCategoria.value.trim()
@@ -969,23 +959,20 @@ function fecharOpcoesGrupo() {
 // WhatsApp de pedidos (Ajustes → Identidade) ainda não tenha sido definido.
 const numeroSugerido = computed(() => extrairTelefoneDeTexto(s.company.contato_etiqueta))
 const numeroEfetivoPedido = computed(() => s.company.whatsapp_pedidos || numeroSugerido.value)
-// Publicação no servidor (D1) ligada? Então o link é o "limpo" (/pedido-diaadia), que passa pela
-// função do servidor; sem isso (GitHub), continua o endereço .html de sempre.
+// Publicação é só no servidor (D1): sem a chave configurada neste aparelho
+// não há publicação nem link do cliente — nunca um endereço reserva.
+// Sessão do servidor (login novo) também prova o link desta confeitaria,
+// mas publicar continua exigindo a chave neste aparelho.
 const configD1 = ref(null)
+const sessaoServidor = ref(null)
 const publicandoNoServidor = computed(() => d1Configurado(configD1.value))
-const semHtmlSeServidor = (url) => (publicandoNoServidor.value ? url.replace(/\.html$/, '') : url)
-// Link único para enviar ao cliente: /pedido (página onde ele escolhe entre Dia a dia e Festas).
-const opcoesLink = [
-  { id: 'escolha', label: 'Geral', caminho: 'public/pedido', dica: 'Para bio, status e primeira conversa: o cliente escolhe entre Dia a dia e Festas.' },
-]
-const urlLinkAtual = computed(() => {
-  if (!configPublicacao.value?.dominio) return ''
-  const o = opcoesLink[0]
-  return semHtmlSeServidor(urlPublicaFinal({ ...configPublicacao.value, caminho: o.caminho }))
-})
-// Link que o cliente recebe: sempre a página geral (/pedido), onde ele escolhe entre Dia a dia e Festa.
-const LINK_PEDIDO_PADRAO = 'https://chocobete.pages.dev/pedido'
-const publicacaoDisponivel = computed(() => publicacaoConfigurada(configPublicacao.value) || publicandoNoServidor.value)
+// Link único para enviar ao cliente: /pedido (página onde ele escolhe entre Dia a dia e Festa).
+const urlLinkAtual = computed(() => linkDoCardapioProprio({
+  dominio: dominioPublico() || globalThis.location?.origin || '',
+  configD1: configD1.value,
+  sessao: sessaoServidor.value,
+}))
+const publicacaoDisponivel = computed(() => publicandoNoServidor.value)
 
 const busca = ref('')
 const expandido = ref(null)
@@ -1234,9 +1221,9 @@ onMounted(async () => {
     const edicaoDireta = pedidoInicial?.modo === 'edicao' && pedidoInicial.origem !== 'balcao'
     const edicaoDoBalcao = !edicaoDireta && (props.standalone || s.tab === 'cardapio') && restaurarOrigemEdicao()
     if (edicaoDireta) limparOrigemEdicao()
-    const [, publicacao] = await Promise.all([carregarCardapioAtivo(), carregarConfigPublicacao()])
-    configPublicacao.value = publicacao
+    await carregarCardapioAtivo()
     configD1.value = await carregarConfigD1().catch(() => null)
+    sessaoServidor.value = await configGet(CHAVE_SESSAO, null).catch(() => null)
     await nextTick()
     // Modo "mostrar pro cliente": abre direto na tela cheia. Pedido com
     // intenção pula esse modo — a pessoa veio de outra tela justamente
@@ -1987,6 +1974,53 @@ const itensSemDescricao = computed(() => todosItensAtivos.value.filter(i => !i.d
 const itensSemFoto = computed(() => todosItensAtivos.value.filter(i => !i.foto))
 const gruposAtivos = computed(() => ordenarGruposCardapio(agruparPorCategoria(todosItensAtivos.value)))
 
+// Balcão zerado (nenhum item ativo com preço neste cardápio): a tela cheia
+// mostra estado vazio com aviso + ação e o Compartilhar desabilita, em vez
+// da página em branco. A ação depende do perfil e do que falta: sem
+// receita, cadastrar; com receita oculta/sem preço, ativar no editor;
+// Bete (standalone) pede ao Admin.
+const balcaoVazio = computed(() => todosItensAtivos.value.length === 0)
+const temReceitaElegivel = computed(() => s.receitas.some(r => !r.eh_intermediaria && !r.exemplo))
+const textoBalcaoVazio = computed(() => {
+  if (props.standalone) return 'Nenhum item ativo neste cardápio ainda, por isso não dá para compartilhar. Peça ao Admin para cadastrar as receitas e publicar o cardápio.'
+  return temReceitaElegivel.value
+    ? 'Suas receitas ainda não estão ativas com preço neste cardápio, por isso não dá para compartilhar. Ative os itens no editor e publique.'
+    : 'Cadastre uma receita com preço para ela aparecer aqui. Depois é só publicar e compartilhar o link com os clientes.'
+})
+const rotuloAcaoBalcaoVazio = computed(() => {
+  if (props.standalone) return 'Copiar aviso para o Admin'
+  return temReceitaElegivel.value ? 'Ativar itens no editor' : 'Cadastrar receita'
+})
+function acaoBalcaoVazio() {
+  if (props.standalone) { copiarAvisoAdmin(); return }
+  if (temReceitaElegivel.value) { editarDaTelaCheia(); return }
+  telaCheiaAberta.value = false
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'cardapio' })
+}
+
+// Editor zerado (Admin): Receitas já abrindo o cadastro da primeira.
+function cadastrarReceitaDoKit() {
+  kitsModalAberto.value = false
+  if (props.standalone) { copiarAvisoAdmin(); return }
+  irParaReceitas()
+}
+
+function irParaReceitas() {
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'cardapio' })
+}
+
+// Bete sem receita/cardápio: ela não cadastra — a ação é levar o pedido
+// pronto pro Admin (copia o texto pra colar no WhatsApp dele).
+async function copiarAvisoAdmin() {
+  const texto = 'Oi! No meu aparelho o cardápio ainda está vazio: não há receita cadastrada para vender. Você consegue cadastrar as receitas e publicar o cardápio? Depois eu sincronizo aqui. Obrigada!'
+  try {
+    await navigator.clipboard.writeText(texto)
+    s.notify?.('Aviso copiado! Cole na conversa com o Admin.', 'success')
+  } catch {
+    s.notify?.('Não consegui copiar. Peça ao Admin para cadastrar as receitas e publicar o cardápio.', 'warning')
+  }
+}
+
 const gruposFiltrados = computed(() => {
   const termo = normalizar(busca.value)
   if (!termo) return todosGrupos.value
@@ -2090,7 +2124,7 @@ async function exportarCardapioMarkdown() {
   try {
     const conteudo = montarMarkdownCardapio({
       config: configEfetiva.value, grupos: gruposAtivos.value, empresa: s.company,
-      linkOnline: urlLinkAtual.value || LINK_PEDIDO_PADRAO,
+      linkOnline: urlLinkAtual.value,
     })
     const blob = new Blob([conteudo], { type: 'text/markdown;charset=utf-8' })
     const resultado = await compartilharArquivo(blob, {
@@ -2114,7 +2148,7 @@ async function gerarFolhaCardapio(saida) {
   try {
     await carregarPrefsEtiquetas()
     const r = await gerarPdfCardapioCompacto({
-      config: configEfetiva.value, grupos: gruposAtivos.value, empresa: s.company, linkOnline: urlLinkAtual.value || LINK_PEDIDO_PADRAO,
+      config: configEfetiva.value, grupos: gruposAtivos.value, empresa: s.company, linkOnline: urlLinkAtual.value,
       saida, cal: lerCalibracao(saida),
     })
     if (r && r.cabeu === false) s.notify?.('O cardápio é grande para uma folha: parte do texto pode ter ficado cortada. Desative alguns itens e gere de novo.')
@@ -2153,10 +2187,15 @@ async function enviarAoCliente() {
   await gerarCardapioInterativo()
 }
 
-// Abre a página que o cliente vê, em outra aba (não tira o balcão da tela cheia)
+// Abre a página que o cliente vê, em outra aba (não tira o balcão da tela cheia).
+// Sem publicação própria não há página para abrir: avisa em vez de abrir o
+// cardápio de outra confeitaria.
 function abrirCardapioOnline() {
-  const url = urlLinkAtual.value || LINK_PEDIDO_PADRAO
-  window.open(url, '_blank', 'noopener')
+  if (!urlLinkAtual.value) {
+    s.notify?.('Configure o servidor em Ajustes → Sistema → Modo avançado do dono para publicar e ter o link do cliente.', 'warning')
+    return
+  }
+  window.open(urlLinkAtual.value, '_blank', 'noopener')
 }
 
 // ── "O que tenho hoje": marca de uma vez o que vai para o cardápio aberto
@@ -2309,39 +2348,30 @@ async function dadosParaPublicar(id) {
 }
 
 /**
- * Publica UM cardápio. Com o servidor ligado (token em Ajustes), publica SÓ nele: a versão do
- * servidor tem prioridade sobre o arquivo do GitHub, então publicar nos dois não adiantaria.
- * Sem token, publica pelo GitHub exatamente como sempre foi.
+ * Publica UM cardápio no servidor (D1), único caminho de publicação.
  */
-async function publicarUmCardapio({ dados, cfgPub, usarServidor, empresaComNumero }) {
-  const caminho = `public/pedido-${dados.id}.html`
+async function publicarUmCardapio({ dados, empresaComNumero }) {
   empresaComNumero = { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }
-  if (usarServidor) {
-    const htmlServidor = gerarHtmlPedidoInterativo({
-      config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: dados.config.pedido_direto_whatsapp ? '' : '/api/pedido', assetsExternos: true,
-    })
-    // Imagens vão pro R2 e a página referencia a URL (cache eterno no cliente);
-    // o que não subir fica em base64 e o caberNoServidor reduz se precisar.
-    const htmlComFotosNoR2 = await externalizarImagensCardapio(htmlServidor)
-    await publicarCardapioD1({
-      id: dados.id, html: await caberNoServidor(htmlComFotosNoR2), config: dados.config, grupos: dados.grupos,
-      pix: dadosPixDoCardapio({ config: dados.config, empresa: empresaComNumero }),
-    })
-    return { url: urlPublicaFinal({ ...cfgPub, caminho }).replace(/\.html$/, '') }
-  }
-  const html = gerarHtmlPedidoInterativo({ config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, assetsExternos: true })
-  return publicarArquivoGitHub(html, { caminho })
+  const htmlServidor = gerarHtmlPedidoInterativo({
+    config: dados.config, grupos: dados.grupos, empresa: empresaComNumero, cardapioId: dados.id, apiPedido: dados.config.pedido_direto_whatsapp ? '' : '/api/pedido', assetsExternos: true,
+  })
+  // Imagens vão pro R2 e a página referencia a URL (cache eterno no cliente);
+  // o que não subir fica em base64 e o caberNoServidor reduz se precisar.
+  const htmlComFotosNoR2 = await externalizarImagensCardapio(htmlServidor)
+  await publicarCardapioD1({
+    id: dados.id, html: await caberNoServidor(htmlComFotosNoR2), config: dados.config, grupos: dados.grupos,
+    pix: dadosPixDoCardapio({ config: dados.config, empresa: empresaComNumero }),
+  })
 }
 
 /**
  * Publica Festa E Dia a dia juntos. O link que o cliente recebe é um só (/pedido, onde ele escolhe
- * entre os dois), então publicar só o da aba aberta deixava o outro desatualizado — e o contador de
- * espera ainda travava a segunda publicação. Aqui é uma ação só, em sequência (dois commits no
- * GitHub ao mesmo tempo brigariam entre si).
+ * entre os dois), então publicar só o da aba aberta deixava o outro desatualizado. Aqui é uma
+ * ação só, em sequência.
  * Cardápio sem nenhum item ativo é pulado (publicar vazio apagaria o que já está no ar).
  * Retorna { publicados, vazios } (nomes), ou null se não havia nada pra publicar.
  */
-async function publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero }) {
+async function publicarTodosCardapios({ empresaComNumero }) {
   await flushSalvar() // grava a edição recente do cardápio aberto antes de publicar
   const todos = []
   for (const c of CARDAPIOS) todos.push({ c, dados: await dadosParaPublicar(c.id) })
@@ -2358,7 +2388,7 @@ async function publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero }
   const publicados = []
   for (const { c, dados } of prontos) {
     try {
-      await publicarUmCardapio({ dados, cfgPub, usarServidor, empresaComNumero })
+      await publicarUmCardapio({ dados, empresaComNumero })
       publicados.push(c.label)
     } catch (err) {
       const jaFoi = publicados.length ? ` ${publicados.join(' e ')} já foi atualizado.` : ''
@@ -2368,13 +2398,15 @@ async function publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero }
   return { publicados, vazios }
 }
 
-// Depois de publicar: com o servidor ligado o link já está atualizado na hora (sem deploy);
-// pelo GitHub ainda leva um tempinho pra propagar, então mostra a contagem — sem travar o botão.
-function marcarLinkPublicado(usarServidor) {
+// Depois de publicar no servidor o link já está atualizado na hora.
+function marcarLinkPublicado() {
   // Só é chamada depois de publicar Festa + Dia a dia com sucesso:
-  // é aqui que a pendência global se apaga (nos dois caminhos de publicar).
+  // é aqui que a pendência global se apaga.
   s.limparPublicacaoPendente()
-  if (usarServidor) { pararContagemLink(); linkStatus.value = 'pronto' } else { iniciarContagemLink() }
+  // Marcador da primeira publicação (checklist de primeiros passos):
+  // link configurado sozinho não prova que algo já foi ao ar.
+  configSet('cardapio_publicado_em', new Date().toISOString()).catch(() => {})
+  linkStatus.value = 'pronto'
 }
 
 function textoResultadoPublicacao({ publicados, vazios }) {
@@ -2391,19 +2423,21 @@ async function gerarCardapioInterativo() {
   try {
     const empresaComNumero = { ...s.company, whatsapp_pedidos: numeroEfetivoPedido.value }
 
-    const cfgPub = await carregarConfigPublicacao()
     const cfgD1 = await carregarConfigD1().catch(() => null)
     const usarServidor = d1Configurado(cfgD1)
     const textoCompartilhamento = `Confira o cardápio de ${config.nome_cardapio || s.company.nome || 'Cardápio'} e monte seu pedido aqui:`
 
-    if (usarServidor || publicacaoConfigurada(cfgPub)) {
+    if (usarServidor) {
       try {
-        const publicacao = await publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero })
+        const publicacao = await publicarTodosCardapios({ empresaComNumero })
         if (!publicacao) return // nada ativo em nenhum dos dois (já avisou)
-        configPublicacao.value = cfgPub
         configD1.value = cfgD1
-        marcarLinkPublicado(usarServidor)
-        const urlParaCompartilhar = urlLinkAtual.value || LINK_PEDIDO_PADRAO
+        marcarLinkPublicado()
+        const urlParaCompartilhar = urlLinkAtual.value
+        if (!urlParaCompartilhar) {
+          s.notify?.('Cardápio publicado, mas não consegui montar o link do cliente. Nada foi enviado.', 'warning')
+          return
+        }
         const resultado = await compartilharLinkCardapio(urlParaCompartilhar, {
           title: `Cardápio ${config.nome_cardapio || s.company.nome || 'Cardápio'}`,
           text: `${textoCompartilhamento}`,
@@ -2422,8 +2456,9 @@ async function gerarCardapioInterativo() {
       }
     }
 
-    // Sem publicação configurada (nem servidor, nem GitHub): único jeito é o arquivo HTML do cardápio que está aberto
+    // Sem servidor configurado: avisa o caminho e oferece o arquivo HTML autossuficiente do cardápio aberto (balcão/compartilhar, sem link)
     if (!todosItensAtivos.value.length) { s.notify?.('Ative pelo menos uma receita antes de gerar o cardápio.'); return }
+    s.notify?.('Servidor não configurado: sem link do cliente. Configure em Ajustes → Sistema → Modo avançado do dono. Gerando o arquivo do cardápio para enviar como anexo.', 'warning')
     const html = gerarHtmlPedidoInterativo({ config: configEfetiva.value, grupos: gruposAtivos.value, empresa: { ...empresaComNumero, logo: await logoLeve(empresaComNumero.logo) }, cardapioId: cardapioAtivo.value })
     const blob = new Blob([html], { type: 'text/html' })
     const resultado = await compartilharArquivo(blob, {
@@ -2450,23 +2485,19 @@ async function publicarLinkCardapioInterativo() {
     s.notify?.('Preencha seu número de WhatsApp antes de gerar o cardápio interativo.')
     return
   }
-  const cfgPub = await carregarConfigPublicacao()
   const cfgD1 = await carregarConfigD1().catch(() => null)
-  const usarServidor = d1Configurado(cfgD1)
-  if (!usarServidor && !publicacaoConfigurada(cfgPub)) {
-    s.notify?.('Configure a publicação em Ajustes → Sistema antes de gerar o link.')
+  if (!d1Configurado(cfgD1)) {
+    s.notify?.('Configure o servidor em Ajustes → Sistema → Modo avançado do dono antes de publicar: sem ele não há link do cliente.', 'warning')
     return
   }
   publicandoLink.value = true
   linkStatus.value = 'publicando'
-  pararContagemLink()
   try {
     const empresaComNumero = { ...s.company, whatsapp_pedidos: numeroEfetivoPedido.value }
-    const publicacao = await publicarTodosCardapios({ cfgPub, usarServidor, empresaComNumero })
+    const publicacao = await publicarTodosCardapios({ empresaComNumero })
     if (!publicacao) { linkStatus.value = 'idle'; return }
-    configPublicacao.value = cfgPub
     configD1.value = cfgD1
-    marcarLinkPublicado(usarServidor)
+    marcarLinkPublicado()
     s.notify?.(textoResultadoPublicacao(publicacao), 'success')
   } catch (err) {
     linkStatus.value = 'idle'

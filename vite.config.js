@@ -46,7 +46,7 @@ const PUBLIC_MENU_PATHS = /\/pedido(-diaadia|-festa)?(\.html)?$/
 // Se o Pages estiver protegido pelo Cloudflare Access, credenciais de Service Token
 // opcionais são anexadas pelo proxy (nunca expostas ao navegador).
 const DEV_ENV = loadEnv('development', process.cwd(), '')
-const SITE_API = DEV_ENV.VITE_GH_DOMINIO || 'https://chocobete.pages.dev'
+const SITE_API = DEV_ENV.VITE_DOMINIO_PUBLICO || DEV_ENV.VITE_GH_DOMINIO || 'https://chocobete.pages.dev' // VITE_GH_* só como reserva de transição
 const ACCESS_CLIENT_ID = DEV_ENV.CF_ACCESS_CLIENT_ID || ''
 const ACCESS_CLIENT_SECRET = DEV_ENV.CF_ACCESS_CLIENT_SECRET || ''
 
@@ -157,7 +157,7 @@ export default defineConfig({
             // Páginas públicas do cardápio (/pedido-diaadia.html,
             // /pedido-festa.html, /pedido.html) NUNCA devem passar pela
             // regra de navegação abaixo. Elas não são rotas do app — são
-            // arquivos publicados à parte, direto pro GitHub/Cloudflare,
+            // páginas servidas pelo servidor (D1/Cloudflare),
             // e o cliente que abre o link deve sempre ver a versão mais
             // recente. Sem essa exceção, qualquer celular que em algum
             // momento também tenha aberto o app principal (o mesmo domínio

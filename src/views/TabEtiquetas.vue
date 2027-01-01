@@ -39,7 +39,7 @@
             <!-- Como vai ficar: a prévia já mostra o modelo escolhido, antes de escolher as quantidades -->
             <div class="etq-estilo">
               <div class="etq-estilo-topo">
-                <span class="etq-outras-rotulo">Como vai ficar</span>
+                <span class="etq-outras-rotulo">Como vai ficar <span v-if="previaComExemplo" class="etq-selo-exemplo">Exemplo</span></span>
                 <button type="button" class="btn btn-secondary btn-sm" @click="editarTemplate(templateEmUso)">
                   <i class="fas fa-pen" aria-hidden="true"></i> Editar modelo
                 </button>
@@ -76,10 +76,21 @@
               Nada encontrado para “{{ buscaSabor }}”.
               <button type="button" class="etq-link" @click="buscaSabor = ''">Limpar busca</button>
             </p>
-            <p v-else class="hint">{{ uso === 'armazenamento' ? 'Nenhum insumo cadastrado ainda.' : 'Nenhuma receita cadastrada ainda.' }}</p>
+            <EstadoVazio v-else variante="mini" :icone="uso === 'armazenamento' ? 'fas fa-box-open' : 'fas fa-book-open'"
+              :titulo="uso === 'armazenamento' ? 'Nenhum insumo cadastrado ainda' : 'Nenhuma receita cadastrada ainda'"
+              :texto="uso === 'armazenamento'
+                ? 'As etiquetas de armazenamento nascem dos insumos do Estoque. Cadastre o primeiro para escolher aqui.'
+                : 'As etiquetas nascem das suas receitas. Cadastre a primeira para escolher os sabores e as quantidades aqui.'">
+              <button v-if="uso === 'armazenamento'" type="button" class="btn btn-primary btn-sm" @click="cadastrarInsumo">
+                <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar insumo
+              </button>
+              <button v-else type="button" class="btn btn-primary btn-sm" @click="cadastrarReceita">
+                <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar receita
+              </button>
+            </EstadoVazio>
 
-            <p v-if="uso === 'produto'" class="hint mt-12">Para mostrar ou esconder uma receita aqui, ajuste “Usar em etiquetas” no cadastro da receita.</p>
-            <p v-else-if="uso === 'armazenamento'" class="hint mt-12">Validade após aberto e código interno ficam no cadastro de cada insumo.</p>
+            <p v-if="uso === 'produto' && receitasParaEtiqueta.length" class="hint mt-12">Para mostrar ou esconder uma receita aqui, ajuste “Usar em etiquetas” no cadastro da receita.</p>
+            <p v-else-if="uso === 'armazenamento' && receitasParaEtiqueta.length" class="hint mt-12">Validade após aberto e código interno ficam no cadastro de cada insumo.</p>
           </div>
 
           <!-- ════════════════ PASSO 3 — POSIÇÃO NA FOLHA ════════════════ -->
@@ -196,7 +207,7 @@
     <!-- ── Navegação entre passos — fixa no rodapé, sempre visível ── -->
     <div class="etq-passo-nav">
       <EtqRodape
-        :passo-atual="passoAtual" :pode-avancar="podeAvancar" :pode-gerar="podeGerar" :total="totalEtiquetasSelecionadas"
+        :passo-atual="passoAtual" :pode-avancar="podeAvancar" :motivo-avancar="motivoContinuar" :pode-gerar="podeGerar" :total="totalEtiquetasSelecionadas"
         :metodo="metodo" :folhas-texto="folhasTexto" :gerando="gerando"
         @voltar="voltarPasso" @avancar="avancarPasso" @gerar="gerarEtiquetasAvulsas"
       />
@@ -224,6 +235,7 @@ import EtqSaboresLista from '../components/etiquetas/EtqSaboresLista.vue'
 import EtqFolhaMapa from '../components/etiquetas/EtqFolhaMapa.vue'
 import EtqRodape from '../components/etiquetas/EtqRodape.vue'
 import EtqResumoFinal from '../components/etiquetas/EtqResumoFinal.vue'
+import EstadoVazio from '../components/ui/EstadoVazio.vue'
 import { modeloDoUso, modelosDaLoja, idDoUso, patchSalvarTemplate, patchEscolherTemplate, globaisDaLoja } from '../composables/etiquetasTemplate.js'
 import { presetTemplate, TIPOS_ETIQUETA } from '../composables/etiquetasPresets.js'
 import {
@@ -434,6 +446,31 @@ const podeAvancar = computed(() => {
   return true
 })
 
+// Continuar desabilitado nunca fica sem explicação na tela.
+const motivoContinuar = computed(() => {
+  if (podeAvancar.value) return ''
+  if (passoAtual.value === 2) {
+    if (!receitasParaEtiqueta.value.length) {
+      return uso.value === 'armazenamento'
+        ? 'Cadastre um insumo para continuar.'
+        : 'Cadastre uma receita para continuar.'
+    }
+    return 'Escolha pelo menos 1 etiqueta para continuar.'
+  }
+  if (passoAtual.value === PASSO_POSICAO && modoManual.value) {
+    const faltam = totalEtiquetasSelecionadas.value - posicoesManualMarcadas.size
+    return `Marque mais ${faltam} ${faltam === 1 ? 'posição' : 'posições'} na folha para continuar.`
+  }
+  return ''
+})
+
+function cadastrarReceita() {
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'etiquetas' })
+}
+function cadastrarInsumo() {
+  s.navegar('insumos', { modo: 'novo-insumo', origem: 'etiquetas' })
+}
+
 // ── Etiquetas ──────────────────────────────────────────────────
 const etqQtds = reactive({})
 const folhaPreviewAtual = ref(1)
@@ -627,6 +664,11 @@ const saboresPrevia = computed(() => {
   while (tres.length < 3) tres.push(reserva[tres.length])
   return tres
 })
+
+// Prévia com sabor fictício de reserva (Ninho/Maracujá/Prestígio) leva
+// selo "Exemplo": ninguém confunde com receita cadastrada.
+const previaComExemplo = computed(() =>
+  uso.value !== 'marca' && saboresPrevia.value.some(nome => !nomesDosSabores.value.includes(nome)))
 
 const totalFolhasEtiqueta = computed(() => {
   if (folhaCheiaSelecionada.value) return 1
@@ -889,6 +931,7 @@ async function gerarEtiquetas(formato) {
 
 /* ── Rótulos e dicas ── */
 .etq-outras-rotulo { font-size: var(--fs-md); font-weight: 800; color: var(--ink); }
+.etq-selo-exemplo { padding: 1px 8px; border-radius: var(--r-full); background: var(--orange-bg); color: var(--orange); font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: .4px; }
 .etq-outras-dica { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
 .etq-outras-dica i { color: var(--accent); margin-right: 4px; }
 /* Prévia da etiqueta (passos Modelo e Imprimir) */

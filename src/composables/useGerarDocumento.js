@@ -1087,7 +1087,7 @@ export function gerarPropostaInvestimento({ empresa, proposta, resumo, retorno, 
         <th>Faturamento médio mensal${r.registrado ? ` (${escHtml(r.meses)} ${r.meses === 1 ? 'mês' : 'meses'})` : ''}</th>
         ${temReal ? '' : '<th>Lucro estimado médio por mês</th>'}
         <th>Sobra média por unidade vendida</th>
-        <th>Faturado no ano${r.tetoMei > 0 ? ' / teto MEI' : ''}</th>
+        <th>Faturado ${r.faturadoAnoRef ? 'em ' + escHtml(r.faturadoAnoRef) : 'no ano'}${r.faturadoAnoFechado ? ' (fechado)' : ''}${r.tetoMei > 0 ? ' / teto MEI' : ''}</th>
       </tr>
     </thead>
     <tbody>

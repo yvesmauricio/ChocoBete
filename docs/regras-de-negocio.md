@@ -162,11 +162,11 @@ precisa ser atualizado na mesma entrega.
   de merge ou com os dois lados alterados, vale o registro inteiro com
   o carimbo mais novo (a remoção é uma lápide com carimbo), nunca a
   cópia antiga do outro aparelho nem sal/hash misturados.
-- **Segredos fora do backup**: token do servidor (`ADMIN_TOKEN`),
-  token do GitHub e perfil do aparelho ficam só no aparelho onde foram
-  digitados — nunca vão para backup nem sincronização
-  (`src/db.js`). Restaurar backup em outro aparelho exige digitar os
-  tokens de novo.
+- **Segredos fora do backup**: token do servidor (`ADMIN_TOKEN`) e
+  perfil do aparelho ficam só no aparelho onde foram digitados — nunca
+  vão para backup nem sincronização (`src/db.js`). Restaurar backup em
+  outro aparelho exige digitar a chave de novo. Publicação de cardápio
+  é só no servidor (D1); sem a chave, não há publicação nem link.
 - Erros do app são registrados só no aparelho (últimos 20, em
   `localStorage`); nada sai sozinho.
 - Dados do pedido público (nome, telefone, endereço) e direitos do

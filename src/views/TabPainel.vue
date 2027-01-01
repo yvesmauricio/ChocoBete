@@ -10,6 +10,11 @@
         <!-- 1. Saudação e números do dia (Novo pedido é o FAB) -->
         <PainelDia :modulos="props.modulos" @abrir-compras="abrirLista" />
 
+        <!-- Primeiros passos (P2): só para quem está começando; some
+             sozinho quando o essencial está feito ou é dispensado. -->
+        <PrimeirosPassos perfil="admin" @acao="abrirPrimeiroPasso" />
+        <ExemplosCartao />
+
         <!-- 2. O que pede ação agora (some quando não há pendência) -->
         <PainelAtencao :modulos="props.modulos" />
 
@@ -27,7 +32,7 @@
       <template v-else>
 
         <!-- Resumo do mercado: total, progresso e ações -->
-        <section class="lc-resumo" aria-label="Resumo da lista de compras">
+        <section v-if="listaCompras.length" class="lc-resumo" aria-label="Resumo da lista de compras">
           <div class="lc-resumo-topo">
             <div v-if="totalEstimado > 0" class="lc-resumo-total">
               <span class="lc-resumo-lbl">{{ nChecked > 0 ? 'Selecionado' : 'Total estimado' }}</span>
@@ -90,7 +95,7 @@
           </div>
         </section>
 
-        <p v-if="mesesUsados < 2" class="lc-dica">
+        <p v-if="listaCompras.length && mesesUsados < 2" class="lc-dica">
           Poucos dados ainda: registre mais produções para melhorar a previsão.
         </p>
 
@@ -101,10 +106,15 @@
         </div>
 
         <EstadoVazio v-if="!listaCompras.length" variante="convite" icone="fas fa-basket-shopping"
-          texto="Lista vazia. Adicione um item ou puxe sugestões da sua produção recente.">
+          :texto="s.produtos.length
+            ? 'Lista vazia. Adicione um item ou puxe sugestões da sua produção recente.'
+            : 'A lista de compras nasce dos insumos do Estoque. Cadastre o primeiro insumo para montar a lista.'">
           <div class="lc-vazio-acoes">
-            <button type="button" class="lc-vazio-btn lc-vazio-btn--pri" @click="mostrarSeletorItem = true"><i class="fas fa-plus"></i> Adicionar item</button>
-            <button type="button" class="lc-vazio-btn" @click="atualizarSugestoes()"><i class="fas fa-rotate"></i> Atualizar sugestões</button>
+            <button v-if="!s.produtos.length" type="button" class="lc-vazio-btn lc-vazio-btn--pri" @click="cadastrarInsumo"><i class="fas fa-plus"></i> Cadastrar insumo</button>
+            <template v-else>
+              <button type="button" class="lc-vazio-btn lc-vazio-btn--pri" @click="mostrarSeletorItem = true"><i class="fas fa-plus"></i> Adicionar item</button>
+              <button type="button" class="lc-vazio-btn" @click="atualizarSugestoes()"><i class="fas fa-rotate"></i> Atualizar sugestões</button>
+            </template>
           </div>
         </EstadoVazio>
 
@@ -189,7 +199,7 @@
               <button class="lc-modal-close" type="button" aria-label="Fechar" @click="mostrarSeletorItem = false"><i class="fas fa-xmark"></i></button>
             </div>
             <div class="lc-modal-body">
-              <div class="seletor-busca">
+              <div v-if="s.produtos.length" class="seletor-busca">
                 <i class="fas fa-search"></i>
                 <input v-model="buscaSeletorItem" type="text" placeholder="Buscar insumo..." />
               </div>
@@ -198,7 +208,14 @@
                   <span>{{ p.nome }}</span>
                   <i class="fas fa-plus"></i>
                 </button>
-                <p v-if="!produtosParaSeletor.length" class="hint seletor-vazio">Nenhum insumo encontrado.</p>
+                <EstadoVazio v-if="!s.produtos.length" variante="mini" icone="fas fa-box-open"
+                  titulo="Nenhum insumo cadastrado ainda"
+                  texto="Cadastre o primeiro insumo no Estoque para adicioná-lo à lista de compras.">
+                  <button type="button" class="btn btn-primary btn-sm" @click="cadastrarInsumo">
+                    <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar insumo
+                  </button>
+                </EstadoVazio>
+                <p v-else-if="!produtosParaSeletor.length" class="hint seletor-vazio">Nenhum insumo encontrado.</p>
               </div>
             </div>
           </div>
@@ -240,6 +257,8 @@ import PainelCabecalho from '../components/painel/PainelCabecalho.vue'
 import PainelAtencao from '../components/painel/PainelAtencao.vue'
 import PainelDia from '../components/painel/PainelDia.vue'
 import PainelLinkCardapio from '../components/painel/PainelLinkCardapio.vue'
+import PrimeirosPassos from '../components/PrimeirosPassos.vue'
+import ExemplosCartao from '../components/ExemplosCartao.vue'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
 import CartaoHoje from '../components/CartaoHoje.vue'
 import EstadoVazio from '../components/ui/EstadoVazio.vue'
@@ -253,6 +272,22 @@ const s = useStore()
 // Ao fechar, o Cardápio devolve a pessoa para o Painel (ver TabCardapio › fecharHoje).
 function abrirCartaoHoje() {
   s.navegar('cardapio', { modo: 'hoje', origem: 'painel' })
+}
+
+// Cada passo do checklist abre o cadastro certo já fazendo a ação;
+// voltar desfaz pelo histórico e cai no Painel.
+function abrirPrimeiroPasso(passo) {
+  const destinos = {
+    empresa: ['ajustes', { modo: 'empresa', origem: 'painel' }],
+    insumo: ['insumos', { modo: 'novo-insumo', origem: 'painel' }],
+    receita: ['receitas', { modo: 'nova-receita', origem: 'painel' }],
+    'item-cardapio': ['cardapio', { modo: 'edicao', origem: 'painel' }],
+    publicar: ['cardapio', { modo: 'edicao', origem: 'painel' }],
+    cliente: ['clientes', { modo: 'novo-cliente', origem: 'painel' }],
+    vendedor: ['ajustes', { modo: 'vendedor', origem: 'painel' }],
+  }
+  const destino = destinos[passo]
+  if (destino) s.navegar(destino[0], destino[1])
 }
 const { openSwipeId } = useSwipe()
 const aba = ref('painel')
@@ -342,6 +377,11 @@ const produtosParaSeletor = computed(() => {
     .filter(p => !termo || normalizar(p.nome).includes(termo))
     .sort((a, b) => a.nome.localeCompare(b.nome))
 })
+
+function cadastrarInsumo() {
+  mostrarSeletorItem.value = false
+  s.navegar('insumos', { modo: 'novo-insumo', origem: 'compras' })
+}
 
 function adicionarItemNaLista(prod, origem = 'manual') {
   if (listaCompras.value.some(i => i.id === prod.uuid)) return

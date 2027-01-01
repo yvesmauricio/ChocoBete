@@ -70,6 +70,23 @@ export function opcoesDoFormato(formato, itensCardapio) {
 }
 
 /**
+ * Kit órfão: sem categoria escolhida (ou sem nenhum item ativo nas
+ * categorias escolhidas) o kit nunca aparece no balcão — salvar assim
+ * cria um cadastro morto sem avisar. Devolve o motivo, ou '' se pode
+ * salvar. Sem itens conhecidos (lista não carregada), só a falta de
+ * categoria bloqueia: categoria com item temporariamente inativo é
+ * decisão de quem edita, mas continua avisada na tela.
+ */
+export function motivoKitOrfao(formato, itensCardapio) {
+  const cats = (formato?.categorias || []).filter(Boolean)
+  if (!cats.length) return 'Escolha pelo menos uma categoria no passo 1: sem categoria, o kit não aparece no balcão.'
+  if (Array.isArray(itensCardapio) && itensCardapio.length && !opcoesDoFormato({ categorias: cats }, itensCardapio).length) {
+    return 'Nenhum item ativo nas categorias escolhidas: ative uma receita dessas categorias no cardápio ou escolha outra categoria, senão o kit não aparece no balcão.'
+  }
+  return ''
+}
+
+/**
  * Preço do kit. escolhas = [{ preco, qtd }]  (preço de venda de cada sabor).
  * 'fixo' ignora os sabores; 'soma' = Σ preço×qtd + adicional.
  */

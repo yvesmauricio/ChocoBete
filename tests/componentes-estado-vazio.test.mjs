@@ -91,8 +91,10 @@ test('Painel › Compras: steppers por delta, sem v-model (não duplica)', () =>
 })
 
 test('Painel › Compras: vazio convite, botões no slot com o CSS deles', () => {
-  assert.match(painel, /<EstadoVazio v-if="!listaCompras\.length" variante="convite" icone="fas fa-basket-shopping"\n {10}texto="Lista vazia\. Adicione um item ou puxe sugestões da sua produção recente\.">/)
-  assert.match(painel, /<div class="lc-vazio-acoes">\n {12}<button type="button" class="lc-vazio-btn lc-vazio-btn--pri" @click="mostrarSeletorItem = true">/)
+  assert.match(painel, /<EstadoVazio v-if="!listaCompras\.length" variante="convite" icone="fas fa-basket-shopping"/)
+  assert.match(painel, /'Lista vazia\. Adicione um item ou puxe sugestões da sua produção recente\.'/)
+  assert.match(painel, /<button v-if="!s\.produtos\.length" type="button" class="lc-vazio-btn lc-vazio-btn--pri" @click="cadastrarInsumo">/)
+  assert.match(painel, /<button type="button" class="lc-vazio-btn lc-vazio-btn--pri" @click="mostrarSeletorItem = true">/)
   assert.match(painel, /<button type="button" class="lc-vazio-btn" @click="atualizarSugestoes\(\)">/)
   assert.match(painel, /\.lc-vazio-acoes \{ display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; \}/)
   assert.match(painel, /\.lc-vazio-btn--pri \{/)
@@ -103,10 +105,11 @@ test('Painel › Compras: vazio convite, botões no slot com o CSS deles', () =>
 
 test('Financeiro: app-empty x2 vira cartao, empty-mini vira mini', () => {
   assert.equal(contar(financeiro, '<EstadoVazio'), 3)
-  assert.match(financeiro, /<EstadoVazio v-if="!lancamentosFiltrados\.length" variante="cartao" icone="fas fa-inbox"\n {8}titulo="Nenhum lançamento" texto="Importe um extrato ou ajuste os filtros\.">/)
-  assert.match(financeiro, /<button v-if="temAlgumBancoConfigurado" class="btn btn-primary btn-sm mt-12" @click="abaAtiva = 'importar'">/)
-  assert.match(financeiro, /<EstadoVazio v-if="!relatorioAnualMeses\.length" variante="cartao" icone="fas fa-chart-bar"\n {10}:texto="`Sem dados para \$\{anoRelAnual\}\.`">/)
-  assert.match(financeiro, /<EstadoVazio v-if="!dadosRelMensal" variante="mini" texto="Sem dados para este mês\." \/>/)
+  assert.match(financeiro, /<EstadoVazio v-if="!lancamentosFiltrados\.length" variante="cartao" icone="fas fa-inbox"\n {8}titulo="Nenhum lançamento"/)
+  assert.match(financeiro, /<button v-if="!s\.financeiro\.length && !temAlgumBancoConfigurado" type="button" class="btn btn-primary btn-sm mt-12" @click="cadastrarConta">/)
+  assert.match(financeiro, /<button v-else-if="!s\.financeiro\.length" type="button" class="btn btn-primary btn-sm mt-12" @click="abaAtiva = 'importar'">/)
+  assert.match(financeiro, /<EstadoVazio v-if="!relatorioAnualMeses\.length" variante="cartao" icone="fas fa-chart-bar"/)
+  assert.match(financeiro, /<EstadoVazio v-if="!dadosRelMensal" variante="mini"/)
   assert.doesNotMatch(financeiro, /class="app-empty"|class="empty-mini"|\.empty-mini \{/)
   assert.match(financeiro, /import EstadoVazio from '\.\.\/components\/ui\/EstadoVazio\.vue'/)
   // não couberam sem mudar o visual: cartão/ícone próprios, ficam
@@ -143,15 +146,17 @@ test('Trio Saúde/Guia/Conciliação: destaque limpo, CSS idêntico removido', (
   }
   // condições de exibição intactas
   assert.match(trio['SaudeFinanceira.vue'], /<EstadoVazio v-else-if="!saude\.folego\.temBase && !saude\.recorrentes\.itens\.length && !saude\.das\.temHistorico && !saude\.custoReal"/)
-  assert.match(trio['GuiaNegocio.vue'], /<EstadoVazio v-else-if="!fiados\.length"/)
+  // Ações da semana podem existir sem fiado (DAS/Páscoa): o vazio do Guia
+  // só aparece fora da seção de ações.
+  assert.match(trio['GuiaNegocio.vue'], /<EstadoVazio v-else-if="!fiados\.length && secao !== 'acoes'"/)
   assert.match(trio['ConciliacaoVendas.vue'], /<EstadoVazio v-else-if="!resultado\.itens\.length"/)
 })
 
 test('Produção/Briefing/Kits: componente + delta local, visual de sempre', () => {
   // Produção: simples, mas texto à esquerda na margem (não centrado)
   assert.equal(contar(producao, '<EstadoVazio v-else variante="simples" class="pd-vazio"'), 2)
-  assert.match(producao, /texto="Nenhum lote a produzir\."/)
-  assert.match(producao, /:texto="busca\.trim\(\) \? 'Nenhum resultado entre os já produzidos\.' : 'Nenhuma produção feita ainda\.'"/)
+  assert.match(producao, /'Nenhum lote a produzir\. Os lotes nascem dos pedidos com data combinada/)
+  assert.match(producao, /'Nenhuma produção feita ainda\.'/)
   assert.match(producao, /\.pd-vazio\.estado-vazio \{ margin: 0 16px 8px; padding: 0; align-items: flex-start; text-align: left; color: var\(--ink-soft\); \}/)
   assert.match(producao, /\.pd-vazio\.estado-vazio :deep\(p\) \{ font-size: var\(--fs-lg\); max-width: none; \}/)
   assert.match(producao, /import EstadoVazio from '\.\.\/components\/ui\/EstadoVazio\.vue'/)
@@ -163,7 +168,8 @@ test('Produção/Briefing/Kits: componente + delta local, visual de sempre', () 
   assert.doesNotMatch(briefing, /class="empty-state">\n {8}<i/)
   // Kits: mini dentro do sheet-card, ícone accent e título forte
   assert.match(kits, /<EstadoVazio v-if="!kitAberto && !lista\.length" variante="mini" class="sheet-card km-vazio"/)
-  assert.match(kits, /icone="fas fa-gift" titulo="Nenhum kit ainda" texto='Toque em "Novo kit" para criar a primeira caixa\.'/)
+  assert.match(kits, /icone="fas fa-gift" titulo="Nenhum kit ainda"/)
+  assert.match(kits, /'Toque em &quot;Novo kit&quot; para criar a primeira caixa\.'/)
   assert.match(kits, /\.km-vazio\.estado-vazio \{ gap: 4px; padding: 24px 16px; font-size: var\(--fs-xl\); \}/)
   assert.match(kits, /\.km-vazio\.estado-vazio :deep\(i\) \{ font-size: var\(--fs-5xl\); color: var\(--accent\); opacity: 1; margin-bottom: 4px; \}/)
   assert.match(kits, /\.km-vazio\.estado-vazio :deep\(h3\) \{ font-size: var\(--fs-xl\); color: var\(--ink\); \}/)

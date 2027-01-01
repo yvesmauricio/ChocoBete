@@ -4,7 +4,7 @@
 //  1. Comprime no próprio celular (WebP, lado maior 640px ≈ 30–70 KB) antes de guardar.
 //  2. Guarda como Blob binário num IndexedDB PRÓPRIO ("chocobete_fotos"), separado do
 //     banco principal. Assim a foto NÃO entra no backup/sync em JSON do Google Drive
-//     (que incharia) nem no repositório do GitHub (que dispararia deploy a cada foto).
+//     (que incharia) nem em arquivo estático do site (que dispararia deploy a cada foto).
 //  3. Opcional: espelha no Cloudflare R2 (via /api/admin/fotos/:uuid) para a foto
 //     aparecer nos outros aparelhos. Só funciona se o bucket R2 estiver ligado como
 //     binding "FOTOS" no Pages e o token do servidor estiver salvo em Ajustes.
@@ -21,6 +21,7 @@
 //   legado     = cópia da foto no formato antigo da nuvem (v = 0, até achar a versionada)
 
 import { carregarConfigD1, d1Configurado } from './d1Publish.js'
+import { baseServidor } from './dominioPublico.js'
 
 const NOME_DB = 'chocobete_fotos'
 const STORE = 'fotos'
@@ -98,7 +99,6 @@ export async function comprimirFoto(arquivo, { maxLado = 640, qualidade = 0.72 }
 // No computador (npm run dev) a chamada vai pelo próprio localhost e o Vite repassa ao site publicado
 // (ver `server.proxy` no vite.config.js). Chamar https://chocobete.pages.dev direto do localhost é
 // bloqueado pelo navegador (CORS) e dava "net::ERR_FAILED". Mesmo padrão do d1Publish.js.
-const baseServidor = () => import.meta.env.DEV ? '' : String(import.meta.env.VITE_GH_DOMINIO || '').trim().replace(/\/+$/, '')
 
 async function tokenServidor() {
   const c = await carregarConfigD1().catch(() => null)

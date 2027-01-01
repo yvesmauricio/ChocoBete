@@ -2,7 +2,7 @@
   <div>
     <Teleport to="body">
       <button
-        v-if="s.tab === 'receitas'"
+        v-if="s.tab === 'receitas' && s.receitas.length"
         type="button"
         class="rec-fab-publicar"
         :class="{ 'rec-fab-publicar--pendente': s.publicacaoPendente && !s.publicacaoCardapioEmAndamento }"
@@ -24,7 +24,7 @@
         </button>
       </template>
 
-      <BuscaChips v-model:busca="busca" v-model:filtro="categoriaAtiva"
+      <BuscaChips v-if="s.receitas.length" v-model:busca="busca" v-model:filtro="categoriaAtiva"
         :chips="tipoAtivo === 'produtos' ? categoriasChips : []"
         placeholder="Buscar receita..." rotulo-chips="Subcategoria"
         :filtros-ativos="filtrosAtivosQtd" x-no-ativo
@@ -1879,6 +1879,13 @@ function abrir(r) {
   })
   abrirReceita()
 }
+
+// "Nova receita" vindo de tela vazia (Produção, Cozinha, Cardápio…):
+// abre o cadastro direto, sem a pessoa caçar o botão aqui. Fica depois
+// de abrir() pro immediate da primeira montagem já achar tudo pronto.
+watch(() => s.pedidoNavegacao, () => {
+  if (s.consumirPedidoNavegacao('receitas', ['nova-receita'])) abrir(null)
+}, { immediate: true })
 
 const alertasAnalise = ref([])
 const alertasOcultos = ref([])

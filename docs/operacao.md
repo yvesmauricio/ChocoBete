@@ -7,14 +7,14 @@ enfrentados (token recusado, Cloudflare Access barrando o cliente, botão
 
 ## Publicar o cardápio
 
-Há dois caminhos de publicação, e o app escolhe sozinho:
-
-- **Servidor (D1)** — quando há token salvo em Ajustes › Publicação no
-  servidor. O app manda o cardápio para a API (`PUT /api/admin/cardapio/:id`)
-  e a página nova vale **em segundos**, na próxima abertura do link. Sem
-  deploy, sem espera.
-- **GitHub** — sem token, o app faz commit do HTML no repositório e é
-  preciso esperar o deploy do Cloudflare Pages (minutos).
+Publicação é **só no servidor (D1)** — o caminho antigo de commit no
+repositório foi removido. Com a chave salva em Ajustes › Modo avançado
+do dono › Servidor do Cardápio (D1), o app manda o cardápio para a API
+(`PUT /api/admin/cardapio/:id`) e a página nova vale **em segundos**, na
+próxima abertura do link. Sem deploy, sem espera. **Sem a chave, não há
+publicação nem link do cliente** — o app avisa onde configurar; o balcão
+offline e o arquivo compartilhado continuam autossuficientes. Desconectar
+a chave num aparelho não tira do ar o que já foi publicado.
 
 Botões que publicam: **Publicar** no topo de Receitas e o botão flutuante
 do Cardápio. Os dois publicam **Festa + Dia a dia juntos** (o link do
@@ -64,8 +64,9 @@ manda com a variável `ADMIN_TOKEN` do Cloudflare, caractere a caractere.
   ambiente **Production**. Salvar **não basta: é obrigatório fazer
   redeploy** depois (Deployments → ⋯ → Retry deployment), porque
   variável nova só vale no próximo deploy.
-- **Onde colocar no app**: Ajustes › Publicação no servidor → "Chave de
-  administrador" → salvar (o app testa a conexão na hora).
+- **Onde colocar no app**: Ajustes › Sistema › Modo avançado do dono ›
+  Servidor do Cardápio (D1) → "Chave de administrador" → salvar (o app
+  testa a conexão na hora).
 - **O token não vai em backup nem sincronização** — fica só no aparelho
   onde foi digitado (`d1_publish_config` em `src/db.js`, marcado como
   segredo). Trocou de celular ou restaurou backup: precisa digitar de
@@ -77,8 +78,9 @@ manda com a variável `ADMIN_TOKEN` do Cloudflare, caractere a caractere.
   recuperável pelo painel do Cloudflare — perdeu, gera outro e troca
   nos dois lados.
 
-O token do GitHub é **outro** (começa com `github_pat_`, fica no cartão
-vizinho dos Ajustes) e também não vai em backup.
+O domínio público do link vem de `VITE_DOMINIO_PUBLICO` no build
+(`VITE_GH_DOMINIO` antigo ainda é aceito como reserva de transição —
+renomear no Cloudflare quando for mexer nas variáveis).
 
 ## Cloudflare Access: bypass obrigatório nos caminhos públicos
 
@@ -209,7 +211,7 @@ não vale pra resposta de Function** — quem serve HTML pela Function
 
 | Rota | Quem manda | Resumo |
 |---|---|---|
-| `/`, `/index.html` (app) | `_headers` | `default-src 'none'`; script da própria origem + Google Identity (`accounts.google.com`, backup Drive) + cdnjs (pdf.js/jsPDF/html2canvas); connect pro Drive (`www.googleapis.com`), GIS, `api.github.com` (publicar) e `chocobete.pages.dev` (fotos/API fora do domínio); img `data:`/`blob:` (foto base64 e `createObjectURL`); frame do GIS e do balcão `srcdoc` |
+| `/`, `/index.html` (app) | `_headers` | `default-src 'none'`; script da própria origem + Google Identity (`accounts.google.com`, backup Drive) + cdnjs (pdf.js/jsPDF/html2canvas); connect pro Drive (`www.googleapis.com`), GIS e `chocobete.pages.dev` (fotos/API fora do domínio); img `data:`/`blob:` (foto base64 e `createObjectURL`); frame do GIS e do balcão `srcdoc` |
 | `/sw.js` | `_headers` | CSP própria porque governa os `fetch` do Workbox: connect pra fontes do Google e cdnjs (runtime caching) |
 | `/pedido-diaadia`, `/pedido-festa` | Function (`servir.js`) + `_headers` no fallback estático | Só própria origem + fontes do Google; img `'self'` (R2 via `/api/foto-publica`) e `data:` (reserva base64); connect `'self'` (POST `/api/pedido`). Sem `unsafe-eval` |
 | `/pedido` (capa) | Function (`pedido.js`) + `_headers` | Sem JS próprio; img `'self'`/`data:` (fotos da capa em base64) |
@@ -248,7 +250,7 @@ A mensagem diz a diretiva e a URL bloqueada. Confira:
 2. A origem é desconhecida? Não libere: pode ser injeção ou extensão do
    navegador. Teste em janela anônima sem extensões antes de mexer.
 3. Bloqueio em `connect-src` no backup/publicação: confira se o serviço
-   mudou de domínio (Drive, GitHub) antes de liberar qualquer coisa.
+   mudou de domínio (Drive) antes de liberar qualquer coisa.
 
 No celular sem DevTools: reproduza no computador com a mesma URL — a CSP
 é a mesma. Pra conferir o cabeçalho que chegou de verdade:

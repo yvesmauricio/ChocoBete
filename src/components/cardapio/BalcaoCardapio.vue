@@ -11,7 +11,7 @@
               <h2 class="cp-fs-titulo">Cardápio</h2>
             </div>
             <div class="cp-fs-acoes">
-              <button class="cp-fs-btn cp-fs-btn--compartilhar" title="Compartilhar" aria-label="Compartilhar" :disabled="gerando" @click="compartilharAberto = true"><i class="fas" :class="gerando ? 'fa-spinner fa-spin' : 'fa-share-nodes'"></i></button>
+              <button class="cp-fs-btn cp-fs-btn--compartilhar" :title="vazio ? 'Compartilhar indisponível: cardápio vazio' : 'Compartilhar'" aria-label="Compartilhar" :disabled="gerando || vazio" @click="compartilharAberto = true"><i class="fas" :class="gerando ? 'fa-spinner fa-spin' : 'fa-share-nodes'"></i></button>
               <!-- Modo balcão travado: continua sendo Editar, com cadeado.
                    Segurar 1s destrava e já abre a edição; toque curto só avisa. -->
               <button v-if="!travado" class="cp-fs-btn cp-fs-btn--editar" @click="emit('editar')"><i class="fas fa-pen"></i> Editar</button>
@@ -48,7 +48,16 @@
           </div></Teleport>
         </div>
       </div>
-      <iframe class="cp-fullscreen-iframe" :key="`${recarga}-${html}`" :srcdoc="html"></iframe>
+      <!-- Cardápio sem item ativo: estado vazio na moldura (aviso + ação do
+           pai) em vez da página em branco do cliente; Compartilhar fica
+           desabilitado acima, com o motivo neste texto. -->
+      <div v-if="vazio" class="cp-fs-vazio">
+        <EstadoVazio variante="destaque" icone="fas fa-utensils"
+          titulo="Nenhuma receita no cardápio ainda" :texto="textoVazio">
+          <button v-if="rotuloAcaoVazia" type="button" class="cp-fs-vazio-btn" @click="emit('acao-vazio')">{{ rotuloAcaoVazia }}</button>
+        </EstadoVazio>
+      </div>
+      <iframe v-else class="cp-fullscreen-iframe" :key="`${recarga}-${html}`" :srcdoc="html"></iframe>
     </div>
   </Teleport>
 </template>
@@ -60,6 +69,7 @@
 // (TabCardapio). Não lê aba ativa nem perfil de montagem.
 import { ref, computed, onUnmounted } from 'vue'
 import BotaoVoltar from '../BotaoVoltar.vue'
+import EstadoVazio from '../ui/EstadoVazio.vue'
 import { CARDAPIOS } from '../../composables/useCardapio.js'
 import { useVoltarAndroid } from '../../composables/useVoltarAndroid.js'
 import { useStore } from '../../store.js'
@@ -71,8 +81,11 @@ defineProps({
   gerando: { type: Boolean, default: false }, // gerando o envio ao cliente
   publicacaoDisponivel: { type: Boolean, default: false },
   publicando: { type: Boolean, default: false }, // atualizando o link
+  vazio: { type: Boolean, default: false }, // nenhum item ativo neste cardápio
+  textoVazio: { type: String, default: '' }, // motivo + próximo passo (o pai sabe o perfil)
+  rotuloAcaoVazia: { type: String, default: '' }, // '' = sem botão (ex.: Bete pede ao Admin)
 })
-const emit = defineEmits(['voltar', 'editar', 'trocar', 'enviar', 'abrir-online', 'atualizar-link'])
+const emit = defineEmits(['voltar', 'editar', 'trocar', 'enviar', 'abrir-online', 'atualizar-link', 'acao-vazio'])
 
 const s = useStore() // só o aviso (toast) do toque curto na trava
 
@@ -177,6 +190,12 @@ onUnmounted(() => {
 .cp-fs-switch-btn.active { background: var(--ink); color: var(--surface); }
 .cp-fs-btn--travado { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .cp-fullscreen-iframe { flex: 1; width: 100%; border: none; background: var(--bg); }
+.cp-fs-vazio { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); }
+.cp-fs-vazio-btn {
+  margin-top: 14px; min-height: 44px; padding: 0 18px; border: none; border-radius: var(--r-full);
+  background: var(--accent); color: var(--surface); font: 700 var(--fs-md) var(--font); cursor: pointer;
+}
+.cp-fs-vazio-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* Título "Cardápio" na barra da Tela cheia: mesma fonte/tamanho do
    título padrão das telas (.tab-title), nos dois perfis. */

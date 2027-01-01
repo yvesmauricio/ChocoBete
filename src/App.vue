@@ -10,6 +10,13 @@
       @cancelar="editandoAparelho = false"
     />
 
+    <!-- Onboarding de negócio (P3): só primeiro acesso do Admin com
+         banco zerado. Bete não vê; quem já tem dados nunca vê. -->
+    <OnboardingNegocio
+      v-if="mostrarOnboarding && perfilInfo?.tipo === 'admin' && !editandoAparelho"
+      @pronto="mostrarOnboarding = false"
+    />
+
     <!-- ══ MODO ADMIN ═══════════════════════════════════════════ -->
     <template v-if="perfilInfo?.tipo === 'admin'">
       <!-- Admin temporário (aparelho vendedor): faixa fixa fora da área que
@@ -136,6 +143,8 @@ import AppNav         from './components/AppNav.vue'
 import ConfirmDialog  from './components/ConfirmDialog.vue'
 import AtualizacaoBanner from './components/AtualizacaoBanner.vue'
 import ConfigurarAparelho from './views/ConfigurarAparelho.vue'
+import OnboardingNegocio from './components/OnboardingNegocio.vue'
+import { deveMostrarOnboarding } from './services/onboarding.js'
 import AparelhoSheet  from './components/AparelhoSheet.vue'
 import { aparelho, aparelhoCarregado, carregarAparelho } from './store/aparelho.js'
 import {
@@ -168,6 +177,7 @@ const perfil = ref(null) // null = ainda não entrou (carregando / aparelho sem 
 // (liberado pelo PIN, para restaurar dados etc.), que some ao sair ou reabrir o app.
 const mostrarAparelho = ref(false)
 const editandoAparelho = ref(false)
+const mostrarOnboarding = ref(false)
 const modoAdminTemporario = ref(false)
 
 const perfilInfo = computed(() => {
@@ -281,9 +291,12 @@ async function aoConfigurarAparelho() {
 
 async function entrarConformeAparelho() {
   if (aparelho.value?.papel === 'vendedor') {
+    mostrarOnboarding.value = false
     await onSelecionarPerfil('bete')
   } else if (aparelho.value?.papel === 'admin') {
     perfil.value = 'ym'
+    // Wizard só no primeiro acesso zerado; falha de leitura não trava a entrada.
+    mostrarOnboarding.value = await deveMostrarOnboarding(s, 'admin').catch(() => false)
   }
 }
 

@@ -47,10 +47,17 @@
 
         <div class="fg">
           <span class="label">Quais categorias podem entrar</span>
-          <div class="km-chips">
+          <div v-if="categorias.length" class="km-chips">
             <button v-for="c in categorias" :key="c" type="button" class="chip" :class="{ active: f.categorias.includes(c) }" @click="alternarCat(f, c)">{{ c === 'Festa' ? 'Trufas festa (19g)' : c }}</button>
           </div>
-          <p v-if="!categorias.includes('Festa')" class="hint">Para usar trufas festa (19g), ative pelo menos uma no cardápio Festa.</p>
+          <EstadoVazio v-else variante="mini" icone="fas fa-cookie-bite" titulo="Nenhuma categoria disponível ainda"
+            texto="As categorias vêm das receitas ativas no cardápio. Cadastre uma receita com preço e ative no cardápio para montar o kit.">
+            <button type="button" class="btn btn-primary btn-sm" @click="emit('cadastrar-receita')">
+              <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar receita
+            </button>
+          </EstadoVazio>
+          <p v-if="categorias.length && !f.categorias.length" class="km-alerta" role="status">Escolha pelo menos uma categoria: sem ela, o kit não aparece no balcão e não salva.</p>
+          <p v-else-if="categorias.length && !categorias.includes('Festa')" class="hint">Para usar trufas festa (19g), ative pelo menos uma no cardápio Festa.</p>
         </div>
 
         <div class="fg">
@@ -134,7 +141,7 @@
           </div>
           <div v-show="passo === 'testar'" class="km-passo">
           <div class="km-intro"><b>4 · Montar e conferir</b><span>Escolha os sabores como a cliente faria e veja custo, preço e lucro.</span></div>
-          <p v-if="!analise(f).sabores.length" class="hint">Volte ao passo 1 e escolha quais categorias podem entrar na caixa.</p>
+          <p v-if="!analise(f).sabores.length" class="hint">{{ categorias.length ? 'Volte ao passo 1 e escolha quais categorias podem entrar na caixa.' : 'Ainda não há categoria disponível: cadastre uma receita com preço e ative no cardápio para o kit ter sabores.' }}</p>
           <template v-else>
             <p v-if="analise(f).semCusto.length" class="km-alerta">Sem custo cadastrado, a conta está incompleta: {{ analise(f).semCusto.join(', ') }}.</p>
 
@@ -181,7 +188,12 @@
       </div>
 
       <EstadoVazio v-if="!kitAberto && !lista.length" variante="mini" class="sheet-card km-vazio"
-        icone="fas fa-gift" titulo="Nenhum kit ainda" texto='Toque em "Novo kit" para criar a primeira caixa.' />
+        icone="fas fa-gift" titulo="Nenhum kit ainda"
+        :texto="categorias.length ? 'Toque em &quot;Novo kit&quot; para criar a primeira caixa.' : 'O kit é montado com os sabores do cardápio. Cadastre uma receita com preço e ative no cardápio para criar o primeiro kit.'">
+        <button v-if="!categorias.length" type="button" class="btn btn-primary btn-sm" @click="emit('cadastrar-receita')">
+          <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar receita
+        </button>
+      </EstadoVazio>
 
       <div v-if="!kitAberto" class="sheet-card sheet-body">
         <div class="fg">
@@ -207,7 +219,8 @@
     <!-- Rodapé próprio, sem RodapeSalvar: é o passo a passo
          (Voltar/Salvar/Continuar), não Cancelar/Salvar/Excluir. -->
     <template #foot>
-      <button v-if="!kitAberto" type="button" class="btn btn-primary btn-full" @click="adicionarKit"><i class="fas fa-plus"></i> Novo kit</button>
+      <button v-if="!kitAberto" type="button" class="btn btn-primary btn-full" :disabled="!categorias.length"
+        :title="!categorias.length ? 'Novo kit indisponível: nenhuma categoria ativa no cardápio ainda' : 'Novo kit'" @click="adicionarKit"><i class="fas fa-plus"></i> Novo kit</button>
       <template v-else>
         <button type="button" class="btn btn-secondary km-foot-voltar" @click="passoAnterior">Voltar</button>
         <button v-if="indicePasso < PASSOS.length - 1" type="button" class="btn btn-secondary km-foot-salvar" :disabled="salvando" @click="salvarEste(kitAberto)">Salvar</button>
@@ -229,11 +242,11 @@ import { useStore } from '../store.js'
 import { R$ } from '../utils.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { redimensionarImagem } from '../composables/useCardapio.js'
-import { carregarCapaKits, salvarCapaKits, carregarKits, salvarKits, normalizarFormato, FORMATO_DEFAULT, opcoesDoFormato, precoDoKit, custoDoKit, custoEmbalagemKit, custoFixoKit, valorSugerido } from '../modules/kitsMontaveis.js'
+import { carregarCapaKits, salvarCapaKits, carregarKits, salvarKits, normalizarFormato, FORMATO_DEFAULT, opcoesDoFormato, motivoKitOrfao, precoDoKit, custoDoKit, custoEmbalagemKit, custoFixoKit, valorSugerido } from '../modules/kitsMontaveis.js'
 
 // itens = itens ativos do cardápio aberto ({ uuid, nome, categoria, preco })
 const props = defineProps({ itens: { type: Array, default: () => [] } })
-const emit = defineEmits(['close', 'salvo'])
+const emit = defineEmits(['close', 'salvo', 'cadastrar-receita'])
 const s = useStore()
 
 const confirmar = useConfirm()
@@ -323,6 +336,8 @@ function proximoPasso() {
   if (passo.value === 'caixa') {
     if (!String(f?.nome || '').trim()) return s.notify?.('Dê um nome ao kit para continuar.', 'error')
     if (!(Number(f?.capacidade) >= 1)) return s.notify?.('Diga quantas unidades cabem na caixa.', 'error')
+    const motivo = motivoKitOrfao(f, props.itens)
+    if (motivo) return s.notify?.(motivo, 'error')
   }
   irParaPasso(PASSOS[Math.min(PASSOS.length - 1, indicePasso.value + 1)].id)
 }
@@ -461,6 +476,8 @@ async function criarPresente(raw) {
 async function salvarEste(raw) {
   const f = normalizarFormato(raw)
   if (!f.nome) { passo.value = 'caixa'; return s.notify?.('Dê um nome ao kit antes de salvar.', 'error') }
+  const motivoOrfao = motivoKitOrfao(f, props.itens)
+  if (motivoOrfao) { passo.value = 'caixa'; return s.notify?.(motivoOrfao, 'error') }
   const nova = lista.value
     .filter(k => k.id === f.id || ehSalvo(k.id))
     .map(k => k.id === f.id ? f : salvos.value.find(x => x.id === k.id))

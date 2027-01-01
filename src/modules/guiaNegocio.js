@@ -155,6 +155,12 @@ export function analisarClientes({ fiados, clientes, lojas, hoje }) {
 
     const manual = cli.perfilManual && MAPA_MANUAL[cli.perfilManual] ? cli.perfilManual : ''
     const status = manual ? MAPA_MANUAL[manual] : auto
+    // "Bom pagador" com poucas compras quitadas ou poucos meses de Caderneta
+    // é leitura provisória: o selo diz isso em vez de fingir certeza.
+    const primeiraCompra = datas[0] || null
+    const historicoDias = primeiraCompra && ultimaCompra ? diasEntre(primeiraCompra, ultimaCompra) : 0
+    const historicoCurto = !manual && status === 'bom' && (quitadas.length < 4 || historicoDias < 180)
+    const rotuloStatus = historicoCurto ? 'Bom pagador · histórico curto' : ROTULO_STATUS[status]
 
     // Fatos que explicam a classificação (linguagem simples)
     const fatos = []
@@ -162,6 +168,7 @@ export function analisarClientes({ fiados, clientes, lojas, hoje }) {
     if (quitadas.length && atrasoMedio >= 3) fatos.push(`Atrasa em média ${Math.round(atrasoMedio)} dias para pagar`)
     if (maiorAtrasoPago >= 15) fatos.push(`Já demorou ${maiorAtrasoPago} dias além do combinado`)
     if (diasAtrasoAtual > 0) fatos.push(`Deve R$ ${saldoAtrasado.toFixed(2).replace('.', ',')} vencido há ${diasAtrasoAtual} ${diasAtrasoAtual === 1 ? 'dia' : 'dias'}`)
+    if (historicoCurto) fatos.push(`Histórico ainda curto: ${quitadas.length} ${quitadas.length === 1 ? 'compra quitada' : 'compras quitadas'} em ${Math.max(1, Math.round(historicoDias / 30))} ${historicoDias < 45 ? 'mês' : 'meses'} de Caderneta — a leitura melhora com o tempo`)
     if (!fatos.length) fatos.push('Ainda sem histórico de pagamento suficiente')
 
     // Sugestão de limite de fiado
@@ -172,10 +179,11 @@ export function analisarClientes({ fiados, clientes, lojas, hoje }) {
     if (status === 'bom') {
       const limite = Math.max(20, Math.round(Math.max(ticket * 2, maiorCompra) / 10) * 10)
       const limiteDisponivel = c2(Math.max(0, limite - saldoAberto))
+      const abertura = historicoCurto ? 'Até aqui pagou bem, mas o histórico ainda é curto' : 'Pode confiar'
       conselho = {
         texto: saldoAberto > 0
-          ? `Pode confiar: fiado até R$ ${fmtLim(limite)} no total — já deve R$ ${fmtLim(saldoAberto)}, então cabem até R$ ${fmtLim(limiteDisponivel)} a mais.`
-          : `Pode confiar: fiado até R$ ${fmtLim(limite)}.`,
+          ? `${abertura}: fiado até R$ ${fmtLim(limite)} no total — já deve R$ ${fmtLim(saldoAberto)}, então cabem até R$ ${fmtLim(limiteDisponivel)} a mais.`
+          : `${abertura}: fiado até R$ ${fmtLim(limite)}.`,
         limite, limiteDisponivel,
       }
     } else if (status === 'atencao') {
@@ -195,6 +203,7 @@ export function analisarClientes({ fiados, clientes, lojas, hoje }) {
       id: cli.id, nome: cli.nome, funcao: cli.funcao || '', telefone: cli.telefone || '',
       lojaId: cli.lojaId, loja: nomeLoja.get(cli.lojaId) || '', arquivado: !!cli.arquivado,
       obs: cli.obs || '', perfilManual: manual, statusAuto: auto, status,
+      rotuloStatus, historicoCurto, comprasQuitadas: quitadas.length, historicoDias,
       compras: vendas.length, totalComprado, ticket, ultimaCompra, freqDias,
       diasSemComprar: ultimaCompra ? diasEntre(ultimaCompra, hoje) : null,
       pctEmDia, atrasoMedio: Math.round(atrasoMedio), maiorAtrasoPago, diasAtrasoAtual,
@@ -383,15 +392,21 @@ export function resumoDoMes({ fiados, custoDoItem, hoje }) {
   const mesAnt = mesAnterior(mes)
   const diaHoje = Number(dia(hoje).slice(8, 10))
   let vendidoAntAteHoje = 0
-  let vendido = 0, vendidoAnt = 0, recebido = 0, qtdVendas = 0, aReceber = 0, atrasado = 0
-  let lucro = 0, fatComCusto = 0, fatTotalItens = 0
-  const clientesMes = new Set()
-  const lucroPorMes = new Map()
+  let recebido = 0, aReceber = 0, atrasado = 0
+  // Agregado por mês: o Resumo precisa do mês atual E do último fechado
+  // (na virada de mês/ano, abrir zerado esconde justamente o mês que
+  // serve para planejar o próximo).
+  const porMes = new Map()
+  const agregado = (m) => {
+    if (!porMes.has(m)) porMes.set(m, { mes: m, vendido: 0, qtdVendas: 0, clientes: new Set(), lucro: 0, fatComCusto: 0, fatTotalItens: 0 })
+    return porMes.get(m)
+  }
   for (const f of fiados || []) {
     const m = mesDe(f.dataVenda)
     const total = Number(f.total || 0)
-    if (m === mes) { vendido += total; qtdVendas++; clientesMes.add(f.clienteId) }
-    if (m === mesAnt) { vendidoAnt += total; if (Number(dia(f.dataVenda).slice(8, 10)) <= diaHoje) vendidoAntAteHoje += total }
+    const agg = agregado(m)
+    agg.vendido += total; agg.qtdVendas++; agg.clientes.add(f.clienteId)
+    if (m === mesAnt && Number(dia(f.dataVenda).slice(8, 10)) <= diaHoje) vendidoAntAteHoje += total
     for (const p of f.pagamentos || []) if (mesDe(p.data) === mes) recebido += Number(p.valor || 0)
     if (estaAberto(f)) {
       aReceber += Number(f.saldo)
@@ -405,31 +420,50 @@ export function resumoDoMes({ fiados, custoDoItem, hoje }) {
       if (custo > 0) { lucroVenda += sub - custo * q; subsCusto += sub }
     }
     lucroVenda -= Number(f.desconto || 0) * (subsCusto && subs ? subsCusto / subs : 0)
-    lucroPorMes.set(m, (lucroPorMes.get(m) || 0) + lucroVenda)
-    if (m === mes) { lucro += lucroVenda; fatComCusto += subsCusto; fatTotalItens += subs }
+    agg.lucro += lucroVenda; agg.fatComCusto += subsCusto; agg.fatTotalItens += subs
   }
+  const atual = agregado(mes)
+  const fechado = agregado(mesAnt)
+  const antesDoFechado = agregado(mesAnterior(mes, 2))
   // I1: média de lucro dos 3 meses fechados anteriores INCLUINDO mês ruim
   // (lucro negativo), mês zerado e mês sem venda — desde que o negócio já
   // existisse (havia venda em algum mês até ali). Excluir mês ruim fazia a
   // "sobra estimada" e o "faltam R$ X" sempre otimistas.
-  const mesesComVenda = [...lucroPorMes.keys()].filter(m => m < mes).sort()
+  const mesesComVenda = [...porMes.keys()].filter(m => m < mes).sort()
   const primeiroMes = mesesComVenda[0] || null
   const anteriores = []
   if (primeiroMes) {
     for (let i = 1; i <= 3; i++) {
       const m = mesAnterior(mes, i)
-      if (m >= primeiroMes) anteriores.push(lucroPorMes.get(m) || 0)
+      if (m >= primeiroMes) anteriores.push(porMes.get(m)?.lucro || 0)
     }
   }
-  const lucroMedio = anteriores.length ? anteriores.reduce((a, b) => a + b, 0) / anteriores.length : lucro
+  const lucroMedio = anteriores.length ? anteriores.reduce((a, b) => a + b, 0) / anteriores.length : atual.lucro
+  const fechar = (agg) => ({
+    mes: agg.mes, vendido: c2(agg.vendido), qtdVendas: agg.qtdVendas,
+    clientesAtivos: agg.clientes.size, ticket: agg.qtdVendas ? c2(agg.vendido / agg.qtdVendas) : 0,
+    lucro: c2(agg.lucro),
+    coberturaCusto: agg.fatTotalItens > 0 ? Math.round((agg.fatComCusto / agg.fatTotalItens) * 100) : null,
+  })
+  // Manchete: na primeira semana do mês (ou enquanto o mês atual está
+  // zerado), quem abre a tela é o último mês fechado; o mês atual vira
+  // linha secundária. Depois disso, o mês em andamento assume.
+  const usarFechado = fechado.vendido > 0 && (diaHoje <= 7 || atual.vendido <= 0)
+  const destaque = usarFechado
+    ? { ...fechar(fechado), fechado: true,
+        variacao: antesDoFechado.vendido > 0 ? Math.round(((fechado.vendido - antesDoFechado.vendido) / antesDoFechado.vendido) * 100) : null }
+    : { ...fechar(atual), fechado: false,
+        variacao: vendidoAntAteHoje > 0 ? Math.round(((atual.vendido - vendidoAntAteHoje) / vendidoAntAteHoje) * 100) : null }
   return {
-    mes, vendido: c2(vendido), vendidoAnt: c2(vendidoAnt),
+    mes, vendido: c2(atual.vendido), vendidoAnt: c2(fechado.vendido),
     vendidoAntAteHoje: c2(vendidoAntAteHoje),
-    variacao: vendidoAntAteHoje > 0 ? Math.round(((vendido - vendidoAntAteHoje) / vendidoAntAteHoje) * 100) : null,
+    variacao: destaque.variacao,
     recebido: c2(recebido), aReceber: c2(aReceber), atrasado: c2(atrasado),
-    qtdVendas, clientesAtivos: clientesMes.size, ticket: qtdVendas ? c2(vendido / qtdVendas) : 0,
-    lucro: c2(lucro), lucroMedio: c2(lucroMedio), lucroMedioMeses: anteriores.length,
-    coberturaCusto: fatTotalItens > 0 ? Math.round((fatComCusto / fatTotalItens) * 100) : null,
+    qtdVendas: atual.qtdVendas, clientesAtivos: atual.clientes.size,
+    ticket: atual.qtdVendas ? c2(atual.vendido / atual.qtdVendas) : 0,
+    lucro: c2(atual.lucro), lucroMedio: c2(lucroMedio), lucroMedioMeses: anteriores.length,
+    coberturaCusto: atual.fatTotalItens > 0 ? Math.round((atual.fatComCusto / atual.fatTotalItens) * 100) : null,
+    atual: fechar(atual), fechado: fechar(fechado), destaque,
   }
 }
 

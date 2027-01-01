@@ -25,17 +25,32 @@ export function baseFinanceira({ relatorio = [], hoje, metaRetirada = 0 }) {
   const fechados = comReceita.filter(r => r.mes_ref !== mesAtual).slice(0, 3)
   const usados = fechados.length ? fechados : comReceita.slice(0, 1) // sem mês fechado: usa o atual, mesmo parcial
   if (!usados.length) {
-    return { fonte: 'padrao', meses: 0, faturamentoMedio: 0, fixosMensais: 0, fixosPct: 0.08, retiradaPct: 0, metaRetirada }
+    return { fonte: 'padrao', meses: 0, faturamentoMedio: 0, fixosMensais: 0, fixosPct: 0.08, retiradaPct: 0, metaRetirada,
+      metaPct: 0, alvoDesejadoPct: 15, alvoAplicadoPct: 15, metaLimitada: false, faltaMetaMes: 0 }
   }
   const n = usados.length
   const faturamentoMedio = usados.reduce((s, r) => s + Number(r.receitas_mei || 0), 0) / n
   // Fixos = tudo que o negócio gasta MENOS a compra de insumos (insumo já entra no custo da receita)
   const fixosMensais = usados.reduce((s, r) => s + Math.max(0, Number(r.saidas_operacionais || 0) - Number(r.saidas_insumos || 0)), 0) / n
+  // A meta pode pedir uma fatia maior do que a fórmula aceita (teto de
+  // 40% de sobra, incluindo 5% para crescer). Isso NÃO fica silencioso:
+  // a tela avisa e troca a recomendação para volume/canal.
+  const metaPctBruta = metaRetirada > 0 && faturamentoMedio > 0 ? metaRetirada / faturamentoMedio : 0
+  const alvoDesejado = metaPctBruta + 0.05
+  const alvoAplicado = clamp(alvoDesejado, 0.15, 0.40)
+  const metaLimitada = alvoDesejado > 0.40
   return {
     fonte: 'financeiro', meses: n, faturamentoMedio: c2(faturamentoMedio), fixosMensais: c2(fixosMensais),
     fixosPct: clamp(fixosMensais / faturamentoMedio, 0.02, 0.35),
-    retiradaPct: metaRetirada > 0 ? clamp(metaRetirada / faturamentoMedio, 0, 0.6) : 0,
+    retiradaPct: metaRetirada > 0 ? clamp(metaPctBruta, 0, 0.6) : 0,
     metaRetirada,
+    metaPct: Math.round(metaPctBruta * 100),
+    alvoDesejadoPct: Math.round(alvoDesejado * 100),
+    alvoAplicadoPct: Math.round(alvoAplicado * 100),
+    metaLimitada,
+    // Quanto da meta a conta limitada não alcança só pelo preço:
+    // sobra alvo de 40% menos os 5% de crescimento = 35% do faturamento.
+    faltaMetaMes: metaLimitada ? c2(Math.max(0, metaRetirada - faturamentoMedio * (alvoAplicado - 0.05))) : 0,
   }
 }
 
@@ -69,7 +84,7 @@ export function contaDoPreco(preco, { custoUnit, base, riscoPct }) {
 /** Analisa um produto: piso, preço certo, passo de reajuste e conta aberta no preço atual. */
 export function precoCertoProduto({ custoUnit, precoAtual, base, riscoPct, crescimentoPct = 0.05 }) {
   const piso = ceilMeio(custoUnit / Math.max(0.3, 1 - base.fixosPct - riscoPct))
-  const alvoPct = clamp(base.retiradaPct + crescimentoPct, 0.15, 0.40) // fatia que deve sobrar para você crescer
+  const alvoPct = clamp((base.alvoAplicadoPct ? base.alvoAplicadoPct / 100 : base.retiradaPct + crescimentoPct), 0.15, 0.40) // fatia que deve sobrar para você crescer
   const certo = Math.max(piso, ceilMeio(custoUnit / Math.max(0.25, 1 - base.fixosPct - riscoPct - alvoPct)))
   let status
   if (precoAtual < custoUnit) status = 'prejuizo'
@@ -118,6 +133,10 @@ export function efeitoDosReajustes({ receitaUuid, historicoPrecos = [], fiados =
     if (it.id === receitaUuid) vendas.push({ data: String(f.dataVenda || '').slice(0, 10), qtd: Number(it.qty ?? it.qtd ?? 0) })
   }
   if (vendas.length < 4) return []
+  // Início do registro: antes da primeira venda da Caderneta não existe
+  // "antes" para medir — aumento anterior a isso não gera efeito fantasma.
+  const datasFiados = (fiados || []).map(f => String(f.dataVenda || '').slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()
+  const inicioRegistro = datasFiados[0] || null
   const somar = (de, ate) => vendas.filter(v => v.data >= de && v.data < ate).reduce((s, v) => s + v.qtd, 0)
   const efeitos = []
   for (let i = 1; i < hist.length; i++) {
@@ -126,9 +145,10 @@ export function efeitoDosReajustes({ receitaUuid, historicoPrecos = [], fiados =
     const dia = String(hist[i].data).slice(0, 10)
     if (diasEntre(dia, hoje) < 42) continue // pouco tempo depois para concluir algo
     const ini = somaDias(dia, -56), fim = somaDias(dia, 56)
+    if (inicioRegistro && inicioRegistro > ini) continue // janela "antes" fora do registro
     const antes = somar(ini, dia), depois = somar(dia, fim > hoje ? somaDias(hoje, 1) : fim)
     const semDepois = Math.min(8, diasEntre(dia, hoje) / 7)
-    if (antes + depois < 6) continue
+    if (antes < 3 || antes + depois < 6) continue // sem venda antes, não há efeito para medir
     const porSemanaAntes = antes / 8, porSemanaDepois = depois / semDepois
     efeitos.push({
       data: dia, de: c2(de), para: c2(para), aumentoPct: Math.round(((para - de) / de) * 100),

@@ -114,6 +114,9 @@ export async function criarUsuarioPiloto(
 ) {
   const dados = await chamarApi('/api/auth/usuarios',
     { nome, email, senha, papel }, { adminToken, fetchFn })
+  // Checklist de primeiros passos: vendedor criado conta como convidado
+  // (não há endpoint de listar usuários para derivar isso depois).
+  if (papel === 'vendedor') await configSet('vendedor_convidado', true).catch(() => {})
   return dados.usuario
 }
 

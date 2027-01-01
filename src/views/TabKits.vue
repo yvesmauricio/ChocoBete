@@ -7,7 +7,7 @@
          montado escondido, vazaria por cima das outras telas. Fechar
          (seta, tocar fora ou voltar do Android, que o BaseModal já
          traduz) é o voltar comum: desempilha pra tela de origem. -->
-    <KitsCardapio v-if="s.tab === 'kits'" :itens="itensParaKits" @fechar="s.voltar()" />
+    <KitsCardapio v-if="s.tab === 'kits'" :itens="itensParaKits" @fechar="s.voltar()" @cadastrar-receita="cadastrarReceita" />
   </div>
 </template>
 
@@ -48,6 +48,10 @@ async function carregarConfigs() {
 }
 onMounted(carregarConfigs)
 watch(() => s.tab, (aba) => { if (aba === 'kits') carregarConfigs() })
+
+function cadastrarReceita() {
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'kits' })
+}
 
 const pesoDe = (r) => pesoUnitarioDaReceita(r, s.getPesoTotal)
 const custoDe = (r) => s.getCustoTotal(r) / (r.rendimento || 1)

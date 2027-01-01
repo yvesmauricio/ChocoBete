@@ -1,5 +1,6 @@
 <template>
-  <section class="lk" aria-labelledby="lk-tit">
+  <!-- Com publicação própria: link + Enviar/Copiar/Abrir, como sempre. -->
+  <section v-if="url" class="lk" aria-labelledby="lk-tit">
     <div class="lk-topo">
       <span class="lk-ico"><i class="fas fa-link" aria-hidden="true"></i></span>
       <div class="lk-txt">
@@ -13,18 +14,37 @@
       <a class="lk-btn" :href="url" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> Abrir</a>
     </div>
   </section>
+  <!-- Sem publicação própria: nenhum link (seria o de outra confeitaria),
+       só o convite para montar e publicar o seu. -->
+  <section v-else-if="carregado" class="lk" aria-labelledby="lk-tit">
+    <div class="lk-topo">
+      <span class="lk-ico"><i class="fas fa-utensils" aria-hidden="true"></i></span>
+      <div class="lk-txt">
+        <strong id="lk-tit">Publique seu cardápio</strong>
+        <small class="lk-sub">Seu link para enviar aos clientes aparece aqui depois da primeira publicação.</small>
+      </div>
+    </div>
+    <button type="button" class="lk-btn lk-principal lk-btn--largo" @click="abrirCardapio">
+      <i class="fas fa-pen" aria-hidden="true"></i> Montar meu cardápio
+    </button>
+  </section>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onActivated } from 'vue'
 import { useStore } from '../../store.js'
-import { obterLinkCardapio, LINK_PEDIDO_PADRAO } from '../../services/linkCardapio.js'
+import { obterLinkCardapio } from '../../services/linkCardapio.js'
 
 const s = useStore()
-const url = ref(LINK_PEDIDO_PADRAO)
-const carregar = async () => { url.value = await obterLinkCardapio() }
+const url = ref('')
+const carregado = ref(false)
+const carregar = async () => { url.value = await obterLinkCardapio(); carregado.value = true }
 onMounted(carregar)
 onActivated(carregar)
+
+function abrirCardapio() {
+  s.navegar('cardapio', { modo: 'edicao', origem: 'painel' })
+}
 
 const urlCurta = computed(() => url.value.replace(/^https?:\/\//, ''))
 
@@ -53,6 +73,8 @@ async function enviar() {
 .lk-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lk-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lk-url { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); line-height: 1.4; }
+.lk-btn--largo { width: 100%; }
 .lk-acoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .lk-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px;

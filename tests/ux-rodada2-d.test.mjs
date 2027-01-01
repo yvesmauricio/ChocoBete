@@ -146,7 +146,8 @@ test('KPI A receber abre Clientes no filtro Fiado, não em Pedidos', () => {
   // limpando busca antiga que esconderia o fiado
   const admin = ler('src/views/TabClientes.vue')
   const consumir = trecho(admin, 'function consumirPedidoFiado()', '// "+ Pedido"')
-  assert.match(consumir, /if \(!s\.consumirPedidoNavegacao\('clientes', \['fiado'\]\)\) return\s+miolo\.value\?\.aplicarFiltroFiado\(\)/)
+  assert.match(consumir, /const pedido = s\.consumirPedidoNavegacao\('clientes', \['fiado', 'novo-cliente'\]\)\s+if \(!pedido\) return/)
+  assert.match(consumir, /else miolo\.value\?\.aplicarFiltroFiado\(\)/)
   assert.match(admin, /watch\(\(\) => s\.pedidoNavegacao, consumirPedidoFiado\)/)
   assert.match(clientes, /function aplicarFiltroFiado\(\) \{\s+busca\.value = ''\s+filtro\.value = 'fiado'/)
   // KPI Pedidos em aberto continua indo pra Pedidos

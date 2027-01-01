@@ -24,6 +24,7 @@ import { criarAnalytics } from './store/analytics.js'
 import { criarBackup } from './store/backup.js'
 import { ehLotePedido, entregaDoLote } from './modules/producaoPedidos.js'
 import { receitaAfetaSite } from './modules/publicacaoPendente.js'
+import { calcularAlertaBackup } from './modules/alertaBackup.js'
 import { aplicarMovimentoEstoque } from './modules/estoqueProducao.js'
 import { atualizarPedidoNoServidor } from './services/pedidosSite.js'
 
@@ -62,8 +63,10 @@ export const useStore = defineStore('choco', () => {
   // Pedido: { id, destino, modo, origem, params }
   //   destino: aba/tela ('painel', 'cardapio', 'clientes', ...)
   //   modo:    o que abrir lá dentro (null = só trocar de aba):
-  //            painel→'compras' · ajustes→'backup' · clientes→'fiado'
-  //            insumos→'abrir-insumo' (params.uuid)
+  //            painel→'compras' · ajustes→'backup' | 'contas' | 'empresa' | 'vendedor'
+  //            clientes→'fiado' | 'novo-cliente'
+  //            receitas→'nova-receita' · financeiro→'importar'
+  //            insumos→'abrir-insumo' (params.uuid) | 'novo-insumo'
   //            etiquetas→'pre-selecao' (params.itens = [{ texto, qtd }])
   //            cardapio→'edicao' | 'hoje' | 'novo-pedido' | 'publicar'
   //                     ('pedidos'/'kits' só no standalone da Bete — no
@@ -200,8 +203,15 @@ export const useStore = defineStore('choco', () => {
   const infoBackupDrive = ref(null)        // { modifiedTime, tamanhoPrincipal, versoes, tamanhoTotal }
   const tamanhoDadosBytes = ref(null)      // tamanho do backup gerado agora, em bytes
 
+  // Dado só na Caderneta (fiado/cliente) também é dado para proteger, mas
+  // não vive nos arrays da store: conta aqui, junto do status do backup.
+  const temDadosCaderneta = ref(false)
   async function atualizarStatusBackup() {
     try { ultimoSyncTs.value = await configGet('sync_ts', null) } catch { /* sem dado */ }
+    try {
+      const [fiados, clientes] = await Promise.all([db.cad_fiados.count(), db.cad_clientes.count()])
+      temDadosCaderneta.value = fiados > 0 || clientes > 0
+    } catch { /* sem caderneta neste aparelho */ }
   }
   function marcarBackupManual() {
     const agora = new Date().toISOString()
@@ -217,27 +227,16 @@ export const useStore = defineStore('choco', () => {
     } catch { tamanhoDadosBytes.value = null }
   }
 
-  /** Aviso de segurança dos dados, ou null quando está tudo em dia. */
-  const alertaBackup = computed(() => {
-    const diasDesde = (iso) => iso ? (Date.now() - new Date(iso).getTime()) / 86_400_000 : Infinity
-    const manual = diasDesde(backupManualTs.value)
-    if (googleDriveConfigured.value) {
-      const d = diasDesde(ultimoSyncTs.value)
-      if (d > 2) {
-        return {
-          acao: 'drive',
-          msg: Number.isFinite(d)
-            ? `Último backup no Drive há ${Math.floor(d)} dias.`
-            : 'Ainda não há backup no Drive.',
-        }
-      }
-      return null
-    }
-    if (googleDriveAvailable.value) {
-      return manual <= 7 ? null : { acao: 'manual', msg: 'Google Drive desconectado — seus dados só estão neste aparelho.' }
-    }
-    return manual <= 7 ? null : { acao: 'manual', msg: 'Faz mais de 7 dias que você não baixa um backup dos seus dados.' }
-  })
+  /** Aviso de segurança dos dados, ou null quando está tudo em dia — e
+   *  também null no banco zerado: sem dado, nada de badge/faixa cobrando
+   *  backup de dado inexistente. */
+  const alertaBackup = computed(() => calcularAlertaBackup({
+    temDados: !bancoVazio.value || contasFinanceiras.value.length > 0 || temDadosCaderneta.value,
+    googleDriveConfigured: googleDriveConfigured.value,
+    googleDriveAvailable: googleDriveAvailable.value,
+    ultimoSyncTs: ultimoSyncTs.value,
+    backupManualTs: backupManualTs.value,
+  }))
 
   // ── Sync automático ───────────────────────
   // 'idle' | 'syncing' | 'ok' | 'error' | 'conflict'
@@ -879,9 +878,11 @@ export const useStore = defineStore('choco', () => {
   // de abrir a tela errada ou deixar pedido pendurado pra visita seguinte.
   const MODOS_NAVEGACAO = {
     painel: ['compras'],
-    ajustes: ['backup'],
-    clientes: ['fiado'],
-    insumos: ['abrir-insumo'],
+    ajustes: ['backup', 'contas', 'empresa', 'vendedor'],
+    clientes: ['fiado', 'novo-cliente'],
+    receitas: ['nova-receita'],
+    financeiro: ['importar'],
+    insumos: ['abrir-insumo', 'novo-insumo'],
     etiquetas: ['pre-selecao'],
     cardapio: ['edicao', 'hoje', 'pedidos', 'kits', 'novo-pedido', 'publicar'],
   }

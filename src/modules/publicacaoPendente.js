@@ -30,6 +30,8 @@ const assinaturaIngredientes = (r) => JSON.stringify(
  * descrição de um kit que a referencia.
  */
 export function receitaAfetaSite(antiga, nova) {
+  // Exemplo (P3) nunca entra no cardápio: criar/editar/apagar não marca pendência.
+  if (antiga?.exemplo || nova?.exemplo) return false
   if (!nova) return !!antiga && !antiga.eh_intermediaria
   if (!antiga) return !nova.eh_intermediaria
   if (!!antiga.eh_intermediaria !== !!nova.eh_intermediaria) return true

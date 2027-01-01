@@ -31,7 +31,7 @@ negócio em `docs/regras-de-negocio.md`, visual em `docs/design-system.md`.
   a gestão em si não depende dele.
 - **Cardápio público**: páginas geradas pelo app
   (`gerarHtmlPedidoInterativo` em `src/composables/useCardapio.js`) e
-  publicadas no D1 ou, sem token, via commit no GitHub.
+  publicadas só no servidor (D1); sem a chave configurada, não há publicação nem link.
 
 ## Perfis
 
@@ -53,7 +53,7 @@ O aparelho diz quem é, e só abre o módulo dele (`src/App.vue`,
 |---|---|---|
 | `GET /pedido`, `/pedido-diaadia`, `/pedido-festa` | Cliente | Serve o HTML publicado no D1 (ou o arquivo estático, se nunca publicou) |
 | `POST /api/pedido` | Cliente | Recebe o pedido; preço recalculado no servidor a partir da tabela `itens` |
-| `PUT/DELETE /api/admin/cardapio/:id` | App (token) | Publica/despublica cardápio (HTML + config + itens com preço) |
+| `PUT /api/admin/cardapio/:id` | App (token) | Publica cardápio (HTML + config + itens com preço) |
 | `GET /api/admin/pedidos`, `/api/admin/pedidos/:uuid` | App (token) | Busca pedidos do site e atualiza status |
 | `PUT/GET/DELETE /api/admin/fotos/:uuid` | App (token) | Fotos de insumos no R2 (internas) |
 | `GET/PUT /api/admin/capa` | App (token) | Fotos dos cartões da tela inicial `/pedido` |
@@ -105,7 +105,7 @@ src/
   components/        componentes por área (painel, pedidos, receitas…)
   composables/       useCardapio (gerador da página pública), formulários…
   modules/           regras puras (kits, validade, itens de pedido…)
-  services/          publicação D1/GitHub, Drive, Pix, fotos R2, erros…
+  services/          publicação D1, Drive, Pix, fotos R2, erros…
   assets/            tokens.css, main.css, cardapio-publico.css|js
 functions/           API do servidor (Pages Functions)
 migrations/          estrutura do D1, em ordem

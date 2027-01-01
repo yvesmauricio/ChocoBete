@@ -62,7 +62,7 @@ test('toda CSP fecha o básico: default/object none, base, form e frame-ancestor
   }
 })
 
-test('app: origens reais liberadas (Drive/GIS, GitHub, cdnjs, fontes, fotos)', () => {
+test('app: origens reais liberadas (Drive/GIS, cdnjs, fontes, fotos)', () => {
   const d = diretivas(CSP_APP)
   for (const origem of ['https://accounts.google.com', 'https://cdnjs.cloudflare.com']) {
     assert.ok(d['script-src'].includes(origem), `script-src sem ${origem}`)
@@ -72,7 +72,7 @@ test('app: origens reais liberadas (Drive/GIS, GitHub, cdnjs, fontes, fotos)', (
   assert.ok(d['script-src'].includes("'unsafe-eval'"))
   assert.ok(d['script-src'].includes("'unsafe-inline'"))
   for (const origem of ['https://www.googleapis.com', 'https://accounts.google.com',
-    'https://api.github.com', 'https://chocobete.pages.dev', 'data:', 'blob:']) {
+    'https://chocobete.pages.dev', 'data:', 'blob:']) {
     assert.ok(d['connect-src'].includes(origem), `connect-src sem ${origem}`)
   }
   assert.ok(d['img-src'].includes('data:') && d['img-src'].includes('blob:'))
@@ -80,6 +80,7 @@ test('app: origens reais liberadas (Drive/GIS, GitHub, cdnjs, fontes, fotos)', (
   assert.ok(d['font-src'].includes('https://fonts.gstatic.com'))
   assert.ok(d['worker-src'].includes("'self'"))
   assert.ok(d['frame-src'].includes('https://accounts.google.com'))
+  assert.ok(!d['connect-src'].includes('https://api.github.com'), 'publicação pelo GitHub removida: CSP não libera mais')
   // Nada de curinga: origem nova entra nomeada, com dono no código.
   assert.ok(!CSP_APP.includes('*') && !CSP_APP.includes('https:;') && !CSP_APP.endsWith('https:'))
 })

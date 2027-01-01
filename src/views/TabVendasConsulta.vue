@@ -20,7 +20,7 @@
     </header>
 
     <div ref="corpoEl" class="vc-corpo" @scroll.passive="aoRolar">
-      <div v-if="!s.googleDriveConfigured" class="vc-aviso">
+      <div v-if="temDadosConsulta && !s.googleDriveConfigured" class="vc-aviso">
         <i class="fas fa-cloud-slash"></i>
         <span>O Google Drive não está conectado neste aparelho. Você vê só os dados que já estão aqui.</span>
       </div>
@@ -30,7 +30,7 @@
       </div>
 
       <!-- Números do dia -->
-      <div class="vc-kpis">
+      <div v-if="temDadosConsulta" class="vc-kpis">
         <div class="vc-kpi vc-kpi--main">
           <div class="vc-kpi-topo">
             <div>
@@ -63,13 +63,13 @@
         </div>
       </div>
 
-      <div class="vc-abas" role="tablist">
+      <div v-if="temDadosConsulta" class="vc-abas" role="tablist">
         <button v-for="a in abas" :key="a.id" role="tab" :aria-selected="aba === a.id" class="vc-aba" :class="{ sel: aba === a.id }" @click="aba = a.id">
           {{ a.nome }}
         </button>
       </div>
 
-      <div class="vc-barra">
+      <div v-if="temDadosConsulta" class="vc-barra">
         <label class="vc-busca">
           <i class="fas fa-magnifying-glass"></i>
           <input :value="busca" type="search" enterkeyhint="search" :placeholder="placeholderBusca" autocomplete="off" @input="busca = $event.target.value">
@@ -85,7 +85,7 @@
         </button>
       </div>
 
-      <div id="vc-filtros-painel" class="vc-painel" :class="{ aberto: filtrosAbertos }" :aria-hidden="!filtrosAbertos">
+      <div v-if="temDadosConsulta" id="vc-filtros-painel" class="vc-painel" :class="{ aberto: filtrosAbertos }" :aria-hidden="!filtrosAbertos">
         <div class="vc-painel-inner">
           <div class="vc-painel-card">
             <div class="vc-painel-rot">{{ aba === 'lojas' ? 'Mostrar lojas' : 'Mostrar no histórico' }}</div>
@@ -113,6 +113,9 @@
         <div v-if="!gruposAtivos.length" class="cad-empty">
           <div class="cad-empty-ico"><i class="fas fa-inbox"></i></div>
           <p>{{ textoVazio }}</p>
+          <button v-if="!lojas.length && !busca.trim()" type="button" class="btn btn-primary btn-sm mt-12" :disabled="atualizando" @click="atualizar()">
+            <i class="fas fa-rotate" aria-hidden="true"></i> Atualizar dados
+          </button>
         </div>
 
         <div v-for="g in gruposAtivos" :key="g.lojaId" class="cad-grupo-loja">
@@ -175,7 +178,14 @@
             </template>
           </button>
         </div>
-        <div v-if="!movimentosFiltrados.length" class="vc-vazio">{{ filtroHist === 'recebimentos' ? 'Nenhum pagamento encontrado.' : 'Nenhuma venda encontrada.' }}</div>
+        <div v-if="!movimentosFiltrados.length" class="vc-vazio">
+          <p>{{ !fiados.length
+            ? 'Nenhuma venda ainda. As vendas são lançadas no aparelho de vendas e aparecem aqui depois de sincronizar.'
+            : (filtroHist === 'recebimentos' ? 'Nenhum pagamento encontrado.' : 'Nenhuma venda encontrada.') }}</p>
+          <button v-if="!fiados.length" type="button" class="btn btn-primary btn-sm mt-12" :disabled="atualizando" @click="atualizar()">
+            <i class="fas fa-rotate" aria-hidden="true"></i> Atualizar dados
+          </button>
+        </div>
         <p v-else-if="movimentosOrdenados.length > LIMITE_HIST && !busca" class="vc-mais">Mostrando as {{ LIMITE_HIST }} mais recentes. Use a busca para achar as antigas.</p>
       </template>
     </div>
@@ -541,7 +551,13 @@ function escolherFiltro(id) {
 }
 function limparFiltro() { escolherFiltro(aba.value === 'lojas' ? 'todas' : 'todos') }
 
-const textoVazio = computed(() => busca.value.trim() ? 'Nada encontrado.' : (filtroLojas.value === 'abertas' ? 'Nenhuma loja com valor em aberto.' : 'Nenhuma loja cadastrada.'))
+// Sem loja nem venda, KPI/abas/busca/filtros somem: esta tela só consulta.
+const temDadosConsulta = computed(() => lojas.value.length > 0 || fiados.value.length > 0)
+const textoVazio = computed(() => busca.value.trim()
+  ? 'Nada encontrado.'
+  : (filtroLojas.value === 'abertas'
+    ? 'Nenhuma loja com valor em aberto.'
+    : 'Nenhuma loja ainda. Lojas, clientes e cobranças são cadastrados no aparelho de vendas e aparecem aqui depois de sincronizar.'))
 
 const chaveLoja = (g) => `lojas|${g.lojaId}`
 // Todas as lojas começam recolhidas: o cabeçalho já mostra o total e se há vencidos.

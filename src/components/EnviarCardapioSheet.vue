@@ -8,13 +8,22 @@
         <header class="ecs-cab">
           <div>
             <h3 id="ecs-titulo" class="ecs-titulo">Enviar cardápio</h3>
-            <p class="ecs-sub">Pronto para mandar na hora</p>
+            <p class="ecs-sub">{{ motivoVazio ? 'Ainda não dá para enviar' : 'Pronto para mandar na hora' }}</p>
           </div>
           <button type="button" class="ecs-x" aria-label="Fechar" @click="emit('close')"><i class="fas fa-xmark"></i></button>
         </header>
 
+        <!-- ── Zerado/sem publicação: aviso com o motivo e a ação, em vez de
+             prévia e botões desabilitados sem explicação ── -->
+        <div v-if="motivoVazio" class="ecs-vazio" role="status">
+          <i class="fas fa-utensils" aria-hidden="true"></i>
+          <strong>{{ itensAtivos === 0 ? 'Nenhuma receita no cardápio ainda' : 'Cardápio ainda não publicado' }}</strong>
+          <p>{{ motivoVazio }}</p>
+          <button type="button" class="ecs-vazio-btn" @click="emit('abrir-cardapio')">Ver o cardápio</button>
+        </div>
+
         <!-- ── Prévia: é exatamente o que o cliente vai receber ── -->
-        <div v-if="!mostrandoQr" class="ecs-previa" aria-label="Prévia da mensagem">
+        <div v-else-if="!mostrandoQr" class="ecs-previa" aria-label="Prévia da mensagem">
           <div class="ecs-balao">
             <p class="ecs-balao-txt">{{ textoMensagem }}</p>
             <div class="ecs-cartao">
@@ -38,13 +47,13 @@
 
         <template v-else>
           <!-- Ação principal: um toque -->
-          <button type="button" class="ecs-zap" :class="{ 'ecs-zap--ok': enviou }" :disabled="!link" @click="enviarWhatsapp">
+          <button type="button" class="ecs-zap" :class="{ 'ecs-zap--ok': enviou }" :disabled="bloqueado" @click="enviarWhatsapp">
             <i class="fab fa-whatsapp"></i>
             <span>{{ textoBotao }}</span>
           </button>
 
           <!-- Número é opcional: por padrão o WhatsApp deixa escolher a conversa -->
-          <button v-if="!numeroAberto" type="button" class="ecs-texto-btn" @click="abrirNumero">
+          <button v-if="!numeroAberto && !motivoVazio" type="button" class="ecs-texto-btn" @click="abrirNumero">
             <i class="fas fa-user-plus"></i> Já tenho o número do cliente
           </button>
           <div v-else class="ecs-numero">
@@ -64,14 +73,14 @@
 
           <!-- Outras formas, todas a um toque -->
           <div class="ecs-outros">
-            <button type="button" class="ecs-sec" :class="{ 'ecs-sec--ok': copiado }" :disabled="!link" @click="copiarLink">
+            <button type="button" class="ecs-sec" :class="{ 'ecs-sec--ok': copiado }" :disabled="bloqueado" @click="copiarLink">
               <i class="fas" :class="copiado ? 'fa-check' : 'fa-copy'"></i>
               <span>{{ copiado ? 'Copiado!' : 'Copiar link' }}</span>
             </button>
-            <button type="button" class="ecs-sec" :disabled="!qrSvg" @click="mostrandoQr = true">
+            <button type="button" class="ecs-sec" :disabled="bloqueado || !qrSvg" @click="mostrandoQr = true">
               <i class="fas fa-qrcode"></i><span>Mostrar QR</span>
             </button>
-            <button v-if="podeCompartilhar" type="button" class="ecs-sec" :disabled="!link" @click="outrosApps">
+            <button v-if="podeCompartilhar" type="button" class="ecs-sec" :disabled="bloqueado" @click="outrosApps">
               <i class="fas fa-share-nodes"></i><span>Outros apps</span>
             </button>
           </div>
@@ -82,17 +91,41 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, onMounted } from 'vue'
 import { maskTelefone } from '../utils.js'
 import { gerarQrSvg } from '../services/qrCodeService.js'
 import { urlWhatsapp } from '../services/contatoService.js'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
+import { useStore } from '../store.js'
+import { CARDAPIOS, carregarConfigCardapio, montarItensCardapio } from '../composables/useCardapio.js'
 
 const props = defineProps({
-  link: { type: String, default: '' },      // sempre o link geral (/pedido): o cliente escolhe Dia a dia ou Festa
+  link: { type: String, default: '' },      // sempre o link geral (/pedido): o cliente escolhe Dia a dia ou Festa; '' = sem publicação própria
   nomeLoja: { type: String, default: 'da loja' },
 })
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'abrir-cardapio'])
+
+const s = useStore()
+
+// Cardápio zerado não se envia: conta os itens ativos (com preço) dos dois
+// cardápios. null = ainda conferindo (botões esperam, sem piscar habilitado).
+const itensAtivos = ref(null)
+onMounted(async () => {
+  try {
+    const configs = await Promise.all(CARDAPIOS.map(c => carregarConfigCardapio(c.id)))
+    itensAtivos.value = configs.reduce(
+      (total, cfg, i) => total + montarItensCardapio(s.receitas, cfg, { cardapioId: CARDAPIOS[i].id }).length, 0)
+  } catch {
+    itensAtivos.value = 0
+  }
+})
+const motivoVazio = computed(() => {
+  if (itensAtivos.value === null) return ''
+  if (itensAtivos.value === 0) return 'Nenhum item ativo com preço nos cardápios. Peça ao Admin para cadastrar as receitas, ativar os itens e publicar antes de enviar.'
+  if (!props.link) return 'O cardápio ainda não foi publicado, então ainda não há link para enviar. Peça ao Admin para publicar.'
+  return ''
+})
+const bloqueado = computed(() => itensAtivos.value === null || !!motivoVazio.value)
 
 // "Voltar" do Android fecha a folha, como em qualquer tela sobreposta
 const aberto = ref(true)
@@ -208,6 +241,20 @@ async function outrosApps() {
 .ecs-sub { margin: 2px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .ecs-x { width: 40px; height: 40px; border: none; border-radius: 50%; background: var(--cream); color: var(--brown-mid); font-size: var(--fs-xl); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .ecs-x:active { background: var(--cream-deep); }
+
+/* Estado vazio: motivo + ação, sem prévia enganosa */
+.ecs-vazio {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  padding: 22px 18px; border: 1px dashed var(--border); border-radius: var(--r-xl); background: var(--cream);
+}
+.ecs-vazio i { font-size: var(--fs-6xl); color: var(--brown-light); }
+.ecs-vazio strong { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); }
+.ecs-vazio p { margin: 0; font-size: var(--fs-md); font-weight: 600; line-height: 1.45; color: var(--muted); }
+.ecs-vazio-btn {
+  margin-top: 8px; min-height: 44px; padding: 0 18px; border: none; border-radius: var(--r-full);
+  background: var(--accent); color: var(--surface); font: 700 var(--fs-md) var(--font); cursor: pointer;
+}
+.ecs-vazio-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* Prévia no estilo de uma conversa do WhatsApp */
 .ecs-previa { background: #efe7dc; border-radius: var(--r-xl); padding: 14px 12px; }

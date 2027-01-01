@@ -2,7 +2,7 @@
   <div class="pd-root">
     <!-- Nova produção avulsa virou FAB (+) global, fora do cabeçalho -->
     <TelaHeader titulo="Produção">
-      <div class="pd-abas" role="group" aria-label="Mostrar produções">
+      <div v-if="gruposProducao.length" class="pd-abas" role="group" aria-label="Mostrar produções">
         <button type="button" class="pd-aba" :class="{ 'pd-aba--on': !verFeitos }" :aria-pressed="!verFeitos" @click="mostrarAba('pendentes')">A produzir ({{ gruposAgendados.length }})</button>
         <button type="button" class="pd-aba" :class="{ 'pd-aba--on': verFeitos }" :aria-pressed="verFeitos" @click="mostrarAba('historico')">Já produzidos</button>
       </div>
@@ -69,12 +69,23 @@
             </div>
           </article>
         </div>
-        <EstadoVazio v-else variante="simples" class="pd-vazio" texto="Nenhum lote a produzir." />
+        <EstadoVazio v-else variante="simples" class="pd-vazio"
+          :titulo="s.receitas.length ? '' : 'Nenhuma receita cadastrada ainda'"
+          :texto="s.receitas.length
+            ? 'Nenhum lote a produzir. Os lotes nascem dos pedidos com data combinada — ou produza avulso, para pronta-entrega.'
+            : 'A produção nasce das suas receitas: cadastre a primeira e os lotes a produzir aparecem aqui.'">
+          <button v-if="!s.receitas.length" type="button" class="btn btn-primary mt-12" @click="novaReceita">
+            <i class="fas fa-plus" aria-hidden="true"></i> Nova receita
+          </button>
+          <button v-else type="button" class="btn btn-primary mt-12" @click="s.setTab('cozinha')">
+            <i class="fas fa-utensils" aria-hidden="true"></i> Produzir avulso
+          </button>
+        </EstadoVazio>
       </section>
 
       <!-- ─── Feitos ─── -->
       <section v-else aria-label="Já produzidos">
-        <div class="pd-feitos-head">
+        <div v-if="gruposFeitos.length" class="pd-feitos-head">
           <span class="pd-contador">{{ contadorFeitos }}</span>
         </div>
         <label v-if="gruposFeitos.length" class="search-wrap pd-feitos-busca">
@@ -132,7 +143,16 @@
             </div>
           </article>
         </div>
-        <EstadoVazio v-else variante="simples" class="pd-vazio" :texto="busca.trim() ? 'Nenhum resultado entre os já produzidos.' : 'Nenhuma produção feita ainda.'" />
+        <EstadoVazio v-else variante="simples" class="pd-vazio"
+          :titulo="!s.receitas.length && !busca.trim() ? 'Nenhuma receita cadastrada ainda' : ''"
+          :texto="busca.trim() ? 'Nenhum resultado entre os já produzidos.' : !s.receitas.length ? 'Cadastre a primeira receita para começar a produzir e guardar o histórico aqui.' : 'Nenhuma produção feita ainda.'">
+          <button v-if="!s.receitas.length && !busca.trim()" type="button" class="btn btn-primary mt-12" @click="novaReceita">
+            <i class="fas fa-plus" aria-hidden="true"></i> Nova receita
+          </button>
+          <button v-else-if="!busca.trim()" type="button" class="btn btn-primary mt-12" @click="s.setTab('cozinha')">
+            <i class="fas fa-utensils" aria-hidden="true"></i> Produzir agora
+          </button>
+        </EstadoVazio>
 
         <button v-if="temMaisFeitos" type="button" class="btn btn-secondary pd-ver-mais" @click="mostrarTodosFeitos = true">Ver mais</button>
       </section>
@@ -274,11 +294,17 @@ const registerFab = inject('registerFab', null)
 const unregisterFab = inject('unregisterFab', null)
 const _fabConfig = { icon: 'fas fa-plus', label: 'Nova produção avulsa', action: () => s.setTab('cozinha') }
 function sincronizarFab() {
-  if (s.tab === 'producao' && !selecionando.value) registerFab?.(_fabConfig, 'producao')
+  // Sem receita, o "+" cairia numa Cozinha vazia: o vazio já tem o botão certo.
+  if (s.tab === 'producao' && !selecionando.value && s.receitas.length) registerFab?.(_fabConfig, 'producao')
   else unregisterFab?.('producao')
 }
 onMounted(sincronizarFab)
 watch(() => s.tab, sincronizarFab)
+watch(() => s.receitas.length, sincronizarFab)
+
+function novaReceita() {
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'producao' })
+}
 
 // ── Seleção de produções para somar (Dia de produção) ──
 // Escolhe lotes "A produzir" de qualquer data e abre o Dia de produção só com eles:

@@ -24,7 +24,7 @@ import { normalizarInstagram } from '../services/contatoService.js'
 import QRCODE_LIB_JS from '../vendor/qrcode-generator.min.js?raw'
 // Estilo do cardápio público: arquivo ÚNICO e consolidado em
 // src/assets/cardapio-publico.css (layout clássico + cores/fontes do sistema,
-// sem camada de tema por cima). Publicado no servidor/GitHub, a página
+// sem camada de tema por cima). Publicado no servidor, a página
 // referencia /cardapio-publico-v11.css|js (cache longo); balcão/arquivo embute
 // o mesmo conteúdo (autossuficiente). public/tema-atelier.css só existe pra
 // página antiga já publicada (asset v7 ou anterior) e é gerado deste CSS.
@@ -311,7 +311,7 @@ function removerPrefixoCategoria(nome, categoria) {
 
 export function montarItensCardapio(receitas, config, { apenasAtivos = true, pesoDe = null, custoDe = null, cardapioId = '', configOutro = null } = {}) {
   const itens = (receitas || [])
-    .filter(r => !r.eh_intermediaria)
+    .filter(r => !r.eh_intermediaria && !r.exemplo) // exemplo (P3) nunca vai pro cliente
     .map(r => {
       const { cfg, herdados } = configItemComHeranca(config, configOutro, r.uuid)
       const tamanho = String(r.tamanho || '').trim().toLowerCase()

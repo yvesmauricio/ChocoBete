@@ -507,10 +507,14 @@ sai nela.
 
 ### Inteligência
 
-A **Inteligência** lê os seus números e mostra o que eles dizem:
-resumo do mês, produtos que mais vendem e dão lucro, clientes que
-sumiram e próximos passos sugeridos. Detalhe fica recolhido atrás de
-toques como **Ver produtos** — a tela abre enxuta.
+A **Inteligência** abre nas **Ações da semana**: 3 a 5 cartões com o
+que fazer agora, quanto vale e um botão que leva direto ao lugar
+(cobrar vencidos, chamar quem sumiu no WhatsApp, preparar a Páscoa,
+registrar a produção de bolos, regularizar o DAS). **Adiar** esconde o
+cartão por 7 dias e **Dispensar** por 30 — se a situação continuar,
+ele volta. As outras seções (Resumo, Clientes, Produtos, Preços,
+Investir e IA) são o detalhe atrás de cada ação. Na virada do mês, o
+Resumo abre pelo último mês fechado, não zerado.
 
 Use como leitura de negócio, não como lançamento: nada ali altera
 dados sozinho.
@@ -529,9 +533,9 @@ backup.
   como arquivo no aparelho.
 - Ao trocar de celular: instale o app, escolha restaurar do Drive (ou
   do arquivo) e confira os dados antes de apagar o aparelho antigo.
-- As chaves de publicação (servidor e GitHub) **não** vão no backup,
-  por segurança. Num aparelho novo, elas precisam ser digitadas de
-  novo em Ajustes. Guarde essas chaves num gerenciador de senhas.
+- A chave de publicação do servidor **não** vai no backup, por
+  segurança. Num aparelho novo, ela precisa ser digitada de novo em
+  Ajustes. Guarde essa chave num gerenciador de senhas.
 - O PIN do Admin viaja no backup de forma protegida e continua o
   mesmo no aparelho novo.
 

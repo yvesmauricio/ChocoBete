@@ -34,9 +34,9 @@
 //   que o Vue aplica em runtime e o documento gerado pra impressão.
 // - img-src data:/blob:: foto base64 de reserva e URL.createObjectURL
 //   das fotos de insumo/capa; chocobete.pages.dev: fotos/API quando o
-//   app roda fora do domínio do servidor (VITE_GH_DOMINIO).
+//   app roda fora do domínio do servidor (VITE_DOMINIO_PUBLICO).
 // - connect-src: www.googleapis.com = Drive; accounts.google.com =
-//   renovação de token do GIS; api.github.com = publicar cardápio;
+//   renovação de token do GIS; publicação é só no próprio servidor (D1);
 //   data:/blob: = fetch(dataUrl) ao comprimir foto.
 // - worker-src cdnjs: worker do pdf.js; blob: = worker empacotado.
 // - frame-src accounts.google.com: iframe invisível do GIS;
@@ -47,7 +47,7 @@ export const CSP_APP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https://chocobete.pages.dev",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' data: blob: https://chocobete.pages.dev https://www.googleapis.com https://accounts.google.com https://api.github.com",
+  "connect-src 'self' data: blob: https://chocobete.pages.dev https://www.googleapis.com https://accounts.google.com",
   "worker-src 'self' blob: https://cdnjs.cloudflare.com",
   "frame-src 'self' https://accounts.google.com",
   "manifest-src 'self'",

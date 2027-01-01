@@ -1,7 +1,7 @@
 <template>
   <div class="tab-insumos">
     <TelaHeader titulo="Estoque">
-      <BuscaChips v-model:busca="busca" v-model:filtro="filtro" :chips="chipsFiltro"
+      <BuscaChips v-if="s.produtos.length" v-model:busca="busca" v-model:filtro="filtro" :chips="chipsFiltro"
         placeholder="Buscar insumo..." rotulo-chips="Filtrar estoque" @alternar="alternarFiltro" />
     </TelaHeader>
 
@@ -838,7 +838,8 @@ const {
 // Fica depois do useFormProtegido pra o immediate não chamar abrir() antes
 // de guarda/modalHistorico existirem na primeira montagem da aba.
 watch(() => s.pedidoNavegacao, () => {
-  const pedido = s.consumirPedidoNavegacao('insumos', ['abrir-insumo'])
+  const pedido = s.consumirPedidoNavegacao('insumos', ['abrir-insumo', 'novo-insumo'])
+  if (pedido?.modo === 'novo-insumo') { abrir(null); return }
   const uuid = pedido?.params?.uuid
   if (!uuid) return
   if (modal.value === 'detalhe' && form.uuid === uuid) return // já está na ficha dele

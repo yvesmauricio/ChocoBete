@@ -1,4 +1,6 @@
 <template>
+  <div class="rd-wrap">
+    <p v-if="motivoAvancar && passoAtual < 4" class="rd-motivo" role="status">{{ motivoAvancar }}</p>
   <div class="rd">
     <!-- Passos 2 e 3: Voltar com texto -->
     <button v-if="passoAtual > 1 && passoAtual < 4" type="button" class="btn btn-secondary rd-voltar" :disabled="gerando" @click="emit('voltar')">
@@ -24,6 +26,7 @@
       </button>
     </template>
   </div>
+  </div>
 </template>
 
 <script setup>
@@ -32,6 +35,7 @@ import { computed } from 'vue'
 const props = defineProps({
   passoAtual: { type: Number, default: 1 },
   podeAvancar: { type: Boolean, default: true },
+  motivoAvancar: { type: String, default: '' }, // por que o Continuar está desabilitado
   podeGerar: { type: Boolean, default: false },
   total: { type: Number, default: 0 },              // etiquetas escolhidas (aparece em "Continuar (12)")
   metodo: { type: String, default: 'direta' },      // forma lembrada neste aparelho: 'direta' | 'pdf'
@@ -45,6 +49,8 @@ const outroMetodo = computed(() => (props.metodo === 'pdf' ? 'direta' : 'pdf'))
 </script>
 
 <style scoped>
+.rd-wrap { width: 100%; }
+.rd-motivo { margin: 0 0 6px; text-align: center; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 .rd { display: flex; justify-content: space-between; gap: 8px; width: 100%; }
 .rd .btn { min-height: 48px; min-width: 0; }
 .rd-voltar { flex: 0 0 auto; }

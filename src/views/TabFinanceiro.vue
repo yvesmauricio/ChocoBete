@@ -4,7 +4,7 @@
     <!-- ── Cabeçalho ───────────────────────────────────── -->
     <TelaHeader titulo="Financeiro">
         <!-- ── Seletor de grupo (estilo seletor, igual ao Painel) ── -->
-        <div ref="grupoStripEl" class="seg-control fin-grupo">
+        <div v-if="temBaseFinanceira" ref="grupoStripEl" class="seg-control fin-grupo">
           <button v-for="g in grupos" :key="g.id" class="seg-btn"
             :ref="el => setGrupoRef(el, g.id)"
             :class="{ active: grupoAtivo === g.id }"
@@ -14,7 +14,7 @@
         </div>
 
       <!-- ── Navegação de abas ────────────────────────── -->
-      <div ref="abaStripEl" class="aba-nav">
+      <div v-if="temBaseFinanceira" ref="abaStripEl" class="aba-nav">
         <button v-for="aba in abasVisiveis" :key="aba.id" class="aba-btn"
           :ref="el => setAbaRef(el, aba.id)"
           :class="{ active: abaAtiva === aba.id }"
@@ -36,7 +36,10 @@
         <div v-if="!temAlgumBancoConfigurado" class="im-card im-vazio">
           <div class="im-vazio-icone"><i class="fas fa-building-columns"></i></div>
           <strong>Nenhuma conta cadastrada</strong>
-          <span>Cadastre uma conta bancária em Ajustes › Financeiro para poder importar extratos.</span>
+          <span>Cadastre uma conta bancária para poder importar extratos e acompanhar entradas e saídas.</span>
+          <button type="button" class="btn btn-primary btn-sm mt-12" @click="cadastrarConta">
+            <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
+          </button>
         </div>
 
         <template v-else>
@@ -137,7 +140,7 @@
     <template v-else-if="abaAtiva === 'lancamentos'">
 
       <!-- ── Resumo do mês: navegação de mês + totais (rola junto com a lista) ── -->
-      <div class="mv-resumo">
+      <div v-if="s.financeiro.length" class="mv-resumo">
         <div v-if="mesesDisponiveis.length" class="mv-mes">
           <button class="mv-mes-btn" :disabled="!temMesMaisAntigo" aria-label="Mês anterior" @click="irParaMesMaisAntigo"><i class="fas fa-chevron-left"></i></button>
           <div class="mv-mes-centro">
@@ -157,12 +160,12 @@
       </div>
 
       <!-- ── Tipo de lançamento (atalho rápido) ── -->
-      <div class="mv-seg" role="group" aria-label="Tipo de lançamento">
+      <div v-if="s.financeiro.length" class="mv-seg" role="group" aria-label="Tipo de lançamento">
         <button v-for="t in TIPOS_MOV" :key="t.id" type="button" class="mv-seg-btn" :class="{ ativo: filtroNatureza === t.id }" :aria-pressed="filtroNatureza === t.id" @click="escolherTipo(t.id)">{{ t.nome }}</button>
       </div>
 
       <!-- ── Busca + Filtros: única linha que fica fixa ao rolar ── -->
-      <div class="lancamentos-sticky">
+      <div v-if="s.financeiro.length" class="lancamentos-sticky">
         <div class="mv-bar">
           <label class="mv-busca">
             <i class="fas fa-search"></i>
@@ -211,9 +214,20 @@
 
       <!-- Vazio -->
       <EstadoVazio v-if="!lancamentosFiltrados.length" variante="cartao" icone="fas fa-inbox"
-        titulo="Nenhum lançamento" texto="Importe um extrato ou ajuste os filtros.">
-        <button v-if="temAlgumBancoConfigurado" class="btn btn-primary btn-sm mt-12" @click="abaAtiva = 'importar'">
-          <i class="fas fa-file-import"></i> Importar extrato
+        titulo="Nenhum lançamento"
+        :texto="!s.financeiro.length
+          ? (temAlgumBancoConfigurado
+            ? 'Sua conta já está cadastrada. Importe o primeiro extrato para ver entradas, saídas e saldo aqui.'
+            : 'Cadastre uma conta bancária e importe o extrato para acompanhar entradas, saídas e saldo aqui.')
+          : 'Nada com esses filtros. Ajuste a busca ou limpe os filtros para ver os lançamentos.'">
+        <button v-if="!s.financeiro.length && !temAlgumBancoConfigurado" type="button" class="btn btn-primary btn-sm mt-12" @click="cadastrarConta">
+          <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
+        </button>
+        <button v-else-if="!s.financeiro.length" type="button" class="btn btn-primary btn-sm mt-12" @click="abaAtiva = 'importar'">
+          <i class="fas fa-file-import" aria-hidden="true"></i> Importar extrato
+        </button>
+        <button v-else type="button" class="btn btn-secondary btn-sm mt-12" @click="limparFiltros">
+          <i class="fas fa-rotate-left" aria-hidden="true"></i> Limpar filtros
         </button>
       </EstadoVazio>
 
@@ -301,14 +315,14 @@
     <!-- ═══ ABA: FIADO × À VISTA (conciliação do extrato com a Caderneta) ═══ -->
     <template v-else-if="abaAtiva === 'vendas'">
       <div class="relatorio-wrap">
-        <ConciliacaoVendas />
+        <ConciliacaoVendas @importar="abaAtiva = 'importar'" />
       </div>
     </template>
 
     <!-- ═══ ABA: CAIXA E CUSTOS (fôlego, DAS, custos fixos reais, custo real) ═══ -->
     <template v-else-if="abaAtiva === 'caixa'">
       <div class="relatorio-wrap">
-        <SaudeFinanceira />
+        <SaudeFinanceira @importar="abaAtiva = 'importar'" />
       </div>
     </template>
 
@@ -316,7 +330,7 @@
       <div class="relatorio-wrap rs-pagina">
 
         <!-- ── Período (mês compartilhado com Movimentações) ── -->
-        <div class="rs-periodo">
+        <div v-if="mesesDisponiveis.length" class="rs-periodo">
           <div class="rs-seg" role="group" aria-label="Tipo de período">
             <button type="button" class="rs-seg-btn" :class="{ ativo: modoMensal === 'mes' }" :aria-pressed="modoMensal === 'mes'" @click="modoMensal = 'mes'">Mês</button>
             <button type="button" class="rs-seg-btn" :class="{ ativo: modoMensal === 'ano' }" :aria-pressed="modoMensal === 'ano'" @click="modoMensal = 'ano'">Ano</button>
@@ -338,8 +352,16 @@
 
         <div v-if="!resumo" class="rs-vazio">
           <i class="fas fa-inbox"></i>
-          <b>Sem lançamentos neste período</b>
-          <span>Importe um extrato ou escolha outro {{ modoMensal === 'mes' ? 'mês' : 'ano' }}.</span>
+          <b>{{ s.financeiro.length ? 'Sem lançamentos neste período' : 'Nenhum lançamento ainda' }}</b>
+          <span>{{ s.financeiro.length
+            ? `Importe um extrato ou escolha outro ${modoMensal === 'mes' ? 'mês' : 'ano'}.`
+            : (temAlgumBancoConfigurado ? 'Importe o primeiro extrato para ver o resumo do mês aqui.' : 'Cadastre uma conta e importe o extrato para ver o resumo do mês aqui.') }}</span>
+          <button v-if="!s.financeiro.length && !temAlgumBancoConfigurado" type="button" class="btn btn-primary btn-sm mt-12" @click="cadastrarConta">
+            <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
+          </button>
+          <button v-else type="button" class="btn btn-primary btn-sm mt-12" @click="abaAtiva = 'importar'">
+            <i class="fas fa-file-import" aria-hidden="true"></i> Importar extrato
+          </button>
         </div>
 
         <template v-else>
@@ -465,7 +487,16 @@
     <template v-else-if="abaAtiva === 'mao-de-obra'">
       <div class="relatorio-wrap mt-pagina">
 
-        <div v-if="!itemMeta" class="mo-vazio"><i class="fas fa-chart-simple"></i><strong>Nenhum dado financeiro ainda</strong><span>Importe um extrato para ver aqui a retirada segura de cada mês.</span></div>
+        <div v-if="!itemMeta" class="mo-vazio">
+          <i class="fas fa-chart-simple"></i><strong>Nenhum dado financeiro ainda</strong>
+          <span>{{ temAlgumBancoConfigurado ? 'Importe um extrato para ver aqui a retirada segura de cada mês.' : 'Cadastre uma conta e importe um extrato para ver aqui a retirada segura de cada mês.' }}</span>
+          <button v-if="!temAlgumBancoConfigurado" type="button" class="btn btn-primary btn-sm mt-12" @click="cadastrarConta">
+            <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
+          </button>
+          <button v-else type="button" class="btn btn-primary btn-sm mt-12" @click="abaAtiva = 'importar'">
+            <i class="fas fa-file-import" aria-hidden="true"></i> Importar extrato
+          </button>
+        </div>
 
         <template v-else>
           <!-- Mês (o mesmo das Movimentações e do Resumo) -->
@@ -556,8 +587,10 @@
           </section>
         </template>
 
-        <!-- Meta e giro: onde se ajusta (vale do mês atual em diante) -->
-        <section class="mt-bloco">
+        <!-- Meta e giro: onde se ajusta (vale do mês atual em diante).
+             Sem dado financeiro, o bloco zerado some: aparece com o
+             primeiro extrato, junto da retirada segura. -->
+        <section v-if="itemMeta" class="mt-bloco">
           <div class="mt-bloco-tit">Meta e reserva</div>
           <div class="mt-config">
             <div class="mt-cfg-linha">
@@ -604,20 +637,20 @@
         </header>
 
         <!-- Seletor de ano -->
-        <div class="an-anos" role="radiogroup" aria-label="Ano">
+        <div v-if="relatorioAnualMeses.length" class="an-anos" role="radiogroup" aria-label="Ano">
           <button v-for="a in anosDisponiveis" :key="a" class="an-ano" :class="{ active: anoRelAnual === a }"
             role="radio" :aria-checked="anoRelAnual === a" @click="anoRelAnual = a">{{ a }}</button>
         </div>
 
         <!-- Resultado do ano em destaque -->
-        <div class="an-hero" :class="totalAnual.saldo >= 0 ? 'an-hero--ok' : 'an-hero--neg'">
+        <div v-if="relatorioAnualMeses.length" class="an-hero" :class="totalAnual.saldo >= 0 ? 'an-hero--ok' : 'an-hero--neg'">
           <span class="an-hero-lbl">{{ totalAnual.saldo >= 0 ? 'Sobrou em ' + anoRelAnual : 'Faltou em ' + anoRelAnual }}</span>
           <strong class="an-hero-valor">{{ R$(totalAnual.saldo) }}</strong>
           <span class="an-hero-sub">Receita MEI − despesas operacionais</span>
         </div>
 
         <!-- De onde veio e para onde foi -->
-        <section class="an-bloco">
+        <section v-if="relatorioAnualMeses.length" class="an-bloco">
           <header class="an-bloco-cab"><h4 class="an-bloco-titulo">Entradas e saídas</h4></header>
           <div class="an-card">
             <div class="an-linha">
@@ -691,9 +724,15 @@
         </section>
 
         <EstadoVazio v-if="!relatorioAnualMeses.length" variante="cartao" icone="fas fa-chart-bar"
-          :texto="`Sem dados para ${anoRelAnual}.`">
-          <button class="btn btn-primary" @click="abaAtiva = 'importar'">
-            <i class="fas fa-file-import"></i> Importar extrato
+          :titulo="s.financeiro.length ? '' : 'Nenhum lançamento ainda'"
+          :texto="s.financeiro.length
+            ? `Sem dados para ${anoRelAnual}. Importe um extrato desse ano ou escolha outro ano.`
+            : (temAlgumBancoConfigurado ? 'Importe o primeiro extrato para ver o resumo do ano aqui.' : 'Cadastre uma conta e importe o extrato para ver o resumo do ano aqui.')">
+          <button v-if="!s.financeiro.length && !temAlgumBancoConfigurado" type="button" class="btn btn-primary" @click="cadastrarConta">
+            <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
+          </button>
+          <button v-else type="button" class="btn btn-primary" @click="abaAtiva = 'importar'">
+            <i class="fas fa-file-import" aria-hidden="true"></i> Importar extrato
           </button>
         </EstadoVazio>
       </div>
@@ -708,7 +747,7 @@
         </header>
 
         <!-- ── Seletor tipo relatório ── -->
-        <div class="rel-tipo-nav" role="radiogroup" aria-label="Tipo de relatório">
+        <div v-if="s.financeiro.length" class="rel-tipo-nav" role="radiogroup" aria-label="Tipo de relatório">
           <button class="rel-tipo-btn" :class="{ active: relTipo === 'mensal' }" role="radio" :aria-checked="relTipo === 'mensal'" @click="relTipo = 'mensal'">
             <i class="fas fa-calendar-days"></i> Livro Caixa mensal
           </button>
@@ -718,7 +757,7 @@
         </div>
 
         <!-- ══ BARRA TETO MEI ════════════════════════════ -->
-        <section class="sheet-card teto-card">
+        <section v-if="s.financeiro.length" class="sheet-card teto-card">
           <div class="sheet-body">
             <div class="teto-header">
               <div>
@@ -767,7 +806,8 @@
                 <div class="report-config-grid">
                   <div class="fg" style="margin:0">
                     <label class="label">Competência</label>
-                    <select class="input sm" v-model="relMensalMesRef">
+                    <select class="input sm" v-model="relMensalMesRef" :disabled="!mesesRelatorio.length">
+                      <option v-if="!mesesRelatorio.length" value="" disabled>Sem dados ainda</option>
                       <option v-for="m in mesesRelatorio" :key="m.value" :value="m.value">{{ m.label }}</option>
                     </select>
                   </div>
@@ -778,9 +818,10 @@
                     </label>
                   </div>
                 </div>
-                <button class="btn-gerar-large" @click="gerarDocLivroCaixa">
+                <button class="btn-gerar-large" :disabled="!!motivoSemLivroCaixa" @click="gerarDocLivroCaixa">
                   <i class="fas fa-file-pdf"></i> Gerar Livro Caixa (PDF)
                 </button>
+                <p v-if="motivoSemLivroCaixa" class="rl-motivo">{{ motivoSemLivroCaixa }}</p>
               </div>
 
               <!-- Cabeçalho formal -->
@@ -794,7 +835,15 @@
                 <i class="fas fa-circle-question"></i>
                 <span>{{ dadosRelMensal.a_classificar_qtd }} {{ dadosRelMensal.a_classificar_qtd === 1 ? 'lançamento' : 'lançamentos' }} ({{ R$(dadosRelMensal.a_classificar_valor) }}) em <strong>A classificar</strong>: entradas ficam fora da receita MEI e saídas contam como despesa até você revisar. Se forem venda ou retirada, classifique (o app aprende a descrição).</span>
               </div>
-              <EstadoVazio v-if="!dadosRelMensal" variante="mini" texto="Sem dados para este mês." />
+              <EstadoVazio v-if="!dadosRelMensal" variante="mini"
+                :texto="s.financeiro.length ? 'Sem dados para este mês.' : 'Nenhum lançamento ainda: os documentos nascem do extrato importado.'">
+                <button v-if="!s.financeiro.length && !temAlgumBancoConfigurado" type="button" class="btn btn-primary btn-sm" @click="cadastrarConta">
+                  <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
+                </button>
+                <button v-else-if="!s.financeiro.length" type="button" class="btn btn-primary btn-sm" @click="abaAtiva = 'importar'">
+                  <i class="fas fa-file-import" aria-hidden="true"></i> Importar extrato
+                </button>
+              </EstadoVazio>
               <template v-else>
 
                 <!-- Tabela Receitas -->
@@ -930,7 +979,8 @@
                 <div class="report-config-grid">
                   <div class="fg" style="margin:0">
                     <label class="label">Ano-calendário</label>
-                    <select class="input sm" v-model="anoRelAnual">
+                    <select class="input sm" v-model="anoRelAnual" :disabled="!anosDisponiveis.length">
+                      <option v-if="!anosDisponiveis.length" :value="anoRelAnual" disabled>Sem dados ainda</option>
                       <option v-for="a in anosDisponiveis" :key="a" :value="a">{{ a }}</option>
                     </select>
                   </div>
@@ -941,9 +991,10 @@
                     </label>
                   </div>
                 </div>
-                <button class="btn-gerar-large" @click="gerarDocDASN">
+                <button class="btn-gerar-large" :disabled="!!motivoSemDASN" @click="gerarDocDASN">
                   <i class="fas fa-file-arrow-down"></i> Gerar DASN-SIMEI Oficial
                 </button>
+                <p v-if="motivoSemDASN" class="rl-motivo">{{ motivoSemDASN }}</p>
               </div>
 
               <div class="lc-cabecalho">
@@ -1153,6 +1204,12 @@ const temContasPagbank = computed(() => s.getContasFinanceirasPorBanco('pagbank'
 const temContasItau = computed(() => s.getContasFinanceirasPorBanco('itau').length > 0)
 const temContasBb = computed(() => s.getContasFinanceirasPorBanco('bb').length > 0)
 const temAlgumBancoConfigurado = computed(() => temContasPagbank.value || temContasItau.value || temContasBb.value)
+// Sem conta e sem lançamento não há o que navegar: grupos/abas somem e
+// a tela é só o vazio com o próximo passo (cadastrar a conta).
+const temBaseFinanceira = computed(() => s.financeiro.length > 0 || s.contasFinanceiras.length > 0)
+function cadastrarConta() {
+  s.navegar('ajustes', { modo: 'contas', origem: 'financeiro' })
+}
 const bancosImportacaoDisponiveis = computed(() => [
   { id: 'pagbank', tem: temContasPagbank.value },
   { id: 'itau', tem: temContasItau.value },
@@ -1194,6 +1251,16 @@ const abaPadraoPorGrupo = { diaadia: 'lancamentos', mei: 'anual' }
 watch(grupoAtivo, () => {
   abaAtiva.value = abaPadraoPorGrupo[grupoAtivo.value] || abasVisiveis.value[0]?.id
 })
+
+// "Importar extrato" vindo de outra tela vazia (Inteligência): cai direto
+// na aba Importar. Sem conta cadastrada, ela mesma mostra o próximo passo.
+watch(() => s.pedidoNavegacao, () => {
+  if (!s.consumirPedidoNavegacao('financeiro', ['importar'])) return
+  // Trocar o grupo dispara o watch que põe a aba padrão dele: a aba
+  // Importar entra depois, senão o watch a sobrescreve.
+  grupoAtivo.value = 'diaadia'
+  nextTick(() => { abaAtiva.value = 'importar' })
+}, { immediate: true })
 
 watch([abaAtiva, bancosImportacaoDisponiveis], () => {
   if (abaAtiva.value === 'importar') selecionarBancoImportacaoDisponivel()
@@ -1659,7 +1726,9 @@ const mesesAtividadeNoAno = computed(() => {
 })
 const TETO_MEI_ANUAL = computed(() => TETO_BASE_ANUAL.value / 12 * mesesAtividadeNoAno.value)
 const TETO_COM_TOLERANCIA = computed(() => TETO_MEI_ANUAL.value * 1.2)   // excesso de até 20%
-const nomeContribuinte = 'MEI — Conta PagBank / Itaú'
+// Contribuinte vem do cadastro da empresa (Ajustes), nunca fixo no código.
+const nomeContribuinte = computed(() =>
+  s.company.razao_social || s.company.nome || 'Não informado — preencha em Ajustes')
 
 const relTipo = ref('mensal')
 const anoRelatorioAtual = computed(() => anoRelAnual.value)
@@ -1680,6 +1749,19 @@ watch(mesesDisponiveis, (meses) => {
 const dadosRelMensal = computed(() =>
   s.relatorioMensalMei.find(i => i.mes_ref === relMensalMesRef.value) || null
 )
+
+// Documento oficial não se gera zerado: sem competência/dado o botão
+// desabilita e o motivo fica visível (nada de PDF oficial em branco).
+const motivoSemLivroCaixa = computed(() => {
+  if (!mesesRelatorio.value.length) return 'Ainda não há lançamentos: importe um extrato ou registre movimentações para gerar o Livro Caixa.'
+  if (!relMensalMesRef.value || !dadosRelMensal.value) return 'Escolha uma competência com lançamentos para gerar o Livro Caixa.'
+  return ''
+})
+const motivoSemDASN = computed(() => {
+  if (!anosDisponiveis.value.length) return 'Ainda não há lançamentos: importe um extrato ou registre movimentações para gerar a DASN-SIMEI.'
+  if (!relatorioAnualMeses.value.length) return `Sem lançamentos em ${anoRelAnual.value}: escolha um ano com dados para gerar a DASN-SIMEI.`
+  return ''
+})
 
 // Lançamentos do mês selecionado — MEI (entradas)
 const lancMensalEntradas = computed(() => {
@@ -2581,6 +2663,8 @@ onMounted(() => s.carregarFinanceiro())
 .incluir-pessoal-toggle-modern { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); cursor: pointer; flex: 1; min-width: 0; }
 .btn-gerar-large { width: 100%; min-height: 52px; padding: 10px; background: var(--blue); color: var(--surface); border: none; border-radius: var(--r-md); font-size: var(--fs-lg); font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all var(--t); }
 .btn-gerar-large:active { background: var(--brown-dark); transform: scale(0.98); }
+.btn-gerar-large:disabled { opacity: .5; cursor: default; transform: none; }
+.rl-motivo { margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: 1.45; color: var(--muted); }
 
 /* ════════════════════════════════════════════════════════════
    @MEDIA PRINT — formatação para impressão

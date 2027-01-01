@@ -17,8 +17,10 @@ const miolo = ref(null)
 // KPI "A receber" do Painel: abre Clientes já no filtro Fiado. Só este
 // invólucro consome o pedido — o da Caderneta não rouba.
 function consumirPedidoFiado() {
-  if (!s.consumirPedidoNavegacao('clientes', ['fiado'])) return
-  miolo.value?.aplicarFiltroFiado()
+  const pedido = s.consumirPedidoNavegacao('clientes', ['fiado', 'novo-cliente'])
+  if (!pedido) return
+  if (pedido.modo === 'novo-cliente') miolo.value?.abrirNovo()
+  else miolo.value?.aplicarFiltroFiado()
 }
 // 1ª montagem consome no onMounted (o miolo ainda não existe no setup);
 // visitas seguintes, pelo watch — mesmo caminho dos dois jeitos.

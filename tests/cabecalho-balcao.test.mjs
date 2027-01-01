@@ -75,7 +75,7 @@ test('Etapa 2: balcão e kits por props/emits, sem aba/perfil', () => {
   }
   // balcão: props e emits combinados, pai liga todos os eventos
   assert.match(vue, /defineProps\(\{[\s\S]*?cardapioAtivo:[\s\S]*?html:[\s\S]*?travado:[\s\S]*?gerando:[\s\S]*?publicacaoDisponivel:[\s\S]*?publicando:/)
-  assert.match(vue, /defineEmits\(\['voltar', 'editar', 'trocar', 'enviar', 'abrir-online', 'atualizar-link'\]\)/)
+  assert.match(vue, /defineEmits\(\['voltar', 'editar', 'trocar', 'enviar', 'abrir-online', 'atualizar-link', 'acao-vazio'\]\)/)
   assert.match(pai, /<BalcaoCardapio v-if="telaCheiaAberta" :cardapio-ativo="cardapioAtivo" :html="htmlBalcao"/)
   assert.match(pai, /:travado="modoBalcaoTravado" :gerando="gerandoPedidoInterativo"/)
   assert.match(pai, /@voltar="fecharTelaCheia" @editar="editarDaTelaCheia" @trocar="trocarCardapio"/)
@@ -90,7 +90,7 @@ test('Etapa 2: balcão e kits por props/emits, sem aba/perfil', () => {
   assert.match(vue, /<style scoped src="\.\/folha-opcoes-cardapio\.css"><\/style>/)
   assert.match(pai, /<style scoped src="\.\.\/components\/cardapio\/folha-opcoes-cardapio\.css"><\/style>/)
   // kits: invólucro recebe itens e emite fechar/salvo; origem fica no pai
-  assert.match(kits, /<KitsMontaveisModal :itens="itens" @close="emit\('fechar'\)" @salvo="\(k, c\) => emit\('salvo', k, c\)" \/>/)
-  assert.match(kits, /defineEmits\(\['fechar', 'salvo'\]\)/)
+  assert.match(kits, /<KitsMontaveisModal :itens="itens" @close="emit\('fechar'\)" @salvo="\(k, c\) => emit\('salvo', k, c\)" @cadastrar-receita="emit\('cadastrar-receita'\)" \/>/)
+  assert.match(kits, /defineEmits\(\['fechar', 'salvo', 'cadastrar-receita'\]\)/)
   assert.match(pai, /<KitsCardapio v-if="kitsModalAberto" :itens="itensParaKits" @fechar="fecharKits"/)
 })

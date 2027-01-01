@@ -22,7 +22,7 @@ async function semear() {
     { chave: 'pix_chave', valor: 'loja@exemplo.com' },
     // Segredos e estado do aparelho: nunca podem viajar no backup
     { chave: 'd1_publish_config', valor: { token: 'SEGREDO-D1' } },
-    { chave: 'github_publish_config', valor: { token: 'SEGREDO-GH' } },
+    { chave: 'github_publish_config', valor: { token: 'SEGREDO-GH' } }, // legado removido: trava anti-reintrodução
     { chave: 'aparelho_perfil', valor: { nome: 'Celular da Bete', papel: 'vendedor' } },
     { chave: 'sync_ts', valor: '2026-12-30T00:00:00.000Z' },
     { chave: 'active_timer', valor: { rodando: true } },
@@ -65,12 +65,15 @@ test('restaurar preserva segredos/perfil DESTE aparelho, mesmo se o arquivo trou
   const backup = await exportarDados()
   // Arquivo adulterado/antigo tentando injetar segredo e trocar o perfil do aparelho
   backup.config.push(
+    { chave: 'github_publish_config', valor: { token: 'TOKEN-LEGADO' } },
     { chave: 'd1_publish_config', valor: { token: 'TOKEN-DO-OUTRO' } },
     { chave: 'aparelho_perfil', valor: { nome: 'Invasor', papel: 'admin' } },
   )
   await importarDados(backup)
   assert.equal((await db.config.get('d1_publish_config')).valor.token, 'SEGREDO-D1')
   assert.equal((await db.config.get('aparelho_perfil')).valor.nome, 'Celular da Bete')
+  // Token legado do backup não volta (publicação pelo GitHub removida)
+  assert.ok(!(await exportarDados()).config.some(r => r.chave === 'github_publish_config'))
 })
 
 test('arquivo inválido é recusado sem apagar nada', async () => {

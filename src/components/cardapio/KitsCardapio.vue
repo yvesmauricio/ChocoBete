@@ -1,5 +1,5 @@
 <template>
-  <KitsMontaveisModal :itens="itens" @close="emit('fechar')" @salvo="(k, c) => emit('salvo', k, c)" />
+  <KitsMontaveisModal :itens="itens" @close="emit('fechar')" @salvo="(k, c) => emit('salvo', k, c)" @cadastrar-receita="emit('cadastrar-receita')" />
 </template>
 
 <script setup>
@@ -10,5 +10,5 @@
 import KitsMontaveisModal from '../KitsMontaveisModal.vue'
 
 defineProps({ itens: { type: Array, default: () => [] } })
-const emit = defineEmits(['fechar', 'salvo'])
+const emit = defineEmits(['fechar', 'salvo', 'cadastrar-receita'])
 </script>

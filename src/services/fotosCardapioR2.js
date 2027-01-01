@@ -7,12 +7,11 @@
 //
 // Reserva: qualquer falha numa imagem (sem R2, sem rede, formato estranho)
 // mantém aquela imagem em base64 no HTML. Nunca publica cardápio sem imagem.
-// Balcão, arquivo compartilhado e GitHub NÃO passam por aqui: continuam
+// Balcão e arquivo compartilhado NÃO passam por aqui: continuam
 // autossuficientes, com as imagens embutidas como sempre.
 
 // Mesmo padrão do d1Publish/fotosInsumos: em dev o Vite repassa; em produção
 // pode apontar pro domínio público via .env.
-const baseServidor = () => import.meta.env?.DEV ? '' : String(import.meta.env?.VITE_GH_DOMINIO || '').trim().replace(/\/+$/, '')
 
 export const RE_IMAGEM_EMBUTIDA = /data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+/g
 

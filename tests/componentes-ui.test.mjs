@@ -192,9 +192,9 @@ test('LinhaLista: ações em array, nome inteiro, toque longo repassado', () => 
 })
 
 test('Estoque e Receitas migrados; duplicados removidos sem código morto', () => {
-  assert.match(insumos, /<BuscaChips v-model:busca="busca" v-model:filtro="filtro" :chips="chipsFiltro"/)
+  assert.match(insumos, /<BuscaChips v-if="s\.produtos\.length" v-model:busca="busca" v-model:filtro="filtro" :chips="chipsFiltro"/)
   assert.match(insumos, /placeholder="Buscar insumo\.\.\." rotulo-chips="Filtrar estoque" @alternar="alternarFiltro"/)
-  assert.match(receitas, /<BuscaChips v-model:busca="busca" v-model:filtro="categoriaAtiva"/)
+  assert.match(receitas, /<BuscaChips v-if="s\.receitas\.length" v-model:busca="busca" v-model:filtro="categoriaAtiva"/)
   assert.match(receitas, /:chips="tipoAtivo === 'produtos' \? categoriasChips : \[\]"/)
   assert.match(receitas, /:filtros-ativos="filtrosAtivosQtd" x-no-ativo/)
   assert.match(receitas, /@alternar="alternarCategoria" @abrir-filtros="abrirModal\('filtros-receitas'\)">/)
@@ -355,7 +355,7 @@ test('Ajustes migrado: dados/contato/perfis nos componentes únicos', () => {
   assert.match(ajustes, /:model-value="company\.instagram \? '@' \+ company\.instagram : ''"/)
   assert.match(ajustes, /@update:model-value="v => company\.instagram = normalizarInstagram\(v\)"/)
   assert.match(ajustes, /<CampoTexto :id="`aj-nome-\$\{perfilId\}`" v-model="perfilConfig\[perfilId\]\.nome" rotulo="Nome do perfil" maxlength="30" \/>/)
-  assert.equal((ajustes.match(/<CampoTexto/g) || []).length, 18)
+  assert.equal((ajustes.match(/<CampoTexto/g) || []).length, 17) // sem o token do GitHub (removido)
 })
 
 test('Ajustes migrado: metas/taxas em CampoNumero sem máscara de moeda', () => {
@@ -373,7 +373,7 @@ test('Ajustes migrado: metas/taxas em CampoNumero sem máscara de moeda', () => 
 })
 
 test('Ajustes migrado: tokens nunca exibidos, modais conta/categoria', () => {
-  assert.match(ajustes, /<CampoTexto id="aj-token" v-model="pub\.token" rotulo="Token do GitHub" tipo="password" placeholder="github_pat_\.\.\." autocomplete="off"/)
+  assert.doesNotMatch(ajustes, /Token do GitHub|githubPublish|pub\.token/)
   assert.match(ajustes, /<CampoTexto id="aj-token-d1" v-model="d1\.token" rotulo="Chave de administrador" tipo="password"/)
   assert.match(ajustes, /Fica só neste aparelho, fora do backup\./)
   // PIN continua só no PinDialog, sem campo de valor em Ajustes

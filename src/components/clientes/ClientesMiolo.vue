@@ -6,7 +6,7 @@
          título. O filtro continua segmentado no slot, como as abas de
          tipo das Receitas: são 3 abas de largura igual com contagem,
          não chips roláveis — e tocar numa aba volta a rolagem ao início. -->
-    <BuscaChips v-model:busca="busca" class="cl-filtros" placeholder="Buscar por nome ou telefone">
+    <BuscaChips v-if="clientes.length" v-model:busca="busca" class="cl-filtros" placeholder="Buscar por nome ou telefone">
       <div class="seg-control cl-seg" role="tablist">
         <button v-for="f in FILTROS" :key="f.id" type="button" role="tab" :aria-selected="filtro === f.id"
           class="seg-btn" :class="{ active: filtro === f.id }" @click="filtro = f.id">{{ f.nome }} <span class="cl-seg-n">({{ contagem[f.id] }})</span></button>
@@ -23,7 +23,7 @@
     <div v-if="!lista.length" class="cl-vazio">
       <strong>{{ busca.trim() ? 'Ninguém com esse nome ou telefone' : 'Nenhum cliente aqui ainda' }}</strong>
       <span v-if="busca.trim()">Busquei em todos os clientes e não achei. Confira a grafia ou cadastre uma pessoa nova.</span>
-      <span v-else>Os clientes aparecem quando chega o primeiro pedido. Você também pode cadastrar um agora.</span>
+      <span v-else>Os clientes aparecem quando chega o primeiro pedido ou a primeira venda no fiado. Você também pode cadastrar um agora.</span>
       <button  type="button" class="cl-novo cl-novo--vazio" @click="abrirForm(null, busca.trim())"><i class="fas fa-plus"></i> {{ busca.trim() ? 'Cadastrar ' + busca.trim() : 'Novo cliente' }}</button>
     </div>
 

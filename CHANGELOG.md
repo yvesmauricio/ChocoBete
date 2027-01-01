@@ -6,6 +6,45 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Publicação pelo GitHub removida**: cardápio publica só no servidor
+  (D1). Saíram o serviço de commit no repositório, o campo de token nos
+  Ajustes e os caminhos reserva; sem a chave do servidor configurada, o
+  app avisa onde configurar e não mostra link nenhum (nunca o de outra
+  confeitaria). O token antigo guardado no aparelho é apagado na
+  atualização e backup antigo não o traz de volta. Balcão offline e
+  arquivo compartilhado continuam autossuficientes. Domínio público do
+  build agora é `VITE_DOMINIO_PUBLICO` (o nome antigo ainda é aceito).
+
+
+- **Onboarding de negócio + exemplos (telas vazias P3)**: primeiro
+  acesso do Admin com banco zerado abre um wizard curto — nome da
+  loja, WhatsApp e Pix, conta do banco e primeira receita guiada,
+  com **Pular** sempre à mão; quem já tem dados nunca vê e a Bete não
+  tem onboarding de negócio. Dá para explorar com dados de exemplo
+  (2 insumos, 1 receita e 1 cliente marcados “Exemplo”), que não
+  entram no cardápio, no checklist nem no MEI e somem num toque em
+  **Apagar exemplos** no Painel, sem tocar em dado real.
+
+- **Primeiros passos para quem está começando**: Painel (Admin) e
+  dashboard da Bete ganham um checklist com progresso derivado dos
+  dados reais — empresa/Pix, insumo, receita com preço, item ativo,
+  publicar, primeiro cliente/pedido e convidar vendedor (opcional);
+  na Bete, só os passos dela, sem custo. Cada passo abre o cadastro
+  certo, o cartão some sozinho quando o essencial está feito (quem já
+  opera nunca vê) e pode ser dispensado.
+
+- **Inteligência vira ação**: a tela abre nas **Ações da semana** —
+  3 a 5 cartões com valor estimado e botão (cobrar vencidos abrindo as
+  cobranças, reativar quem sumiu pelo WhatsApp, preparar a Páscoa,
+  registrar a produção de bolos da Bete e regularizar o DAS), com
+  **Adiar** (7 dias) e **Dispensar** (30 dias). Correções da auditoria:
+  Resumo na virada de mês/ano abre pelo último mês fechado; Investir em
+  janeiro mostra o faturado do ano fechado anterior, nomeado; efeito de
+  reajuste anterior ao início da Caderneta não aparece mais; meta de
+  retirada acima do teto da fórmula do Preço Certo vira aviso visível
+  com a falta em R$ e recomendação de volume; "bom pagador" com pouco
+  histórico é rotulado como histórico curto.
+
 - **Criar usuários do piloto sem comando**: no cartão “Piloto:
   sincronização pelo servidor” (Ajustes → Dados e backup), o trecho
   “Primeira vez? Criar os usuários do piloto” cria o Admin e o Vendedor

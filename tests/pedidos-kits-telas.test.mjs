@@ -119,7 +119,7 @@ test('TabPedidos: tela cheia, apoio próprio e emits com destino', () => {
 })
 
 test('TabKits: modal de sempre, itens sem depender do editor, fechar desempilha', () => {
-  assert.match(tabKits, /<KitsCardapio v-if="s\.tab === 'kits'" :itens="itensParaKits" @fechar="s\.voltar\(\)" \/>/)
+  assert.match(tabKits, /<KitsCardapio v-if="s\.tab === 'kits'" :itens="itensParaKits" @fechar="s\.voltar\(\)" @cadastrar-receita="cadastrarReceita" \/>/)
   assert.doesNotMatch(tabKits, /import.*TabCardapio/)
   // configs dos dois cardápios + padrão do aparelho, relidas ao reentrar
   assert.match(tabKits, /carregarAbaPadraoCardapio\(\)/)

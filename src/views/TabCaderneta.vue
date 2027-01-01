@@ -62,6 +62,10 @@
           </button>
         </div>
 
+        <!-- Primeiros passos (P2): só os dela, sem custo; some quando
+             o essencial está feito ou é dispensado. -->
+        <PrimeirosPassos perfil="vendedor" @acao="abrirPrimeiroPasso" />
+
         <!-- ══ Vender: as duas ações de cardápio lado a lado ══ -->
         <div class="cd-duo">
           <!-- Enviar cardápio: cliente pediu, um toque abre a folha de envio -->
@@ -207,10 +211,14 @@
           </div>
         </div>
       </div>
-      <BuscaChips v-model:busca="buscaLojas" variante="caderneta" placeholder="Buscar loja..." />
+      <BuscaChips v-if="lojas.length" v-model:busca="buscaLojas" variante="caderneta" placeholder="Buscar loja..." />
       <div class="cad-scroll-list">
         <EstadoVazio v-if="!lojasFiltradas.length" variante="caderneta" icone="fas fa-store"
-          :texto="buscaLojas ? 'Nenhuma loja encontrada' : 'Nenhuma loja cadastrada.\nToque em + para adicionar.'" />
+          :texto="buscaLojas ? 'Nenhuma loja encontrada.' : 'Nenhuma loja cadastrada ainda. Cadastre a primeira loja para lançar as vendas do fiado.'">
+          <button v-if="!lojas.length" type="button" class="btn btn-primary btn-sm" @click="abrirModalLoja()">
+            <i class="fas fa-plus" aria-hidden="true"></i> Adicionar loja
+          </button>
+        </EstadoVazio>
         <!-- LinhaLista não coube aqui (nem em clientes/compras): a linha da
              Caderneta é mais alta, nome maior, ações dividem a folha ⋯ em
              partes iguais com ícones próprios e cliente ainda mostra o
@@ -241,7 +249,7 @@
           <button v-if="lojasArquivadas.length" class="cad-arq-link" @click="mostrarArquivadas = !mostrarArquivadas">
             <i class="fas fa-box-archive"></i> {{ mostrarArquivadas ? 'Ocultar' : 'Ver' }} arquivadas ({{ lojasArquivadas.length }})
           </button>
-          <button class="cad-arq-link" @click="abrirRepetidos">
+          <button v-if="lojas.length > 1" class="cad-arq-link" @click="abrirRepetidos">
             <i class="fas fa-clone"></i> Verificar cadastros repetidos
           </button>
         </div>
@@ -268,10 +276,14 @@
           </div>
         </div>
       </div>
-      <BuscaChips v-model:busca="buscaClientes" variante="caderneta" placeholder="Buscar cliente..." />
+      <BuscaChips v-if="clientes.length" v-model:busca="buscaClientes" variante="caderneta" placeholder="Buscar cliente..." />
       <div class="cad-scroll-list">
         <EstadoVazio v-if="!clientesFiltrados.length" variante="caderneta" icone="fas fa-user"
-          :texto="buscaClientes ? 'Nenhum cliente encontrado' : 'Nenhuma cliente nesta loja.\nToque em + para adicionar.'" />
+          :texto="buscaClientes ? 'Nenhum cliente encontrado.' : 'Nenhum cliente nesta loja ainda. Cadastre o primeiro para lançar o fiado.'">
+          <button v-if="!clientes.length" type="button" class="btn btn-primary btn-sm" @click="abrirModalCliente()">
+            <i class="fas fa-plus" aria-hidden="true"></i> Adicionar cliente
+          </button>
+        </EstadoVazio>
         <CadernetaSwipeItem
           v-for="c in clientesFiltrados" :key="c.id" :id="c.id" scope="clientes" :titulo="c.nome"
           :saldo="saldoPorCliente[c.id] || 0"
@@ -470,7 +482,13 @@
             </div>
           </div>
           <div v-else class="cad-nv-cats">
-            <p v-if="!gruposProdutosVenda.length" class="hint">Nenhum produto cadastrado para lançar.</p>
+            <EstadoVazio v-if="!gruposProdutosVenda.length" variante="mini" icone="fas fa-cookie-bite"
+              titulo="Nenhum produto cadastrado ainda"
+              texto="Os produtos do fiado nascem das receitas com preço. Peça ao Admin para cadastrar as receitas e sincronizar este aparelho.">
+              <button type="button" class="btn btn-primary btn-sm" @click="copiarAvisoAdmin">
+                <i class="fas fa-copy" aria-hidden="true"></i> Copiar aviso para o Admin
+              </button>
+            </EstadoVazio>
             <div v-for="grupo in gruposProdutosFiltrados" :key="grupo.categoria" class="cad-prod-categoria">
               <div class="cad-prod-categoria-titulo">{{ grupo.categoria }}</div>
               <div class="cad-nv-cats">
@@ -668,7 +686,7 @@
       </div>
 
       <div ref="resumoListaEl" class="cad-resumo-lista" @scroll.passive="aoRolarResumo">
-        <div class="vc-topo">
+        <div v-if="stats.qtdCompras > 0" class="vc-topo">
           <!-- Números do momento (mesmo bloco da consulta de vendas do Admin) -->
           <div class="vc-kpis">
             <div class="vc-kpi vc-kpi--main">
@@ -775,13 +793,23 @@
             </button>
           </div>
           <EstadoVazio v-else variante="consulta"
-            :texto="filtroHist === 'recebimentos' ? 'Nenhum pagamento encontrado.' : 'Nenhuma venda encontrada.'" />
+            :texto="stats.qtdCompras === 0
+              ? 'Nenhuma venda lançada ainda. O histórico nasce do primeiro fiado.'
+              : (filtroHist === 'recebimentos' ? 'Nenhum pagamento encontrado.' : 'Nenhuma venda encontrada.')">
+            <button v-if="stats.qtdCompras === 0" type="button" class="btn btn-primary btn-sm" @click="irParaNovaVenda">
+              <i class="fas fa-plus" aria-hidden="true"></i> Lançar fiado
+            </button>
+          </EstadoVazio>
           <p v-if="movimentosFiltrados.length && movimentosOrdenados.length > LIMITE_HIST && !buscaResumo.trim()" class="vc-mais">Mostrando as {{ LIMITE_HIST }} mais recentes. Use a busca para achar as antigas.</p>
         </template>
 
         <!-- COBRANÇAS: loja → cliente, tudo recolhido (o card já mostra total e vencidos) -->
         <template v-else>
-          <EstadoVazio v-if="!gruposResumo.length" variante="caderneta" icone="fas fa-inbox" :texto="textoVazioResumo" />
+          <EstadoVazio v-if="!gruposResumo.length" variante="caderneta" icone="fas fa-inbox" :texto="textoVazioResumo">
+            <button v-if="!buscaResumo.trim() && filtroSit !== 'vencidos'" type="button" class="btn btn-primary btn-sm" @click="irParaNovaVenda">
+              <i class="fas fa-plus" aria-hidden="true"></i> Lançar fiado
+            </button>
+          </EstadoVazio>
 
           <div v-for="g in gruposResumo" :key="g.lojaId" class="cad-grupo-loja">
             <div class="cad-loja-header" :class="{ colapsado: lojaColapsada(g) }" @click="!lojaUnica && alternarLoja(g)" :style="lojaUnica ? 'cursor: default' : null">
@@ -901,7 +929,7 @@
     <!-- ═══ MODAIS ══════════════════════════════════════════ -->
     <Teleport to="body">
       <!-- Folha: enviar o cardápio ao cliente -->
-      <EnviarCardapioSheet v-if="modalEnviarCardapio" :link="urlCardapioEnvio" :nome-loja="s.company.nome || 'loja'" @close="modalEnviarCardapio = false" />
+      <EnviarCardapioSheet v-if="modalEnviarCardapio" :link="urlCardapioEnvio" :nome-loja="s.company.nome || 'loja'" @close="modalEnviarCardapio = false" @abrir-cardapio="modalEnviarCardapio = false; irPara('cardapio')" />
 
       <!-- Modal Preços das categorias -->
       <div v-if="modalPrecos" class="cad-modal-overlay cad-modal-overlay--top" @click.self="modalPrecos=false">
@@ -1768,6 +1796,7 @@ import CabecalhoLogo from '../components/CabecalhoLogo.vue'
 import DescontoCampo from '../components/DescontoCampo.vue'
 import TabCardapio from './TabCardapio.vue'
 import CartaoHoje from '../components/CartaoHoje.vue'
+import PrimeirosPassos from '../components/PrimeirosPassos.vue'
 import CampoQuandoPagou from '../components/CampoQuandoPagou.vue'
 import ClientesCaderneta from '../components/clientes/ClientesCaderneta.vue'
 import BuscaChips from '../components/ui/BuscaChips.vue'
@@ -1808,7 +1837,7 @@ import { listarPedidosCardapio } from '../db.js'
 import { resolverChavePixEmpresa, mascararChavePix, montarPayloadPix } from '../services/pixService.js'
 import { gerarQrSvg } from '../services/qrCodeService.js'
 import { normalizarInstagram, telefoneBonito, urlWhatsapp } from '../services/contatoService.js'
-import { carregarConfigPublicacao, urlPublicaFinal } from '../services/githubPublish.js'
+import { obterLinkCardapio } from '../services/linkCardapio.js'
 
 const emit = defineEmits(['trocar-perfil'])
 const s = useStore()
@@ -1983,15 +2012,10 @@ const qrPixSvg = computed(() => gerarQrSvg(payloadPixCobranca.value, { cellSize:
 
 const instagramUser = computed(() => normalizarInstagram(s.company.instagram))
 
-// Domínio do cardápio publicado vem do .env (não precisa do token do GitHub —
-// o token só serve pra publicar, não pra montar o link).
-const configPub = ref(null)
-carregarConfigPublicacao().then(c => { configPub.value = c }).catch(() => {})
-const urlCardapioQr = computed(() => {
-  if (!configPub.value?.dominio) return ''
-  return urlPublicaFinal({ ...configPub.value, caminho: 'public/pedido' })
-})
-const urlCardapioEnvio = urlCardapioQr
+// Link do cardápio desta confeitaria (publicação própria/sessão do tenant);
+// sem publicação, '' e a folha de envio explica em vez de mandar link alheio.
+const urlCardapioEnvio = ref('')
+obterLinkCardapio().then(url => { urlCardapioEnvio.value = url }).catch(() => {})
 const modalEnviarCardapio = ref(false)
 
 async function copiarCodigoPixCobranca() {
@@ -2264,6 +2288,33 @@ function escolherLoja(l) {
 // Ponto de entrada do botão "+ Fiado": sempre abre a tela de Lojas, mesmo
 // com uma loja só — assim o caminho é sempre o mesmo (Loja → Cliente → Venda)
 // e dá pra cadastrar outra loja sem sair do fluxo.
+// Checklist de primeiros passos da Bete: passo que depende do Admin
+// copia o aviso; passo dela abre o fluxo Loja → Cliente → Venda.
+async function abrirPrimeiroPasso(passo) {
+  if (passo === 'produtos') { copiarAvisoAdmin(); return }
+  if (passo === 'pix') {
+    const texto = 'Oi! No meu aparelho ainda não há chave Pix cadastrada para cobrar. Você pode cadastrar em Ajustes → Negócio e sincronizar, por favor?'
+    try {
+      await navigator.clipboard.writeText(texto)
+      s.notify('Aviso copiado! Cole na conversa com o Admin.')
+    } catch {
+      s.notify('Peça ao Admin para cadastrar a chave Pix e sincronizar este aparelho.', 'warning')
+    }
+    return
+  }
+  irParaNovaVenda()
+}
+
+async function copiarAvisoAdmin() {
+  const texto = 'Oi! No meu aparelho ainda não há receitas/produtos cadastrados para lançar o fiado. Você pode cadastrar as receitas com preço e sincronizar, por favor?'
+  try {
+    await navigator.clipboard.writeText(texto)
+    s.notify('Aviso copiado! Cole na conversa com o Admin.')
+  } catch {
+    s.notify('Peça ao Admin para cadastrar as receitas com preço e sincronizar este aparelho.', 'warning')
+  }
+}
+
 async function irParaNovaVenda() {
   await carregarLojas()
   irPara('lojas')
@@ -3272,7 +3323,10 @@ const telMap = computed(() => Object.fromEntries(clientesTodos.value.map(c => [c
 const fiadosAbertos = computed(() => fiadosTodos.value.filter(f => f.saldo > 0.01))
 const textoVazioResumo = computed(() => {
   if (buscaResumo.value.trim()) return 'Nenhum cliente encontrado.'
-  return filtroSit.value === 'vencidos' ? 'Nenhum fiado vencido.' : 'Nenhum fiado em aberto.'
+  if (filtroSit.value === 'vencidos') return 'Nenhum fiado vencido.'
+  // Nunca lançou ≠ tudo pago: são estados diferentes e pedem textos diferentes.
+  if (stats.qtdCompras === 0) return 'Nenhum fiado lançado ainda. Lance a primeira venda para acompanhar as cobranças aqui.'
+  return 'Nenhum fiado em aberto: está tudo pago. 🎉'
 })
 
 // ── A receber: Todos / Vencidos ──────────────────────────

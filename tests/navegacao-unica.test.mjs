@@ -34,9 +34,11 @@ test('API: um pedido pendente tipado, consumido uma vez', () => {
   const modos = trecho(store, 'const MODOS_NAVEGACAO = {', '}')
   for (const linha of [
     "painel: ['compras']",
-    "ajustes: ['backup']",
-    "clientes: ['fiado']",
-    "insumos: ['abrir-insumo']",
+    "ajustes: ['backup', 'contas', 'empresa', 'vendedor']",
+    "clientes: ['fiado', 'novo-cliente']",
+    "receitas: ['nova-receita']",
+    "financeiro: ['importar']",
+    "insumos: ['abrir-insumo', 'novo-insumo']",
     "etiquetas: ['pre-selecao']",
     "cardapio: ['edicao', 'hoje', 'pedidos', 'kits', 'novo-pedido', 'publicar']",
   ]) assert.ok(modos.includes(linha), linha)
@@ -110,7 +112,7 @@ test('destinos simples: chamador tipado + consumo na 1ª montagem e nas seguinte
       'src/views/TabClientes.vue', 'consumirPedidoFiado(); sincronizarFab(); if (s.tab === \'clientes\')',
       'watch(() => s.pedidoNavegacao, consumirPedidoFiado)'],
     ['src/views/TabReceitas.vue', "s.navegar('insumos', { modo: 'abrir-insumo', origem: 'receitas', params: { uuid: insumo.uuid } })",
-      'src/views/TabInsumos.vue', "s.consumirPedidoNavegacao('insumos', ['abrir-insumo'])", '{ immediate: true })'],
+      'src/views/TabInsumos.vue', "s.consumirPedidoNavegacao('insumos', ['abrir-insumo', 'novo-insumo'])", '{ immediate: true })'],
     ['src/views/TabProducao.vue', "s.navegar('etiquetas', { modo: 'pre-selecao', origem: 'producao', params: { itens: lista } })",
       'src/views/TabEtiquetas.vue', 'onMounted(() => {', 'watch(() => s.pedidoNavegacao, consumirPreSelecao)'],
     ['src/components/DiaProducao.vue', "s.navegar('etiquetas', { modo: 'pre-selecao', origem: 'producao', params: { itens:",
@@ -124,10 +126,10 @@ test('destinos simples: chamador tipado + consumo na 1ª montagem e nas seguinte
   }
   // backup abre a aba interna; fiado só é consumido pelo invólucro Admin
   assert.match(ler('src/views/TabAjustes.vue'),
-    /consumirPedidoNavegacao\('ajustes', \['backup'\]\)\) abaAtiva\.value = 'backup'/)
+    /consumirPedidoNavegacao\('ajustes', \['backup', 'contas', 'empresa', 'vendedor'\]\)/)
   const clientes = ler('src/views/TabClientes.vue')
   assert.match(trecho(clientes, 'function consumirPedidoFiado()', '// "+ Pedido"'),
-    /s\.consumirPedidoNavegacao\('clientes', \['fiado'\]\)/)
+    /s\.consumirPedidoNavegacao\('clientes', \['fiado', 'novo-cliente'\]\)/)
   assert.doesNotMatch(ler('src/components/clientes/ClientesCaderneta.vue'), /consumirPedidoNavegacao/)
   assert.doesNotMatch(ler('src/components/clientes/ClientesMiolo.vue'), /pedidoNavegacao/)
   // "+ Pedido" de Clientes: navegação simples com origem, sem resíduo
@@ -204,14 +206,14 @@ test('Pedidos/Kits/Hoje: fechar volta pra origem; abertura local volta ao editor
   // não lê aba ativa nem standalone (aqui, janela da Bete, sem tela-cheia)
   assert.match(cardapio, /<PedidosCardapio v-if="pedidosPainelAberto"[\s\S]*?@fechar="fecharPainelPedidos" @novo-pedido="novoPedido\('pedidos'\)"[\s\S]*?@ver-producao="verProducao"/)
   assert.doesNotMatch(pedidosCardapio, /s\.tab|standalone/)
-  assert.match(pedidosCardapio, /defineEmits\(\['fechar', 'novo-pedido', 'ver-producao', 'sincronizar'\]\)/)
+  assert.match(pedidosCardapio, /defineEmits\(\['fechar', 'novo-pedido', 'ver-producao', 'sincronizar', 'cadastrar-receita', 'pedir-admin'\]\)/)
   assert.match(pedidosCardapio, /<component :is="telaCheia \? TelaPedidos : BaseModal" title="Pedidos" @close="emit\('fechar'\)">/)
   // Kits: botão do editor abre o modal local e fechar só fecha a
   // janela; atalho da Bete volta pra Caderneta. Sem s.voltar daqui.
   assert.match(cardapio, /@click="kitsModalAberto = true"/, 'botão Kits do editor é modal local')
   assert.match(cardapio, /<KitsCardapio v-if="kitsModalAberto" :itens="itensParaKits" @fechar="fecharKits" @salvo=/)
   assert.doesNotMatch(kitsCardapio, /s\.tab|standalone/)
-  assert.match(kitsCardapio, /defineEmits\(\['fechar', 'salvo'\]\)/)
+  assert.match(kitsCardapio, /defineEmits\(\['fechar', 'salvo', 'cadastrar-receita'\]\)/)
   const fecharKits = trecho(cardapio, 'function fecharKits()', 'const kitsMontaveis')
   assert.doesNotMatch(fecharKits, /s\.voltar\(\)/, 'TabKits fecha com o voltar comum, não o editor')
   assert.match(fecharKits, /if \(props\.standalone && kitsVeioDeAtalho\)/)

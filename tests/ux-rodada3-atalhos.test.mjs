@@ -100,9 +100,9 @@ test('(a) lista e aviso nomeiam o insumo tocável; tocar guarda o pendente e tro
 })
 
 test('(a) pedido tipado existe e o Estoque consome abrindo a ficha', () => {
-  assert.match(store, /insumos: \['abrir-insumo'\]/)
+  assert.match(store, /insumos: \['abrir-insumo', 'novo-insumo'\]/)
   const consumo = trecho(insumos, 'watch(() => s.pedidoNavegacao', '}, { immediate: true })')
-  assert.match(consumo, /s\.consumirPedidoNavegacao\('insumos', \['abrir-insumo'\]\)/) // consome uma vez
+  assert.match(consumo, /s\.consumirPedidoNavegacao\('insumos', \['abrir-insumo', 'novo-insumo'\]\)/) // consome uma vez
   assert.match(consumo, /s\.produtos\.find\(p => p\.uuid === uuid\)/)
   assert.match(consumo, /abrir\(produto\)/) // ficha abre editando, como todo cadastro
   assert.match(consumo, /modal\.value === 'detalhe' && form\.uuid === uuid/) // já na ficha: não reabre

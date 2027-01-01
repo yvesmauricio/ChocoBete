@@ -209,6 +209,29 @@ db.version(15).stores({
   conflitos_pendentes: '++id, &op_id'
 })
 
+// v16: publicação pelo GitHub removida — apaga a config/token que possa ter
+// ficado neste aparelho. A chave continua em CONFIG_CHAVES_DO_APARELHO como
+// trava: backup antigo que a traga é filtrado e nunca volta a entrar.
+db.version(16).stores({
+  produtos:   'uuid, nome',
+  receitas:   'uuid, nome',
+  producoes:  'uuid, data_producao, origem, gerar_financeiro',
+  financeiro: '++id, data, valor, tipo, categoria, natureza, escopo, tipo_contabil, descricao, mes_ref, &hash_duplicidade',
+  historico_precos: '++id, produto_uuid, data',
+  cad_lojas:    '++id, nome',
+  cad_clientes: '++id, lojaId, nome',
+  cad_fiados:   '++id, clienteId, lojaId, status, dataVenc',
+  cardapio_pedidos: 'uuid, cardapioId, status, criadoEm',
+  historico_precos_venda: '++id, receita_uuid, data',
+  config:     'chave',
+  clientes_pedidos: 'uuid, nome',
+  fila_operacoes: '++seq_local, &op_id, estado, entidade, entidade_uuid, relogio',
+  meta_sync: 'chave',
+  conflitos_pendentes: '++id, &op_id'
+}).upgrade(async tx => {
+  await tx.table('config').delete('github_publish_config')
+})
+
 // Tabelas que descrevem ESTE aparelho (fila/meta de sync): fora do backup,
 // preservadas ao importar — mesmo espírito de CONFIG_CHAVES_DO_APARELHO.
 export const TABELAS_DO_APARELHO = ['fila_operacoes', 'meta_sync', 'conflitos_pendentes']
@@ -709,7 +732,7 @@ export const CONFIG_CHAVES_DO_APARELHO = [
   'd1_pedidos_edicao', // edições de pedidos do site que o servidor ainda não recebeu
   'etq_impressao_aparelho', // forma de imprimir etiquetas + ajuste de impressão (A/B/C/D) DESTE aparelho
   'd1_publish_config', // SEGREDO: chave de administrador do servidor — nunca vai para backup nem sincronização
-  'github_publish_config', // SEGREDO: token do GitHub — nunca vai para backup nem sincronização
+  'github_publish_config', // LEGADO removido (v16 apaga): trava pra backup antigo não reintroduzir o token
   'sync_servidor_piloto', // piloto offline-first ligado NESTE aparelho (etapa 3)
   'sync_servidor_sessao', // SEGREDO: tokens do login novo deste aparelho — nunca viaja
 ]

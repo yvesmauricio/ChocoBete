@@ -1,19 +1,9 @@
-// PUT /api/admin/cardapio/:id — só o app (Bearer ADMIN_TOKEN). Substitui o "publicar no GitHub".
+// PUT /api/admin/cardapio/:id — só o app (chave de administrador). Único caminho de publicação (D1).
 // Corpo: { html, config, itens:[{uuid,nome,categoria,preco_centavos,ativo,ordem}] }
 import { json, tokenValido, lerJson } from '../../../_lib/util.js'
 import { TENANT_PADRAO } from '../../../_lib/tenant.js'
 
 const str = (v, n) => String(v ?? '').slice(0, n)
-
-// DELETE /api/admin/cardapio/:id — "despublica": o link volta a servir o arquivo estático do GitHub.
-// Os itens e os pedidos continuam guardados.
-export async function onRequestDelete({ request, env, params }) {
-  if (!tokenValido(request, env)) return json({ erro: 'Não autorizado' }, 401)
-  if (!['diaadia', 'festa'].includes(params.id)) return json({ erro: 'Cardápio inválido' }, 404)
-  const agora = Date.now()
-  await env.DB.prepare('UPDATE cardapios SET html=NULL, versao=versao+1, atualizado_em=? WHERE tenant_id=? AND id=?').bind(agora, TENANT_PADRAO, params.id).run()
-  return json({ ok: true })
-}
 
 export async function onRequestPut({ request, env, params }) {
   if (!tokenValido(request, env)) return json({ erro: 'Não autorizado' }, 401)

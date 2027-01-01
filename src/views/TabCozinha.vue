@@ -3,7 +3,7 @@
     <TelaHeader titulo="Produzir">
       <!-- Só busca + menu no cabeçalho: pesagem/produções/limpar lote
            vivem no menu ⋯, senão o título cortava em 360px. -->
-      <template #acoes>
+      <template v-if="s.receitas.length" #acoes>
           <button type="button" class="btn-icon filtro-toggle-btn" :class="{ active: buscaAberta || busca }" title="Buscar receita" aria-label="Buscar receita" @click="alternarBusca">
             <i class="fas fa-search" aria-hidden="true"></i>
           </button>
@@ -18,7 +18,7 @@
       </div>
 
       <!-- Barra de categorias — dentro do header para ficar grudada -->
-      <div ref="chipsEl" class="cat-chips chips-padded" style="margin: 4px -16px 0; padding-bottom: 10px;">
+      <div v-if="s.receitas.length" ref="chipsEl" class="cat-chips chips-padded" style="margin: 4px -16px 0; padding-bottom: 10px;">
         <button
           v-for="c in categorias"
           :key="c"
@@ -85,7 +85,14 @@
           <div v-else class="qa-add"><i class="fas fa-plus"></i> Adicionar</div>
         </div>
 
-        <EstadoVazio v-if="!receitasFiltradas.length" variante="simples" class="qa-vazio"
+        <EstadoVazio v-if="!s.receitas.length" variante="destaque" class="qa-vazio" icone="fas fa-mortar-pestle"
+          titulo="Nenhuma receita cadastrada ainda"
+          texto="É aqui que você monta o lote do dia. Cadastre a primeira receita e ela aparece nesta grade para produzir.">
+          <button type="button" class="btn btn-primary" @click="novaReceita">
+            <i class="fas fa-plus" aria-hidden="true"></i> Nova receita
+          </button>
+        </EstadoVazio>
+        <EstadoVazio v-else-if="!receitasFiltradas.length" variante="simples" class="qa-vazio"
           :texto="busca ? 'Nenhuma receita encontrada.' : catAtiva === 'No lote' ? 'Nenhuma receita no lote ainda.' : 'Nenhuma receita nesta categoria.'" />
       </div>
 
@@ -191,7 +198,7 @@
         </button>
 
       </div>
-      <EstadoVazio v-else icone="fas fa-mortar-pestle" titulo="Lote vazio"
+      <EstadoVazio v-else-if="s.receitas.length" icone="fas fa-mortar-pestle" titulo="Lote vazio"
         texto="Toque nas receitas para adicionar ao lote e calcular o preparo total." />
     </div>
 
@@ -339,13 +346,19 @@ function scrollParaGrid() {
 }
 
 const _fabConfig = { icon: 'fas fa-layer-group', label: 'Ir para receitas', action: scrollParaGrid }
-onMounted(() => { if (s.tab === 'cozinha') registerFab?.(_fabConfig, 'cozinha') })
-watch(() => s.tab, (tab) => {
-  if (tab === 'cozinha') registerFab?.(_fabConfig, 'cozinha')
+function sincronizarFabCozinha() {
+  if (s.tab === 'cozinha' && s.receitas.length) registerFab?.(_fabConfig, 'cozinha')
   else unregisterFab?.('cozinha')
-})
+}
+onMounted(sincronizarFabCozinha)
+watch(() => s.tab, sincronizarFabCozinha)
+watch(() => s.receitas.length, sincronizarFabCozinha)
 
-const categorias = ['Todas', 'No lote', 'Trufa', 'Cone', 'Barra', 'Brownie', 'Bolo', 'Ovo', 'Base', 'Presentes', 'Festa']
+function novaReceita() {
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'cozinha' })
+}
+
+const CATEGORIAS_ORDEM = ['Todas', 'No lote', 'Trufa', 'Cone', 'Barra', 'Brownie', 'Bolo', 'Ovo', 'Base', 'Presentes', 'Festa']
 const catAtiva = ref('Trufa')
 const chipsEl = ref(null)
 const chipRefs = ref({})
@@ -366,6 +379,22 @@ function ehTrufa(r) {
 function ehFesta(r) {
   return normalizar(r.tamanho) === 'festa'
 }
+
+// Chips só das categorias que têm receita (a ordem é a de sempre):
+// categoria zerada não vira chip, e sem receita nenhum chip aparece.
+function temNaCategoria(c) {
+  if (c === 'Todas') return s.receitas.length > 0
+  if (c === 'No lote') return s.cozinhaLote.length > 0
+  if (c === 'Festa') return s.receitas.some(r => ehTrufa(r) && ehFesta(r))
+  if (c === 'Trufa') return s.receitas.some(r => ehTrufa(r) && !ehFesta(r))
+  return s.receitas.some(r => r.categoria === c)
+}
+const categorias = computed(() => CATEGORIAS_ORDEM.filter(temNaCategoria))
+// Categoria ativa que ficou vazia (ex.: primeira receita não é trufa):
+// cai pra Todas em vez de mostrar grade vazia sem explicação.
+watch(categorias, (cats) => {
+  if (cats.length && !cats.includes(catAtiva.value)) catAtiva.value = 'Todas'
+})
 
 // Busca (ícone de lupa no cabeçalho)
 const busca = ref('')
@@ -440,13 +469,13 @@ function scrollCategoriaAtiva() {
 }
 
 function navegarCategoria(delta) {
-  const idxAtual = categorias.indexOf(catAtiva.value)
+  const idxAtual = categorias.value.indexOf(catAtiva.value)
   if (idxAtual === -1) return
 
-  const proxIdx = Math.min(categorias.length - 1, Math.max(0, idxAtual + delta))
+  const proxIdx = Math.min(categorias.value.length - 1, Math.max(0, idxAtual + delta))
   if (proxIdx === idxAtual) return
 
-  catAtiva.value = categorias[proxIdx]
+  catAtiva.value = categorias.value[proxIdx]
   if (navigator.vibrate) navigator.vibrate(8)
 }
 

@@ -1,6 +1,12 @@
 <template>
   <div class="pc">
-    <div v-if="!itens.length" class="pc-nada">Cadastre o preço e os ingredientes das receitas para ver aqui quanto cobrar.</div>
+    <EstadoVazio v-if="!itens.length" variante="mini" icone="fas fa-tag"
+      titulo="Nenhuma receita com preço ainda"
+      texto="Cadastre o preço e os ingredientes das receitas para ver aqui quanto cobrar.">
+      <button type="button" class="btn btn-primary btn-sm" @click="cadastrarReceita">
+        <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar receita
+      </button>
+    </EstadoVazio>
 
     <template v-else>
       <!-- ══ Resumo: quantos precisam de atenção ══ -->
@@ -13,6 +19,7 @@
             <span v-if="incompletos">{{ incompletos }} com custo incompleto (falta preço de ingrediente) — a conta está otimista.</span>
             <span v-else-if="criticos">{{ criticos }} {{ criticos === 1 ? 'não cobre' : 'não cobrem' }} nem os custos.</span>
             <span v-else-if="precisamAtencao">Cobrem os custos, mas deixam pouca sobra para você.</span>
+            <span v-else-if="base.metaLimitada">Preços saudáveis na conta limitada abaixo — a meta ainda pede mais volume.</span>
             <span v-else>Cada venda cobre custos, fiado e deixa sobra para você crescer.</span>
           </div>
         </div>
@@ -26,6 +33,17 @@
           <span><i class="d-apert"></i> Sobra pouco <b>{{ aposApertado }}</b></span>
           <span><i class="d-ok"></i> Saudável <b>{{ saudaveis }}</b></span>
         </div>
+      </div>
+
+      <div v-if="base.metaLimitada" class="pc-meta-alerta" role="note">
+        <i class="fas fa-bullseye"></i>
+        <span>
+          Sua meta de retirada de <b>{{ R$(base.metaRetirada) }}/mês</b> pede <b>{{ base.metaPct }}%</b> do faturamento médio
+          ({{ R$(base.faturamentoMedio) }}/mês). A conta limita a sobra a <b>{{ base.alvoAplicadoPct }}%</b> do preço
+          (incluindo 5% para crescer), então ela <b>não fecha a meta só pelo preço</b> — faltam cerca de
+          <b>{{ R$(base.faltaMetaMes) }}/mês</b> nessa régua. O caminho mais saudável é vender mais (volume e canal),
+          não subir todos os preços de uma vez.
+        </span>
       </div>
 
       <!-- ══ Como é calculado (recolhido por padrão) ══ -->
@@ -47,7 +65,8 @@
           </div>
           <div>
             <i class="fas fa-piggy-bank"></i> Para você e para crescer <b>{{ alvoPct }}%</b>
-            <small>{{ base.metaRetirada > 0 ? 'sua meta de retirada ÷ faturamento' : 'defina a meta em Ajustes' }}</small>
+            <small v-if="base.metaLimitada">meta pede {{ base.alvoDesejadoPct }}% com crescimento; conta limitada a {{ base.alvoAplicadoPct }}%</small>
+            <small v-else>{{ base.metaRetirada > 0 ? 'sua meta de retirada ÷ faturamento' : 'defina a meta em Ajustes' }}</small>
           </div>
         </div>
         <p class="pc-dica">A “sobra” daqui já desconta custos fixos e fiado, por isso é menor que a margem das Receitas (boa: 50–65%, sem fixos) e que a meta do kit. São réguas diferentes do mesmo preço.</p>
@@ -167,6 +186,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useStore } from '../store.js'
+import EstadoVazio from './ui/EstadoVazio.vue'
 import { R$ as numeroBR } from '../utils.js'
 import { db } from '../db.js'
 import { hoje } from '../composables/useCaderneta.js'
@@ -175,6 +195,9 @@ import { baseFinanceira, riscoFiado, listaPrecoCerto, contaDoPreco } from '../mo
 
 const R$ = (v) => 'R$ ' + numeroBR(v)
 const s = useStore()
+function cadastrarReceita() {
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'inteligencia' })
+}
 const confirm = useConfirm()
 const LIMITE = 6
 const ROTULO_CURTO = { prejuizo: 'Abaixo do custo', abaixo_piso: 'Não cobre custos', abaixo_alvo: 'Sobra pouco', ok: 'Saudável' }
@@ -193,7 +216,7 @@ watch(() => s.tab, (t) => { if (t === 'inteligencia') carregar() })
 const metaRetirada = computed(() => Number(s.company?.meta_salario_mensal || 0))
 const base = computed(() => baseFinanceira({ relatorio: s.relatorioMensalMei, hoje: hoje(), metaRetirada: metaRetirada.value }))
 const risco = computed(() => riscoFiado({ fiados: fiados.value, hoje: hoje() }))
-const receitasFinais = computed(() => s.receitas.filter(r => !r.eh_intermediaria).map(r => {
+const receitasFinais = computed(() => s.receitas.filter(r => !r.eh_intermediaria && !r.exemplo).map(r => {
   const info = s.getCustoInfo(r)
   return {
     uuid: r.uuid, nome: r.nome, categoria: r.categoria,
@@ -314,6 +337,9 @@ async function aplicar(p, novoPreco) {
 .pc-dist-leg i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .d-crit { background: var(--red); } .d-apert { background: var(--orange); } .d-ok { background: var(--green); }
 
+.pc-meta-alerta { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 12px 14px; background: var(--orange-bg); border: 1px solid var(--orange); border-radius: var(--r-md); font-size: var(--fs-sm); color: var(--brown-dark); line-height: 1.5; }
+.pc-meta-alerta i { color: var(--orange); margin-top: 2px; flex-shrink: 0; }
+
 /* Como é calculado */
 .pc-como-btn { width: 100%; margin-top: 10px; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; color: var(--brown); cursor: pointer; }
 .pc-como-btn i { color: var(--gold-dark); } .pc-como-btn > i { color: var(--muted); font-size: var(--fs-sm); }
@@ -348,7 +374,7 @@ async function aplicar(p, novoPreco) {
 .pc-chev { font-size: var(--fs-sm); color: var(--muted); }
 .pc-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .pc-item-l1 { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-.pc-item-nome { font-weight: 800; font-size: var(--fs-lg); color: var(--brown-dark); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-item-nome { font-weight: 800; font-size: var(--fs-lg); color: var(--brown-dark); min-width: 0; overflow-wrap: break-word; }
 .pc-selo { flex-shrink: 0; padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; background: var(--cream-deep); color: var(--brown-mid); }
 .pc-selo.s-ok { background: var(--green-bg); color: var(--green); }
 .pc-selo.s-abaixo_alvo { background: var(--orange-bg); color: var(--orange); }

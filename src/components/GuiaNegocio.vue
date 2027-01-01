@@ -2,37 +2,94 @@
   <div class="gn">
     <div v-if="carregando" class="loading-box"><div class="spinner spinner-sm"></div></div>
 
-    <EstadoVazio v-else-if="!fiados.length" variante="destaque" icone="fas fa-seedling"
+    <EstadoVazio v-else-if="semNadaCadastrado" variante="destaque" icone="fas fa-chart-line"
+      titulo="Nada cadastrado ainda"
+      texto="A Inteligência analisa suas receitas, vendas e o extrato do banco. Cadastre a primeira receita ou importe um extrato para as análises nascerem.">
+      <button type="button" class="btn btn-primary btn-sm" @click="cadastrarReceita">
+        <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar receita
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" @click="importarExtrato">
+        <i class="fas fa-file-import" aria-hidden="true"></i> Importar extrato
+      </button>
+    </EstadoVazio>
+
+    <EstadoVazio v-else-if="!fiados.length && secao !== 'acoes'" variante="destaque" icone="fas fa-seedling"
       titulo="O guia começa quando as vendas aparecerem"
-      texto="Ele aprende com as vendas lançadas na Caderneta: quem paga em dia, o que cada cliente leva e o que dá mais lucro. Assim que houver algumas vendas, as dicas aparecem aqui." />
+      texto="Ele aprende com as vendas lançadas na Caderneta: quem paga em dia, o que cada cliente leva e o que dá mais lucro. Assim que houver algumas vendas, as dicas aparecem aqui.">
+      <button type="button" class="btn btn-primary btn-sm" @click="importarExtrato">
+        <i class="fas fa-file-import" aria-hidden="true"></i> Importar extrato
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" @click="cadastrarReceita">
+        <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar receita
+      </button>
+    </EstadoVazio>
 
     <template v-else>
+      <!-- ══ 0. AÇÕES DA SEMANA ═══════════════════════════════════ -->
+      <div v-if="mostra('acoes')" id="gn-acoes" class="gn-bloco">
+        <div class="gn-titulo"><i class="fas fa-list-check"></i> Ações da semana</div>
+        <p class="gn-dica">O que fazer agora, quanto vale e onde tocar. Adiar volta em 7 dias; dispensar, em 30 — se a situação continuar, a ação reaparece.</p>
+        <div v-if="!acoesVisiveis.length" class="gn-nada">
+          Nenhuma ação pendente por aqui. 🎉
+          <template v-if="acoesEscondidas.length"> {{ acoesEscondidas.length }} {{ acoesEscondidas.length === 1 ? 'ação está' : 'ações estão' }} adiada(s)/dispensada(s).</template>
+        </div>
+        <div v-else class="gn-acoes">
+          <article v-for="(a, i) in acoesVisiveis" :key="a.id" class="gn-acao" :class="'u-' + a.urgencia">
+            <div class="gn-acao-topo">
+              <span class="gn-acao-num">{{ i + 1 }}</span>
+              <div class="gn-acao-corpo">
+                <div class="gn-acao-titulo"><i class="fas" :class="a.icone"></i> {{ a.titulo }}</div>
+                <div class="gn-acao-impacto">{{ a.impactoRotulo }}</div>
+                <p class="gn-acao-texto">{{ a.texto }}</p>
+              </div>
+            </div>
+            <div class="gn-acao-botoes">
+              <button type="button" class="gn-acao-principal" @click="executarAcaoSemana(a)">
+                {{ a.acao.rotulo }} <i class="fas fa-chevron-right"></i>
+              </button>
+              <button v-if="a.acaoSecundaria" type="button" class="gn-acao-sec" @click="executarAcaoSecundaria(a)">{{ a.acaoSecundaria.rotulo }}</button>
+              <button type="button" class="gn-acao-sec" @click="marcarAcao(a, 'adiada')">Adiar</button>
+              <button type="button" class="gn-acao-sec" @click="marcarAcao(a, 'dispensada')">Dispensar</button>
+            </div>
+          </article>
+        </div>
+        <button v-if="acoesEscondidas.length" type="button" class="gn-mais" @click="mostrarEscondidas">
+          Mostrar {{ acoesEscondidas.length }} {{ acoesEscondidas.length === 1 ? 'ação adiada/dispensada' : 'ações adiadas/dispensadas' }}
+        </button>
+      </div>
+
       <!-- ══ 1. COMO ESTÁ O MÊS ═════════════════════════════════════ -->
       <div v-if="mostra('resumo')" id="gn-mes" class="gn-bloco">
         <div class="gn-kpi">
           <div class="gn-kpi-topo">
             <div>
-              <div class="gn-kpi-rot">Vendido no fiado em {{ nomeMes }}</div>
-              <div class="gn-kpi-val">{{ R$(mes.vendido) }}</div>
+              <div class="gn-kpi-rot">Vendido no fiado em {{ nomeMesDestaque }}{{ mes.destaque.fechado ? ' (mês fechado)' : '' }}</div>
+              <div class="gn-kpi-val">{{ R$(mes.destaque.vendido) }}</div>
             </div>
             <div class="gn-kpi-pilulas">
-              <span class="gn-pilula"><b>{{ mes.qtdVendas }}</b> {{ mes.qtdVendas === 1 ? 'venda' : 'vendas' }}</span>
-              <span class="gn-pilula"><b>{{ mes.clientesAtivos }}</b> {{ mes.clientesAtivos === 1 ? 'cliente' : 'clientes' }}</span>
+              <span class="gn-pilula"><b>{{ mes.destaque.qtdVendas }}</b> {{ mes.destaque.qtdVendas === 1 ? 'venda' : 'vendas' }}</span>
+              <span class="gn-pilula"><b>{{ mes.destaque.clientesAtivos }}</b> {{ mes.destaque.clientesAtivos === 1 ? 'cliente' : 'clientes' }}</span>
             </div>
           </div>
-          <div v-if="mes.variacao !== null" class="gn-kpi-comp" :class="mes.variacao >= 0 ? 'sobe' : 'desce'">
-            <i class="fas" :class="mes.variacao >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'"></i>
-            {{ mes.variacao >= 0 ? '+' : '' }}{{ mes.variacao }}% comparado ao mesmo período do mês passado
+          <div v-if="mes.destaque.variacao !== null" class="gn-kpi-comp" :class="mes.destaque.variacao >= 0 ? 'sobe' : 'desce'">
+            <i class="fas" :class="mes.destaque.variacao >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'"></i>
+            {{ mes.destaque.variacao >= 0 ? '+' : '' }}{{ mes.destaque.variacao }}% {{ mes.destaque.fechado ? 'comparado ao mês anterior' : 'comparado ao mesmo período do mês passado' }}
+          </div>
+          <div v-if="mes.destaque.fechado" class="gn-kpi-atual">
+            {{ nomeMesAtual }} até agora: <b>{{ R$(mes.atual.vendido) }}</b> em {{ mes.atual.qtdVendas }} {{ mes.atual.qtdVendas === 1 ? 'venda' : 'vendas' }} (mês recém-aberto)
           </div>
         </div>
 
-        <div v-if="mes.lucro > 0 || mes.lucroMedio > 0" class="gn-lucro">
+        <div v-if="mes.destaque.lucro > 0 || mes.lucroMedio > 0" class="gn-lucro">
           <div class="gn-lucro-linha">
-            <span><i class="fas fa-piggy-bank"></i> Sobra estimada no mês</span>
-            <b>{{ R$(mes.lucro) }}</b>
+            <span><i class="fas fa-piggy-bank"></i> Sobra estimada em {{ nomeMesDestaque }}</span>
+            <b>{{ R$(mes.destaque.lucro) }}</b>
           </div>
-          <div v-if="mes.coberturaCusto !== null && mes.coberturaCusto < 90" class="gn-aviso">
-            <i class="fas fa-circle-info"></i> Cálculo aproximado: {{ mes.coberturaCusto }}% do vendido tem custo conhecido nas receitas.
+          <div v-if="mes.lucroMedioMeses" class="gn-aviso">
+            <i class="fas fa-chart-line"></i> Média dos últimos {{ mes.lucroMedioMeses }} {{ mes.lucroMedioMeses === 1 ? 'mês fechado' : 'meses fechados' }}: {{ R$(mes.lucroMedio) }}/mês.
+          </div>
+          <div v-if="mes.destaque.coberturaCusto !== null && mes.destaque.coberturaCusto < 90" class="gn-aviso">
+            <i class="fas fa-circle-info"></i> Cálculo aproximado: {{ mes.destaque.coberturaCusto }}% do vendido tem custo conhecido nas receitas.
           </div>
         </div>
       </div>
@@ -72,7 +129,7 @@
               <span v-if="c.obs" class="gn-cli-obs"><i class="fas fa-note-sticky"></i> {{ c.obs }}</span>
             </span>
             <span class="gn-cli-dir">
-              <span class="gn-badge" :class="'st-' + c.status">{{ ROTULO_STATUS[c.status] }}</span>
+              <span class="gn-badge" :class="'st-' + c.status">{{ c.rotuloStatus || ROTULO_STATUS[c.status] }}</span>
               <b v-if="c.saldoAberto > 0" :class="{ red: c.saldoAtrasado > 0 }">{{ R$(c.saldoAberto) }}</b>
             </span>
           </button>
@@ -209,7 +266,7 @@
         <div class="gn-ficha-topo">
           <span class="gn-avatar grande" :class="'st-' + selecionado.status">{{ iniciais(selecionado.nome) }}</span>
           <div>
-            <span class="gn-badge" :class="'st-' + selecionado.status">{{ ROTULO_STATUS[selecionado.status] }}</span>
+            <span class="gn-badge" :class="'st-' + selecionado.status">{{ selecionado.rotuloStatus || ROTULO_STATUS[selecionado.status] }}</span>
             <div class="gn-ficha-sub">{{ selecionado.loja }}<template v-if="selecionado.funcao"> · {{ selecionado.funcao }}</template></div>
           </div>
         </div>
@@ -282,7 +339,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useStore } from '../store.js'
 import { R$ as numeroBR } from '../utils.js'
-import { db, atualizarRegistro } from '../db.js'
+import { db, atualizarRegistro, configGet, configSet } from '../db.js'
 import BaseModal from './BaseModal.vue'
 import EstadoVazio from './ui/EstadoVazio.vue'
 import { fmtBR, hoje, iniciais, getLojas } from '../composables/useCaderneta.js'
@@ -290,6 +347,8 @@ import { urlWhatsapp } from '../services/contatoService.js'
 import { conciliar } from '../modules/conciliacao.js'
 import { analisarSaude } from '../modules/saudeFinanceira.js'
 import { carregarAtribuicoesDas } from '../composables/useDasAtribuicoes.js'
+import { analisarProducao } from '../modules/producaoSemanal.js'
+import { montarAcoesSemana, filtrarAcoesSemana, marcarAcaoSemana } from '../modules/acoesSemana.js'
 import {
   criarCustoDoItem, analisarClientes, clientesQueSumiram, analisarProdutos, produtosDoCliente,
   comboParaCliente, combosFrequentes, resumoDoMes, analisarLojas, proximosPassos,
@@ -299,7 +358,7 @@ import {
 // R$ do app devolve só o número formatado; aqui sempre queremos o símbolo
 const R$ = (v) => 'R$ ' + numeroBR(v)
 
-const props = defineProps({ secao: { type: String, default: 'tudo' } }) // 'resumo' | 'clientes' | 'produtos' | 'tudo'
+const props = defineProps({ secao: { type: String, default: 'tudo' } }) // 'acoes' | 'resumo' | 'clientes' | 'produtos' | 'tudo'
 const emit = defineEmits(['secao'])
 const mostra = (nome) => props.secao === 'tudo' || props.secao === nome
 
@@ -310,13 +369,20 @@ const clientesBase = ref([])
 const lojasBase = ref([])
 const entradasExtrato = ref([])
 const financeiroTodos = ref([])
+const producoesTodas = ref([])
 const dasAtribuicoes = ref({})
+const estadoAcoes = ref({})
+const CHAVE_ESTADO_ACOES = 'inteligencia_acoes_semana_estado'
 
 async function carregar() {
   try {
-    const [f, c, l, fin] = await Promise.all([db.cad_fiados.toArray(), db.cad_clientes.toArray(), getLojas({ incluirArquivadas: true }), db.financeiro.toArray()])
+    const [f, c, l, fin, prod, estado] = await Promise.all([
+      db.cad_fiados.toArray(), db.cad_clientes.toArray(), getLojas({ incluirArquivadas: true }),
+      db.financeiro.toArray(), db.producoes.toArray(), configGet(CHAVE_ESTADO_ACOES, {}),
+    ])
     fiados.value = f; clientesBase.value = c; lojasBase.value = l
-    financeiroTodos.value = fin
+    financeiroTodos.value = fin; producoesTodas.value = prod
+    estadoAcoes.value = estado && typeof estado === 'object' ? estado : {}
     dasAtribuicoes.value = await carregarAtribuicoesDas()
     entradasExtrato.value = fin.filter(e => e.categoria === 'Receita de Vendas' && Number(e.valor) > 0)
   } catch (e) { console.error('Guia: não deu para ler as vendas', e) }
@@ -328,7 +394,7 @@ watch(() => s.tab, (t) => { if (t === 'inteligencia') carregar() })
 
 // ── Custos das receitas (para "quanto sobra") ────────────────
 const custoDoItem = computed(() => criarCustoDoItem(
-  s.receitas.filter(r => !r.eh_intermediaria).map(r => ({
+  s.receitas.filter(r => !r.eh_intermediaria && !r.exemplo).map(r => ({
     uuid: r.uuid, nome: r.nome, categoria: r.categoria, tamanho: r.tamanho,
     custoUnit: s.getCustoTotal(r) / (r.rendimento || 1),
   }))
@@ -336,7 +402,9 @@ const custoDoItem = computed(() => criarCustoDoItem(
 
 const hojeIso = computed(() => hoje())
 const metaRetirada = computed(() => Number(s.company?.meta_salario_mensal || 0))
-const nomeMes = computed(() => new Date(hojeIso.value + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'long' }))
+const nomeDoMes = (ym) => new Date(ym + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long' })
+const nomeMesAtual = computed(() => nomeDoMes(mes.value.atual.mes))
+const nomeMesDestaque = computed(() => nomeDoMes(mes.value.destaque.mes))
 
 // ── Análises ─────────────────────────────────────────────────
 const mes = computed(() => resumoDoMes({ fiados: fiados.value, custoDoItem: custoDoItem.value, hoje: hojeIso.value }))
@@ -352,14 +420,29 @@ const lojasAnalise = computed(() => analisarLojas({ fiados: fiados.value, lojas:
 // Alertas de caixa: DAS, fôlego dos próximos 30 dias e custo real (vêm do extrato)
 const saude = computed(() => analisarSaude({
   financeiro: financeiroTodos.value, fiados: fiados.value, relatorio: s.relatorioMensalMei, producoes: s.producoes,
-  receitas: s.receitas.map(r => ({ uuid: r.uuid, intermediaria: !!r.eh_intermediaria, custoUnit: s.getCustoTotal(r) / (r.rendimento || 1), preco: Number(r.preco_sugerido || 0) })),
+  receitas: s.receitas.filter(r => !r.exemplo).map(r => ({ uuid: r.uuid, intermediaria: !!r.eh_intermediaria, custoUnit: s.getCustoTotal(r) / (r.rendimento || 1), preco: Number(r.preco_sugerido || 0) })),
   hoje: hojeIso.value, metaRetirada: metaRetirada.value, dasAtribuicoes: dasAtribuicoes.value,
 }))
+const producaoAnalise = computed(() => analisarProducao({
+  producoes: producoesTodas.value, fiados: fiados.value, hoje: hojeIso.value,
+  receitas: s.receitas.filter(r => !r.exemplo).map(r => ({ uuid: r.uuid, nome: r.nome, categoria: r.categoria, unidade_rendimento: r.unidade_rendimento, eh_intermediaria: !!r.eh_intermediaria })),
+}))
+const acoesSemana = computed(() => montarAcoesSemana({
+  hoje: hojeIso.value, fiados: fiados.value, clientes: analise.value, sumiram: sumiram.value,
+  financeiro: financeiroTodos.value, produtos: produtos.value,
+  producao: producaoAnalise.value, das: saude.value.das,
+  temCadastro: s.receitas.some(r => !r.exemplo) || (s.producoes || []).length > 0,
+}))
+const acoesFiltradas = computed(() => filtrarAcoesSemana(acoesSemana.value, estadoAcoes.value, hojeIso.value))
+const acoesVisiveis = computed(() => acoesFiltradas.value.visiveis)
+const acoesEscondidas = computed(() => acoesFiltradas.value.escondidas)
+// Próximos passos do Resumo não repetem o que já virou Ação da semana.
 const passos = computed(() => proximosPassos({
   extras: saude.value.passos,
   resumo: mes.value, clientes: analise.value, produtos: produtos.value, sumiram: sumiram.value,
   metaRetirada: metaRetirada.value, comboDe: (c) => comboParaCliente(c, custoDoItem.value),
-}))
+  maxPassos: 6,
+}).filter(p => !['cobrar', 'reativar', 'das'].includes(p.id)).slice(0, 3))
 
 // ── Clientes: filtros e lista ────────────────────────────────
 const filtroCliente = ref('atencao')
@@ -457,6 +540,16 @@ const selecionado = computed(() => analise.value.find(c => c.id === selecionadoI
 const produtosSel = computed(() => selecionado.value ? produtosDoCliente(selecionado.value) : [])
 const comboSel = computed(() => selecionado.value ? comboParaCliente(selecionado.value, custoDoItem.value) : null)
 
+// Banco zerado: nenhuma análise nem celebração — só o próximo passo.
+const semNadaCadastrado = computed(() =>
+  !fiados.value.length && !financeiroTodos.value.length && !s.receitas.some(r => !r.exemplo) && !(s.producoes || []).length)
+function cadastrarReceita() {
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'inteligencia' })
+}
+function importarExtrato() {
+  s.navegar('financeiro', { modo: 'importar', origem: 'inteligencia' })
+}
+
 function abrirCliente(c) {
   selecionadoId.value = c.id
   formPerfil.value = c.perfilManual || ''
@@ -482,6 +575,35 @@ function cobrarWhats(c) {
   const primeiro = c.nome.trim().split(/\s+/)[0]
   const valor = R$(c.saldoAtrasado)
   abrirWhats(`Oi ${primeiro}, tudo bem? Passando só para lembrar do valor de ${valor} que ficou combinado e já venceu. Consegue me acertar hoje? Obrigada! 😊`, c.telefone)
+}
+
+// ── Ações da semana ──────────────────────────────────────────
+async function marcarAcao(acao, tipo) {
+  estadoAcoes.value = marcarAcaoSemana(estadoAcoes.value, acao.id, tipo, hojeIso.value)
+  try { await configSet(CHAVE_ESTADO_ACOES, estadoAcoes.value) } catch (e) { console.error(e) }
+  s.notify(tipo === 'dispensada' ? 'Ação dispensada por 30 dias.' : 'Ação adiada por 7 dias.')
+}
+async function mostrarEscondidas() {
+  const novo = { ...estadoAcoes.value }
+  for (const a of acoesEscondidas.value) delete novo[a.id]
+  estadoAcoes.value = novo
+  try { await configSet(CHAVE_ESTADO_ACOES, novo) } catch (e) { console.error(e) }
+}
+function executarAcaoSemana(a) {
+  if (a.tipo === 'cobrar') s.navegar('clientes', { modo: 'fiado', origem: 'inteligencia' })
+  else if (a.tipo === 'reativar' && a.cliente) {
+    const combo = comboParaCliente(a.cliente, custoDoItem.value)
+    const primeiro = a.cliente.nome.trim().split(/\s+/)[0]
+    abrirWhats(combo?.texto || `Oi ${primeiro}, tudo bem? Senti sua falta por aqui! Posso separar algo pra você esta semana?`, a.cliente.telefone)
+  }
+  else if (a.tipo === 'pascoa') s.navegar('cardapio', { modo: 'edicao', origem: 'inteligencia' })
+  else if (a.tipo === 'bolo') s.navegar('producao', { origem: 'inteligencia' })
+  else if (a.tipo === 'das') s.navegar('financeiro', { origem: 'inteligencia' })
+}
+function executarAcaoSecundaria(a) {
+  if (a.acaoSecundaria?.tipo === 'lista-sumidos') {
+    filtroCliente.value = 'sumiram'; emit('secao', 'clientes'); rolarPara('gn-clientes')
+  }
 }
 
 // ── Ações dos passos ─────────────────────────────────────────
@@ -519,6 +641,23 @@ function executarAcao(a) {
 .gn-lucro-linha b { font-family: var(--mono); font-size: var(--fs-xl); color: var(--green); }
 .gn-aviso { margin-top: 8px; font-size: var(--fs-sm); color: var(--muted); display: flex; gap: 6px; align-items: flex-start; }
 
+/* Ações da semana */
+.gn-acoes { display: flex; flex-direction: column; gap: 10px; }
+.gn-acao { padding: 14px; background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--r-md); }
+.gn-acao.u-alta { border-left-color: var(--red); } .gn-acao.u-media { border-left-color: var(--orange); } .gn-acao.u-baixa { border-left-color: var(--gold-dark); }
+.gn-acao-topo { display: flex; gap: 12px; align-items: flex-start; }
+.gn-acao-num { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--cream-deep); color: var(--brown-dark); display: grid; place-items: center; font-weight: 800; font-size: var(--fs-sm); }
+.gn-acao-corpo { min-width: 0; flex: 1; }
+.gn-acao-titulo { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); line-height: 1.3; overflow-wrap: break-word; }
+.gn-acao-titulo i { color: var(--gold-dark); margin-right: 4px; }
+.gn-acao-impacto { display: inline-block; margin-top: 5px; padding: 2px 9px; border-radius: var(--r-full); background: var(--green-bg); color: var(--green); font-size: var(--fs-sm); font-weight: 800; overflow-wrap: break-word; }
+.gn-acao-texto { margin: 7px 0 0; font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; overflow-wrap: break-word; }
+.gn-acao-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.gn-acao-principal { min-height: 44px; padding: 10px 14px; border: 0; border-radius: var(--r-full); background: var(--brown); color: var(--surface); font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; overflow-wrap: break-word; }
+.gn-acao-sec { min-height: 44px; padding: 10px 13px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg); color: var(--brown); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; overflow-wrap: break-word; }
+.gn-kpi-atual { margin-top: 8px; font-size: var(--fs-sm); color: rgba(255,255,255,.82); line-height: 1.4; }
+.gn-kpi-atual b { font-family: var(--mono); color: var(--surface); }
+
 /* Passos */
 .gn-passos { display: flex; flex-direction: column; gap: 10px; }
 .gn-passo { display: flex; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  border-left-width: 4px; }
@@ -544,14 +683,14 @@ function executarAcao(a) {
 .gn-avatar.st-atencao { background: var(--orange-bg); color: var(--orange); }
 .gn-avatar.st-problema { background: var(--red-soft); color: var(--red); }
 .gn-cli-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.gn-cli-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gn-cli-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); overflow-wrap: break-word; }
 .gn-cli-nome small { font-weight: 600; color: var(--muted); }
 .gn-cli-linha { font-size: var(--fs-sm); color: var(--muted); }
-.gn-cli-obs { font-size: var(--fs-sm); color: var(--brown-mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gn-cli-obs { font-size: var(--fs-sm); color: var(--brown-mid); overflow-wrap: break-word; }
 .gn-cli-obs i { font-size: var(--fs-sm); margin-right: 3px; color: var(--gold-dark); }
 .gn-cli-dir { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .gn-cli-dir b { font-family: var(--mono); font-size: var(--fs-md); color: var(--brown-dark); }
-.gn-badge { padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; background: var(--cream-deep); color: var(--brown-mid); }
+.gn-badge { padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; text-align: right; overflow-wrap: break-word; background: var(--cream-deep); color: var(--brown-mid); }
 .gn-badge.st-bom { background: var(--green-bg); color: var(--green); }
 .gn-badge.st-atencao { background: var(--orange-bg); color: var(--orange); }
 .gn-badge.st-problema { background: var(--red-soft); color: var(--red); }

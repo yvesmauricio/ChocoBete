@@ -51,6 +51,8 @@ export const paraSalvar = (c) => ({
   endereco: String(c.endereco || '').trim(),
   obs: String(c.obs || '').trim(),
   chaves: [...(c.chaves || [])],
+  // Exemplo continua exemplo ao editar (P3): apagar tudo depende da marca.
+  ...(c.exemplo ? { exemplo: true } : {}),
 })
 
 /** Junta `outro` em `manter`: os pedidos antigos e futuros dele passam para `manter`. */

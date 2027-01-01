@@ -4,7 +4,14 @@
 
     <EstadoVazio v-else-if="!saude.folego.temBase && !saude.recorrentes.itens.length && !saude.das.temHistorico && !saude.custoReal"
       variante="destaque" icone="fas fa-heart-pulse" titulo="Importe alguns meses de extrato"
-      texto="Com o histórico do banco, o app mostra seu fôlego de caixa, o DAS, seus custos fixos reais e quanto você gasta de verdade com insumos." />
+      texto="Com o histórico do banco, o app mostra seu fôlego de caixa, o DAS, seus custos fixos reais e quanto você gasta de verdade com insumos.">
+      <button v-if="!s.contasFinanceiras.length" type="button" class="btn btn-primary btn-sm" @click="cadastrarConta">
+        <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
+      </button>
+      <button v-else type="button" class="btn btn-primary btn-sm" @click="emit('importar')">
+        <i class="fas fa-file-import" aria-hidden="true"></i> Importar extrato
+      </button>
+    </EstadoVazio>
 
     <template v-else>
       <!-- ══ 1. FÔLEGO DE CAIXA ═════════════════════════════════ -->
@@ -169,6 +176,10 @@ import EstadoVazio from './ui/EstadoVazio.vue'
 // R$ do app devolve só o número formatado; aqui sempre queremos o símbolo
 const R$ = (v) => 'R$ ' + numeroBR(v)
 const s = useStore()
+const emit = defineEmits(['importar'])
+function cadastrarConta() {
+  s.navegar('ajustes', { modo: 'contas', origem: 'financeiro' })
+}
 
 const carregando = ref(true)
 const financeiro = ref([])

@@ -54,7 +54,7 @@
         <div class="pi-secao">2. Meu negócio</div>
         <label class="pi-label" for="pi-faz">O que eu produzo e vendo, e para quem</label>
         <textarea id="pi-faz" v-model="proposta.oQueFaz" class="input pi-area" rows="3" maxlength="600"
-                  placeholder="Ex: Faço bolos, trufas e brownies artesanais. Minha esposa vende de porta em porta para famílias e lojas do bairro."></textarea>
+                  placeholder="Ex: Faço bolos e doces artesanais sob encomenda para famílias e lojas do bairro."></textarea>
 
         <label class="pi-label" for="pi-prob">Qual problema de hoje o investimento resolve</label>
         <textarea id="pi-prob" v-model="proposta.problema" class="input pi-area" rows="3" maxlength="600"
@@ -123,9 +123,9 @@
             <small>nos produtos com custo</small>
           </div>
           <div class="pi-num">
-            <span>Faturado no ano</span>
+            <span>{{ resumo.faturadoAnoRef ? `Faturado em ${resumo.faturadoAnoRef}` : 'Faturado no ano' }}</span>
             <strong>{{ R(resumo.faturadoAno) }}</strong>
-            <small v-if="resumo.tetoMei > 0">{{ resumo.pctTeto }}% do teto MEI</small>
+            <small v-if="resumo.tetoMei > 0">{{ resumo.pctTeto }}% do teto MEI<template v-if="resumo.faturadoAnoFechado"> · ano fechado</template></small>
           </div>
         </div>
         <div v-else class="pi-nota">Não deu para carregar os números agora. Você ainda pode gerar o documento.</div>
@@ -175,7 +175,7 @@
             o investimento se pagaria em cerca de <strong>{{ String(retorno.paybackMeses).replace('.', ',') }} {{ retorno.paybackMeses === 1 ? 'mês' : 'meses' }}</strong>.
           </span>
         </div>
-        <div class="pi-nota">Parte da produção e das vendas acontece fora do sistema: estes números são o que está registrado, não o total do negócio.</div>
+        <div class="pi-nota">Estes números são o que está registrado no app e podem não ser o total do negócio.</div>
 
         <!-- ── Pendências ── -->
         <div v-if="faltas.length" class="pi-faltas">
@@ -186,12 +186,13 @@
 
         <!-- ── Ações ── -->
         <div class="pi-acoes">
-          <button type="button" class="btn btn-primary" :disabled="gerando" @click="gerarDocumento">
+          <button type="button" class="btn btn-primary" :disabled="gerando || !temItemPreenchido" @click="gerarDocumento">
             <i class="fas fa-file-lines"></i> Gerar documento
           </button>
-          <button type="button" class="btn btn-secondary" :disabled="gerando" @click="pedirIA">
+          <button type="button" class="btn btn-secondary" :disabled="gerando || !temItemPreenchido" @click="pedirIA">
             <i class="fas fa-robot"></i> Pedir à IA para redigir
           </button>
+          <p v-if="!temItemPreenchido" class="pi-nota">Informe pelo menos um item com nome e valor para gerar o documento ou pedir o texto à IA.</p>
         </div>
         <div class="pi-nota">O rascunho é salvo sozinho neste aparelho e entra no backup. O documento abre em outra janela: use “Imprimir / Salvar PDF”.</div>
       </template>
@@ -289,10 +290,12 @@ function adicionarItem() { proposta.itens.push(novoItem()) }
 function removerItem(i) { proposta.itens.splice(i, 1); if (!proposta.itens.length) proposta.itens.push(novoItem()) }
 
 // ── Documento e IA ──
-function temItem() { return proposta.itens.some(i => i.descricao.trim() && i.valor > 0) }
+// Sem item preenchido não há proposta para gerar: botões desabilitados com
+// o motivo na tela (antes era só um aviso depois do toque).
+const temItemPreenchido = computed(() => proposta.itens.some(i => i.descricao.trim() && i.valor > 0))
 
 async function gerarDocumento() {
-  if (!temItem()) { s.notify('Informe pelo menos um item com nome e valor.', 'warning'); return }
+  if (!temItemPreenchido.value) return
   gerando.value = true
   try {
     if (!dados.value) await carregarDados()
@@ -306,7 +309,7 @@ async function gerarDocumento() {
 }
 
 async function pedirIA() {
-  if (!temItem()) { s.notify('Informe pelo menos um item com nome e valor.', 'warning'); return }
+  if (!temItemPreenchido.value) return
   gerando.value = true
   try {
     if (!dados.value) await carregarDados()

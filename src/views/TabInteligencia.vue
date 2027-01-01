@@ -2,7 +2,7 @@
   <div class="tab-inteligencia">
     <TelaHeader titulo="Inteligência" voltar>
       <!-- ── Seções da aba (mesmo padrão de navegação do Financeiro) ── -->
-      <div ref="abaStripEl" class="aba-nav">
+      <div v-if="temBaseInteligencia" ref="abaStripEl" class="aba-nav">
         <button v-for="a in ABAS" :key="a.id" type="button" class="aba-btn"
           :ref="el => setAbaRef(el, a.id)" :class="{ active: secao === a.id }" :data-id="a.id" @click="secao = a.id">
           <i :class="a.icon"></i> {{ a.label }}
@@ -31,7 +31,7 @@
         <div v-show="secao === 'ia'" class="int-bloco">
           <div class="int-bloco-titulo"><i class="fas fa-robot"></i> Conversar com uma IA sobre o meu negócio</div>
           <div class="ia-grid-int">
-            <button v-for="p in PROMPTS" :key="p.id" class="ia-btn-int" :disabled="preparandoIA" @click="dispararPrompt(p)">
+            <button v-for="p in PROMPTS" :key="p.id" class="ia-btn-int" :disabled="preparandoIA || semDadosIA" @click="dispararPrompt(p)">
               <div class="ia-btn-ico-int" :style="{ background: p.bg, color: p.cor }">
                 <i :class="p.icon"></i>
               </div>
@@ -42,7 +42,19 @@
               <i class="fas fa-chevron-right" style="color:var(--muted);font-size: var(--fs-sm);flex-shrink:0"></i>
             </button>
           </div>
-          <div class="ia-hint-int">
+          <div v-if="semDadosIA" class="ia-hint-int" role="status">
+            <i class="fas fa-circle-info"></i>
+            Ainda não há dados para analisar: cadastre uma receita, registre vendas ou importe um extrato. Com os primeiros números, os textos para a IA liberam aqui.
+          </div>
+          <div v-if="semDadosIA" class="int-acoes-vazio">
+            <button type="button" class="btn btn-primary btn-sm" @click="cadastrarReceita">
+              <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar receita
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" @click="importarExtrato">
+              <i class="fas fa-file-import" aria-hidden="true"></i> Importar extrato
+            </button>
+          </div>
+          <div v-else class="ia-hint-int">
             <i class="fas fa-info-circle"></i>
             O texto sai com seus números (vendas, margens, custos). Clientes vão só com iniciais — nomes e telefones não são enviados.
           </div>
@@ -75,7 +87,7 @@
 
 <script setup>
 import TelaHeader from '../components/TelaHeader.vue'
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useStore } from '../store.js'
 import { useTabScroll } from '../composables/useTabScroll.js'
 import { db, listarPedidosCardapio } from '../db.js'
@@ -96,11 +108,13 @@ import { analisarProducao } from '../modules/producaoSemanal.js'
 import { analisarRealidade } from '../modules/realidadeExtrato.js'
 import { PROMPTS, montarContexto, gerarPrompt } from '../modules/promptsIA.js'
 import { analisarClientesPedidos } from '../modules/analisePedidosClientes.js'
+import { faturadoParaProposta } from '../modules/propostaInvestimento.js'
 
 const s = useStore()
 
 // ── Seções da aba ───────────────────────────────────────────
 const ABAS = [
+  { id: 'acoes',    label: 'Ações',    icon: 'fas fa-list-check' },
   { id: 'resumo',   label: 'Resumo',   icon: 'fas fa-gauge-high' },
   { id: 'clientes', label: 'Clientes', icon: 'fas fa-users' },
   { id: 'produtos', label: 'Produtos', icon: 'fas fa-cookie-bite' },
@@ -108,11 +122,29 @@ const ABAS = [
   { id: 'investir', label: 'Investir', icon: 'fas fa-hand-holding-dollar' },
   { id: 'ia',       label: 'IA',       icon: 'fas fa-robot' },
 ]
-const SECOES_GUIA = ['resumo', 'clientes', 'produtos']
-const secao = ref('resumo')
+const SECOES_GUIA = ['acoes', 'resumo', 'clientes', 'produtos']
+const secao = ref('acoes')
+// Sem receita nem lançamento, as seções somem: a tela é o vazio do Guia
+// com o próximo passo. Voltam com o primeiro cadastro/extrato.
+const temBaseInteligencia = computed(() =>
+  s.receitas.some(r => !r.exemplo) || s.financeiro.length > 0 || (s.producoes || []).length > 0)
+function cadastrarReceita() {
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'inteligencia' })
+}
+function importarExtrato() {
+  s.navegar('financeiro', { modo: 'importar', origem: 'inteligencia' })
+}
 const { stripEl: abaStripEl, setTabRef: setAbaRef } = useTabScroll(secao)
 // Ao trocar de seção, volta para o começo do conteúdo
 watch(secao, () => nextTick(() => document.getElementById('int-topo')?.scrollIntoView({ block: 'start' })))
+
+// Sem dado nenhum (banco zerado e nem fiado lançado) o prompt sairia
+// afirmando um negócio sobre R$ 0: botões desabilitados com o motivo na tela.
+const temFiado = ref(false)
+onMounted(async () => {
+  try { temFiado.value = (await db.cad_fiados.count()) > 0 } catch { /* sem caderneta neste aparelho */ }
+})
+const semDadosIA = computed(() => s.bancoVazio && !temFiado.value)
 
 // ── Seletor de IA ───────────────────────────────────────────
 const modalIA = ref(false)
@@ -136,7 +168,7 @@ async function coletarDados() {
   const entradas = financeiro.filter(e => e.categoria === 'Receita de Vendas' && Number(e.valor) > 0)
   const conc = conciliar({ entradas, fiados, clientes, hoje: hoje() })
   const hj = hoje()
-  const receitas = s.receitas.filter(r => !r.eh_intermediaria).map(r => {
+  const receitas = s.receitas.filter(r => !r.eh_intermediaria && !r.exemplo).map(r => {
     const info = s.getCustoInfo(r)
     return {
       uuid: r.uuid, nome: r.nome, categoria: r.categoria, tamanho: r.tamanho,
@@ -148,11 +180,15 @@ async function coletarDados() {
   // Produção semanal: usa TODAS as receitas (para reconhecer e descartar as intermediárias)
   const producao = analisarProducao({
     producoes, fiados, hoje: hj,
-    receitas: s.receitas.map(r => ({ uuid: r.uuid, nome: r.nome, categoria: r.categoria, unidade_rendimento: r.unidade_rendimento, eh_intermediaria: !!r.eh_intermediaria })),
+    receitas: s.receitas.filter(r => !r.exemplo).map(r => ({ uuid: r.uuid, nome: r.nome, categoria: r.categoria, unidade_rendimento: r.unidade_rendimento, eh_intermediaria: !!r.eh_intermediaria })),
   })
   const metaRetirada = Number(s.company?.meta_salario_mensal || 0)
-  const tetoMei = Number(s.company?.teto_mei_anual) || 0
-  const faturadoAno = Number(s.totalRecebidoAnoAtual || 0)
+  // Teto MEI só entra no texto se o cadastro disser que é MEI (CNPJ ou data
+  // de abertura): o valor padrão de fábrica não afirma regime de ninguém.
+  const ehMei = !!(s.company?.cnpj || s.company?.mei_data_abertura)
+  const tetoMei = ehMei ? (Number(s.company?.teto_mei_anual) || 0) : 0
+  const faturado = faturadoParaProposta({ relatorio: s.relatorioMensalMei, hoje: hj })
+  const faturadoAno = faturado.valor
   const base = baseFinanceira({ relatorio: s.relatorioMensalMei, hoje: hj, metaRetirada })
   const risco = riscoFiado({ fiados, hoje: hj })
   const analise = analisarClientes({ fiados, clientes, lojas: lojasBase, hoje: hj })
@@ -171,13 +207,13 @@ async function coletarDados() {
     canais: { meses: conc.meses, pagadores: conc.pagadoresAvista },
     saude: analisarSaude({
       financeiro, fiados, relatorio: s.relatorioMensalMei, producoes, hoje: hj, metaRetirada, dasAtribuicoes: await carregarAtribuicoesDas(),
-      receitas: s.receitas.map(r => ({ uuid: r.uuid, intermediaria: !!r.eh_intermediaria, custoUnit: s.getCustoTotal(r) / (r.rendimento || 1), preco: Number(r.preco_sugerido || 0) })),
+      receitas: s.receitas.filter(r => !r.exemplo).map(r => ({ uuid: r.uuid, intermediaria: !!r.eh_intermediaria, custoUnit: s.getCustoTotal(r) / (r.rendimento || 1), preco: Number(r.preco_sugerido || 0) })),
     }),
-    metaRetirada, tetoMei, faturadoAno,
+    metaRetirada, tetoMei, faturadoAno, faturadoAnoRef: faturado.ano, faturadoAnoFechado: faturado.anoFechado,
     // Clientes de pedidos (site + balcão), juntados pelo mesmo cadastro da tela de Clientes
-    pedidosClientes: analisarClientesPedidos({ pedidos: pedidosCardapio, salvos: clientesPedidos, hoje: hj }),
+    pedidosClientes: analisarClientesPedidos({ pedidos: pedidosCardapio, salvos: clientesPedidos.filter(c => !c.exemplo), hoje: hj }),
   })
-  return { hj, base, mes, produtos, tetoMei, faturadoAno, contexto, producao, realidade }
+  return { hj, base, mes, produtos, tetoMei, faturadoAno, faturadoAnoRef: faturado.ano, faturadoAnoFechado: faturado.anoFechado, contexto, producao, realidade }
 }
 
 async function montarPrompt(id) {
@@ -799,6 +835,7 @@ function abrirIA(ai) {
   color: var(--blue);
   line-height: 1.4;
 }
+.int-acoes-vazio { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
 /* utils */
 .mb-10 {

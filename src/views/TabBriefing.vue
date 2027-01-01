@@ -8,8 +8,8 @@
       </template>
     </TelaHeader>
 
-    <!-- BUSCA + FILTROS -->
-    <div class="search-bar">
+    <!-- BUSCA + FILTROS (só com receita cadastrada) -->
+    <div v-if="s.receitas.length" class="search-bar">
       <i class="fas fa-search search-icon"></i>
       <input
         v-model="busca"
@@ -19,7 +19,7 @@
         inputmode="search"
       />
     </div>
-    <div class="chips-bar">
+    <div v-if="s.receitas.length" class="chips-bar">
       <button
         v-for="c in categorias"
         :key="c"
@@ -149,7 +149,19 @@
       </template>
 
       <EstadoVazio v-else variante="destaque" class="empty-state" icone="fas fa-clipboard"
-        texto="Toque nas receitas acima para montar o pedido do dia e ver os insumos a separar." />
+        :titulo="s.receitas.length ? '' : 'Nenhuma receita cadastrada ainda'"
+        :texto="!s.receitas.length
+          ? 'O pedido do dia nasce das suas receitas: cadastre a primeira e monte aqui o que vai produzir.'
+          : busca.trim() && !receitasFiltradas.length
+            ? 'Nenhuma receita encontrada para essa busca.'
+            : 'Toque numa receita para montar o pedido do dia e ver os insumos a separar.'">
+        <button v-if="!s.receitas.length" type="button" class="btn btn-primary" @click="novaReceita">
+          <i class="fas fa-plus" aria-hidden="true"></i> Nova receita
+        </button>
+        <button v-else-if="busca.trim() && !receitasFiltradas.length" type="button" class="btn btn-secondary" @click="busca = ''">
+          Limpar busca
+        </button>
+      </EstadoVazio>
 
     </div>
 
@@ -175,7 +187,7 @@
 <script setup>
 import TelaHeader from '../components/TelaHeader.vue'
 import EstadoVazio from '../components/ui/EstadoVazio.vue'
-import { ref, computed, reactive, onUnmounted } from 'vue'
+import { ref, computed, reactive, onUnmounted, watch } from 'vue'
 import { useStore } from '../store.js'
 import { fmtQtd as fmtQ, normalizar } from '../utils.js'
 
@@ -187,7 +199,17 @@ const catAtiva = ref('Todas')
 const lote     = ref([])
 const consultaAberta = reactive({})
 
-const categorias = ['Todas', 'Trufa', 'Cone', 'Barra', 'Brownie', 'Bolo', 'Ovo', 'Base', 'Presentes']
+// Chips só das categorias com receita (ordem de sempre; zerada some).
+const CATEGORIAS_ORDEM = ['Todas', 'Trufa', 'Cone', 'Barra', 'Brownie', 'Bolo', 'Ovo', 'Base', 'Presentes']
+const categorias = computed(() => CATEGORIAS_ORDEM.filter(c =>
+  c === 'Todas' ? s.receitas.length > 0 : s.receitas.some(r => r.categoria === c)))
+watch(categorias, (cats) => {
+  if (cats.length && !cats.includes(catAtiva.value)) catAtiva.value = 'Todas'
+})
+
+function novaReceita() {
+  s.navegar('receitas', { modo: 'nova-receita', origem: 'briefing' })
+}
 
 // ── filtros ─────────────────────────────────────────────────────────
 const receitasFiltradas = computed(() => {

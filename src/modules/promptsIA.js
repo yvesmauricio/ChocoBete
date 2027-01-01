@@ -21,21 +21,23 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
 const iniciaisAnon = (nome) => String(nome || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase() + '.').join('')
 
 /** Texto de contexto com os números do negócio. */
-export function montarContexto({ empresa, hoje, mes, base, risco, precos, produtos, clientes, sumiram, combosJuntos, lojas, metaRetirada, tetoMei, faturadoAno, canais = null, saude = null, pedidosClientes = null }) {
+export function montarContexto({ empresa, hoje, mes, base, risco, precos, produtos, clientes, sumiram, combosJuntos, lojas, metaRetirada, tetoMei, faturadoAno, faturadoAnoRef = null, faturadoAnoFechado = false, canais = null, saude = null, pedidosClientes = null }) {
   const L = []
   L.push(`CONTEXTO DO NEGÓCIO${empresa ? ` (${empresa})` : ''} — dados de ${hoje}`)
-  L.push('- Sou MEI, confeiteira(o) artesanal. Eu produzo; minha esposa vende de porta em porta. Vendemos principalmente FIADO, anotado numa caderneta digital.')
-  L.push('- ATENÇÃO: parte da produção e das vendas acontece fora do sistema. Os números abaixo são o que está registrado — não trate como o total do negócio e não conclua que "faltou dinheiro" só por diferença entre produção e caixa.')
+  L.push('- Tenho uma confeitaria artesanal e registro receitas, produção, vendas e financeiro neste app.' + (clientes.length ? ' Parte das vendas é no FIADO, anotado numa caderneta digital.' : ''))
+  L.push('- ATENÇÃO: os números abaixo são o que está registrado no app e podem não ser o total do negócio — não conclua que "faltou dinheiro" só por diferença entre produção e caixa.')
   if (pedidosClientes && (pedidosClientes.clientes.length || pedidosClientes.resumo.pedidos)) {
     L.push('- Também recebo PEDIDOS/ENCOMENDAS pelo cardápio online (site) e no balcão. Esses clientes e vendas estão na seção CLIENTES DE PEDIDOS, separados do fiado: pagam na hora do pedido (ou com sinal), então não têm atraso de cobrança.')
   }
   L.push(`- Quero crescer e ter renda estável. Minha meta de retirada mensal: ${metaRetirada > 0 ? R(metaRetirada) : 'não definida'}.`)
   L.push('')
 
-  L.push('MÊS ATUAL (vendas registradas na caderneta)')
-  L.push(`- Vendido: ${R(mes.vendido)} em ${plural(mes.qtdVendas, 'venda', 'vendas')} para ${plural(mes.clientesAtivos, 'cliente', 'clientes')} (mês em andamento)${mes.variacao !== null && mes.qtdVendas > 0 ? ` (${mes.variacao >= 0 ? '+' : ''}${mes.variacao}% vs mesmo período do mês anterior)` : ''}`)
+  const destaque = mes.destaque || mes
+  L.push(destaque.fechado ? 'ÚLTIMO MÊS FECHADO (vendas registradas na caderneta)' : 'MÊS ATUAL (vendas registradas na caderneta)')
+  L.push(`- Vendido: ${R(destaque.vendido)} em ${plural(destaque.qtdVendas, 'venda', 'vendas')} para ${plural(destaque.clientesAtivos, 'cliente', 'clientes')} (${destaque.fechado ? 'mês fechado' : 'mês em andamento'})${destaque.variacao !== null && destaque.qtdVendas > 0 ? ` (${destaque.variacao >= 0 ? '+' : ''}${destaque.variacao}% vs ${destaque.fechado ? 'mês anterior' : 'mesmo período do mês anterior'})` : ''}`)
+  if (destaque.fechado) L.push(`- Mês atual até agora: ${R(mes.vendido)} em ${plural(mes.qtdVendas, 'venda', 'vendas')} (mês recém-aberto, não compare direto com o fechado).`)
   L.push(`- Recebido na Caderneta no mês (baixas do fiado): ${R(mes.recebido)} | A receber: ${R(mes.aReceber)} | Atrasado: ${R(mes.atrasado)}. Não some o recebido da Caderneta com o que entrou no extrato: o Pix da baixa é o mesmo dinheiro dos dois lados; dinheiro/cartão fora do extrato não aparece em nenhum dos dois.`)
-  L.push(`- Lucro estimado do mês (preço − custo das receitas): ${R(mes.lucro)}; média recente: ${R(mes.lucroMedio)}${mes.coberturaCusto !== null ? ` (custo conhecido em ${mes.coberturaCusto}% do vendido)` : ''}`)
+  L.push(`- Lucro estimado ${destaque.fechado ? 'do mês fechado' : 'do mês'} (preço − custo das receitas): ${R(destaque.lucro)}; média recente: ${R(mes.lucroMedio)}${destaque.coberturaCusto !== null && destaque.coberturaCusto !== undefined ? ` (custo conhecido em ${destaque.coberturaCusto}% do vendido)` : ''}`)
   L.push('')
 
   L.push('FINANCEIRO REAL')
@@ -46,7 +48,7 @@ export function montarContexto({ empresa, hoje, mes, base, risco, precos, produt
     L.push('- Sem histórico financeiro suficiente (custos fixos assumidos em ~8% do preço).')
   }
   L.push(`- Reserva para fiado que demora: ${Math.round(risco.pct * 100)}% do preço (${risco.fonte === 'fiados' ? `há ${R(risco.parado)} parados há mais de 60 dias` : 'valor padrão, pouco histórico'})`)
-  if (tetoMei > 0) L.push(`- Faturado no ano: ${R(faturadoAno)} de um teto MEI de ${R(tetoMei)} (${Math.round((faturadoAno / tetoMei) * 100)}%)`)
+  if (tetoMei > 0) L.push(`- Faturado ${faturadoAnoRef ? 'em ' + faturadoAnoRef : 'no ano'}${faturadoAnoFechado ? ' (ano fechado)' : ''}: ${R(faturadoAno)} de um teto MEI de ${R(tetoMei)} (${Math.round((faturadoAno / tetoMei) * 100)}%)`)
   L.push('')
 
   if (canais && canais.meses.length) {
@@ -139,16 +141,16 @@ export function montarContexto({ empresa, hoje, mes, base, risco, precos, produt
 }
 
 const REGRAS = `COMO RESPONDER
-- Português simples, sem jargão. Fale como uma consultora que entende de micro negócio de doces vendido de porta em porta.
+- Português simples, sem jargão. Fale como uma consultora que entende de pequena confeitaria artesanal.
 - Use SOMENTE os números acima; se faltar dado, diga qual dado falta em vez de inventar.
 - Dê no máximo 5 ações, em ordem de prioridade, cada uma com: o que fazer, por que, e quanto isso pode render em reais por mês (estimativa honesta).
-- Respeite que são pequenas quantidades e que só duas pessoas trabalham. Nada que exija contratar, abrir loja ou investir pesado.
+- Respeite que são pequenas quantidades e equipe enxuta. Nada que exija contratar, abrir loja ou investir pesado.
 - Aumentos de preço devem ser em passos pequenos e com um jeito de comunicar ao cliente.`
 
 const TAREFAS = {
   precos: `TAREFA: REVISÃO DE PREÇOS
 1. Diga quais preços ajustar primeiro e em que ordem (priorize os que vendem mais e sobram menos).
-2. Para cada um, sugira o novo preço (em passos), como avisar a cliente e o que fazer se ela reclamar.
+2. Para cada um, sugira o novo preço (em passos), como avisar os clientes e o que fazer se reclamarem.
 3. Use o efeito de reajustes anteriores, se houver, para dizer se meus clientes reagem a aumento.
 4. Aponte produtos de margem alta que eu deveria oferecer mais. Margem baixa pode ser proposital (para criar hábito) — diga quando vale manter.
 5. Diga se faz sentido ter preço diferente por quantidade ou combo, e quanto de desconto cabe sem perder margem.`,
@@ -156,9 +158,9 @@ const TAREFAS = {
   crescimento: `TAREFA: PLANO DE CRESCIMENTO PARA OS PRÓXIMOS 3 MESES
 1. Calcule quanto preciso vender (em R$ e em unidades por semana) para chegar à minha meta de retirada, dada a margem atual.
 2. Liste as alavancas mais fáceis: preço, combos, reativar clientes que pararam, vender mais para os bons clientes, novos pontos de venda.
-3. Monte um plano semanal simples (o que eu e minha esposa fazemos em cada semana).
+3. Monte um plano semanal simples (o que fazer em cada semana).
 4. Diga o que PARAR de fazer (produto, cliente ou hábito que consome esforço sem retorno).
-5. Considere o teto do MEI: diga se estou perto e o que mudaria se eu crescesse acima dele.`,
+5. Se houver teto de MEI nos números acima, diga se estou perto dele e o que mudaria se eu crescesse acima.`,
 
   carteira: `TAREFA: CLIENTES E COBRANÇA
 1. Diga quem devo cobrar primeiro e como (mensagem curta de WhatsApp para cada situação: lembrete amigável, segunda cobrança, última tentativa).

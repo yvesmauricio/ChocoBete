@@ -1,12 +1,13 @@
 // services/d1Publish.js
-// Publica o cardápio no servidor (Cloudflare D1, via Pages Functions) em vez de
-// fazer commit no GitHub. Vantagens: sem token de escrita no repositório, sem
-// esperar deploy, e o servidor passa a conhecer os preços (valida os pedidos).
+// Publica o cardápio no servidor (Cloudflare D1, via Pages Functions) —
+// único caminho de publicação. Sem esperar deploy, e o servidor passa a
+// conhecer os preços (valida os pedidos).
 //
-// Segue DESLIGADO enquanto não houver token salvo em Ajustes: sem token, o app
-// continua publicando pelo GitHub exatamente como antes.
+// Sem a chave salva em Ajustes não há publicação nem link do cliente: o
+// app avisa para configurar o servidor (nunca cai num caminho reserva).
 
 import { configGet, configSet } from '../db.js'
+import { baseServidor } from './dominioPublico.js'
 
 export const CHAVE_CONFIG_D1 = 'd1_publish_config'
 
@@ -22,18 +23,12 @@ export async function salvarConfigD1(config) {
 // O servidor recusa tokens com menos de 32 caracteres
 export const d1Configurado = (config) => String(config?.token || '').length >= 32
 
-// Mesma origem do app quando ele roda no próprio site; no .env pode apontar pro domínio público.
-function base() {
-  // No computador (npm run dev) vai pelo próprio localhost; o Vite repassa ao site (sem erro de CORS)
-  if (import.meta.env.DEV) return ''
-  return String(import.meta.env.VITE_GH_DOMINIO || '').trim().replace(/\/+$/, '')
-}
 
 async function chamar(caminho, config, opcoes = {}, ms = 20000) {
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), ms)
   try {
-    return await fetch(base() + caminho, {
+    return await fetch(baseServidor() + caminho, {
       ...opcoes,
       signal: ctrl.signal,
       headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json', ...(opcoes.headers || {}) },
@@ -90,27 +85,21 @@ export function montarItensServidor(grupos) {
 /** Publica o HTML + preços no servidor. Retorna { publicadoEm }. */
 export async function publicarCardapioD1({ id, html, config, grupos, pix = null }) {
   const cfg = await carregarConfigD1()
-  if (!d1Configurado(cfg)) throw new Error('Publicação no servidor não configurada (Ajustes → Sistema).')
+  if (!d1Configurado(cfg)) throw new Error('Servidor não configurado: cole a chave em Ajustes → Sistema → Modo avançado do dono → Servidor do Cardápio (D1). Sem ela não há publicação nem link.')
   const resp = await chamar(`/api/admin/cardapio/${encodeURIComponent(id)}`, cfg, {
     method: 'PUT',
     body: JSON.stringify({ html, config: montarConfigServidor(config, grupos, id, pix), itens: montarItensServidor(grupos) }),
   })
   const corpo = await resp.json().catch(() => null)
-  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema.')
+  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema → Modo avançado do dono.')
   if (!resp.ok) throw new Error(corpo?.erro || `Falha ao publicar no servidor (HTTP ${resp.status}).`)
   return { publicadoEm: corpo?.publicado_em }
-}
-
-/** Volta o link a servir o arquivo estático (GitHub). Usado ao desligar o servidor em Ajustes. */
-export async function despublicarCardapioD1(id, config) {
-  const resp = await chamar(`/api/admin/cardapio/${encodeURIComponent(id)}`, config, { method: 'DELETE' }, 10000)
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
 }
 
 /** Pedidos novos do site desde `desde` (ms). Retorna { pedidos, itens } como o servidor entrega. */
 export async function buscarPedidosD1(desde, config) {
   const resp = await chamar(`/api/admin/pedidos?desde=${Number(desde) || 0}`, config, {}, 15000)
-  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema.')
+  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema → Modo avançado do dono.')
   if (!resp.ok) throw new Error(`Servidor respondeu com erro (HTTP ${resp.status}).`)
   const d = await resp.json()
   return { pedidos: Array.isArray(d.pedidos) ? d.pedidos : [], itens: Array.isArray(d.itens) ? d.itens : [] }
@@ -119,7 +108,7 @@ export async function buscarPedidosD1(desde, config) {
 /** Avisa o servidor que o dono apagou um pedido do site. Repetir é seguro. */
 export async function apagarPedidoD1(uuid, config) {
   const resp = await chamar(`/api/admin/pedidos/${encodeURIComponent(uuid)}`, config, { method: 'DELETE' }, 10000)
-  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema.')
+  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema → Modo avançado do dono.')
   if (!resp.ok) throw new Error(`Servidor respondeu com erro (HTTP ${resp.status}).`)
 }
 
@@ -129,16 +118,16 @@ export async function atualizarPedidoD1(uuid, dados, config) {
     method: 'PUT', body: JSON.stringify(dados),
   }, 10000)
   if (resp.status === 404) return // pedido já foi apagado no servidor: nada a atualizar (e não fica na fila)
-  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema.')
+  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema → Modo avançado do dono.')
   if (!resp.ok) throw new Error(`Servidor respondeu com erro (HTTP ${resp.status}).`)
 }
 
 /** Fotos dos cartões da primeira tela (/pedido). */
 async function chamarCapa(opcoes) {
   const cfg = await carregarConfigD1()
-  if (!d1Configurado(cfg)) throw new Error('Publicação no servidor não configurada (Ajustes → Sistema).')
+  if (!d1Configurado(cfg)) throw new Error('Servidor não configurado: cole a chave em Ajustes → Sistema → Modo avançado do dono → Servidor do Cardápio (D1). Sem ela não há publicação nem link.')
   const resp = await chamar('/api/admin/capa', cfg, opcoes)
-  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema.')
+  if (resp.status === 401) throw new Error('Token do servidor inválido. Confira em Ajustes → Sistema → Modo avançado do dono.')
   const corpo = await resp.json().catch(() => null)
   if (!resp.ok || !corpo) throw new Error(corpo?.erro || 'O servidor ainda não tem a área de fotos. Faça o deploy.')
   return corpo

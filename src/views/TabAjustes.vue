@@ -709,37 +709,19 @@
           <div class="aj-grupo-cab">
             <h4 class="aj-grupo-titulo">Avançado</h4>
           </div>
-          <!-- Publicação do Cardápio Interativo (GitHub + Cloudflare) -->
+          <!-- Infraestrutura do dono (tokens de publicação/servidor): recolhida
+               atrás do modo avançado, fora da vista do uso normal/SaaS. Quem
+               cuida da infraestrutura abre aqui e depois o cartão que quer. -->
           <details class="aj-card aj-colapso">
             <summary class="aj-row">
-              <div class="aj-tile"><i class="fab fa-github"></i></div>
+              <div class="aj-tile"><i class="fas fa-lock"></i></div>
               <div class="aj-row-txt">
-                <div class="aj-row-cabeca">
-                  <div class="aj-row-titulo">Link do Cardápio Interativo</div>
-                  <span class="aj-pill aj-pill--off">Avançado</span>
-                </div>
+                <div class="aj-row-titulo">Modo avançado do dono</div>
+                <div class="aj-row-sub">Publicação do cardápio e servidor. Só para quem cuida da infraestrutura.</div>
               </div>
             </summary>
-            <div class="aj-form">
-              <CampoTexto id="aj-token" v-model="pub.token" rotulo="Token do GitHub" tipo="password" placeholder="github_pat_..." autocomplete="off"
-                dica="Use um token “fine-grained” com permissão só de Contents: Read/Write." />
-              <p v-if="pub.owner && pub.repo" class="aj-nota">
-                Publicando em <strong>{{ pub.owner }}/{{ pub.repo }}</strong> (branch <strong>{{ pub.branch }}</strong>)
-                → <strong>{{ pub.dominio || 'domínio não definido' }}</strong>.
-                Para mudar, edite o <code>.env</code> e gere um novo build.
-              </p>
-              <p v-else class="aj-nota aj-nota--erro">
-                Repositório e domínio não estão configurados no <code>.env</code> (VITE_GH_OWNER, VITE_GH_REPO,
-                VITE_GH_BRANCH, VITE_GH_DOMINIO). Preencha e gere um novo build antes de publicar.
-              </p>
-              <button class="btn btn-secondary" :class="{ 'is-sujo': pubSujo }" :disabled="!pubSujo" @click="salvarPublicacao">
-                <i class="fas" :class="pubSujo ? 'fa-floppy-disk' : 'fa-check'"></i>
-                {{ pubSujo ? 'Salvar configuração • alterações não salvas' : 'Configuração salva' }}
-              </button>
-            </div>
-          </details>
-
-          <!-- Publicação no servidor (Cloudflare D1): substitui o token do GitHub -->
+            <div class="aj-outras">
+          <!-- Publicação no servidor (Cloudflare D1): único caminho de publicação -->
           <details class="aj-card aj-colapso">
             <summary class="aj-row">
               <div class="aj-tile"><i class="fas fa-server"></i></div>
@@ -752,11 +734,13 @@
             </summary>
             <div class="aj-form">
               <CampoTexto id="aj-token-d1" v-model="d1.token" rotulo="Chave de administrador" tipo="password" placeholder="mesma chave do ADMIN_TOKEN" autocomplete="off"
-                dica="Deixe vazio para continuar publicando pelo GitHub. Esta chave também dá acesso aos pedidos do site: não compartilhe. Fica só neste aparelho, fora do backup." />
+                dica="Sem esta chave o cardápio não publica e não há link para o cliente. Ela também dá acesso aos pedidos do site: não compartilhe. Fica só neste aparelho, fora do backup." />
               <button class="btn btn-secondary" :class="{ 'is-sujo': d1Sujo }" :disabled="d1Testando || !d1Sujo" @click="salvarServidor">
                 <i class="fas" :class="d1Sujo ? 'fa-floppy-disk' : 'fa-check'"></i>
                 {{ d1Testando ? 'Testando…' : d1Sujo ? 'Salvar e testar • alterações não salvas' : 'Servidor salvo' }}
               </button>
+            </div>
+          </details>
             </div>
           </details>
         </div>
@@ -899,8 +883,7 @@ import {
   getModoLancamentoCaderneta,
   salvarModoLancamentoCaderneta
 } from '../composables/useCaderneta.js'
-import { carregarConfigPublicacao, salvarConfigPublicacao } from '../services/githubPublish.js'
-import { carregarConfigD1, salvarConfigD1, testarConexaoD1, despublicarCardapioD1, d1Configurado } from '../services/d1Publish.js'
+import { carregarConfigD1, salvarConfigD1, testarConexaoD1, d1Configurado } from '../services/d1Publish.js'
 import { versaoInstalada, dataBuild, descreverFalhaVersao } from '../services/versaoApp.js'
 import { lerErros, limparErros } from '../services/erros.js'
 import { novaVersao, buscarAtualizacaoAgora, aplicarAtualizacao, forcarAtualizacaoCompleta } from '../services/atualizacaoApp.js'
@@ -1020,16 +1003,6 @@ const notasPerfil = {
   bete: 'Entra apenas na área de Vendas (Caderneta): fiados, clientes e entregas.'
 }
 
-// ── Publicação do Cardápio Interativo ──
-// owner/repo/branch/dominio agora só vêm do .env (não são mais editáveis nem
-// persistidos aqui) — só o token continua sendo digitado e salvo no app.
-const pub = reactive({ token: '', owner: '', repo: '', branch: 'main', caminho: 'public/pedido.html', dominio: '' })
-const pubBaseToken = ref('')
-carregarConfigPublicacao().then(cfg => {
-  if (pub.token === pubBaseToken.value) Object.assign(pub, cfg) // não descarta token já digitado
-  pubBaseToken.value = cfg.token || ''
-})
-
 // ── Versão e atualização do app ──
 const commitCurto = (versaoInstalada.commit || '').slice(0, 7)
 const dataBuildTxt = dataBuild(versaoInstalada)
@@ -1092,7 +1065,8 @@ async function copiarCommit() {
 }
 
 // ── Publicação no servidor (D1) ──
-// Sem token salvo aqui, o app continua publicando pelo GitHub como antes.
+// Único caminho de publicação: sem chave salva aqui, o cardápio não
+// publica e não há link do cliente (o app avisa onde configurar).
 const d1 = reactive({ token: '' })
 const d1Testando = ref(false)
 const d1BaseToken = ref('')
@@ -1109,26 +1083,17 @@ async function salvarServidor() {
   }
   d1.token = token
   const anterior = await carregarConfigD1().catch(() => ({ token: '' }))
-  if (!token && d1Configurado(anterior)) {
-    // Desligando: tira as versões do servidor do ar, senão elas continuariam à frente do arquivo do GitHub.
-    d1Testando.value = true
-    try {
-      await despublicarCardapioD1('diaadia', anterior)
-      await despublicarCardapioD1('festa', anterior)
-      await salvarConfigD1({ token: '' })
-      d1BaseToken.value = ''
-      s.notify('Servidor desligado. Os links voltaram ao arquivo do GitHub; publique de novo para atualizar.')
-    } catch (err) {
-      d1.token = anterior.token // não perde o token se não conseguiu despublicar
-      s.notify('Não consegui desligar agora (' + (err?.message || 'sem conexão') + '). Tente de novo com internet.', 'error')
-    } finally {
-      d1Testando.value = false
-    }
-    return
-  }
   await salvarConfigD1({ token })
   d1BaseToken.value = token
-  if (!token) { s.notify('Publicação no servidor desligada. O app publica pelo GitHub.'); return }
+  if (!token) {
+    // Desconectar este aparelho não tira o cardápio do ar: o que já foi
+    // publicado continua no servidor; só não dá pra publicar/buscar
+    // pedidos daqui até colar a chave de novo.
+    s.notify(d1Configurado(anterior)
+      ? 'Servidor desconectado neste aparelho. O cardápio já publicado continua no ar; para publicar de novo, cole a chave aqui.'
+      : 'Publicação no servidor não configurada: sem a chave, o cardápio não publica nem gera link.', 'warning')
+    return
+  }
   d1Testando.value = true
   try {
     await testarConexaoD1({ token })
@@ -1140,22 +1105,6 @@ async function salvarServidor() {
   }
 }
 
-async function salvarPublicacao() {
-  // Salva o token normalmente, mas owner/repo/branch/dominio são sempre
-  // sobrescritos pelo valor atual do .env antes de gravar — assim uma
-  // configuração salva antigamente (na versão com os campos editáveis)
-  // nunca fica "presa" no IndexedDB por baixo do valor do .env.
-  await salvarConfigPublicacao({
-    ...pub,
-    owner: import.meta.env.VITE_GH_OWNER || '',
-    repo: import.meta.env.VITE_GH_REPO || '',
-    branch: import.meta.env.VITE_GH_BRANCH || 'main',
-    dominio: import.meta.env.VITE_GH_DOMINIO || '',
-  })
-  pubBaseToken.value = pub.token
-  s.notify('Configuração de publicação salva!')
-}
-
 // 🔄 Sincroniza o formulário local quando os dados são carregados do banco (Store Init)
 // Isso evita que a tela mostre dados padrão caso o banco demore a responder
 watch(() => s.company, (novoValor) => {
@@ -1165,11 +1114,6 @@ watch(() => s.company, (novoValor) => {
 }, { deep: true, immediate: true })
 
 const abaAtiva = ref('perfil')
-// Pedido "Backup" da gaveta Mais áreas: abre Ajustes já na aba Backup
-// (immediate = primeira montagem; watch = visitas seguintes).
-watch(() => s.pedidoNavegacao, () => {
-  if (s.consumirPedidoNavegacao('ajustes', ['backup'])) abaAtiva.value = 'backup'
-}, { immediate: true })
 
 // ── Impressão de etiquetas (por aparelho) ─────────────────────────
 // Só o resumo mora aqui; escolher a forma e calibrar é feito no AjusteImpressaoModal.
@@ -1295,6 +1239,18 @@ function abrirModalConta(conta = null) {
   modalConta.value = true
 }
 
+// Pedidos de navegação: "Backup" da gaveta Mais áreas abre a aba Dados;
+// "Cadastrar conta" (Financeiro/Inteligência vazios) abre Financeiro já
+// com o formulário de conta. Fica depois de abrirModalConta pra primeira
+// montagem (immediate) não chamar função com refs ainda não criados.
+watch(() => s.pedidoNavegacao, () => {
+  const pedido = s.consumirPedidoNavegacao('ajustes', ['backup', 'contas', 'empresa', 'vendedor'])
+  if (!pedido) return
+  if (pedido.modo === 'backup' || pedido.modo === 'vendedor') abaAtiva.value = 'backup'
+  else if (pedido.modo === 'empresa') abaAtiva.value = 'perfil'
+  else { abaAtiva.value = 'financeiro'; abrirModalConta() }
+}, { immediate: true })
+
 function salvarConta() {
   if (!formConta.natureza) return // sem escolha Empresa/Pessoal, não salva
   const lista = [...s.contasFinanceiras]
@@ -1324,21 +1280,19 @@ getTaxas().then(t => {
 // Estado sujo de cada formulário manual + aviso ao trocar de seção/sair.
 const empresaSuja = computed(() => difereAjustes(company, companyBase.value) || difereAjustes(taxasCaderneta, taxasBase.value))
 const perfisSujo = computed(() => difereAjustes(perfilConfig, perfisBase.value))
-const pubSujo = computed(() => pub.token !== pubBaseToken.value)
 const d1Sujo = computed(() => d1.token !== d1BaseToken.value)
-const algumaPendencia = computed(() => empresaSuja.value || perfisSujo.value || pubSujo.value || d1Sujo.value)
+const algumaPendencia = computed(() => empresaSuja.value || perfisSujo.value || d1Sujo.value)
 function pendenteNaAba(id) {
   return {
     perfil: empresaSuja.value,
     financeiro: empresaSuja.value,
     aparelho: perfisSujo.value,
-    sistema: pubSujo.value || d1Sujo.value
+    sistema: d1Sujo.value
   }[id] || false
 }
 async function salvarSecaoAtual() {
   if (abaAtiva.value === 'aparelho') salvarPerfis()
   else if (abaAtiva.value === 'sistema') {
-    if (pubSujo.value) await salvarPublicacao()
     if (d1Sujo.value) await salvarServidor()
   } else await save()
 }

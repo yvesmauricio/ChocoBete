@@ -122,7 +122,7 @@ test('seções automáticas têm selo "salva na hora"', () => {
 })
 
 test('botões manuais mostram estado sujo e ficam desabilitados quando salvos', () => {
-  for (const sujo of ['empresaSuja', 'perfisSujo', 'pubSujo', 'd1Sujo']) {
+  for (const sujo of ['empresaSuja', 'perfisSujo', 'd1Sujo']) {
     assert.match(ajustes, new RegExp(`:class="\\{ 'is-sujo': ${sujo} \\}"`))
   }
   assert.match(ajustes, /:disabled="!empresaSuja"/)
@@ -147,7 +147,6 @@ test('ação automática não vira sujeira falsa e salvar limpa a base', () => {
   assert.match(ajustes, /companyBase\.value = copiaAjustes\(company\)/)
   assert.match(ajustes, /taxasBase\.value = copiaAjustes\(taxasCaderneta\)/)
   assert.match(ajustes, /perfisBase\.value = copiaAjustes\(perfilConfig\)/)
-  assert.match(ajustes, /pubBaseToken\.value = pub\.token/)
   assert.match(ajustes, /d1BaseToken\.value = token/)
 })
 
