@@ -312,8 +312,26 @@ async function garantirBaseline(fetchFn, resumo) {
     { sync_v: 1, cursor: meta.cursor_seq || 0, operacoes: [], snapshot: {} }, fetchFn)
   resumo.rodadas++
   if (sonda.snapshot?.baseline_feita || sonda.snapshot?.registros?.length) {
-    await aplicarRespostaSync(sonda)
-    await gravarMeta({ baseline_feita: true, cursor_seq: sonda.snapshot.snapshot_seq })
+    // Snapshot paginado: a sonda é só a primeira página. Sem buscar as
+    // seguintes aqui, o cursor avançava e o resto nunca descia (aparelho
+    // novo entrando depois de já haver operações no servidor).
+    let snapshot = sonda.snapshot
+    let aplicado = await aplicarRespostaSync(sonda)
+    resumo.recebidos += aplicado.aplicados
+    while (snapshot?.tem_mais && resumo.rodadas < MAX_RODADAS) {
+      const pagina = await chamarSync({
+        sync_v: 1, cursor: sonda.cursor, operacoes: [],
+        snapshot: { snapshot_seq: snapshot.snapshot_seq, depois: snapshot.depois },
+      }, fetchFn)
+      resumo.rodadas++
+      aplicado = await aplicarRespostaSync(pagina)
+      resumo.recebidos += aplicado.aplicados
+      snapshot = pagina.snapshot
+    }
+    await gravarMeta({
+      baseline_feita: true, snapshot_recebido: true,
+      cursor_seq: sonda.snapshot.snapshot_seq,
+    })
     return
   }
   if (sessao?.usuario?.papel !== 'admin') {
