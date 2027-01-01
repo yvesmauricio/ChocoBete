@@ -31,7 +31,8 @@ import { criarAnalytics } from './store/analytics.js'
 import { criarBackup } from './store/backup.js'
 import { ehLotePedido, entregaDoLote } from './modules/producaoPedidos.js'
 import { receitaAfetaSite } from './modules/publicacaoPendente.js'
-import { calcularAlertaBackup } from './modules/alertaBackup.js'
+import { avaliarSegurancaDados } from './modules/alertaBackup.js'
+import { estadoPilotoSync, sincronizarServidorSePiloto } from './services/syncServidor.js'
 import { aplicarMovimentoEstoque } from './modules/estoqueProducao.js'
 import { atualizarPedidoNoServidor } from './services/pedidosSite.js'
 
@@ -213,12 +214,21 @@ export const useStore = defineStore('choco', () => {
   // Dado só na Caderneta (fiado/cliente) também é dado para proteger, mas
   // não vive nos arrays da store: conta aqui, junto do status do backup.
   const temDadosCaderneta = ref(false)
+  // Estado do servidor (proteção principal): login, fila e último sync.
+  const estadoServidor = ref(null)
   async function atualizarStatusBackup() {
     try { ultimoSyncTs.value = await configGet('sync_ts', null) } catch { /* sem dado */ }
     try {
       const [fiados, clientes] = await Promise.all([db.cad_fiados.count(), db.cad_clientes.count()])
       temDadosCaderneta.value = fiados > 0 || clientes > 0
     } catch { /* sem caderneta neste aparelho */ }
+    try {
+      const [piloto, maisAntiga] = await Promise.all([
+        estadoPilotoSync(),
+        db.fila_operacoes.where('estado').equals('pendente').first(),
+      ])
+      estadoServidor.value = { ...piloto, filaMaisAntigaEm: maisAntiga?.criado_em || null }
+    } catch { estadoServidor.value = null }
   }
   function marcarBackupManual() {
     const agora = new Date().toISOString()
@@ -237,13 +247,24 @@ export const useStore = defineStore('choco', () => {
   /** Aviso de segurança dos dados, ou null quando está tudo em dia — e
    *  também null no banco zerado: sem dado, nada de badge/faixa cobrando
    *  backup de dado inexistente. */
-  const alertaBackup = computed(() => calcularAlertaBackup({
+  const segurancaDados = computed(() => avaliarSegurancaDados({
     temDados: !bancoVazio.value || contasFinanceiras.value.length > 0 || temDadosCaderneta.value,
+    servidor: estadoServidor.value,
     googleDriveConfigured: googleDriveConfigured.value,
-    googleDriveAvailable: googleDriveAvailable.value,
     ultimoSyncTs: ultimoSyncTs.value,
     backupManualTs: backupManualTs.value,
   }))
+  // Badge/faixa só com risco real; estado 'ok' não alarma.
+  const alertaBackup = computed(() =>
+    segurancaDados.value?.nivel === 'aviso' ? segurancaDados.value : null)
+  /** Botão que resolve o aviso, conforme a ação da regra única. */
+  async function resolverSegurancaDados() {
+    const acao = alertaBackup.value?.acao
+    if (acao === 'servidor') await sincronizarServidorSePiloto().catch(() => {})
+    else if (acao === 'drive') await backupAgora()
+    else await backupGeral()
+    await atualizarStatusBackup()
+  }
 
   // ── Sync automático ───────────────────────
   // 'idle' | 'syncing' | 'ok' | 'error' | 'conflict'
@@ -2734,7 +2755,7 @@ async function registrarProducaoFantasma(dados) {
     limparFinanceiroPorBanco, reclassificarTodosFinanceiro,
 
     backupGeral, backupGoogleDrive, backupAgora, restaurarGeral, restaurarGoogleDrive,
-    alertaBackup, infoBackupDrive, tamanhoDadosBytes, medirTamanhoDados, ultimoSyncTs,
+    alertaBackup, segurancaDados, estadoServidor, resolverSegurancaDados, atualizarStatusBackup, infoBackupDrive, tamanhoDadosBytes, medirTamanhoDados, ultimoSyncTs,
     historicoDrive, carregandoHistoricoDrive, carregarHistoricoDrive, restaurarGoogleDriveVersao,
     snapshotsSeguranca, carregarSnapshotsSeguranca, restaurarSnapshotSeguranca, descartarSnapshotSeguranca,
     resolverConflitoSync, dadosVersao, recarregarAposSyncServidor, salvarBackupLocalAgora,

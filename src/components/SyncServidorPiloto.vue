@@ -2,13 +2,13 @@
   <details class="ssp" @toggle="aoAbrir">
     <summary>
       <i class="fas fa-server ssp-icone"></i>
-      <span>Piloto: sincronização pelo servidor</span>
+      <span>Servidor: sincronização principal</span>
       <span v-if="estado.conflitos" class="ssp-contagem">{{ estado.conflitos }}</span>
     </summary>
     <div class="ssp-corpo">
       <p>
-        Teste do servidor como fonte da verdade, em paralelo ao Drive.
-        Nada muda no uso normal enquanto o piloto estiver desligado.
+        O servidor é a fonte da verdade e a proteção principal dos dados.
+        O Google Drive vira só uma cópia opcional.
       </p>
 
       <template v-if="!estado.logado">
@@ -21,13 +21,13 @@
           <input v-model="senha" type="password" autocomplete="current-password" />
         </label>
         <button class="btn btn-primary ssp-btn" :disabled="ocupado || !email || !senha" @click="entrar">
-          <i class="fas fa-right-to-bracket"></i> Entrar e ligar o piloto
+          <i class="fas fa-right-to-bracket"></i> Entrar e ligar o servidor
         </button>
 
         <!-- Bootstrap temporário: só em Ajustes (Admin), nunca na folha da Bete.
              O ADMIN_TOKEN fica só na memória desta tela e some ao fechar o cartão. -->
         <details v-if="permitirCriarUsuarios" class="ssp-criar">
-          <summary>Primeira vez? Criar os usuários do piloto</summary>
+          <summary>Primeira vez? Criar os usuários</summary>
           <div class="ssp-criar-corpo">
             <p>
               Crie primeiro o <strong>Admin</strong> (você) e depois o
@@ -81,7 +81,7 @@
             <i class="fas fa-rotate" :class="{ 'fa-spin': ocupado }"></i> Sincronizar agora
           </button>
           <button class="btn btn-secondary" :disabled="ocupado" @click="desligar">
-            Desligar piloto
+            Desligar servidor neste aparelho
           </button>
         </div>
 
@@ -209,8 +209,8 @@ async function entrar() {
     senha.value = ''
     const r = await sincronizarServidorSePiloto()
     mensagem.value = r.baselinePendente
-      ? 'Piloto ligado. Aguardando o Admin enviar o snapshot inicial.'
-      : 'Piloto ligado e sincronizado.'
+      ? 'Servidor ligado. Aguardando o Admin enviar os dados iniciais.'
+      : 'Servidor ligado e sincronizado.'
   } catch (e) {
     erro.value = true
     mensagem.value = e.status === 404
@@ -284,7 +284,7 @@ async function desligar() {
   ocupado.value = true
   try {
     await desligarPilotoSync()
-    mensagem.value = 'Piloto desligado neste aparelho. O Drive continua como antes.'
+    mensagem.value = 'Servidor desligado neste aparelho. Sem ele, ligue uma cópia no Drive ou baixe backups.'
     erro.value = false
   } finally {
     ocupado.value = false

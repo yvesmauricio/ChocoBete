@@ -45,12 +45,12 @@
 
         <!-- Avisos (backup e pedidos): faixas finas e compactas, para não empurrar o resto da tela -->
         <div v-if="s.alertaBackup || pedidosBalcaoPendentes" class="cd-avisos">
-          <!-- Drive desconectado ou cópia antiga -->
+          <!-- Risco real de segurança dos dados (regra servidor-primeiro) -->
           <div v-if="s.alertaBackup" class="cd-aviso cd-aviso--backup">
             <i class="fas fa-triangle-exclamation"></i>
             <span>{{ s.alertaBackup.msg }}</span>
             <button :disabled="fazendoBackup" @click="fazerBackupAgora">
-              {{ fazendoBackup ? 'Salvando…' : (s.googleDriveConfigured ? 'Salvar agora' : 'Baixar backup') }}
+              {{ fazendoBackup ? 'Aguarde…' : (s.alertaBackup.acao === 'servidor' ? 'Sincronizar' : s.alertaBackup.acao === 'drive' ? 'Salvar agora' : 'Baixar cópia') }}
             </button>
           </div>
 
@@ -2083,7 +2083,7 @@ const fazendoBackup = ref(false)
 async function fazerBackupAgora() {
   if (fazendoBackup.value) return
   fazendoBackup.value = true
-  try { await s.backupAgora() } finally { fazendoBackup.value = false }
+  try { await s.resolverSegurancaDados() } finally { fazendoBackup.value = false }
 }
 const salvandoCadastro = ref(false)   // trava contra clique duplo em "Salvar"
 const dialogAcao = ref(null)          // { titulo, sub, botoes: [{ rotulo, fn }] }

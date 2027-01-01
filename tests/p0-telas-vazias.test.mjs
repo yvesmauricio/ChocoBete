@@ -141,11 +141,11 @@ test('banco zerado: nenhum alerta de backup, em nenhum cenário', () => {
 })
 
 test('regressão: com dado, os prazos de sempre continuam valendo', () => {
-  assert.match(calcularAlertaBackup({ temDados: true, agora: AGORA }).msg, /mais de 7 dias/)
+  assert.match(calcularAlertaBackup({ temDados: true, agora: AGORA }).msg, /só neste aparelho|Sem servidor/)
   assert.equal(calcularAlertaBackup({ temDados: true, backupManualTs: diasAtras(3), agora: AGORA }), null)
   assert.match(
     calcularAlertaBackup({ temDados: true, googleDriveAvailable: true, backupManualTs: diasAtras(9), agora: AGORA }).msg,
-    /Drive desconectado/)
+    /Sem servidor nem Drive/)
   assert.equal(
     calcularAlertaBackup({ temDados: true, googleDriveConfigured: true, ultimoSyncTs: diasAtras(1), agora: AGORA }), null)
   assert.match(

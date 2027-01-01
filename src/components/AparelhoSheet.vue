@@ -22,14 +22,20 @@
               </div>
             </div>
 
-            <template v-if="s.googleDriveAvailable && !s.googleDriveConfigured">
-              <p class="ap-txt">Conecte o Google Drive para que as vendas deste aparelho apareçam no Admin e fiquem guardadas.</p>
-              <button class="ap-btn ap-btn--pri" :disabled="ocupado" @click="conectar"><i class="fab fa-google-drive"></i> Conectar Google Drive</button>
+            <template v-if="servidorLogado">
+              <p class="ap-txt">As vendas deste aparelho ficam guardadas no servidor e aparecem para o Admin. O Google Drive é opcional.</p>
+              <button class="ap-btn ap-btn--pri" :disabled="ocupado" @click="sincronizarServidor">
+                <i class="fas fa-rotate" :class="{ 'fa-spin': ocupado }"></i> Sincronizar com o servidor
+              </button>
+            </template>
+            <template v-else-if="s.googleDriveAvailable && !s.googleDriveConfigured">
+              <p class="ap-txt">Entre no servidor aqui embaixo para as vendas ficarem guardadas. Sem isso, conecte o Google Drive como cópia.</p>
+              <button class="ap-btn" :disabled="ocupado" @click="conectar"><i class="fab fa-google-drive"></i> Conectar cópia no Drive</button>
             </template>
             <button v-else-if="s.googleDriveConfigured" class="ap-btn ap-btn--pri" :disabled="ocupado || s.syncStatus === 'syncing'" @click="sincronizar">
               <i class="fas fa-rotate" :class="{ 'fa-spin': ocupado || s.syncStatus === 'syncing' }"></i> Sincronizar agora
             </button>
-            <p class="ap-dica">Sincronizar junta o que está aqui com o que está no Drive. Nada é apagado.</p>
+            <p class="ap-dica">Sincronizar envia o que está aqui e recebe o que mudou nos outros aparelhos. Nada é apagado.</p>
           </div>
 
           <SyncServidorPiloto />
@@ -101,7 +107,7 @@ const pinAberto = ref(false)
 const criandoPin = ref(false)
 const ocupado = ref(false)
 
-onMounted(async () => { semPin.value = !(await temPin()) })
+onMounted(async () => { semPin.value = !(await temPin()); s.atualizarStatusBackup() })
 
 async function pedirPin() {
   if (!(await temPin())) { semPin.value = true; liberado.value = true; return }
@@ -122,23 +128,34 @@ async function sincronizar() {
   ocupado.value = true
   try { await s.syncImediato({ manual: true }) } finally { ocupado.value = false }
 }
+async function sincronizarServidor() {
+  ocupado.value = true
+  try { await s.resolverSegurancaDados() } finally { ocupado.value = false }
+}
 async function conectar() {
   ocupado.value = true
   try { await s.conectarGoogleDrive() } finally { ocupado.value = false }
 }
 
+const servidorLogado = computed(() => !!s.estadoServidor?.logado)
 const estado = computed(() => {
-  if (!s.googleDriveConfigured) return { tipo: 'off', icone: 'fa-cloud-slash', titulo: 'Drive não conectado' }
+  if (servidorLogado.value) {
+    const seg = s.segurancaDados
+    if (seg?.nivel === 'aviso') return { tipo: 'pend', icone: 'fa-triangle-exclamation', titulo: seg.titulo }
+    return { tipo: 'ok', icone: 'fa-cloud-check', titulo: 'Tudo guardado no servidor' }
+  }
+  if (!s.googleDriveConfigured) return { tipo: 'off', icone: 'fa-cloud-slash', titulo: 'Sem cópia ligada' }
   if (s.syncStatus === 'conflict') return { tipo: 'erro', icone: 'fa-triangle-exclamation', titulo: 'Conflito: toque em Sincronizar para resolver' }
   if (s.syncStatus === 'error') return { tipo: 'erro', icone: 'fa-triangle-exclamation', titulo: 'Falha ao sincronizar' }
   if (s.syncStatus === 'syncing') return { tipo: 'sync', icone: 'fa-cloud-arrow-up fa-beat-fade', titulo: 'Sincronizando…' }
   if (s.hasLocalChanges) return { tipo: 'pend', icone: 'fa-cloud-arrow-up', titulo: 'Há vendas ainda não enviadas' }
-  return { tipo: 'ok', icone: 'fa-cloud-check', titulo: 'Tudo salvo no Drive' }
+  return { tipo: 'ok', icone: 'fa-cloud-check', titulo: 'Cópia do Drive em dia' }
 })
 
 const ultimaSync = computed(() => {
-  if (!s.ultimoSyncTs) return ''
-  const d = new Date(s.ultimoSyncTs)
+  const iso = servidorLogado.value ? s.estadoServidor?.ultimoSyncEm : s.ultimoSyncTs
+  if (!iso) return ''
+  const d = new Date(iso)
   if (isNaN(d)) return ''
   const hh = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   return d.toDateString() === new Date().toDateString() ? `hoje, ${hh}` : `${d.toLocaleDateString('pt-BR')} ${hh}`

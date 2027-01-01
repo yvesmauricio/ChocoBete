@@ -533,8 +533,12 @@ backup.
 
 #### Backup (cópia de segurança)
 
-- Conecte o **Google Drive** em Ajustes para ter cópia automática dos
-  dados. O cartão de backup avisa se está tudo certo ou desatualizado.
+- O **servidor** é a proteção principal: com ele ligado e sincronizado,
+  os dados estão guardados mesmo com o Google Drive desconectado. O
+  resumo em Ajustes diz "Dados protegidos no servidor" e só avisa com
+  risco real (fila antiga, conflito, muito tempo sem sincronizar ou
+  sem baixar uma cópia de reserva).
+- O **Google Drive** é uma cópia opcional, não a principal.
 - Em **Outras formas de backup** (recolhido) há as alternativas,
   como arquivo no aparelho.
 - Ao trocar de celular: instale o app, escolha restaurar do Drive (ou
@@ -648,7 +652,7 @@ publicar o cardápio, receber pedidos do site e enviar mensagens.
 
 ### Os dados somem se eu desinstalar o app?
 
-Os dados moram no aparelho e na cópia do Google Drive. Antes de
+Os dados moram no aparelho e no servidor (e na cópia do Drive, se ligada). Antes de
 desinstalar ou trocar de celular, confirme o backup atualizado em
 **Ajustes**. Com backup em dia, dá para restaurar em outro aparelho.
 

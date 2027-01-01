@@ -6,6 +6,14 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Servidor é a proteção principal**: mensagens de segurança
+  padronizadas (Painel/Mais, Ajustes, Caderneta e folha da Bete).
+  Drive desconectado não alarma mais quando o servidor está
+  sincronizado; aviso só com risco real — fila pendente há mais de um
+  dia, conflito para decidir, mais de uma semana sem sincronizar ou
+  mais de um mês sem baixar uma cópia de reserva. Drive virou cópia
+  opcional nos Ajustes, abaixo do cartão do servidor.
+
 - **Proteções anti-sobrescrita**: restaurar (arquivo, Drive, versão do
   histórico ou cópia local) mostra a comparação de números — clientes,
   fiados e financeiro do arquivo × deste aparelho — e pergunta se a

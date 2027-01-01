@@ -426,19 +426,14 @@
           <h3 class="aj-titulo">Dados e backup</h3>
         </header>
 
-        <!-- Resumo: uma olhada e já sabe se está tudo certo -->
-        <div class="aj-resumo" :class="`aj-resumo--${statusBackup}`" role="status">
+        <!-- Resumo: servidor é a proteção principal; Drive é cópia opcional -->
+        <div v-if="s.segurancaDados" class="aj-resumo" :class="`aj-resumo--${statusBackup}`" role="status">
           <div class="aj-resumo-icone">
-            <i :class="statusBackup === 'ok' ? 'fas fa-check' : statusBackup === 'warn' ? 'fas fa-exclamation' : 'fas fa-cloud-arrow-up'"></i>
+            <i :class="statusBackup === 'ok' ? 'fas fa-check' : 'fas fa-exclamation'"></i>
           </div>
           <div class="aj-row-txt">
-            <strong class="aj-resumo-titulo" v-if="statusBackup === 'ok'">Tudo certo com o seu backup</strong>
-            <strong class="aj-resumo-titulo" v-else-if="statusBackup === 'warn'">Seu backup está desatualizado</strong>
-            <strong class="aj-resumo-titulo" v-else>Seus dados ainda não estão no Drive</strong>
-            <span class="aj-row-sub" v-if="statusBackup === 'warn'">{{ s.alertaBackup.msg }}</span>
-            <span class="aj-row-sub" v-else-if="s.googleDriveConfigured && s.infoBackupDrive">Última cópia no Drive: {{ dataHoraBR(s.infoBackupDrive.modifiedTime) }}</span>
-            <span class="aj-row-sub" v-else-if="s.googleDriveConfigured">Ainda não há cópia no Drive.</span>
-            <span class="aj-row-sub" v-else>Conecte o Google Drive para ter uma cópia automática.</span>
+            <strong class="aj-resumo-titulo">{{ s.segurancaDados.titulo }}</strong>
+            <span class="aj-row-sub">{{ s.segurancaDados.msg }}</span>
           </div>
         </div>
 
@@ -447,7 +442,10 @@
             <h4 class="aj-grupo-titulo">Onde guardar suas cópias</h4>
           </div>
 
-          <!-- Google Drive -->
+          <SyncServidorPiloto permitir-criar-usuarios />
+
+          <!-- Google Drive: cópia opcional -->
+
           <article class="aj-card">
             <div class="aj-row">
               <div class="aj-tile" :class="{ 'aj-tile--on': s.googleDriveConfigured }"><i class="fab fa-google-drive"></i></div>
@@ -455,7 +453,7 @@
                 <div class="aj-row-cabeca">
                   <div class="aj-row-titulo">Google Drive</div>
                   <span v-if="s.googleDriveConfigured" class="aj-pill aj-pill--ok"><i class="fas fa-circle-check"></i> Conectado</span>
-                  <span v-else class="aj-pill aj-pill--rec">Recomendado</span>
+                  <span v-else class="aj-pill">Opcional</span>
                 </div>
                 <template v-if="s.googleDriveConfigured">
                   <div v-if="s.contaGoogle" class="aj-row-sub aj-row-sub--forte">{{ s.contaGoogle.nome || s.contaGoogle.email }}</div>
@@ -467,8 +465,8 @@
             </div>
 
             <div v-if="!s.googleDriveConfigured" class="aj-acoes">
-              <button class="btn btn-primary" @click="s.conectarGoogleDrive">
-                <i class="fab fa-google"></i> Conectar ao Google Drive
+              <button class="btn btn-secondary" @click="s.conectarGoogleDrive">
+                <i class="fab fa-google"></i> Conectar cópia no Google Drive
               </button>
             </div>
 
@@ -519,9 +517,8 @@
             </template>
           </article>
 
-          <SyncServidorPiloto permitir-criar-usuarios />
 
-          <!-- Outras formas: recolhidas, o Drive é o principal -->
+          <!-- Outras formas de cópia de reserva -->
           <details class="aj-card aj-colapso">
             <summary class="aj-row">
               <div class="aj-tile"><i class="fas fa-box-archive"></i></div>
@@ -1135,8 +1132,8 @@ onMounted(async () => {
   await carregarPrefsEtiquetas()
   atualizarResumoImpressao()
 })
-// Estado geral do backup: 'ok' (Drive ligado e em dia), 'warn' (Drive ligado com alerta) ou 'off'
-const statusBackup = computed(() => !s.googleDriveConfigured ? 'off' : (s.alertaBackup ? 'warn' : 'ok'))
+// Estado geral: regra única servidor-primeiro (modules/alertaBackup.js)
+const statusBackup = computed(() => s.segurancaDados?.nivel === 'aviso' ? 'warn' : 'ok')
 
 async function confirmarRestaurarSnapshotSeguranca(snap) {
   // A escolha (manter a Caderneta atual ou trocar tudo pela cópia, com as
