@@ -4,6 +4,14 @@ O que mudou em cada entrega, da mais recente para a mais antiga.
 Formato: data, título curto e o que o usuário percebe (detalhe técnico
 só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
+## 2027-01-02
+
+- **Listas sem moldura dupla e selo sob o nome.** Receitas e Estoque
+  perderam o cartão em volta da lista — cada linha já é um cartão,
+  então a moldura só apertava. Na Inteligência › Clientes, o selo
+  ("Bom pagador · histórico curto") saiu da direita e foi para baixo
+  do nome: à direita fica só o valor, e o nome não espreme mais.
+
 ## 2027-01-01
 
 - **Editar cardápio dentro do bloco Cardápio do Painel.** O atalho

@@ -125,11 +125,13 @@
               <span class="gn-cli-nome">{{ c.nome }}<small v-if="c.loja"> · {{ c.loja }}</small></span>
               <span class="gn-cli-linha">{{ linhaCliente(c) }}</span>
               <span v-if="c.obs" class="gn-cli-obs"><i class="fas fa-note-sticky"></i> {{ c.obs }}</span>
-            </span>
-            <span class="gn-cli-dir">
+              <!-- Selo longo mora na coluna do texto, sob o nome: nunca
+                   rouba largura da linha nem espreme o nome em 360px. -->
               <span v-if="c.inativo" class="gn-badge st-inativo">Inativa · {{ ROTULO_MOTIVO_INATIVO[c.motivoInativo] || 'Outro' }}</span>
               <span v-else class="gn-badge" :class="'st-' + c.status">{{ c.rotuloStatus || ROTULO_STATUS[c.status] }}</span>
-              <b v-if="c.saldoAberto > 0" :class="{ red: c.saldoAtrasado > 0 }">{{ R$(c.saldoAberto) }}</b>
+            </span>
+            <span v-if="c.saldoAberto > 0" class="gn-cli-dir">
+              <b :class="{ red: c.saldoAtrasado > 0 }">{{ R$(c.saldoAberto) }}</b>
             </span>
           </button>
           <button v-if="filtroCliente === 'sumiram'" type="button" class="gn-cli-inativar" @click="abrirCliente(c, { marcarInativa: true })">
@@ -701,22 +703,23 @@ function executarAcao(a) {
 .gn-cli-wrap { display: flex; flex-direction: column; gap: 6px; }
 .gn-cli-inativar { min-height: 44px; padding: 9px 13px; border: 1px dashed var(--border); border-radius: var(--r-full); background: transparent; color: var(--muted); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; overflow-wrap: break-word; }
 .gn-badge.st-inativo { background: var(--cream-deep); color: var(--muted); }
-.gn-cli { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; text-align: left; padding: 11px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  cursor: pointer; font-family: var(--font); }
+.gn-cli { display: flex; align-items: center; gap: 8px 12px; width: 100%; text-align: left; padding: 11px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  cursor: pointer; font-family: var(--font); }
 .gn-cli:active { background: var(--cream); }
 .gn-avatar { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-md); background: var(--cream-deep); color: var(--brown-dark); }
 .gn-avatar.grande { width: 52px; height: 52px; font-size: var(--fs-xl); }
 .gn-avatar.st-bom { background: var(--green-bg); color: var(--green); }
 .gn-avatar.st-atencao { background: var(--orange-bg); color: var(--orange); }
 .gn-avatar.st-problema { background: var(--red-soft); color: var(--red); }
-.gn-cli-info { flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.gn-cli-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); overflow-wrap: break-word; }
+.gn-cli-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gn-cli-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .gn-cli-nome small { font-weight: 600; color: var(--muted); }
 .gn-cli-linha { font-size: var(--fs-sm); color: var(--muted); overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .gn-cli-obs { font-size: var(--fs-sm); color: var(--brown-mid); overflow-wrap: break-word; }
 .gn-cli-obs i { font-size: var(--fs-sm); margin-right: 3px; color: var(--gold-dark); }
-.gn-cli-dir { flex: 0 1 auto; margin-left: auto; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+/* À direita só o valor, que é curto: pode ficar na linha sem espremer. */
+.gn-cli-dir { flex-shrink: 0; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .gn-cli-dir b { font-family: var(--mono); font-size: var(--fs-md); color: var(--brown-dark); }
-.gn-badge { max-width: 100%; padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; text-align: center; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; background: var(--cream-deep); color: var(--brown-mid); }
+.gn-badge { align-self: flex-start; max-width: 100%; padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; text-align: center; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; background: var(--cream-deep); color: var(--brown-mid); }
 .gn-badge.st-bom { background: var(--green-bg); color: var(--green); }
 .gn-badge.st-atencao { background: var(--orange-bg); color: var(--orange); }
 .gn-badge.st-problema { background: var(--red-soft); color: var(--red); }

@@ -1,10 +1,11 @@
 // Listas quebrando texto (captura Inteligência/Clientes 01/01/2027):
 // selo à direita com flex-shrink:0 roubava a largura e a coluna de
 // texto (min-width:0) partia a palavra no meio ("Dani/ele").
-// Padrão do app inteiro: coluna de texto com largura mínima garantida
-// (flex-basis) + linha que quebra (flex-wrap) — selo/valor desce de
-// linha quando não cabe ao lado em 360px, nome quebra só entre
-// palavras e nada corta com reticências.
+// Padrão do app inteiro: selo longo nunca rouba largura do nome —
+// ou desce de linha (coluna de texto com flex-basis mínimo + linha
+// que quebra), ou mora sob o nome na coluna do texto (Clientes da
+// Inteligência, onde à direita vai só o valor curto). Nome quebra só
+// entre palavras e nada corta com reticências.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -16,13 +17,17 @@ const regra = (t, sel) => {
   return m[0]
 }
 
-test('Inteligência/Clientes: selo desce, nome não espreme', () => {
+test('Inteligência/Clientes: selo sob o nome, valor ao lado, nome não espreme', () => {
   const gn = ler('src/components/GuiaNegocio.vue')
-  assert.match(regra(gn, 'gn-cli'), /flex-wrap: wrap/)
-  assert.match(regra(gn, 'gn-cli-info'), /flex: 1 1 130px/)
-  assert.match(regra(gn, 'gn-cli-dir'), /flex: 0 1 auto; margin-left: auto/)
-  assert.doesNotMatch(regra(gn, 'gn-cli-dir'), /flex-shrink: 0/)
+  // Selo (longo) mora na coluna do texto; à direita vai só o valor,
+  // que é curto — a linha não precisa quebrar nem espremer o nome.
+  assert.doesNotMatch(regra(gn, 'gn-cli'), /flex-wrap: wrap/)
+  assert.match(regra(gn, 'gn-cli-info'), /flex: 1 1 0; min-width: 0/)
+  assert.match(regra(gn, 'gn-cli-nome'), /word-break: normal; hyphens: none/)
+  const dir = gn.slice(gn.indexOf('class="gn-cli-dir"'))
+  assert.doesNotMatch(dir.slice(0, dir.indexOf('</button>')), /gn-badge/)
   const badge = regra(gn, 'gn-badge')
+  assert.match(badge, /align-self: flex-start/)
   assert.match(badge, /white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none/)
   assert.doesNotMatch(badge, /nowrap|ellipsis/)
   // irmãs da mesma tela
@@ -82,4 +87,16 @@ test('Caderneta/consulta: nome inteiro, sem ellipsis, valor desce', () => {
     assert.match(regra(t, 'cad-cli-valor'), /margin-left: auto/, arquivo)
     assert.match(regra(t, 'vc-linha-txt'), /flex: 1 1 140px/, arquivo)
   }
+})
+
+test('lista em cartão sem moldura dupla; LinhaLista mantém selo que desce', () => {
+  const main = ler('src/assets/main.css')
+  // Cada linha já é cartão (SwipeRow): a seção só dá a margem da tela.
+  assert.match(main, /\.lista-cartao\{margin:var\(--margem-tela\)\}/)
+  assert.match(main, /\.tab-content\.lista-cartao \.swipe-wrap\{margin:0 0 8px\}/)
+  assert.doesNotMatch(main, /\.lista-cartao\{[^}]*border/)
+  // O slot direito da LinhaLista é genérico (valor ou selo): não pode
+  // virar nowrap/flex-shrink:0, senão selo longo volta a espremer.
+  const ll = ler('src/components/ui/LinhaLista.vue')
+  assert.doesNotMatch(ll, /flex-wrap: nowrap|\.row-info \{ flex: 1 1 0|\.row-right \{ flex-shrink: 0/)
 })

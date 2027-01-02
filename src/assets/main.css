@@ -757,14 +757,20 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
    MORNING FOLD — composição única em todas as telas
    Cabeçalho SaaS limpo (regra no topo deste arquivo, .tab-hdr):
    título sans sem logo/contexto/ícone; serifada só Painel e fichas.
-   Lista: um cartão branco, linhas densas com divisória, valor à direita.
+   Lista: cada linha é um cartão (SwipeRow/LinhaLista), valor à direita.
    Cartão plano de borda fina; sombra só em elemento flutuante.
 ================================================================ */
 
 /* Lista densa do protótipo: nome 1 linha, detalhe 1 linha, valor à direita */
 :root:root .list-row { min-height: 62px; padding: 9px 14px; gap: 11px; }
-/* Lista em cartão: margem simétrica de 16px nos quatro lados */
-.lista-cartao{margin:var(--margem-tela);padding:8px 0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+/* Lista em cartão: sem moldura em volta — cada linha (SwipeRow) já é
+   um cartão com borda/raio próprios; a seção só dá a margem da tela.
+   O respiro entre linhas é o margin-bottom do swipe-wrap, zerado na
+   última pra margem de baixo igualar a de cima. */
+.lista-cartao{margin:var(--margem-tela)}
+.tab-content.lista-cartao .swipe-wrap{margin:0 0 8px}
+.tab-content.lista-cartao>.swipe-wrap:last-child{margin-bottom:0}
+.tab-content.lista-cartao>.estado-vazio--cartao{margin:0}
 :root:root .list-row:active { background: var(--cream); }
 :root:root .row-name { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); }
 :root:root .row-sub { font-size: var(--fs-sm); margin-top: 1px; }
