@@ -10,7 +10,7 @@ do resto do sistema — sem copiar hex de outra tela.
 | `src/assets/tokens.css` | **Fonte única** de cor, fonte, tamanho, espaçamento, raio, sombra, movimento e camadas (variáveis `--*`). |
 | `src/assets/main.css` | Base, shell e componentes globais reusados: `.btn`, `.chip`, `.input`, `.badge`, `.list-row`, `.app-empty`, `.cad-empty`, `.c-green`… |
 | `<style scoped>` da tela/componente | Só o que é exclusivo daquela tela, sempre usando tokens. |
-| `src/assets/cardapio-publico.css` | Estilo **único** do cardápio do cliente (standalone): layout clássico + tokens espelhando `tokens.css` (asset `v12`, o único). Página antiga já publicada é reescrita pra esse asset ao servir (ver `functions/_lib/servir.js`); os estáticos de reserva já foram regenerados no gerador atual. Não há camada de compatibilidade. |
+| `src/assets/cardapio-publico.css` | Estilo **único** do cardápio do cliente (standalone): layout clássico + tokens espelhando `tokens.css` (asset `v13`, o único). Página antiga já publicada é reescrita pra esse asset ao servir (ver `functions/_lib/servir.js`); os estáticos de reserva já foram regenerados no gerador atual. Não há camada de compatibilidade. |
 
 ## Regras
 
