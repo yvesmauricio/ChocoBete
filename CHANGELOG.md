@@ -6,6 +6,12 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Importar extrato em PDF sem depender de internet.** O leitor de
+  PDF da importação (pdf.js) agora vem empacotado no app, na versão
+  instalada e com o worker junto no cache offline — antes carregava
+  uma versão antiga de um CDN e nem abria sem conexão. Com isso, não
+  sobrou nenhum script de CDN no app.
+
 - **PDF do cardápio sem depender de internet.** O gerador de PDF
   (jsPDF) e o de imagem (html2canvas) agora vêm empacotados no app,
   na versão instalada — antes o PDF carregava uma versão antiga de

@@ -22,9 +22,9 @@
 // App PWA (/ e /index.html). É a rota mais larga porque o app fala com
 // vários serviços; cada origem tem um dono no código:
 // - script-src accounts.google.com: Google Identity Services do backup
-//   no Drive (src/services/googleDriveBackup.js carrega gsi/client);
-//   cdnjs.cloudflare.com: só o pdf.js (pdfService) sob demanda —
-//   jsPDF/html2canvas vêm empacotados no build (useCardapio).
+//   no Drive (src/services/googleDriveBackup.js carrega gsi/client).
+//   Nenhum script de CDN: pdf.js (pdfService), jsPDF e html2canvas
+//   (useCardapio) vêm empacotados no build.
 // - 'unsafe-inline' (script): onload da fonte no index.html e, principalmente,
 //   o cardápio do balcão roda num <iframe srcdoc> que HERDA a CSP do
 //   app — ele tem <script> inline e onclick inline.
@@ -38,17 +38,18 @@
 // - connect-src: www.googleapis.com = Drive; accounts.google.com =
 //   renovação de token do GIS; publicação é só no próprio servidor (D1);
 //   data:/blob: = fetch(dataUrl) ao comprimir foto.
-// - worker-src cdnjs: worker do pdf.js; blob: = worker empacotado.
+// - worker-src 'self': worker do pdf.js empacotado; blob: = worker
+//   gerado em runtime.
 // - frame-src accounts.google.com: iframe invisível do GIS;
 //   'self': iframe srcdoc do balcão.
 export const CSP_APP = [
   "default-src 'none'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://cdnjs.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https://chocobete.pages.dev",
   "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self' data: blob: https://chocobete.pages.dev https://www.googleapis.com https://accounts.google.com",
-  "worker-src 'self' blob: https://cdnjs.cloudflare.com",
+  "worker-src 'self' blob:",
   "frame-src 'self' https://accounts.google.com",
   "manifest-src 'self'",
   "media-src 'self' blob:",
@@ -60,12 +61,12 @@ export const CSP_APP = [
 
 // Service worker (/sw.js): a CSP da resposta do sw.js governa o próprio
 // SW, inclusive os fetch() de runtime caching do Workbox (fontes do
-// Google e Font Awesome do cdnjs). Sem connect-src próprio, o cache
-// offline dessas origens quebraria mesmo com a página liberada.
+// Google). Sem connect-src próprio, o cache offline dessas origens
+// quebraria mesmo com a página liberada.
 export const CSP_SW = [
   "default-src 'none'",
   "script-src 'self'",
-  "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com",
+  "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",

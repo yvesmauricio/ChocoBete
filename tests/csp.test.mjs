@@ -62,11 +62,11 @@ test('toda CSP fecha o básico: default/object none, base, form e frame-ancestor
   }
 })
 
-test('app: origens reais liberadas (Drive/GIS, cdnjs, fontes, fotos)', () => {
+test('app: origens reais liberadas (Drive/GIS, fontes, fotos; sem CDN)', () => {
   const d = diretivas(CSP_APP)
-  for (const origem of ['https://accounts.google.com', 'https://cdnjs.cloudflare.com']) {
-    assert.ok(d['script-src'].includes(origem), `script-src sem ${origem}`)
-  }
+  assert.ok(d['script-src'].includes('https://accounts.google.com'), 'script-src sem GIS')
+  // pdf.js/jsPDF/html2canvas empacotados: nenhum script/worker de CDN.
+  assert.ok(!CSP_APP.includes('cdnjs.cloudflare.com'), 'CSP do app não libera mais cdnjs')
   // unsafe-eval/inline são dívida conhecida (QR via new Function, balcão
   // srcdoc) — se um dia saírem, este teste deve ser atualizado junto.
   assert.ok(d['script-src'].includes("'unsafe-eval'"))
@@ -85,11 +85,12 @@ test('app: origens reais liberadas (Drive/GIS, cdnjs, fontes, fotos)', () => {
   assert.ok(!CSP_APP.includes('*') && !CSP_APP.includes('https:;') && !CSP_APP.endsWith('https:'))
 })
 
-test('SW: connect-src cobre o runtime caching (fontes + cdnjs)', () => {
+test('SW: connect-src cobre o runtime caching (fontes; sem cdnjs)', () => {
   const d = diretivas(CSP_SW)
-  for (const origem of ["'self'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://cdnjs.cloudflare.com']) {
+  for (const origem of ["'self'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com']) {
     assert.ok(d['connect-src'].includes(origem), `connect-src do SW sem ${origem}`)
   }
+  assert.ok(!CSP_SW.includes('cdnjs.cloudflare.com'), 'CSP do SW não libera mais cdnjs')
 })
 
 test('páginas públicas: sem eval, sem origem externa além das fontes', () => {

@@ -150,7 +150,10 @@ export default defineConfig({
         skipWaiting: false,
         clientsClaim: false,
 
-        globPatterns: ['**/*.{js,css,ico,png,svg,woff,woff2}'],
+        // mjs entra por causa do worker do pdf.js empacotado
+        // (pdf.worker.min-*.mjs): sem ele no precache, importar
+        // extrato em PDF offline quebraria na hora de ler o arquivo.
+        globPatterns: ['**/*.{js,mjs,css,ico,png,svg,woff,woff2}'],
 
         runtimeCaching: [
           {
@@ -189,20 +192,6 @@ export default defineConfig({
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'pages'
-            }
-          },
-          {
-            urlPattern: /^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'font-awesome-assets',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365
-              },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
             }
           },
           {
