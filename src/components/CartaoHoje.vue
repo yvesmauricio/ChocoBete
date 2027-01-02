@@ -1,9 +1,9 @@
 <template>
   <button type="button" class="hoje" :class="{ 'hoje--tile': compacto }" @click="$emit('abrir')">
-    <span class="hoje-ico"><i class="fas fa-store" aria-hidden="true"></i></span>
+    <span class="hoje-ico"><i :class="icone" aria-hidden="true"></i></span>
     <span class="hoje-txt">
-      <strong>O que tenho hoje</strong>
-      <small>{{ resumo }}</small>
+      <strong>{{ titulo }}</strong>
+      <small>{{ texto || resumo }}</small>
     </span>
     <i class="fas fa-chevron-right hoje-seta"></i>
   </button>
@@ -14,11 +14,19 @@ import { ref, computed, onMounted, onActivated } from 'vue'
 import { useStore } from '../store.js'
 import { carregarConfigCardapio, montarItensCardapio } from '../composables/useCardapio.js'
 
-defineProps({ compacto: { type: Boolean, default: false } }) // true = bloco quadrado, para ficar lado a lado com outro
+const props = defineProps({
+  compacto: { type: Boolean, default: false }, // true = bloco quadrado, para ficar lado a lado com outro
+  // Sem estas props é o "O que tenho hoje"; com elas, a mesma linha serve a outra ação.
+  titulo: { type: String, default: 'O que tenho hoje' },
+  texto: { type: String, default: '' },
+  icone: { type: String, default: 'fas fa-store' },
+})
 defineEmits(['abrir'])
 const s = useStore()
 const config = ref(null)
-const carregar = async () => { config.value = await carregarConfigCardapio('diaadia') }
+// Linha reaproveitada com texto próprio (Editar cardápio) não carrega
+// a config do dia a dia: o resumo nem aparece.
+const carregar = async () => { if (!props.texto) config.value = await carregarConfigCardapio('diaadia') }
 onMounted(carregar)
 onActivated(carregar)
 
@@ -31,11 +39,11 @@ const resumo = computed(() => {
 </script>
 
 <style scoped>
-/* Atalho para o cardápio do dia a dia: faixa tintada de vinho, destaque suave da tela. */
+/* Linha de ação do cardápio: ícone, título, resumo e seta. */
 .hoje { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px 10px 12px; text-align: left; font-family: var(--font); cursor: pointer; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface); transition: background var(--t), transform var(--t); }
 .hoje:active { background: var(--accent-soft); transform: scale(.99); }
 .hoje:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.hoje-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xl); }
+.hoje-ico { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xl); }
 .hoje-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hoje-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .hoje-txt small { color: var(--accent); font-size: var(--fs-sm); font-weight: 700; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }

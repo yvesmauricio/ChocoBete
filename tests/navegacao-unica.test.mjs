@@ -139,7 +139,7 @@ test('destinos simples: chamador tipado + consumo na 1ª montagem e nas seguinte
 
 test('Cardápio: chamadores por modo, nos dois perfis', () => {
   // Admin/Painel: editar, hoje, FAB novo pedido; Receitas: publicar
-  assert.ok(ler('src/components/painel/PainelDia.vue')
+  assert.ok(ler('src/views/TabPainel.vue')
     .includes("s.navegar('cardapio', { modo: 'edicao', origem: 'painel' })"))
   assert.ok(ler('src/components/painel/PainelDia.vue')
     .includes("s.navegar('cardapio', { modo: 'novo-pedido', origem: 'painel' })"))

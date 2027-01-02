@@ -11,14 +11,16 @@ const link = ler('src/components/painel/PainelLinkCardapio.vue')
 const cardapio = ler('src/views/TabCardapio.vue')
 const app = ler('src/App.vue')
 
-test('atalho no Painel, junto ao atalho de perfil, só com módulo cardápio', () => {
-  assert.match(painelDia, /v-if="verCardapio"[^>]*class="dia-perfil dia-editar-cardapio" @click="abrirEdicaoCardapio"/)
-  assert.match(painelDia, /<strong>Editar cardápio<\/strong>/)
-  assert.match(painelDia, /const verCardapio = computed\(\(\) => itemVisivel\('cardapio', props\.modulos\)\)/)
-  // mesmo padrão visual do atalho de perfil (classe compartilhada)
-  assert.ok(painelDia.indexOf('dia-editar-cardapio') < painelDia.indexOf('atalhoPerfil.acao()'),
-    'atalho fica junto (antes) do atalho de perfil')
-  const abrir = painelDia.slice(painelDia.indexOf('function abrirEdicaoCardapio()'))
+test('Editar cardápio fica no bloco Cardápio, só com o módulo', () => {
+  const painel = ler('src/views/TabPainel.vue')
+  const bloco = painel.slice(painel.indexOf('class="pn-cardapio"'), painel.indexOf('<PainelLinkCardapio'))
+  assert.match(painel, /v-if="props\.modulos\.includes\('cardapio'\)" class="pn-cardapio"/)
+  assert.match(bloco, /titulo="Editar cardápio"[^>]*@abrir="abrirEdicaoCardapio"/)
+  assert.doesNotMatch(painelDia, /Editar cardápio/)
+  // um caminho só: sem o botão duplicado do estado sem publicação
+  assert.doesNotMatch(link, /Montar meu cardápio|modo: 'edicao'/)
+  assert.equal(painel.split('titulo="Editar cardápio"').length - 1, 1)
+  const abrir = painel.slice(painel.indexOf('function abrirEdicaoCardapio()'))
   assert.match(abrir, /s\.navegar\('cardapio', \{ modo: 'edicao', origem: 'painel' \}\)/)
 })
 

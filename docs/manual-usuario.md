@@ -327,10 +327,9 @@ procurar:
 
 Toque num cartão para ir direto à tela daquele assunto — **Pedidos
 em aberto** abre a lista de pedidos. O botão flutuante **+**
-(Novo pedido), no canto da tela, começa um pedido manual. O atalho
-**Editar cardápio** abre direto a edição do cardápio (itens, preços
-e fotos), sem passar pela tela cheia de balcão; voltar retorna ao
-**Painel**.
+(Novo pedido), no canto da tela, começa um pedido manual. No bloco **Cardápio** do Painel, **Editar cardápio** abre direto a
+edição (itens, preços e fotos), sem passar pela tela cheia de
+balcão; voltar retorna ao **Painel**.
 
 ### Pedidos e encomendas
 

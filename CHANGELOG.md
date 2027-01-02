@@ -6,6 +6,14 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Editar cardápio dentro do bloco Cardápio do Painel.** O atalho
+  saiu da grade de ações e virou linha do bloco **Cardápio**, junto
+  de **O que tenho hoje** e do link digital — um caminho só, inclusive
+  antes da primeira publicação (o botão duplicado **Montar meu
+  cardápio** saiu). As ações principais ficaram **Compras** e
+  **Vendas da Bete**, mais baixas, e **Pedidos em aberto** zerado
+  não aparece mais em verde.
+
 - **Importar extrato em PDF sem depender de internet.** O leitor de
   PDF da importação (pdf.js) agora vem empacotado no app, na versão
   instalada e com o worker junto no cache offline — antes carregava

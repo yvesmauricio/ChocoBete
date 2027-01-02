@@ -21,12 +21,9 @@
       <span class="lk-ico"><i class="fas fa-utensils" aria-hidden="true"></i></span>
       <div class="lk-txt">
         <strong id="lk-tit">Publique seu cardápio</strong>
-        <small class="lk-sub">Seu link para enviar aos clientes aparece aqui depois da primeira publicação.</small>
+        <small class="lk-sub">Monte e publique em Editar cardápio, logo acima. Seu link para enviar aos clientes aparece aqui depois da primeira publicação.</small>
       </div>
     </div>
-    <button type="button" class="lk-btn lk-principal lk-btn--largo" @click="abrirCardapio">
-      <i class="fas fa-pen" aria-hidden="true"></i> Montar meu cardápio
-    </button>
   </section>
 </template>
 
@@ -41,10 +38,6 @@ const carregado = ref(false)
 const carregar = async () => { url.value = await obterLinkCardapio(); carregado.value = true }
 onMounted(carregar)
 onActivated(carregar)
-
-function abrirCardapio() {
-  s.navegar('cardapio', { modo: 'edicao', origem: 'painel' })
-}
 
 const urlCurta = computed(() => url.value.replace(/^https?:\/\//, ''))
 
@@ -69,12 +62,11 @@ async function enviar() {
 <style scoped>
 .lk { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
 .lk-topo { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.lk-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xl); }
+.lk-ico { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xl); }
 .lk-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lk-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .lk-url { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); line-height: 1.4; }
-.lk-btn--largo { width: 100%; }
 .lk-acoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .lk-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px;

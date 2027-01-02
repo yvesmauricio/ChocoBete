@@ -21,7 +21,7 @@
       <button v-if="verPedidos" type="button" class="dia-kpi" @click="s.setTab('pedidos')">
         <small>Pedidos em aberto</small>
         <strong>{{ reais(totalAberto) }}</strong>
-        <span>{{ abertos.length }} {{ abertos.length === 1 ? 'pedido' : 'pedidos' }}<template v-if="prePedidos.length"> · {{ prePedidos.length }} {{ prePedidos.length === 1 ? 'pré-pedido' : 'pré-pedidos' }} pra confirmar</template></span>
+        <span :class="{ neutro: !abertos.length }">{{ abertos.length }} {{ abertos.length === 1 ? 'pedido' : 'pedidos' }}<template v-if="prePedidos.length"> · {{ prePedidos.length }} {{ prePedidos.length === 1 ? 'pré-pedido' : 'pré-pedidos' }} pra confirmar</template></span>
       </button>
       <button v-if="verFiado" type="button" class="dia-kpi" @click="abrirAReceber">
         <small>A receber</small>
@@ -31,18 +31,12 @@
     </div>
 
 
-    <!-- Ações principais em grade compacta: três atalhos lado a lado,
+    <!-- Ações principais em grade compacta: atalhos lado a lado,
          sem três cartões largos repetindo subtítulo óbvio. -->
-    <nav v-if="verCompras || verCardapio || atalhoPerfil" class="dia-acoes" aria-label="Ações principais">
+    <nav v-if="verCompras || atalhoPerfil" class="dia-acoes" aria-label="Ações principais">
       <button v-if="verCompras" type="button" class="dia-perfil dia-acao-compras" @click="emit('abrir-compras')">
         <span class="dia-perfil-ico"><i class="fas fa-cart-shopping" aria-hidden="true"></i></span>
         <span class="dia-perfil-txt"><strong>Compras</strong></span>
-      </button>
-      <!-- Atalho direto pra edição do Cardápio (só Admin): pula a tela
-           cheia/balcão. É o ÚNICO caminho de editar a partir do Painel. -->
-      <button v-if="verCardapio" type="button" class="dia-perfil dia-editar-cardapio" @click="abrirEdicaoCardapio">
-        <span class="dia-perfil-ico"><i class="fas fa-pen" aria-hidden="true"></i></span>
-        <span class="dia-perfil-txt"><strong>Editar cardápio</strong></span>
       </button>
       <!-- Vendas da Bete (consulta) no aparelho Admin. -->
       <button v-if="atalhoPerfil" type="button" class="dia-perfil" @click="atalhoPerfil.acao()">
@@ -73,13 +67,6 @@ const unregisterFab = inject('unregisterFab', null)
 const verPedidos = computed(() => itemVisivel('pedidos', props.modulos))
 const verCompras = computed(() => itemVisivel('insumos', props.modulos))
 const verFiado = computed(() => itemVisivel('clientes', props.modulos))
-const verCardapio = computed(() => itemVisivel('cardapio', props.modulos))
-// Edição direto do Painel: modo 'edicao' faz o Cardápio abrir na edição
-// (não no balcão) e é consumido lá; voltar retorna ao Painel pelo
-// histórico (navegar empilha 'painel' ao sair dele).
-function abrirEdicaoCardapio() {
-  s.navegar('cardapio', { modo: 'edicao', origem: 'painel' })
-}
 // "A receber" é cobrança: abre Cobranças da Caderneta (consulta no
 // Admin), não o cadastro de clientes.
 function abrirAReceber() {
@@ -166,18 +153,20 @@ const reais = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency
 .dia-kpi small { display: block; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); overflow-wrap: break-word; }
 .dia-kpi strong { display: block; margin-top: 2px; font: 400 var(--fs-6xl)/1.12 var(--font-display); color: var(--ink); font-synthesis: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dia-kpi span { display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 700; color: var(--green); overflow-wrap: break-word; }
+.dia-kpi span.neutro { color: var(--muted); }
 .dia-kpi span.alerta { color: var(--orange); }
 
 /* Grade de ações: ícone + nome, alvo grande, sem subtítulo redundante. */
 .dia-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
 .dia-perfil {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 88px;
-  padding: 14px; border: 1px solid var(--border); border-radius: var(--r-xl);
+  display: flex; align-items: center; gap: 10px; min-height: 60px;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-xl);
   background: var(--surface); text-align: left; font-family: var(--font); cursor: pointer;
   transition: background var(--t), transform var(--t);
 }
 .dia-perfil:active { background: var(--cream); transform: scale(.99); }
 .dia-perfil:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.dia-perfil-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-lg); }
+.dia-perfil-ico { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-lg); }
+.dia-perfil-txt { flex: 1 1 auto; min-width: 0; }
 .dia-perfil-txt strong { font-size: var(--fs-md); font-weight: 800; line-height: 1.25; color: var(--ink); overflow-wrap: break-word; }
 </style>

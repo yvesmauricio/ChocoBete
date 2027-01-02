@@ -18,10 +18,12 @@
         <!-- 2. O que pede ação agora (some quando não há pendência) -->
         <PainelAtencao :modulos="props.modulos" />
 
-        <!-- 3. Cardápio num bloco só: o que há hoje + link digital.
-             Editar já está nas ações principais, sem repetir aqui. -->
+        <!-- 3. Cardápio num bloco só: o que há hoje, editar e link digital.
+             Este é o único caminho de editar a partir do Painel. -->
         <section v-if="props.modulos.includes('cardapio')" class="pn-cardapio" aria-label="Cardápio">
+          <h3 class="pn-secao">Cardápio</h3>
           <CartaoHoje @abrir="abrirCartaoHoje" />
+          <CartaoHoje class="pn-editar-cardapio" titulo="Editar cardápio" texto="Sabores, preços e fotos" icone="fas fa-pen" @abrir="abrirEdicaoCardapio" />
           <PainelLinkCardapio />
         </section>
       </div>
@@ -271,6 +273,10 @@ const s = useStore()
 
 // "O que tenho hoje": abre o Cardápio (dia a dia) já na tela de marcar o que há para vender.
 // Ao fechar, o Cardápio devolve a pessoa para o Painel (ver TabCardapio › fecharHoje).
+// Edição direta (não o balcão); voltar retorna ao Painel.
+function abrirEdicaoCardapio() {
+  s.navegar('cardapio', { modo: 'edicao', origem: 'painel' })
+}
 function abrirCartaoHoje() {
   s.navegar('cardapio', { modo: 'hoje', origem: 'painel' })
 }
@@ -709,10 +715,12 @@ function desmarcarTodos() { listaCompras.value.forEach(i => { i.checked = false 
 /* ════════════ Painel › Resumo ════════════ */
 .painel-content { padding: 0 0 calc(var(--fab-size) + 88px); display: flex; flex-direction: column; }
 .pn-corpo { display: flex; flex-direction: column; gap: 20px; padding: 14px 16px 0; }
-/* Hoje + link dividem o mesmo cartão; o FAB nunca cobre os botões
+/* Hoje, editar e link dividem o mesmo cartão; o FAB nunca cobre os botões
    porque o respiro inferior passa da altura dele + navegação. */
 .pn-cardapio { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; box-shadow: var(--shadow-sm); }
+.pn-cardapio .pn-secao { padding: 14px 14px 4px; }
 .pn-cardapio :deep(.hoje) { border: 0; border-radius: 0; background: transparent; }
+.pn-cardapio :deep(.pn-editar-cardapio) { border-top: 1px solid var(--border); }
 .pn-cardapio :deep(.lk) { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; padding: 14px; }
 
 /* ════════════ Painel › Compras ════════════ */
