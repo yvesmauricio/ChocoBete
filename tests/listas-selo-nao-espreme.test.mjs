@@ -93,7 +93,7 @@ test('lista em cartão sem moldura dupla; LinhaLista mantém selo que desce', ()
   const main = ler('src/assets/main.css')
   // Cada linha já é cartão (SwipeRow): a seção só dá a margem da tela.
   assert.match(main, /\.lista-cartao\{margin:var\(--margem-tela\)\}/)
-  assert.match(main, /\.tab-content\.lista-cartao \.swipe-wrap\{margin:0 0 8px\}/)
+  assert.match(main, /\.tab-content\.lista-cartao \.swipe-wrap\{margin:0 0 10px\}/)
   assert.doesNotMatch(main, /\.lista-cartao\{[^}]*border/)
   // O slot direito da LinhaLista é genérico (valor ou selo): não pode
   // virar nowrap/flex-shrink:0, senão selo longo volta a espremer.

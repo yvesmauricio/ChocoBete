@@ -127,7 +127,7 @@ test('Cardápio lê a pendência da store (sem ref local duplicado) e publicar l
   assert.match(cardapio, /linkStatus === 'pronto' && !alteracoesPendentes \? 'Publicado' : 'Publicar'/)
 })
 
-test('FAB Publicar de Receitas mostra a pendência global', () => {
-  assert.match(receitasVue, /'rec-fab-publicar--pendente': s\.publicacaoPendente/)
+test('Rodapé Publicar de Receitas mostra a pendência global', () => {
+  assert.match(receitasVue, /pendente: s\.publicacaoPendente/)
   assert.match(receitasVue, /há alterações não publicadas/)
 })

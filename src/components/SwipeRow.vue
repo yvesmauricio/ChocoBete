@@ -6,7 +6,7 @@
     o mesmo padrão das opções de ingrediente em Receitas. Os botões continuam
     sendo declarados pelas telas no slot `actions`, sem mudança de API.
   -->
-  <div class="swipe-wrap">
+  <div class="swipe-wrap" :class="{ 'swipe-wrap--cartao': variante === 'cartao' }">
     <div class="swipe-content">
       <slot />
       <button
@@ -47,6 +47,8 @@ const props = defineProps({
   rowId:  { type: String, required: true },
   // Título da folha de ações (nome do item da linha)
   titulo: { type: String, default: '' },
+  // 'cartao' (LinhaLista variante cartão): raio/sombra do mockup.
+  variante: { type: String, default: 'padrao', validator: v => ['padrao', 'cartao'].includes(v) },
   // Legado do swipe: não é mais usado, mantido para não quebrar quem ainda passa.
   width:  { type: Number, default: 0 }
 })
@@ -100,6 +102,11 @@ onBeforeUnmount(() => {
 .swipe-content > :deep(*:first-child) {
   flex: 1;
   min-width: 0;
+}
+
+.swipe-wrap--cartao {
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Botão ⋯ no fim da linha (mesmo visual do ⋯ dos ingredientes) */

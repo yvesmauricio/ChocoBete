@@ -768,13 +768,34 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
    O respiro entre linhas é o margin-bottom do swipe-wrap, zerado na
    última pra margem de baixo igualar a de cima. */
 .lista-cartao{margin:var(--margem-tela)}
-.tab-content.lista-cartao .swipe-wrap{margin:0 0 8px}
+.tab-content.lista-cartao .swipe-wrap{margin:0 0 10px}
 .tab-content.lista-cartao>.swipe-wrap:last-child{margin-bottom:0}
 .tab-content.lista-cartao>.estado-vazio--cartao{margin:0}
+/* Com RodapeAcoes fixo (Publicar/Novo): o padding inferior do .main
+   já reserva o espaço da barra — a margem de baixo da lista entra
+   negativa pra última linha parar logo acima dela, sem vão morto. */
+.tab-content.lista-cartao.lista-com-rodape{margin-bottom:-24px}
 :root:root .list-row:active { background: var(--cream); }
 :root:root .row-name { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); }
 :root:root .row-sub { font-size: var(--fs-sm); margin-top: 1px; }
 :root:root .row-right { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* LinhaLista variante cartão — anatomia única do mockup
+   Receitas/Estoque (piloto; outras listas de cadastro migram pra cá):
+   foto/ícone 52px à esquerda, nome inteiro quebrando entre palavras,
+   sub embaixo, valor (+ margem/status) à direita e o ⋯ do SwipeRow.
+   Espaçamentos da foto: cartão com respiro de 14px, foto–texto 12px,
+   linhas separadas por 10px (acima). Em 360px a coluna do nome fica
+   com ~130px: basis curto garante valor na mesma linha sem espremer;
+   direita larga (selo) desce de linha em vez de apertar o nome. */
+:root:root .list-row--cartao { min-height: 80px; padding: 14px 2px 14px 14px; gap: 6px 12px; }
+:root:root .list-row--cartao .ll-icone { width: 52px; height: 52px; padding-left: 0; }
+:root:root .list-row--cartao .ll-icone > * { width: 52px; height: 52px; border-radius: var(--r-md); }
+:root:root .list-row--cartao .ll-icone img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: var(--r-md); }
+:root:root .list-row--cartao .recipe-icon, :root:root .list-row--cartao .ing-icon { width: 52px; height: 52px; border-radius: var(--r-md); }
+:root:root .list-row--cartao .row-info { flex: 1 1 104px; }
+:root:root .list-row--cartao .row-name { line-height: 1.25; }
+:root:root .list-row--cartao .row-sub { margin-top: 2px; line-height: 1.35; }
 
 /* Cartões planos em todo o sistema */
 :root:root .sheet-card { border-radius: var(--r-lg); box-shadow: none; }

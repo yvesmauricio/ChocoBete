@@ -5,12 +5,13 @@
         placeholder="Buscar insumo..." rotulo-chips="Filtrar estoque" @alternar="alternarFiltro" />
     </TelaHeader>
 
-    <section class="tab-content lista-cartao">
+    <section class="tab-content lista-cartao lista-com-rodape">
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
 
       <template v-else-if="listaFiltrada.length">
         <LinhaLista
           v-for="p in listaFiltrada"
+          variante="cartao"
           :key="p.uuid"
           :id="p.uuid"
           @click="abrir(p)"
@@ -27,6 +28,7 @@
             <FotoInsumo
               :uuid="p.uuid"
               :v="p.foto_v || 0"
+              :tamanho="52"
               :class="{ 'estoque-foto-preview': p.foto_v }"
               :role="p.foto_v ? 'button' : undefined"
               :tabindex="p.foto_v ? 0 : undefined"
@@ -87,6 +89,10 @@
         </button>
       </EstadoVazio>
     </section>
+
+    <!-- Rodapé do mockup: Compra + Publicar (mesmo caminho tipado de
+         Receitas) + Novo. Sem FAB nesta tela. -->
+    <RodapeAcoes v-if="s.tab === 'insumos'" rotulo="Ações do Estoque" :acoes="acoesRodape" />
 
     <!-- Modal Detalhe/Edição -->
     <BaseModal v-if="modal === 'detalhe'" :title="!form.uuid ? 'Novo item' : (form.nome || 'Item')" @close="fecharDetalhe">
@@ -466,11 +472,12 @@
 
 <script setup>
 import { precisaRepor } from '../modules/painelSugestoes.js'
-import { ref, computed, reactive, onMounted, inject, watch } from 'vue'
+import { ref, computed, reactive, onMounted, watch } from 'vue'
 import { useStore } from '../store.js'
 import { R$, normalizar, fmtQtd as fmtQ, precoBaseHistorico, fmtPrecoBase, arredondar, casasEstoque } from '../utils.js'
 import BaseModal from '../components/BaseModal.vue'
 import LinhaLista from '../components/ui/LinhaLista.vue'
+import RodapeAcoes from '../components/ui/RodapeAcoes.vue'
 import BuscaChips from '../components/ui/BuscaChips.vue'
 import TelaHeader from '../components/TelaHeader.vue'
 import BotaoVoltar from '../components/BotaoVoltar.vue'
@@ -496,15 +503,22 @@ import { TIPOS_AJUSTE, MOTIVOS_RETIRADA, calcularAjuste, lerAjustes, registrarAj
 
 const s = useStore()
 
-// ── FAB ─────────────────────────────────────────────────────
-const registerFab   = inject('registerFab', null)
-const unregisterFab = inject('unregisterFab', null)
-const _fabConfig = { icon: 'fas fa-plus', label: 'Novo Insumo', action: () => abrir(null) }
-onMounted(() => { if (s.tab === 'insumos') registerFab?.(_fabConfig, 'insumos') })
-watch(() => s.tab, (tab) => {
-  if (tab === 'insumos') registerFab?.(_fabConfig, 'insumos')
-  else unregisterFab?.('insumos')
-})
+// ── Rodapé Compra/Publicar/Novo (mockup) ────────────────────
+// Publicar usa o mesmo caminho de Receitas: pedido tipado que o
+// Cardápio consome e publica — nenhum caminho novo de publicação.
+const acoesRodape = computed(() => [
+  { rotulo: 'Compra', icone: 'fas fa-plus', ariaLabel: 'Lista de compras', aoTocar: () => s.navegar('painel', { modo: 'compras', origem: 'insumos' }) },
+  ...(s.produtos.length ? [{
+    rotulo: s.publicacaoCardapioEmAndamento ? 'Publicando…' : 'Publicar',
+    icone: s.publicacaoCardapioEmAndamento ? 'fas fa-spinner fa-spin' : 'fas fa-cloud-arrow-up',
+    pendente: s.publicacaoPendente && !s.publicacaoCardapioEmAndamento,
+    desabilitado: s.publicacaoCardapioEmAndamento,
+    ocupado: s.publicacaoCardapioEmAndamento,
+    ariaLabel: s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : (s.publicacaoPendente ? 'Publicar cardápio online — há alterações não publicadas' : 'Publicar cardápio online'),
+    aoTocar: () => s.navegar('cardapio', { modo: 'publicar', origem: 'insumos' }),
+  }] : []),
+  { rotulo: 'Novo', icone: 'fas fa-plus', primario: true, ariaLabel: 'Novo Insumo', aoTocar: () => abrir(null) },
+])
 const { modal, abrirModal, fecharModal } = useModalStack()
 const menuFoto = ref(false)
 watch(() => modal.value, () => { menuFoto.value = false; fotoEmEdicao.value = '' })
@@ -1194,11 +1208,9 @@ async function confirmarAjuste() {
 .est-qtd { display: inline-block; min-width: 64px; text-align: right; white-space: nowrap; font-size: var(--fs-xl); font-weight: 800; }
 :deep(.row-sub) { column-gap: 10px; row-gap: 4px; align-items: center; }
 :deep(.row-sub > *) { white-space: nowrap; }
-/* Sem foto o ícone não informa nada: fica menor */
-:deep(.row-icon-wrap .ing-icon) { width: 32px; height: 32px; font-size: var(--fs-md); }
-/* Cartões com altura igual: cabe nome em 2 linhas + 1 linha de detalhes */
-:deep(.list-row) { min-height: 68px; padding-block: 8px; }
-:deep(.row-sub) { flex-wrap: nowrap; height: 1.625rem; margin-top: 2px; column-gap: 6px; }
+/* Linha na variante cartão da LinhaLista (main.css): aqui só o
+   específico do estoque — sub quebra entre itens (preço, alerta,
+   + Repor) sem espremer o nome nem estourar pra coluna do valor. */
 :deep(.row-sub .badge) { padding: 2px 8px; flex-shrink: 0; }
 :deep(.row-sub .badge i) { display: none; }
 

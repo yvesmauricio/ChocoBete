@@ -6,6 +6,15 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-02
 
+- **Receitas e Estoque no padrão do mockup.** As duas listas viraram
+  piloto da **variante cartão** da linha de lista: foto/ícone maior à
+  esquerda, nome inteiro, custo/preço embaixo e valor com margem à
+  direita, com os espaçamentos da foto e o tema Morning Fold. Os
+  botões flutuantes saíram: embaixo ficam **Publicar** e **+ Novo**
+  em Receitas, e **Compra**, **Publicar** e **+ Novo** no Estoque —
+  publicar continua pelo mesmo caminho de sempre, com o ponto
+  vermelho quando há alteração não publicada.
+
 - **Listas sem moldura dupla e selo sob o nome.** Receitas e Estoque
   perderam o cartão em volta da lista — cada linha já é um cartão,
   então a moldura só apertava. Na Inteligência › Clientes, o selo

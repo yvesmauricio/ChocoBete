@@ -150,14 +150,28 @@ o rodapé é só **Concluído**.
   pelo `App.vue` no `<main>`, com histerese; trocar de aba volta ao
   topo e ao tamanho cheio. Em 360px nada corta: título inteiro e
   ação secundária vai pro menu ⋯.
-- **Criar = FAB**: a ação primária de criar (nova receita, insumo,
-  produção avulsa, pedido, novo cliente) é o botão flutuante `+` global
-  (`registerFab`, tokens `--fab-*`), acima da barra inferior, com
-  `aria-label` completo e respiro inferior na lista pra não cobrir o
-  último item — nunca botão com texto disputando o cabeçalho.
-- **Lista**: um cartão branco com linhas densas de ~62–68px, divisória
-  fina, nome e detalhe em uma linha cada (reticências), valor à direita
-  com número tabular. Foto/ícone em bloco de 40–48px.
+- **Criar = FAB ou rodapé de ações**: a ação primária de criar
+  (produção avulsa, pedido, novo cliente) é o botão flutuante `+`
+  global (`registerFab`, tokens `--fab-*`), acima da barra inferior,
+  com `aria-label` completo e respiro inferior na lista pra não
+  cobrir o último item — nunca botão com texto disputando o
+  cabeçalho. **Receitas e Estoque** (piloto do mockup de 2027-01-02)
+  trocam o FAB pelo `RodapeAcoes` (`src/components/ui/`): pílulas
+  acima da navegação, secundárias contornadas e a primária
+  (**+ Novo**) cheia e mais larga — Receitas: Publicar/Novo;
+  Estoque: Compra/Publicar/Novo. Publicar usa o mesmo caminho
+  tipado de sempre (`navegar('cardapio', { modo: 'publicar' })`).
+- **Lista**: cada linha é um cartão (`LinhaLista` + `SwipeRow`), sem
+  moldura em volta, margem de tela simétrica e 10px entre linhas.
+  Nome inteiro quebrando entre palavras — nunca reticências nem
+  palavra partida; selo/valor à direita não espreme o nome (direita
+  larga desce de linha). **Variante cartão**
+  (`LinhaLista variante="cartao"`, piloto Receitas/Estoque): foto/
+  ícone de 52px à esquerda, nome, sub embaixo, valor (+ margem/
+  status) à direita e ⋯ no fim; respiro de 14px no cartão e 12px
+  foto–texto, altura mínima de 80px. É a anatomia única pras listas
+  de cadastro — tela nova nasce nela, as demais migram ao serem
+  mexidas.
 - **KPI**: cartão branco, rótulo pequeno em caixa-alta, número serifado;
   alerta em fundo suave (vermelho/âmbar claro), nunca bloco saturado.
   Sem gradiente marrom e sem sombra em cartão — sombra só em flutuante.

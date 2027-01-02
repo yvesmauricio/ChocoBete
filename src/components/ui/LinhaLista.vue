@@ -1,7 +1,7 @@
 <template>
-  <SwipeRow :row-id="id" :titulo="titulo">
+  <SwipeRow :row-id="id" :titulo="titulo" :variante="variante">
     <div
-      class="list-row"
+      class="list-row" :class="{ 'list-row--cartao': variante === 'cartao' }"
       @click="emit('click', $event)"
       @mousedown="emit('mousedown', $event)"
       @mouseup="emit('mouseup', $event)"
@@ -47,6 +47,10 @@ import SwipeRow from '../SwipeRow.vue'
 // sendo da tela, pelos eventos de ponteiro repassados.
 defineProps({
   id: { type: String, required: true },
+  // 'cartao': anatomia do mockup Receitas/Estoque (foto/ícone 52px,
+  // nome inteiro, sub, valor+margem à direita) — CSS em main.css
+  // (.list-row--cartao), reutilizável por qualquer lista de cadastro.
+  variante: { type: String, default: 'padrao', validator: v => ['padrao', 'cartao'].includes(v) },
   titulo: { type: String, default: '' }, // título da folha de ações (⋯)
   acoes: { type: Array, default: () => [] }, // [{ rotulo, icone, cor, aoTocar }]
 })

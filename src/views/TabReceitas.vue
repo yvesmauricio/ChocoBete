@@ -1,22 +1,5 @@
 <template>
   <div>
-    <Teleport to="body">
-      <button
-        v-if="s.tab === 'receitas' && s.receitas.length"
-        type="button"
-        class="rec-fab-publicar"
-        :class="{ 'rec-fab-publicar--pendente': s.publicacaoPendente && !s.publicacaoCardapioEmAndamento }"
-        :disabled="s.publicacaoCardapioEmAndamento"
-        :aria-busy="s.publicacaoCardapioEmAndamento"
-        :aria-label="s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : (s.publicacaoPendente ? 'Publicar cardápio online — há alterações não publicadas' : 'Publicar cardápio online')"
-        :title="s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : (s.publicacaoPendente ? 'Há alterações não publicadas — publicar o cardápio' : 'Publicar cardápio online')"
-        @click="s.navegar('cardapio', { modo: 'publicar', origem: 'receitas' })"
-      >
-        <i class="fas" :class="s.publicacaoCardapioEmAndamento ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'" aria-hidden="true"></i>
-        <span>{{ s.publicacaoCardapioEmAndamento ? 'Publicando…' : 'Publicar' }}</span>
-        <span v-if="s.publicacaoPendente && !s.publicacaoCardapioEmAndamento" class="rec-fab-ponto" aria-hidden="true"></span>
-      </button>
-    </Teleport>
     <TelaHeader titulo="Receitas">
       <template #acoes>
         <button type="button" class="rec-menu" title="Ferramentas" aria-label="Ferramentas" @click="abrirModal('menu-receitas')">
@@ -43,12 +26,13 @@
       </Transition>
     </TelaHeader>
 
-    <section class="tab-content lista-cartao">
+    <section class="tab-content lista-cartao lista-com-rodape">
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
 
       <template v-else-if="listaFiltrada.length">
         <LinhaLista
           v-for="r in listaFiltrada"
+          variante="cartao"
           :key="r.uuid"
           :id="r.uuid"
           @click="abrir(r)"
@@ -101,6 +85,10 @@
         </button>
       </EstadoVazio>
     </section>
+
+    <!-- Rodapé do mockup: Publicar (mesmo caminho de sempre — pedido
+         tipado pro Cardápio publicar) + Novo. Sem FAB nesta tela. -->
+    <RodapeAcoes v-if="s.tab === 'receitas'" rotulo="Ações de Receitas" :acoes="acoesRodape" />
 
     <!-- ─── Modal Receita ──────────────────────────────────────── -->
     <BaseModal v-if="modal === 'receita'" @close="fecharReceita">
@@ -916,7 +904,7 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, watch, nextTick, onMounted, onUnmounted, inject } from 'vue'
+import { ref, computed, reactive, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useStore } from '../store.js';
 import { R$, normalizar, maskMoney, parseMoney, isProdutoEmbalagem, fmtQtd, arredondar, arredondarCima, casasEstoque, casasReceita } from '../utils.js';
 import BaseModal from '../components/BaseModal.vue'
@@ -925,6 +913,7 @@ import EditorFoto from '../components/EditorFoto.vue'
 import CatalogoFormasModal from '../components/CatalogoFormasModal.vue'
 import { carregarCatalogo, resumoDoItem } from '../modules/catalogoFormas.js'
 import LinhaLista from '../components/ui/LinhaLista.vue'
+import RodapeAcoes from '../components/ui/RodapeAcoes.vue'
 import BuscaChips from '../components/ui/BuscaChips.vue'
 import Stepper from '../components/ui/Stepper.vue'
 import EstadoVazio from '../components/ui/EstadoVazio.vue'
@@ -952,15 +941,22 @@ const confirm = useConfirm()
 const { confirmarExclusao } = useDeleteConfirm()
 const { openSwipeId } = useSwipe()
 
-// ── FAB ─────────────────────────────────────────────────────
-const registerFab   = inject('registerFab', null)
-const unregisterFab = inject('unregisterFab', null)
-const _fabConfig = { icon: 'fas fa-plus', label: 'Nova Receita', action: () => abrir(null) }
-onMounted(() => { if (s.tab === 'receitas') registerFab?.(_fabConfig, 'receitas') })
-watch(() => s.tab, (tab) => {
-  if (tab === 'receitas') registerFab?.(_fabConfig, 'receitas')
-  else unregisterFab?.('receitas')
-})
+// ── Rodapé Publicar/Novo (mockup) ───────────────────────────
+// Publicar usa o mesmo caminho de antes: pedido tipado que o
+// Cardápio consome e publica (publicação automática pós-sync é a
+// mesma função) — nenhum caminho novo de publicação.
+const acoesRodape = computed(() => [
+  ...(s.receitas.length ? [{
+    rotulo: s.publicacaoCardapioEmAndamento ? 'Publicando…' : 'Publicar',
+    icone: s.publicacaoCardapioEmAndamento ? 'fas fa-spinner fa-spin' : 'fas fa-cloud-arrow-up',
+    pendente: s.publicacaoPendente && !s.publicacaoCardapioEmAndamento,
+    desabilitado: s.publicacaoCardapioEmAndamento,
+    ocupado: s.publicacaoCardapioEmAndamento,
+    ariaLabel: s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : (s.publicacaoPendente ? 'Publicar cardápio online — há alterações não publicadas' : 'Publicar cardápio online'),
+    aoTocar: () => s.navegar('cardapio', { modo: 'publicar', origem: 'receitas' }),
+  }] : []),
+  { rotulo: 'Novo', icone: 'fas fa-plus', primario: true, ariaLabel: 'Nova Receita', aoTocar: () => abrir(null) },
+])
 
 const saving = ref(false)
 
@@ -2139,22 +2135,6 @@ async function excluirDireto(r) {
 
 <style scoped>
 
-.rec-fab-publicar {
-  position: fixed; right: 16px; bottom: 142px; z-index: var(--z-fab);
-  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px;
-  border-radius: var(--r-full); border: 1.5px solid var(--gold); background: var(--surface); color: var(--brown-dark);
-  font-family: inherit; font-weight: 800; font-size: var(--fs-md);
-  box-shadow: 0 3px 12px rgba(95, 45, 47, .22); touch-action: manipulation;
-  transition: transform var(--t), background var(--t);
-}
-.rec-fab-publicar i { color: var(--gold-dark); font-size: var(--fs-xl); }
-.rec-fab-publicar:active { transform: scale(.95); }
-.rec-fab-publicar:disabled { opacity: .7; cursor: wait; }
-.rec-fab-publicar:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-/* Mesmo sinal do FAB do Cardápio: dourado cheio + ponto = site desatualizado */
-.rec-fab-publicar--pendente { background: linear-gradient(135deg, var(--gold-light), var(--gold)); border-color: transparent; color: var(--surface); }
-.rec-fab-publicar--pendente i { color: var(--surface); }
-.rec-fab-ponto { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #d93025; border: 2px solid var(--surface); }
 
 .label-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hist-preco-btn {
@@ -2588,7 +2568,7 @@ async function excluirDireto(r) {
 .ing-op-remover { align-self: center; border: 0; background: none; padding: 8px 12px; font-family: var(--font); font-size: var(--fs-md); font-weight: 700; color: var(--red); cursor: pointer; }
 
 /* Forma da receita: a foto é o destaque, o código vem logo ao lado */
-.receita-mini { width: 48px; height: 48px; object-fit: cover; background: var(--cream); border: 1px solid var(--border); }
+.receita-mini { width: 52px; height: 52px; object-fit: cover; background: var(--cream); border: 1px solid var(--border); }
 .receita-foto { display: flex; align-items: center; justify-content: center; height: 180px; overflow: hidden; cursor: pointer; border: 1.5px dashed var(--border2); border-radius: var(--r-lg); background: var(--cream); color: var(--muted); font-size: var(--fs-md); }
 .receita-foto img { width: 100%; height: 100%; object-fit: cover; }
 .receita-foto-acoes { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -2690,7 +2670,7 @@ async function excluirDireto(r) {
 .rec-pane .ing-mais-btn { margin: 0; }
 .forma-linha { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .forma-linha img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
-.receita-mini-preview { display: block; flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--r-md); background: transparent; cursor: zoom-in; }
+.receita-mini-preview { display: block; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: var(--r-md); background: transparent; cursor: zoom-in; }
 .receita-mini-preview .receita-mini { display: block; width: 100%; height: 100%; }
 .forma-foto-btn { flex: none; width: 48px; height: 48px; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-sm); background: var(--cream-deep); cursor: zoom-in; }
 .forma-foto-btn img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -2703,17 +2683,11 @@ async function excluirDireto(r) {
 .forma-foto-visualizador img { display: block; width: auto; height: auto; max-width: calc(92vw - 20px); max-height: calc(86vh - 20px); object-fit: contain; border-radius: var(--r-md); }
 .forma-foto-fechar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--brown-mid); box-shadow: var(--shadow-sm); font-size: var(--fs-xl); cursor: pointer; }
 .menu-linha { width: 100%; border-width: 0 0 1px; text-align: left; font: inherit; }
-/* Lista compacta: foto 56px, margem em coluna própria e nada partido no meio */
-.tab-content :deep(.row-icon-wrap),
-.tab-content :deep(.receita-mini-preview),
-.tab-content :deep(.recipe-icon) { width: 48px; height: 48px; padding: 0; border-radius: var(--r-md); }
-/* Nome da receita inteiro: quebra entre palavras, sem clamp/reticências */
-.tab-content :deep(.row-name) { white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
-.tab-content :deep(.row-sub) { column-gap: 12px; row-gap: 0; }
-.tab-content :deep(.row-sub > *) { white-space: nowrap; }
-.rec-margem { display: inline-block; min-width: 44px; text-align: right; white-space: nowrap; font-size: var(--fs-xl); font-weight: 800; }
-/* Altura igual nos cartões, mesmo quando Venda desce de linha */
-.tab-content :deep(.list-row) { min-height: 68px; }
+/* Linha na variante cartão da LinhaLista (main.css): aqui só o
+   específico da receita — sub pode quebrar entre palavras (custo
+   incompleto com link do insumo) sem espremer o nome. */
+.tab-content :deep(.row-sub) { column-gap: 8px; row-gap: 0; }
+.rec-margem { display: inline-block; text-align: right; white-space: nowrap; font-weight: 800; }
 /* Rendimento com − e +: Stepper variante rendimento */
 .rec-fisico { grid-template-columns: 118px minmax(0, 1fr); gap: 8px; }
 .rec-fisico .rec-unidades { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
