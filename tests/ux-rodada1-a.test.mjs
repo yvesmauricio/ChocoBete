@@ -1,5 +1,5 @@
 // Rodada 1 UX (auditoria 2026-12-31), itens 1-2:
-// 1) Repor também na folha ⋯ do estoque (além do botão na linha).
+// 1) Repor na folha ⋯ do estoque (o botão + Repor saiu da linha).
 // 2) Pendência de publicação global: editar receita (preço/nome/foto e
 //    demais campos que afetam o site) e preço dentro do item do Cardápio
 //    marcam "Publicar" pendente; toast ao salvar receita lembra publicar.
@@ -24,11 +24,11 @@ function trecho(fonte, inicio, fim) {
 }
 
 // ── Item 1: Repor na folha ⋯ ──────────────────────────────────────────
-test('folha ⋯ do estoque tem Repor chamando a mesma entrada de compra da linha', () => {
+test('folha ⋯ do estoque tem Repor chamando a entrada de compra', () => {
   const acoes = trecho(insumos, 'function acoesDoItem(p)', 'function limparFiltros')
   assert.match(acoes, /\{ rotulo: 'Repor', icone: 'fas fa-plus', cor: 'share', aoTocar: \(\) => repor\(p\) \}/)
-  // botão visível na linha continua existindo (quando precisa repor)
-  assert.match(insumos, /class="est-repor"[\s\S]*?@click\.stop="repor\(p\)"/)
+  // sem botão + Repor na linha (decisão do Yves, 2027-01-02)
+  assert.doesNotMatch(insumos, /est-repor/)
   // repor() abre a entrada de compra (a mesma do toque longo)
   assert.match(trecho(insumos, 'function repor(p)', 'const formVazio'), /abrirModalPreco\(p\)/)
 })
@@ -127,7 +127,7 @@ test('Cardápio lê a pendência da store (sem ref local duplicado) e publicar l
   assert.match(cardapio, /linkStatus === 'pronto' && !alteracoesPendentes \? 'Publicado' : 'Publicar'/)
 })
 
-test('Rodapé Publicar de Receitas mostra a pendência global', () => {
-  assert.match(receitasVue, /pendente: s\.publicacaoPendente/)
+test('FAB Publicar de Receitas mostra a pendência global', () => {
+  assert.match(receitasVue, /'rec-fab-publicar--pendente': s\.publicacaoPendente/)
   assert.match(receitasVue, /há alterações não publicadas/)
 })

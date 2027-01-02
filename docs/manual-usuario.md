@@ -392,8 +392,8 @@ Para montar:
 Editar no app **não** muda o link do cliente na hora. É preciso
 publicar:
 
-1. Toque em **Publicar** (no rodapé de **Receitas** ou do
-   **Estoque**, ou no botão do **Cardápio**).
+1. Toque em **Publicar** (no botão flutuante de **Receitas** ou no
+   botão do **Cardápio**).
 2. Aguarde a confirmação. Os dois cardápios, Dia a dia e Festa, são
    publicados juntos.
 3. Abra o link como cliente para conferir (se der, numa janela
@@ -662,8 +662,8 @@ novo pelo mesmo botão.
 
 ### Mudei o preço e o cliente continua vendo o antigo
 
-Editar no app não publica sozinho. Toque em **Publicar** (rodapé de
-Receitas/Estoque ou Cardápio), aguarde a confirmação e peça para o cliente fechar e abrir
+Editar no app não publica sozinho. Toque em **Publicar** (Receitas ou
+Cardápio), aguarde a confirmação e peça para o cliente fechar e abrir
 o link de novo.
 
 ### O botão fica em “Publicando…” e não termina

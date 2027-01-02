@@ -1,5 +1,22 @@
 <template>
   <div>
+    <Teleport to="body">
+      <button
+        v-if="s.tab === 'receitas' && s.receitas.length"
+        type="button"
+        class="rec-fab-publicar"
+        :class="{ 'rec-fab-publicar--pendente': s.publicacaoPendente && !s.publicacaoCardapioEmAndamento }"
+        :disabled="s.publicacaoCardapioEmAndamento"
+        :aria-busy="s.publicacaoCardapioEmAndamento"
+        :aria-label="s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : (s.publicacaoPendente ? 'Publicar cardápio online — há alterações não publicadas' : 'Publicar cardápio online')"
+        :title="s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : (s.publicacaoPendente ? 'Há alterações não publicadas — publicar o cardápio' : 'Publicar cardápio online')"
+        @click="s.navegar('cardapio', { modo: 'publicar', origem: 'receitas' })"
+      >
+        <i class="fas" :class="s.publicacaoCardapioEmAndamento ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'" aria-hidden="true"></i>
+        <span>{{ s.publicacaoCardapioEmAndamento ? 'Publicando…' : 'Publicar' }}</span>
+        <span v-if="s.publicacaoPendente && !s.publicacaoCardapioEmAndamento" class="rec-fab-ponto" aria-hidden="true"></span>
+      </button>
+    </Teleport>
     <TelaHeader titulo="Receitas">
       <template #acoes>
         <button type="button" class="rec-menu" title="Ferramentas" aria-label="Ferramentas" @click="abrirModal('menu-receitas')">
@@ -26,7 +43,7 @@
       </Transition>
     </TelaHeader>
 
-    <section class="tab-content lista-cartao lista-com-rodape">
+    <section class="tab-content lista-cartao">
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
 
       <template v-else-if="listaFiltrada.length">
@@ -85,10 +102,6 @@
         </button>
       </EstadoVazio>
     </section>
-
-    <!-- Rodapé do mockup: Publicar (mesmo caminho de sempre — pedido
-         tipado pro Cardápio publicar) + Novo. Sem FAB nesta tela. -->
-    <RodapeAcoes v-if="s.tab === 'receitas'" rotulo="Ações de Receitas" :acoes="acoesRodape" />
 
     <!-- ─── Modal Receita ──────────────────────────────────────── -->
     <BaseModal v-if="modal === 'receita'" @close="fecharReceita">
@@ -904,7 +917,7 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, computed, reactive, watch, nextTick, onMounted, onUnmounted, inject } from 'vue'
 import { useStore } from '../store.js';
 import { R$, normalizar, maskMoney, parseMoney, isProdutoEmbalagem, fmtQtd, arredondar, arredondarCima, casasEstoque, casasReceita } from '../utils.js';
 import BaseModal from '../components/BaseModal.vue'
@@ -913,7 +926,6 @@ import EditorFoto from '../components/EditorFoto.vue'
 import CatalogoFormasModal from '../components/CatalogoFormasModal.vue'
 import { carregarCatalogo, resumoDoItem } from '../modules/catalogoFormas.js'
 import LinhaLista from '../components/ui/LinhaLista.vue'
-import RodapeAcoes from '../components/ui/RodapeAcoes.vue'
 import BuscaChips from '../components/ui/BuscaChips.vue'
 import Stepper from '../components/ui/Stepper.vue'
 import EstadoVazio from '../components/ui/EstadoVazio.vue'
@@ -941,22 +953,15 @@ const confirm = useConfirm()
 const { confirmarExclusao } = useDeleteConfirm()
 const { openSwipeId } = useSwipe()
 
-// ── Rodapé Publicar/Novo (mockup) ───────────────────────────
-// Publicar usa o mesmo caminho de antes: pedido tipado que o
-// Cardápio consome e publica (publicação automática pós-sync é a
-// mesma função) — nenhum caminho novo de publicação.
-const acoesRodape = computed(() => [
-  ...(s.receitas.length ? [{
-    rotulo: s.publicacaoCardapioEmAndamento ? 'Publicando…' : 'Publicar',
-    icone: s.publicacaoCardapioEmAndamento ? 'fas fa-spinner fa-spin' : 'fas fa-cloud-arrow-up',
-    pendente: s.publicacaoPendente && !s.publicacaoCardapioEmAndamento,
-    desabilitado: s.publicacaoCardapioEmAndamento,
-    ocupado: s.publicacaoCardapioEmAndamento,
-    ariaLabel: s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : (s.publicacaoPendente ? 'Publicar cardápio online — há alterações não publicadas' : 'Publicar cardápio online'),
-    aoTocar: () => s.navegar('cardapio', { modo: 'publicar', origem: 'receitas' }),
-  }] : []),
-  { rotulo: 'Novo', icone: 'fas fa-plus', primario: true, ariaLabel: 'Nova Receita', aoTocar: () => abrir(null) },
-])
+// ── FAB ─────────────────────────────────────────────────────
+const registerFab   = inject('registerFab', null)
+const unregisterFab = inject('unregisterFab', null)
+const _fabConfig = { icon: 'fas fa-plus', label: 'Nova Receita', action: () => abrir(null) }
+onMounted(() => { if (s.tab === 'receitas') registerFab?.(_fabConfig, 'receitas') })
+watch(() => s.tab, (tab) => {
+  if (tab === 'receitas') registerFab?.(_fabConfig, 'receitas')
+  else unregisterFab?.('receitas')
+})
 
 const saving = ref(false)
 
@@ -2135,6 +2140,22 @@ async function excluirDireto(r) {
 
 <style scoped>
 
+.rec-fab-publicar {
+  position: fixed; right: 16px; bottom: 142px; z-index: var(--z-fab);
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px;
+  border-radius: var(--r-full); border: 1.5px solid var(--gold); background: var(--surface); color: var(--brown-dark);
+  font-family: inherit; font-weight: 800; font-size: var(--fs-md);
+  box-shadow: 0 3px 12px rgba(95, 45, 47, .22); touch-action: manipulation;
+  transition: transform var(--t), background var(--t);
+}
+.rec-fab-publicar i { color: var(--gold-dark); font-size: var(--fs-xl); }
+.rec-fab-publicar:active { transform: scale(.95); }
+.rec-fab-publicar:disabled { opacity: .7; cursor: wait; }
+.rec-fab-publicar:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+/* Mesmo sinal do FAB do Cardápio: dourado cheio + ponto = site desatualizado */
+.rec-fab-publicar--pendente { background: linear-gradient(135deg, var(--gold-light), var(--gold)); border-color: transparent; color: var(--surface); }
+.rec-fab-publicar--pendente i { color: var(--surface); }
+.rec-fab-ponto { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #d93025; border: 2px solid var(--surface); }
 
 .label-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hist-preco-btn {

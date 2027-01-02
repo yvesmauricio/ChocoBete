@@ -771,10 +771,6 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .tab-content.lista-cartao .swipe-wrap{margin:0 0 10px}
 .tab-content.lista-cartao>.swipe-wrap:last-child{margin-bottom:0}
 .tab-content.lista-cartao>.estado-vazio--cartao{margin:0}
-/* Com RodapeAcoes fixo (Publicar/Novo): o padding inferior do .main
-   já reserva o espaço da barra — a margem de baixo da lista entra
-   negativa pra última linha parar logo acima dela, sem vão morto. */
-.tab-content.lista-cartao.lista-com-rodape{margin-bottom:-24px}
 :root:root .list-row:active { background: var(--cream); }
 :root:root .row-name { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); }
 :root:root .row-sub { font-size: var(--fs-sm); margin-top: 1px; }

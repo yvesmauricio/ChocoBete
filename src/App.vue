@@ -52,7 +52,7 @@
       <!-- FAB contextual — canto inferior direito, acima da nav -->
       <Transition name="fab-pop">
         <button
-          v-if="fabConfig && fabOwnerId === s.tab"
+          v-if="fabConfig"
           class="fab" :class="`fab--${s.tab}`"
           :title="fabConfig.label"
           :aria-label="fabConfig.label"

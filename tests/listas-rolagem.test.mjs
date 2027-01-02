@@ -1,6 +1,6 @@
 // Listas legíveis + rolagem sem deslocamento (capturas 01/01/2027).
 // Compras: nome espremido em coluna estreita pelo stepper/preço/⋯.
-// Estoque: nome truncado quando o + Repor aparecia na coluna da direita.
+// Estoque: nome truncado quando botão na linha disputava a direita.
 // Rolagem: cabeçalho encolhia (padding/fonte) no meio do gesto e a
 // barra se deslocava com o conteúdo saltando por baixo; barra
 // secundária fixa grudava em top:0 por cima do cabeçalho.
@@ -22,12 +22,9 @@ test('Compras: nome em cima na largura toda, controles embaixo, sem clamp', () =
   }
 })
 
-test('Estoque: + Repor na linha do preço, nome sem clamp', () => {
+test('Estoque: sem + Repor na linha, nome sem clamp', () => {
   const insumos = ler('src/views/TabInsumos.vue')
-  const sub = insumos.slice(insumos.indexOf('<template #sub>'), insumos.indexOf('<template #right>'))
-  const right = insumos.slice(insumos.indexOf('<template #right>'), insumos.indexOf('</LinhaLista>'))
-  assert.ok(sub.includes('est-repor'), 'Repor fora da linha do preço')
-  assert.ok(!right.includes('est-repor'), 'Repor ainda disputa a coluna do nome')
+  assert.doesNotMatch(insumos, /est-repor/)
   assert.doesNotMatch(semComentarios(insumos), /:deep\(\.row-name\)[^}]*line-clamp/)
 })
 

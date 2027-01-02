@@ -150,17 +150,11 @@ o rodapé é só **Concluído**.
   pelo `App.vue` no `<main>`, com histerese; trocar de aba volta ao
   topo e ao tamanho cheio. Em 360px nada corta: título inteiro e
   ação secundária vai pro menu ⋯.
-- **Criar = FAB ou rodapé de ações**: a ação primária de criar
-  (produção avulsa, pedido, novo cliente) é o botão flutuante `+`
-  global (`registerFab`, tokens `--fab-*`), acima da barra inferior,
-  com `aria-label` completo e respiro inferior na lista pra não
-  cobrir o último item — nunca botão com texto disputando o
-  cabeçalho. **Receitas e Estoque** (piloto do mockup de 2027-01-02)
-  trocam o FAB pelo `RodapeAcoes` (`src/components/ui/`): pílulas
-  acima da navegação, secundárias contornadas e a primária
-  (**+ Novo**) cheia e mais larga — Receitas: Publicar/Novo;
-  Estoque: Compra/Publicar/Novo. Publicar usa o mesmo caminho
-  tipado de sempre (`navegar('cardapio', { modo: 'publicar' })`).
+- **Criar = FAB**: a ação primária de criar (nova receita, insumo,
+  produção avulsa, pedido, novo cliente) é o botão flutuante `+`
+  global (`registerFab`, tokens `--fab-*`), acima da barra inferior, com
+  `aria-label` completo e respiro inferior na lista pra não cobrir o
+  último item — nunca botão com texto disputando o cabeçalho.
 - **Lista**: cada linha é um cartão (`LinhaLista` + `SwipeRow`), sem
   moldura em volta, margem de tela simétrica e 10px entre linhas.
   Nome inteiro quebrando entre palavras — nunca reticências nem

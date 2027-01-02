@@ -40,8 +40,8 @@ test('coluna mobile única de 430px centralizada', () => {
   assert.match(main, /\.shell\{[^}]*max-width: 430px[^}]*margin:0 auto/)
 })
 
-test('Repor visível na linha do estoque (não escondido em coluna desktop)', () => {
+test('Estoque sem marcação desktop e sem + Repor na linha', () => {
   const insumos = readFileSync(join(RAIZ, 'views/TabInsumos.vue'), 'utf8')
-  assert.match(insumos, /class="est-repor"/)
+  assert.doesNotMatch(insumos, /est-repor/)
   assert.ok(!insumos.includes('row-cols'))
 })

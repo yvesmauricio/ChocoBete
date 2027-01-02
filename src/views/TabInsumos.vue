@@ -5,7 +5,7 @@
         placeholder="Buscar insumo..." rotulo-chips="Filtrar estoque" @alternar="alternarFiltro" />
     </TelaHeader>
 
-    <section class="tab-content lista-cartao lista-com-rodape">
+    <section class="tab-content lista-cartao">
       <div v-if="s.loading" class="loading-box"><div class="spinner spinner-sm"></div></div>
 
       <template v-else-if="listaFiltrada.length">
@@ -58,15 +58,6 @@
               @mousedown.stop
               @touchstart.stop
             ><i class="fas fa-exclamation" aria-hidden="true"></i></button>
-            <button
-                v-if="precisaRepor(p)"
-                type="button"
-                class="est-repor"
-                :aria-label="'Repor ' + p.nome"
-                @click.stop="repor(p)"
-                @mousedown.stop
-                @touchstart.stop
-              ><i class="fas fa-plus" aria-hidden="true"></i> Repor</button>
           </template>
           <template #right>
             <span class="est-direita">
@@ -89,10 +80,6 @@
         </button>
       </EstadoVazio>
     </section>
-
-    <!-- Rodapé do mockup: Compra + Publicar (mesmo caminho tipado de
-         Receitas) + Novo. Sem FAB nesta tela. -->
-    <RodapeAcoes v-if="s.tab === 'insumos'" rotulo="Ações do Estoque" :acoes="acoesRodape" />
 
     <!-- Modal Detalhe/Edição -->
     <BaseModal v-if="modal === 'detalhe'" :title="!form.uuid ? 'Novo item' : (form.nome || 'Item')" @close="fecharDetalhe">
@@ -472,12 +459,11 @@
 
 <script setup>
 import { precisaRepor } from '../modules/painelSugestoes.js'
-import { ref, computed, reactive, onMounted, watch } from 'vue'
+import { ref, computed, reactive, onMounted, inject, watch } from 'vue'
 import { useStore } from '../store.js'
 import { R$, normalizar, fmtQtd as fmtQ, precoBaseHistorico, fmtPrecoBase, arredondar, casasEstoque } from '../utils.js'
 import BaseModal from '../components/BaseModal.vue'
 import LinhaLista from '../components/ui/LinhaLista.vue'
-import RodapeAcoes from '../components/ui/RodapeAcoes.vue'
 import BuscaChips from '../components/ui/BuscaChips.vue'
 import TelaHeader from '../components/TelaHeader.vue'
 import BotaoVoltar from '../components/BotaoVoltar.vue'
@@ -503,22 +489,15 @@ import { TIPOS_AJUSTE, MOTIVOS_RETIRADA, calcularAjuste, lerAjustes, registrarAj
 
 const s = useStore()
 
-// ── Rodapé Compra/Publicar/Novo (mockup) ────────────────────
-// Publicar usa o mesmo caminho de Receitas: pedido tipado que o
-// Cardápio consome e publica — nenhum caminho novo de publicação.
-const acoesRodape = computed(() => [
-  { rotulo: 'Compra', icone: 'fas fa-plus', ariaLabel: 'Lista de compras', aoTocar: () => s.navegar('painel', { modo: 'compras', origem: 'insumos' }) },
-  ...(s.produtos.length ? [{
-    rotulo: s.publicacaoCardapioEmAndamento ? 'Publicando…' : 'Publicar',
-    icone: s.publicacaoCardapioEmAndamento ? 'fas fa-spinner fa-spin' : 'fas fa-cloud-arrow-up',
-    pendente: s.publicacaoPendente && !s.publicacaoCardapioEmAndamento,
-    desabilitado: s.publicacaoCardapioEmAndamento,
-    ocupado: s.publicacaoCardapioEmAndamento,
-    ariaLabel: s.publicacaoCardapioEmAndamento ? 'Publicando cardápio online' : (s.publicacaoPendente ? 'Publicar cardápio online — há alterações não publicadas' : 'Publicar cardápio online'),
-    aoTocar: () => s.navegar('cardapio', { modo: 'publicar', origem: 'insumos' }),
-  }] : []),
-  { rotulo: 'Novo', icone: 'fas fa-plus', primario: true, ariaLabel: 'Novo Insumo', aoTocar: () => abrir(null) },
-])
+// ── FAB ─────────────────────────────────────────────────────
+const registerFab   = inject('registerFab', null)
+const unregisterFab = inject('unregisterFab', null)
+const _fabConfig = { icon: 'fas fa-plus', label: 'Novo Insumo', action: () => abrir(null) }
+onMounted(() => { if (s.tab === 'insumos') registerFab?.(_fabConfig, 'insumos') })
+watch(() => s.tab, (tab) => {
+  if (tab === 'insumos') registerFab?.(_fabConfig, 'insumos')
+  else unregisterFab?.('insumos')
+})
 const { modal, abrirModal, fecharModal } = useModalStack()
 const menuFoto = ref(false)
 watch(() => modal.value, () => { menuFoto.value = false; fotoEmEdicao.value = '' })
@@ -609,7 +588,7 @@ function acoesDoItem(p) {
 }
 function limparFiltros() { busca.value = ''; filtro.value = 'todos' }
 
-// "+ Repor": abre a entrada de compra (a mesma do toque longo na linha)
+// Repor (folha ⋯): abre a entrada de compra (a mesma do toque longo na linha)
 function repor(p) {
   lpCancel()
   modalHistorico.value = null
@@ -1087,8 +1066,7 @@ async function confirmarAjuste() {
 
 <style scoped>
 /* Nome do insumo inteiro, em até duas linhas */
-/* Nome inteiro: quebra entre palavras, sem clamp nem reticências.
-   O + Repor mora na linha do preço (embaixo), não disputa a coluna do nome. */
+/* Nome inteiro: quebra entre palavras, sem clamp nem reticências. */
 :deep(.row-name) { white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 :deep(.row-sub) { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .foto-campo { display: flex; gap: 14px; align-items: center; }
@@ -1097,19 +1075,6 @@ async function confirmarAjuste() {
 .foto-campo-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 
 .est-direita { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-/* Atalho "+ Repor": visível na linha quando precisa repor (antes só existia na coluna de desktop, escondida no celular) */
-.est-repor {
-  position: relative; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
-  height: 32px; padding: 0 12px; border: 1.5px solid var(--rose-border); border-radius: var(--r-full);
-  background: var(--accent-soft); color: var(--accent);
-  font: inherit; font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; cursor: pointer;
-  transition: transform var(--t), background var(--t);
-}
-.est-repor::after { content: ''; position: absolute; inset: -6px -2px; }   /* alvo de toque de 44px */
-.est-repor i { font-size: var(--fs-2xs); }
-.est-repor:active { transform: scale(.95); background: var(--accent-soft); }
-.est-repor:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-
 .input-with-suffix { display:flex; align-items:stretch; border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); overflow:hidden; transition:border-color var(--t); }
 .input-with-suffix:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
 .input-with-suffix .input { border:none; box-shadow:none; flex:1; min-width:0; }
@@ -1209,8 +1174,8 @@ async function confirmarAjuste() {
 :deep(.row-sub) { column-gap: 10px; row-gap: 4px; align-items: center; }
 :deep(.row-sub > *) { white-space: nowrap; }
 /* Linha na variante cartão da LinhaLista (main.css): aqui só o
-   específico do estoque — sub quebra entre itens (preço, alerta,
-   + Repor) sem espremer o nome nem estourar pra coluna do valor. */
+   específico do estoque — sub quebra entre itens (preço, alerta)
+   sem espremer o nome nem estourar pra coluna do valor. */
 :deep(.row-sub .badge) { padding: 2px 8px; flex-shrink: 0; }
 :deep(.row-sub .badge i) { display: none; }
 

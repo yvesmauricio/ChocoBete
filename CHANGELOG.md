@@ -10,10 +10,9 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
   piloto da **variante cartão** da linha de lista: foto/ícone maior à
   esquerda, nome inteiro, custo/preço embaixo e valor com margem à
   direita, com os espaçamentos da foto e o tema Morning Fold. Os
-  botões flutuantes saíram: embaixo ficam **Publicar** e **+ Novo**
-  em Receitas, e **Compra**, **Publicar** e **+ Novo** no Estoque —
-  publicar continua pelo mesmo caminho de sempre, com o ponto
-  vermelho quando há alteração não publicada.
+  botões flutuantes continuam como antes; no Estoque, o atalho
+  **+ Repor** saiu da linha (repor segue na folha ⋯ e no toque
+  longo).
 
 - **Listas sem moldura dupla e selo sob o nome.** Receitas e Estoque
   perderam o cartão em volta da lista — cada linha já é um cartão,

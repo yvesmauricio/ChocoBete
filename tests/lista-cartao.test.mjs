@@ -1,8 +1,8 @@
-// LinhaLista variante cartão + RodapeAcoes (mockup do Yves,
-// 2027-01-02): piloto Receitas e Estoque com a mesma anatomia —
-// foto/ícone 52px, nome inteiro, sub, valor+margem à direita — e
-// rodapé Publicar/Novo (Estoque: Compra/Publicar/Novo) no lugar dos
-// FABs, publicando pelo mesmo caminho tipado de sempre.
+// LinhaLista variante cartão (mockup do Yves, 2027-01-02): piloto
+// Receitas e Estoque com a mesma anatomia — foto/ícone 52px, nome
+// inteiro, sub, valor+margem à direita. Rodapés/FABs como antes
+// (decisão do Yves na mesma noite) e sem + Repor na linha do
+// Estoque (repor segue na folha ⋯ e no toque longo).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -10,7 +10,6 @@ import { readFileSync } from 'node:fs'
 const ler = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 const linhaLista = ler('src/components/ui/LinhaLista.vue')
 const swipeRow = ler('src/components/SwipeRow.vue')
-const rodape = ler('src/components/ui/RodapeAcoes.vue')
 const main = ler('src/assets/main.css')
 const receitas = ler('src/views/TabReceitas.vue')
 const insumos = ler('src/views/TabInsumos.vue')
@@ -46,24 +45,26 @@ test('piloto: Receitas e Estoque usam a variante, margem só no Admin', () => {
   assert.match(receitas, /class="rec-margem"/)
 })
 
-test('rodapé Publicar/Novo substitui os FABs, mesmo caminho de publicação', () => {
-  for (const tela of [receitas, insumos]) {
-    assert.match(tela, /<RodapeAcoes/)
-    assert.match(tela, /lista-com-rodape/)
-    assert.doesNotMatch(tela, /registerFab|rec-fab-publicar/)
-    assert.match(tela, /s\.navegar\('cardapio', \{ modo: 'publicar', origem: '(receitas|insumos)' \}\)/)
-    assert.match(tela, /pendente: s\.publicacaoPendente && !s\.publicacaoCardapioEmAndamento/)
-    assert.match(tela, /primario: true, ariaLabel: 'Nov[ao] /)
+test('FABs como antes, sem rodapé de ações nas duas telas', () => {
+  for (const [tela, dono] of [[receitas, 'receitas'], [insumos, 'insumos']]) {
+    assert.doesNotMatch(tela, /RodapeAcoes|lista-com-rodape|acoesRodape/)
+    assert.match(tela, new RegExp(`registerFab\\?\\.\\(_fabConfig, '${dono}'\\)`))
+    assert.match(tela, new RegExp(`unregisterFab\\?\\.\\('${dono}'\\)`))
   }
-  assert.match(insumos, /rotulo: 'Compra'.*s\.navegar\('painel', \{ modo: 'compras', origem: 'insumos' \}\)/)
-  // FAB de outra aba não vaza pras telas de rodapé
-  assert.match(app, /v-if="fabConfig && fabOwnerId === s\.tab"/)
+  assert.match(receitas, /label: 'Nova Receita'/)
+  assert.match(insumos, /label: 'Novo Insumo'/)
+  assert.doesNotMatch(main, /lista-com-rodape/)
 })
 
-test('RodapeAcoes: pílulas acima da nav, primária cheia e mais larga', () => {
-  assert.match(rodape, /position: fixed;[\s\S]*?bottom: calc\(64px \+ env\(safe-area-inset-bottom\)\)/)
-  assert.match(rodape, /max-width: 430px/)
-  assert.match(rodape, /\.rodape-acoes-btn--primario \{[^}]*flex-grow: 1\.45;[^}]*background: var\(--accent\)/)
-  assert.match(rodape, /min-height: 52px/)
-  assert.match(main, /\.tab-content\.lista-cartao\.lista-com-rodape\{margin-bottom:-24px\}/)
+test('FAB Publicar de Receitas como antes, mesmo caminho tipado', () => {
+  assert.match(receitas, /class="rec-fab-publicar"/)
+  assert.match(receitas, /'rec-fab-publicar--pendente': s\.publicacaoPendente && !s\.publicacaoCardapioEmAndamento/)
+  assert.match(receitas, /s\.navegar\('cardapio', \{ modo: 'publicar', origem: 'receitas' \}\)/)
+  assert.match(receitas, /\.rec-fab-publicar \{[^}]*position: fixed; right: 16px; bottom: 142px;/)
+})
+
+test('Estoque sem + Repor na linha; repor segue na folha ⋯', () => {
+  assert.doesNotMatch(insumos, /est-repor/)
+  assert.match(insumos, /\{ rotulo: 'Repor', icone: 'fas fa-plus', cor: 'share', aoTocar: \(\) => repor\(p\) \}/)
+  assert.match(insumos, /function repor\(p\) \{[\s\S]*?abrirModalPreco\(p\)/)
 })
