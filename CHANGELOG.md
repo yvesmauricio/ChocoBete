@@ -6,6 +6,12 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Ações da semana mais diretas.** Botões do cartão em **uma linha**
+  (ação principal, **Adiar** e **Dispensar**) também em 360px, textos
+  menores e objetivos, e o cartão de reativar não tem mais o botão
+  **Chamar fulano no WhatsApp** — ele abre direto a lista de quem
+  sumiu (**Ver lista**).
+
 - **Listas sem texto espremido.** Na Inteligência/Clientes, selo longo
   ("Bom pagador · histórico curto") roubava a largura e o nome
   quebrava no meio da palavra. Agora, no app inteiro, a coluna de

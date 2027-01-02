@@ -49,14 +49,13 @@ function acaoCobrar({ fiados, clientes, hoje }) {
   let vencido = 0
   let aVencer30 = 0
   let qtdVencidas = 0
-  let qtdAVencer = 0
   for (const f of fiados || []) {
     if (!estaAberto(f) || !f.dataVenc) continue
     const saldo = Number(f.saldo || 0)
     if (!(saldo > 0)) continue
     const venc = dia(f.dataVenc)
     if (venc < hoje) { vencido += saldo; qtdVencidas++ }
-    else if (venc <= somaDias(hoje, 30)) { aVencer30 += saldo; qtdAVencer++ }
+    else if (venc <= somaDias(hoje, 30)) { aVencer30 += saldo }
   }
   vencido = c2(vencido); aVencer30 = c2(aVencer30)
   if (!(vencido > 0)) return null
@@ -68,10 +67,10 @@ function acaoCobrar({ fiados, clientes, hoje }) {
     tipo: 'cobrar', icone: 'fa-hand-holding-dollar', urgencia: 'alta', score: 110,
     titulo: `Cobrar ${R(vencido)} vencidos`,
     texto: `${qtdVencidas} ${qtdVencidas === 1 ? 'venda vencida' : 'vendas vencidas'}${nomes ? `: ${nomes}` : ''}.` +
-      (aVencer30 > 0 ? ` Outros ${R(aVencer30)} vencem nos próximos 30 dias (${qtdAVencer} ${qtdAVencer === 1 ? 'venda' : 'vendas'}) — lembrar agora protege esse caixa.` : ''),
+      (aVencer30 > 0 ? ` Mais ${R(aVencer30)} vencem em 30 dias.` : ''),
     impacto: vencido,
-    impactoRotulo: `${R(vencido)} de caixa agora${aVencer30 > 0 ? ` · ${R(aVencer30)} protegidos` : ''}`,
-    acao: { tipo: 'cobrancas', rotulo: 'Abrir cobranças' },
+    impactoRotulo: `${R(vencido)} agora${aVencer30 > 0 ? ` · ${R(aVencer30)} a proteger` : ''}`,
+    acao: { tipo: 'cobrancas', rotulo: 'Cobranças' },
   }
 }
 
@@ -81,19 +80,15 @@ function acaoReativar({ sumiram }) {
   // Ritmo antigo: ticket ÷ frequência. Meta realista = um terço voltar.
   const potencialMes = c2(lista.reduce((s, c) => s + (c.freqDias > 0 ? (c.ticket / c.freqDias) * 30 : c.ticket), 0))
   const impacto = Math.round(potencialMes / 3)
-  const primeiro = lista[0]
   return {
     id: `reativar:${lista.map(c => c.id).join('-')}`,
     tipo: 'reativar', icone: 'fa-user-clock', urgencia: 'media', score: 82,
-    titulo: lista.length === 1 ? 'Reativar 1 cliente que sumiu' : `Reativar ${lista.length} clientes que sumiram`,
-    texto: `${lista.slice(0, 3).map(c => `${primeiroNome(c.nome)} (${c.diasSemComprar}d sem comprar)`).join(', ')}` +
-      `${lista.length > 3 ? ` e mais ${lista.length - 3}` : ''}. Eram bons pagadores e pararam além do ritmo deles. ` +
-      `No ritmo antigo, juntos valiam cerca de ${R(potencialMes)}/mês; se um terço voltar, já são ≈ ${R(impacto)}/mês.`,
+    titulo: lista.length === 1 ? 'Reativar 1 cliente' : `Reativar ${lista.length} clientes`,
+    texto: `${lista.slice(0, 3).map(c => `${primeiroNome(c.nome)} (${c.diasSemComprar}d)`).join(', ')}` +
+      `${lista.length > 3 ? ` e mais ${lista.length - 3}` : ''}. Bons pagadores, fora do ritmo.`,
     impacto,
-    impactoRotulo: `≈ ${R(impacto)}/mês se um terço voltar`,
-    cliente: primeiro,
-    acao: { tipo: 'whatsapp-sumido', rotulo: `Chamar ${primeiroNome(primeiro.nome)} no WhatsApp` },
-    acaoSecundaria: { tipo: 'lista-sumidos', rotulo: 'Ver a lista' },
+    impactoRotulo: `≈ ${R(impacto)}/mês se 1/3 voltar`,
+    acao: { tipo: 'lista-sumidos', rotulo: 'Ver lista' },
   }
 }
 
@@ -121,11 +116,11 @@ function acaoPascoa({ financeiro, hoje }) {
     tipo: 'pascoa', icone: 'fa-egg', urgencia: faltam <= 45 ? 'alta' : 'media', score: faltam <= 45 ? 96 : 78,
     titulo: `Preparar a Páscoa (${dataBR})`,
     texto: premio > 0
-      ? `Faltam ${faltam} dias. Na Páscoa passada o mês rendeu ${R(receitaPascoa)}, cerca de ${R(premio)} acima da média dos outros meses. Começar agora — pré-venda com sinal, cardápio pronto e produção planejada — protege esse mês.`
-      : `Faltam ${faltam} dias. Começar agora — pré-venda com sinal, cardápio pronto e produção planejada — evita correria e venda perdida na semana santa.`,
+      ? `Faltam ${faltam} dias. Ano passado: +${R(premio)} no mês. Comece a pré-venda com sinal.`
+      : `Faltam ${faltam} dias. Pré-venda com sinal e produção planejada.`,
     impacto: premio > 0 ? premio : null,
-    impactoRotulo: premio > 0 ? `≈ ${R(premio)} acima de um mês comum` : 'maior data do ano para encomendas',
-    acao: { tipo: 'cardapio-edicao', rotulo: 'Abrir o cardápio' },
+    impactoRotulo: premio > 0 ? `≈ +${R(premio)} no mês` : 'maior data de encomendas',
+    acao: { tipo: 'cardapio-edicao', rotulo: 'Cardápio' },
   }
 }
 
@@ -139,14 +134,13 @@ function acaoBolo({ produtos, producao, hoje }) {
   return {
     id: `bolo-producao:${dia(hoje).slice(0, 7)}`,
     tipo: 'bolo', icone: 'fa-cake-candles', urgencia: 'media', score: 74,
-    titulo: 'Registrar a produção de bolos da Bete',
-    texto: `Bolo vendeu ${bolo.qtd} un e faturou ${R(bolo.faturamento)} nos últimos 90 dias, mas a produção dele ainda não está sendo lançada. ` +
-      'Quando a Bete fizer bolo, lançar a produção ajuda a enxergar custo, rendimento e quebra reais — e a recalcular a receita com calma, pesando junto com ela.',
+    titulo: 'Lançar produção de bolos',
+    texto: `90 dias: ${bolo.qtd} bolos, ${R(bolo.faturamento)}. Lançar a produção da Bete mostra custo e quebra.`,
     impacto,
     impactoRotulo: impacto
-      ? `+2 bolos/semana ≈ ${R(impacto)}/mês de sobra estimada`
+      ? `+2 bolos/semana ≈ ${R(impacto)}/mês de sobra`
       : `+2 bolos/semana ≈ ${R(receitaExtra)}/mês de receita`,
-    acao: { tipo: 'producao', rotulo: 'Abrir Produção' },
+    acao: { tipo: 'producao', rotulo: 'Produção' },
   }
 }
 
@@ -158,11 +152,11 @@ function acaoDas({ das }) {
       id: `das:${das.atrasadas.map(c => c.ym).join('-')}`,
       tipo: 'das', icone: 'fa-file-invoice-dollar', urgencia: 'alta', score: 104,
       titulo: das.atrasadas.length === 1 ? 'Regularizar 1 DAS em aberto' : `Regularizar ${das.atrasadas.length} DAS em aberto`,
-      texto: `O mais antigo está vencido há ${das.atrasadas[0].diasAtraso} ${das.atrasadas[0].diasAtraso === 1 ? 'dia' : 'dias'}` +
-        `${total ? `; referência de ${R(total)} no total, mais multa e juros` : ''}. Se algum já foi pago por outra conta, marque no Financeiro para a leitura ficar certa.`,
+      texto: `Mais antigo: ${das.atrasadas[0].diasAtraso} ${das.atrasadas[0].diasAtraso === 1 ? 'dia' : 'dias'}` +
+        `${total ? ` · ${R(total)} + multa/juros` : ''}. Já pagou? Marque no Financeiro.`,
       impacto: total,
-      impactoRotulo: total ? `${R(total)} + juros para estancar` : 'evita multa e juros maiores',
-      acao: { tipo: 'financeiro', rotulo: 'Abrir Financeiro' },
+      impactoRotulo: total ? `${R(total)} + juros` : 'evita multa e juros',
+      acao: { tipo: 'financeiro', rotulo: 'Financeiro' },
     }
   }
   if (das.proxima && das.diasParaVencer <= 5) {
@@ -170,10 +164,10 @@ function acaoDas({ das }) {
       id: `das:${das.proxima.ym}`,
       tipo: 'das', icone: 'fa-file-invoice-dollar', urgencia: 'media', score: 88,
       titulo: das.diasParaVencer === 0 ? 'DAS vence hoje' : `DAS vence em ${das.diasParaVencer} ${das.diasParaVencer === 1 ? 'dia' : 'dias'}`,
-      texto: `${das.valor ? `Separe cerca de ${R(das.valor)}. ` : ''}Pagar em dia mantém o MEI regular e evita multa.`,
+      texto: `${das.valor ? `Separe ${R(das.valor)}. ` : ''}Pague em dia e evite multa.`,
       impacto: das.valor > 0 ? c2(das.valor) : null,
       impactoRotulo: das.valor > 0 ? `${R(das.valor)} para separar` : 'evita multa',
-      acao: { tipo: 'financeiro', rotulo: 'Abrir Financeiro' },
+      acao: { tipo: 'financeiro', rotulo: 'Financeiro' },
     }
   }
   return null

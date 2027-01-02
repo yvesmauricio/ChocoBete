@@ -28,7 +28,7 @@
       <!-- ══ 0. AÇÕES DA SEMANA ═══════════════════════════════════ -->
       <div v-if="mostra('acoes')" id="gn-acoes" class="gn-bloco">
         <div class="gn-titulo"><i class="fas fa-list-check"></i> Ações da semana</div>
-        <p class="gn-dica">O que fazer agora, quanto vale e onde tocar. Adiar volta em 7 dias; dispensar, em 30 — se a situação continuar, a ação reaparece.</p>
+        <p class="gn-dica">Adiar: 7 dias. Dispensar: 30.</p>
         <div v-if="!acoesVisiveis.length" class="gn-nada">
           Nenhuma ação pendente por aqui. 🎉
           <template v-if="acoesEscondidas.length"> {{ acoesEscondidas.length }} {{ acoesEscondidas.length === 1 ? 'ação está' : 'ações estão' }} adiada(s)/dispensada(s).</template>
@@ -44,10 +44,7 @@
               </div>
             </div>
             <div class="gn-acao-botoes">
-              <button type="button" class="gn-acao-principal" @click="executarAcaoSemana(a)">
-                {{ a.acao.rotulo }} <i class="fas fa-chevron-right"></i>
-              </button>
-              <button v-if="a.acaoSecundaria" type="button" class="gn-acao-sec" @click="executarAcaoSecundaria(a)">{{ a.acaoSecundaria.rotulo }}</button>
+              <button type="button" class="gn-acao-principal" @click="executarAcaoSemana(a)">{{ a.acao.rotulo }}</button>
               <button type="button" class="gn-acao-sec" @click="marcarAcao(a, 'adiada')">Adiar</button>
               <button type="button" class="gn-acao-sec" @click="marcarAcao(a, 'dispensada')">Dispensar</button>
             </div>
@@ -623,21 +620,11 @@ async function mostrarEscondidas() {
 }
 function executarAcaoSemana(a) {
   if (a.tipo === 'cobrar') s.navegar('caderneta', { modo: 'cobrancas', origem: 'inteligencia' })
-  else if (a.tipo === 'reativar' && a.cliente) {
-    const combo = comboParaCliente(a.cliente, custoDoItem.value)
-    const primeiro = a.cliente.nome.trim().split(/\s+/)[0]
-    abrirWhats(combo?.texto || `Oi ${primeiro}, tudo bem? Senti sua falta por aqui! Posso separar algo pra você esta semana?`, a.cliente.telefone)
-  }
+  else if (a.tipo === 'reativar') { filtroCliente.value = 'sumiram'; emit('secao', 'clientes'); rolarPara('gn-clientes') }
   else if (a.tipo === 'pascoa') s.navegar('cardapio', { modo: 'edicao', origem: 'inteligencia' })
   else if (a.tipo === 'bolo') s.navegar('producao', { origem: 'inteligencia' })
   else if (a.tipo === 'das') s.navegar('financeiro', { origem: 'inteligencia' })
 }
-function executarAcaoSecundaria(a) {
-  if (a.acaoSecundaria?.tipo === 'lista-sumidos') {
-    filtroCliente.value = 'sumiram'; emit('secao', 'clientes'); rolarPara('gn-clientes')
-  }
-}
-
 // ── Ações dos passos ─────────────────────────────────────────
 function rolarPara(id) { nextTick(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
 function executarAcao(a) {
@@ -687,9 +674,10 @@ function executarAcao(a) {
 .gn-acao-titulo i { color: var(--gold-dark); margin-right: 4px; }
 .gn-acao-impacto { display: inline-block; max-width: 100%; margin-top: 5px; padding: 2px 9px; border-radius: var(--r-full); background: var(--green-bg); color: var(--green); font-size: var(--fs-sm); font-weight: 800; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .gn-acao-texto { margin: 7px 0 0; font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; overflow-wrap: break-word; }
-.gn-acao-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.gn-acao-principal { min-height: 44px; padding: 10px 14px; border: 0; border-radius: var(--r-full); background: var(--brown); color: var(--surface); font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; overflow-wrap: break-word; }
-.gn-acao-sec { min-height: 44px; padding: 10px 13px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg); color: var(--brown); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; overflow-wrap: break-word; }
+.gn-acao-botoes { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .72fr) minmax(0, .98fr); gap: 6px; margin-top: 12px; }
+.gn-acao-principal, .gn-acao-sec { min-width: 0; min-height: 44px; padding: 9px 6px; border-radius: var(--r-full); font-family: var(--font); font-size: var(--fs-sm); cursor: pointer; white-space: nowrap; }
+.gn-acao-principal { border: 0; background: var(--brown); color: var(--surface); font-weight: 800; }
+.gn-acao-sec { border: 1px solid var(--border); background: var(--bg); color: var(--brown); font-weight: 700; }
 .gn-kpi-atual { margin-top: 8px; font-size: var(--fs-sm); color: rgba(255,255,255,.82); line-height: 1.4; }
 .gn-kpi-atual b { font-family: var(--mono); color: var(--surface); }
 

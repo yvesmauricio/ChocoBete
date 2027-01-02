@@ -527,7 +527,7 @@ sai nela.
 
 A **Inteligência** abre nas **Ações da semana**: 3 a 5 cartões com o
 que fazer agora, quanto vale e um botão que leva direto ao lugar
-(cobrar vencidos, chamar quem sumiu no WhatsApp, preparar a Páscoa,
+(cobrar vencidos, ver quem sumiu, preparar a Páscoa,
 registrar a produção de bolos, regularizar o DAS). **Adiar** esconde o
 cartão por 7 dias e **Dispensar** por 30 — se a situação continuar,
 ele volta. As outras seções (Resumo, Clientes, Produtos, Preços,
