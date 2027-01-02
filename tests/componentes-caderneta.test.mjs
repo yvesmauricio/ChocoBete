@@ -100,15 +100,11 @@ test('CampoTexto só na descrição de outro valor; resto dos campos fica', () =
   assert.equal(contar(cad, '<CampoTexto'), 1)
   assert.match(cad, /<CampoTexto v-model="extraNomeDigitado" class="cad-outro-desc" style="min-width:0" placeholder="Descrição \(opcional\)" \/>/)
   assert.match(cad, /\.cad-outro-desc \{ margin-bottom: 0; \}/)
-  assert.doesNotMatch(cad, /<CampoNumero|<CampoSelecao/)
-  // LinhaLista cartão só nos movimentos do resumo (2027-01-02);
-  // lojas/clientes/compras seguem no CadernetaSwipeItem com saldo/⋯.
-  assert.equal(contar(cad, '<LinhaLista'), 1)
-  assert.match(cad, /<LinhaLista[^>]*variante="cartao" sem-acoes/)
+  assert.doesNotMatch(cad, /<CampoNumero|<CampoSelecao|<LinhaLista/)
 })
 
-test('Não coube e ficou documentado: saldo/⋯, resumo, modais', () => {
-  assert.match(cad, /cartão pelo CadernetaSwipeItem/)
+test('Não coube e ficou documentado: LinhaLista, resumo, modais', () => {
+  assert.match(cad, /LinhaLista não coube aqui \(nem em clientes\/compras\)/)
   assert.match(cad, /Busca\/filtros do resumo ficam próprios/)
   assert.match(cad, /Modal Loja: campos próprios \(cad-form-\*\) de propósito/)
   // linhas continuam no componente próprio, com saldo e ações da folha

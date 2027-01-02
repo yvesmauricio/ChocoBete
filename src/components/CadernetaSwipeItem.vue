@@ -1,6 +1,6 @@
 <template>
-  <SwipeRow :row-id="rowId" :titulo="titulo" variante="cartao">
-    <div class="swipe-front swipe-front--cartao" @click="$emit('click')">
+  <SwipeRow :row-id="rowId" :titulo="titulo">
+    <div class="swipe-front" @click="$emit('click')">
       <slot />
     </div>
     <template #actions>

@@ -46,13 +46,12 @@ const variantClass = computed(() => ({
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  padding: 10px 12px;
-  min-height: 68px;
+  gap: 6px 8px;
+  padding: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 5px solid transparent;
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
   
   transition: background var(--t), border-left-color var(--t);
 }
@@ -75,7 +74,7 @@ const variantClass = computed(() => ({
 }
 
 .finance-row-main {
-  flex: 1 1 104px;
+  flex: 1 1 140px;
   min-width: 0;
 }
 
@@ -87,7 +86,7 @@ const variantClass = computed(() => ({
   overflow-wrap: break-word;
   word-break: normal;
   hyphens: none;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .finance-row-sub {
@@ -95,10 +94,9 @@ const variantClass = computed(() => ({
   color: var(--muted);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex-wrap: wrap;
-  margin-top: 1px;
-  line-height: 1.3;
+  margin-top: 2px;
 }
 
 .finance-row-right {

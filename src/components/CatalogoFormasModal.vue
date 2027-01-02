@@ -12,22 +12,17 @@
             <button v-for="a in ABAS" :key="a.id" type="button" class="chip" :class="{ active: aba === a.id }" @click="aba = a.id">{{ a.nome }} ({{ lista.filter(f => f.tipo === a.id).length }})</button>
           </div>
         </div>
-        <div v-if="filtrados.length" class="lista-cartao lista-cartao--compacta cf-lista">
-          <LinhaLista v-for="f in filtrados" :key="f.id" variante="cartao" sem-acoes
-            :id="String(f.id)" @click="abrirItem(f)">
-            <template #icon>
-              <img v-if="f.foto" :src="f.foto" alt="" />
-              <span v-else class="recipe-icon badge-gold"><i class="fas" :class="icone(f.tipo)"></i></span>
-            </template>
-            <template #title>{{ f.nome }}</template>
-            <template #sub>
-              <span v-if="f.codigo" class="cf-sub">Código {{ f.codigo }}</span>
-              <span v-if="resumo(f)" class="cf-sub">{{ resumo(f) }}</span>
-            </template>
-            <template #right>
-              <i class="fas fa-chevron-right row-chevron" aria-hidden="true"></i>
-            </template>
-          </LinhaLista>
+        <div v-if="filtrados.length" class="sheet-card cf-cartao">
+          <button v-for="f in filtrados" :key="f.id" type="button" class="list-row cf-linha" @click="abrirItem(f)">
+            <img v-if="f.foto" :src="f.foto" alt="" class="cf-mini" />
+            <span v-else class="recipe-icon badge-gold cf-mini"><i class="fas" :class="icone(f.tipo)"></i></span>
+            <span class="row-info">
+              <span class="row-name">{{ f.nome }}</span>
+              <span v-if="f.codigo" class="row-sub">Código {{ f.codigo }}</span>
+              <span v-if="resumo(f)" class="row-sub">{{ resumo(f) }}</span>
+            </span>
+            <i class="fas fa-chevron-right row-chevron"></i>
+          </button>
         </div>
         <EstadoVazio v-else variante="mini" :icone="'fas ' + icone(aba)"
           :texto="busca ? 'Nada encontrado.' : aba === 'forma' ? 'Cadastre sua primeira forma para usar nas receitas.' : 'Cadastre sua primeira embalagem para usar nos kits e pedidos.'">
@@ -84,7 +79,6 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import BaseModal from './BaseModal.vue'
 import EstadoVazio from './ui/EstadoVazio.vue'
-import LinhaLista from './ui/LinhaLista.vue'
 import EditorFoto from './EditorFoto.vue'
 import { useStore } from '../store.js'
 import { useConfirm } from '../composables/useConfirm.js'
@@ -173,12 +167,9 @@ async function excluir() {
 
 <style scoped>
 .cf-topo { padding: 12px 16px 8px; }
-/* Cartões alinhados à busca/chips (16px) e com respiro no fim da
-   folha: a margem padrão da lista-cartao (18px) duplicaria/desalinharia. */
-.cf-lista { margin: 4px 16px 24px; }
-/* Código e resumo fluem na mesma linha do sub quando cabem;
-   se não couberem, quebram entre itens, sem truncar. */
-.cf-sub { min-width: 0; }
+.cf-cartao { margin: 4px 16px 24px; }
+.cf-linha { width: 100%; border-width: 0 0 1px; text-align: left; font: inherit; cursor: pointer; }
+.cf-mini { width: 56px; height: 56px; border-radius: var(--r-md); object-fit: cover; flex-shrink: 0; }
 .cf-sec { background: var(--surface); }
 .cf-sec:last-of-type { margin-bottom: 0; }
 .cf-foto { display: flex; align-items: center; justify-content: center; height: 220px; background: var(--surface); overflow: hidden; flex-shrink: 0; }

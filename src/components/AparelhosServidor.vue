@@ -17,33 +17,24 @@
       <p v-else-if="!aparelhos.length" class="aps-msg">
         Nenhum aparelho listado. Entre no servidor neste aparelho e atualize.
       </p>
-      <div class="lista-cartao lista-cartao--sem-margem lista-cartao--compacta">
-        <LinhaLista
-          v-for="a in aparelhos" :key="a.id" variante="cartao" sem-acoes
-          :id="'aparelho-' + a.id" :titulo="a.nome || 'Aparelho sem nome'"
-          :class="{ 'aps-item--revogado': a.revogado_em }"
+      <article v-for="a in aparelhos" :key="a.id" class="aps-item" :class="{ 'aps-item--revogado': a.revogado_em }">
+        <div class="aps-item-txt">
+          <strong>{{ a.nome || 'Aparelho sem nome' }}<span v-if="a.atual"> · este aparelho</span></strong>
+          <span>{{ a.usuario_papel === 'admin' ? 'Admin' : 'Vendedor' }} · {{ a.usuario_nome }}<template v-if="a.usuario_email"> · {{ a.usuario_email }}</template></span>
+          <span v-if="a.revogado_em">Revogado em {{ dataHora(a.revogado_em) }}</span>
+          <span v-else-if="a.ultimo_sync_em">Última sincronização: {{ dataHora(a.ultimo_sync_em) }}</span>
+          <span v-else>Entrou em {{ dataHora(a.criado_em) }} · ainda não sincronizou</span>
+        </div>
+        <button
+          v-if="!a.revogado_em && !a.atual"
+          class="btn btn-secondary aps-revogar"
+          :disabled="ocupadoId === a.id"
+          @click="revogar(a)"
         >
-          <template #icon><span class="ll-avatar aps-avatar"><i class="fas fa-mobile-screen"></i></span></template>
-          <template #title>{{ a.nome || 'Aparelho sem nome' }}<span v-if="a.atual"> · este aparelho</span></template>
-          <template #sub>
-            <span>{{ a.usuario_papel === 'admin' ? 'Admin' : 'Vendedor' }} · {{ a.usuario_nome }}<template v-if="a.usuario_email"> · {{ a.usuario_email }}</template></span>
-            <span v-if="a.revogado_em">Revogado em {{ dataHora(a.revogado_em) }}</span>
-            <span v-else-if="a.ultimo_sync_em">Última sincronização: {{ dataHora(a.ultimo_sync_em) }}</span>
-            <span v-else>Entrou em {{ dataHora(a.criado_em) }} · ainda não sincronizou</span>
-          </template>
-          <template #right>
-            <button
-              v-if="!a.revogado_em && !a.atual"
-              class="btn btn-secondary aps-revogar"
-              :disabled="ocupadoId === a.id"
-              @click.stop="revogar(a)"
-            >
-              <i class="fas fa-ban"></i> Revogar
-            </button>
-            <span v-else-if="a.atual && !a.revogado_em" class="aps-atual">Em uso</span>
-          </template>
-        </LinhaLista>
-      </div>
+          <i class="fas fa-ban"></i> Revogar
+        </button>
+        <span v-else-if="a.atual && !a.revogado_em" class="aps-atual">Em uso</span>
+      </article>
       <button class="btn btn-secondary aps-btn" :disabled="carregando" @click="carregar">
         <i class="fas fa-rotate" :class="{ 'fa-spin': carregando }"></i> Atualizar lista
       </button>
@@ -56,7 +47,6 @@
 import { ref, computed } from 'vue'
 import { listarAparelhosServidor, revogarAparelhoServidor } from '../services/syncServidor.js'
 import { useConfirm } from '../composables/useConfirm.js'
-import LinhaLista from './ui/LinhaLista.vue'
 
 const confirmar = useConfirm()
 const aparelhos = ref([])
@@ -139,8 +129,14 @@ async function revogar(a) {
 }
 .aps-corpo { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
 .aps-corpo > p { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); font-weight: 600; }
+.aps-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg);
+}
 .aps-item--revogado { opacity: .65; }
-.aps-avatar { background: var(--cream-deep); color: var(--brown-mid); }
+.aps-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.aps-item-txt strong { color: var(--brown-dark); font-size: var(--fs-md); overflow-wrap: normal; word-break: normal; }
+.aps-item-txt span { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; overflow-wrap: break-word; }
 .aps-revogar { min-height: 44px; flex-shrink: 0; }
 .aps-atual { flex-shrink: 0; font-size: var(--fs-sm); font-weight: 800; color: var(--green); }
 .aps-btn { width: 100%; min-height: 48px; }

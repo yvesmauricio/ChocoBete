@@ -2109,7 +2109,7 @@ onMounted(() => s.carregarFinanceiro())
 
 /* ── Lista ─── */
 .lancamentos-list { padding-top: 8px; padding-bottom: max(96px, calc(72px + env(safe-area-inset-bottom))); touch-action: pan-y; }
-.lancamento-row { margin: 0 16px 8px; min-height: 68px; }
+.lancamento-row { margin: 0 16px 10px; min-height: 64px; }
 
 .row-operacional { border-left-color: var(--red); }
 .row-pessoal { border-left-color: var(--purple); }
@@ -2156,7 +2156,7 @@ onMounted(() => s.carregarFinanceiro())
 .barra-lote-enter-from, .barra-lote-leave-to { opacity: 0; transform: translateX(-50%) translateY(16px) scale(.95); }
 .row-left { flex: 1; min-width: 0; }
 .row-title { font-size: var(--fs-lg); font-weight: 600; color: var(--text); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.3; }
-.row-subtitle { font-size: var(--fs-sm); color: var(--muted); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 2px; line-height: 1.3; }
+.row-subtitle { font-size: var(--fs-sm); color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
 
 /* Vazios: EstadoVazio (ui/EstadoVazio.vue); mo/rs/im-vazio seguem próprios */
 
@@ -2266,8 +2266,7 @@ onMounted(() => s.carregarFinanceiro())
   flex-direction: column;
   gap: 8px;
 } /* hidden — using card layout instead */
-.lc-tabela .lc-row { min-height: 0; }
-.lc-row { flex-direction: column; align-items: stretch; gap: 3px; }
+.lc-row { flex-direction: column; align-items: stretch; gap: 4px; }
 .lc-row .lc-col-val  { order: 1; }
 .lc-row .lc-col-desc { order: 2; color: var(--text); font-size: var(--fs-sm); overflow-wrap: break-word; line-height: 1.35; }
 .lc-row .lc-col-data { order: 3; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }

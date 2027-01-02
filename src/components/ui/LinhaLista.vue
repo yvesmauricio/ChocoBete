@@ -1,7 +1,7 @@
 <template>
-  <SwipeRow :row-id="id" :titulo="titulo" :variante="variante" :sem-acoes="semAcoes">
+  <SwipeRow :row-id="id" :titulo="titulo" :variante="variante">
     <div
-      class="list-row" :class="{ 'list-row--cartao': variante === 'cartao', 'list-row--sem-acoes': semAcoes }"
+      class="list-row" :class="{ 'list-row--cartao': variante === 'cartao' }"
       @click="emit('click', $event)"
       @mousedown="emit('mousedown', $event)"
       @mouseup="emit('mouseup', $event)"
@@ -53,8 +53,6 @@ defineProps({
   variante: { type: String, default: 'padrao', validator: v => ['padrao', 'cartao'].includes(v) },
   titulo: { type: String, default: '' }, // título da folha de ações (⋯)
   acoes: { type: Array, default: () => [] }, // [{ rotulo, icone, cor, aoTocar }]
-  // Sem folha ⋯ (lista de consulta/cadastro sem ação por linha).
-  semAcoes: { type: Boolean, default: false },
 })
 const emit = defineEmits(['click', 'mousedown', 'mouseup', 'mouseleave', 'touchstart', 'touchend', 'touchmove'])
 </script>
@@ -72,5 +70,4 @@ const emit = defineEmits(['click', 'mousedown', 'mouseup', 'mouseleave', 'touchs
 }
 /* Nome nunca parte palavra nem trunca: quebra entre palavras */
 .row-name { white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
-.row-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 </style>

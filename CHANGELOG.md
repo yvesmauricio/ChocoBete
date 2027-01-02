@@ -6,25 +6,6 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-02
 
-- **Listas migradas mais compactas.** Clientes, Inteligência,
-  consulta/cobranças, Caderneta, formas/embalagens, aparelhos,
-  cópias do Drive e movimentos do Financeiro ficaram com cartões
-  mais baixos e menos respiro entre linhas, no espírito das listas
-  de Receitas/Estoque aprovadas — sem mudar botões flutuantes,
-  rodapés, nomes inteiros ou selos. Receitas e Estoque continuam
-  exatamente como estavam.
-
-- **Listas no padrão cartão e navegação sem piscar.** O padrão de
-  Receitas/Estoque se espalhou: Clientes, Inteligência (clientes,
-  produtos, pontos de venda), consulta/cobranças, movimentos da
-  Caderneta, lojas/clientes da Bete, formas/embalagens, aparelhos e
-  cópias do Drive agora são o mesmo cartão — foto/ícone, nome
-  inteiro, detalhe embaixo e valor à direita, sem selo espremendo.
-  Botões flutuantes e rodapés continuam como estavam. E abrir
-  **Pedidos** ou **O que tenho hoje** não mostra mais o editor do
-  cardápio antes: a tela certa já nasce aberta, nos dois perfis,
-  na primeira vez e nas seguintes.
-
 - **Faxina final de código solto.** Saíram 419 classes CSS sem uso
   (549 regras) conferidas uma a uma — a maior parte era resto de
   telas que mudaram de casa (Caderneta, Inteligência, Cardápio,

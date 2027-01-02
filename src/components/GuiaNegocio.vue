@@ -117,25 +117,23 @@
           </button>
         </div>
         <div v-if="!clientesFiltrados.length" class="gn-nada">{{ textoNenhumCliente }}</div>
-        <div v-else class="lista-cartao lista-cartao--compacta gn-clicavel">
+        <div v-else class="gn-lista">
           <div v-for="c in clientesVisiveis" :key="c.id" class="gn-cli-wrap">
-          <LinhaLista variante="cartao" sem-acoes :id="'gn-cli-' + c.id" @click="abrirCliente(c)">
-            <template #icon>
-              <span class="gn-avatar" :class="'st-' + c.status">{{ iniciais(c.nome) }}</span>
-            </template>
-            <template #title>{{ c.nome }}<small v-if="c.loja" class="gn-nome-sub"> · {{ c.loja }}</small></template>
-            <template #sub>
-              <span>{{ linhaCliente(c) }}</span>
+          <button type="button" class="gn-cli" @click="abrirCliente(c)">
+            <span class="gn-avatar" :class="'st-' + c.status">{{ iniciais(c.nome) }}</span>
+            <span class="gn-cli-info">
+              <span class="gn-cli-nome">{{ c.nome }}<small v-if="c.loja"> · {{ c.loja }}</small></span>
+              <span class="gn-cli-linha">{{ linhaCliente(c) }}</span>
               <span v-if="c.obs" class="gn-cli-obs"><i class="fas fa-note-sticky"></i> {{ c.obs }}</span>
-              <!-- Selo longo mora no sub, sob o nome: nunca rouba
-                   largura da linha nem espreme o nome em 360px. -->
+              <!-- Selo longo mora na coluna do texto, sob o nome: nunca
+                   rouba largura da linha nem espreme o nome em 360px. -->
               <span v-if="c.inativo" class="gn-badge st-inativo">Inativa · {{ ROTULO_MOTIVO_INATIVO[c.motivoInativo] || 'Outro' }}</span>
               <span v-else class="gn-badge" :class="'st-' + c.status">{{ c.rotuloStatus || ROTULO_STATUS[c.status] }}</span>
-            </template>
-            <template v-if="c.saldoAberto > 0" #right>
-              <b class="gn-valor" :class="{ red: c.saldoAtrasado > 0 }">{{ R$(c.saldoAberto) }}</b>
-            </template>
-          </LinhaLista>
+            </span>
+            <span v-if="c.saldoAberto > 0" class="gn-cli-dir">
+              <b :class="{ red: c.saldoAtrasado > 0 }">{{ R$(c.saldoAberto) }}</b>
+            </span>
+          </button>
           <button v-if="filtroCliente === 'sumiram'" type="button" class="gn-cli-inativar" @click="abrirCliente(c, { marcarInativa: true })">
             <i class="fas fa-user-slash"></i> Parou de trabalhar aqui? Marcar inativa
           </button>
@@ -154,14 +152,15 @@
           Soma de {{ dataBR(conciliacao.periodo.de) }} a {{ dataBR(conciliacao.periodo.ate) }}.
           <template v-if="conciliacao.inicioCaderneta > conciliacao.periodo.de">A Caderneta começa em {{ dataBR(conciliacao.inicioCaderneta) }}: antes disso, pode haver fiado contado como à vista.</template>
         </p>
-        <div class="lista-cartao lista-cartao--compacta">
-          <LinhaLista v-for="p in pagadoresAvista" :key="p.chave" variante="cartao" sem-acoes :id="'gn-avista-' + p.chave">
-            <template #title>{{ p.nome }}<small v-if="p.tambemClienteFiado" class="gn-nome-sub"> · também é cliente de fiado</small><small v-if="p.nomeIncompleto" class="gn-nome-sub"> · nome incompleto no extrato</small></template>
-            <template #sub>
-              <span>{{ p.vezes }} {{ p.vezes === 1 ? 'pagamento' : 'pagamentos' }} · ticket {{ R$(p.ticket) }}<template v-if="p.intervaloMedio"> · a cada ~{{ p.intervaloMedio }} dias</template></span>
-            </template>
-            <template #right><b class="gn-valor">{{ R$(p.total) }}</b></template>
-          </LinhaLista>
+        <div class="gn-lista">
+          <div v-for="p in pagadoresAvista" :key="p.chave" class="gn-loja">
+            <div class="gn-loja-nome">{{ p.nome }}<small v-if="p.tambemClienteFiado" class="mudo"> · também é cliente de fiado</small><small v-if="p.nomeIncompleto" class="mudo"> · nome incompleto no extrato</small></div>
+            <div class="gn-loja-nums">
+              <span><b>{{ R$(p.total) }}</b> · {{ p.vezes }} {{ p.vezes === 1 ? 'pagamento' : 'pagamentos' }}</span>
+              <span class="mudo">ticket {{ R$(p.ticket) }}</span>
+              <span v-if="p.intervaloMedio" class="mudo">a cada ~{{ p.intervaloMedio }} dias</span>
+            </div>
+          </div>
         </div>
         <p class="gn-dica">Veja a lista completa e a separação fiado × à vista em Financeiro › Fiado × À vista.</p>
       </div>
@@ -217,22 +216,22 @@
           </button>
         </div>
         <div v-if="!produtosFiltrados.length" class="gn-nada">Nenhum produto neste grupo.</div>
-        <div v-else class="lista-cartao lista-cartao--compacta">
-          <LinhaLista v-for="p in produtosVisiveis" :key="p.chave" variante="cartao" sem-acoes
-            :id="'gn-prod-' + p.chave" :class="{ destaque: destaqueProduto === p.chave }">
-            <template #title>{{ p.nome }}</template>
-            <template #sub>
-              <!-- Selo do grupo desce pro sub, sob o nome: não espreme
-                   o nome inteiro em 360px. -->
+        <div v-else class="gn-lista">
+          <div v-for="p in produtosVisiveis" :key="p.chave" class="gn-prod" :class="{ destaque: destaqueProduto === p.chave }">
+            <div class="gn-prod-topo">
+              <span class="gn-prod-nome">{{ p.nome }}</span>
               <span class="gn-grupo" :class="'g-' + p.grupo">{{ ROTULO_GRUPO[p.grupo] }}</span>
-              <span class="gn-nums"><b>{{ p.qtd }}</b> un<template v-if="p.sobra !== null"> · sobra <b :class="p.margem >= 35 ? 'verde' : 'red'">{{ R$(p.sobra) }}</b> ({{ p.margem }}%)<template v-if="p.custoEstimado"> ≈</template></template><template v-else> · custo não encontrado</template></span>
-              <span v-if="p.reajuste" class="gn-prod-dica">
-                <i class="fas fa-lightbulb"></i> Um passo suave: {{ R$(p.precoAtual) }} → <b>{{ R$(p.reajuste.passo) }}</b>
-                <template v-if="p.reajuste.ganhoMes >= 3"> (≈ +{{ R$(p.reajuste.ganhoMes) }}/mês)</template>
-              </span>
-            </template>
-            <template #right><b class="gn-valor">{{ R$(p.faturamento) }}</b></template>
-          </LinhaLista>
+            </div>
+            <div class="gn-prod-nums">
+              <span><b>{{ p.qtd }}</b> un · {{ R$(p.faturamento) }}</span>
+              <span v-if="p.sobra !== null">sobra <b :class="p.margem >= 35 ? 'verde' : 'red'">{{ R$(p.sobra) }}</b> ({{ p.margem }}%)<template v-if="p.custoEstimado"> ≈</template></span>
+              <span v-else class="mudo">custo não encontrado</span>
+            </div>
+            <div v-if="p.reajuste" class="gn-prod-dica">
+              <i class="fas fa-lightbulb"></i> Um passo suave: {{ R$(p.precoAtual) }} → <b>{{ R$(p.reajuste.passo) }}</b>
+              <template v-if="p.reajuste.ganhoMes >= 3"> (≈ +{{ R$(p.reajuste.ganhoMes) }}/mês)</template>
+            </div>
+          </div>
         </div>
 
         <button v-if="produtosFiltrados.length > LIMITE_LISTA" type="button" class="gn-mais" @click="verTodosProdutos = !verTodosProdutos">
@@ -253,14 +252,15 @@
       <!-- ══ 5. PONTOS DE VENDA ═════════════════════════════════════ -->
       <div v-if="mostra('clientes') && lojasAnalise.length > 1" class="gn-bloco">
         <div class="gn-titulo"><i class="fas fa-store"></i> Pontos de venda (90 dias)</div>
-        <div class="lista-cartao lista-cartao--compacta">
-          <LinhaLista v-for="l in lojasAnalise" :key="l.id" variante="cartao" sem-acoes :id="'gn-loja-' + l.id">
-            <template #title>{{ l.nome }}</template>
-            <template #sub>
-              <span>{{ l.clientes }} {{ l.clientes === 1 ? 'cliente' : 'clientes' }}<template v-if="l.atrasado > 0"> · <span class="red">{{ R$(l.atrasado) }} atrasado</span></template><template v-else-if="l.aReceber > 0"> · {{ R$(l.aReceber) }} a receber</template></span>
-            </template>
-            <template #right><b class="gn-valor">{{ R$(l.vendido) }}</b></template>
-          </LinhaLista>
+        <div class="gn-lista">
+          <div v-for="l in lojasAnalise" :key="l.id" class="gn-loja">
+            <div class="gn-loja-nome">{{ l.nome }}</div>
+            <div class="gn-loja-nums">
+              <span><b>{{ R$(l.vendido) }}</b> · {{ l.clientes }} {{ l.clientes === 1 ? 'cliente' : 'clientes' }}</span>
+              <span v-if="l.atrasado > 0" class="red">{{ R$(l.atrasado) }} atrasado</span>
+              <span v-else-if="l.aReceber > 0" class="mudo">{{ R$(l.aReceber) }} a receber</span>
+            </div>
+          </div>
         </div>
       </div>
     </template>
@@ -360,7 +360,6 @@ import { R$ as numeroBR } from '../utils.js'
 import { db, atualizarRegistro, configGet, configSet } from '../db.js'
 import BaseModal from './BaseModal.vue'
 import EstadoVazio from './ui/EstadoVazio.vue'
-import LinhaLista from './ui/LinhaLista.vue'
 import { fmtBR, hoje, iniciais, getLojas } from '../composables/useCaderneta.js'
 import { urlWhatsapp } from '../services/contatoService.js'
 import { conciliar } from '../modules/conciliacao.js'
@@ -700,56 +699,55 @@ function executarAcao(a) {
 .gn-chips::-webkit-scrollbar { display: none; }
 .gn-chip-n { margin-left: 6px; padding: 0 6px; border-radius: var(--r-full); background: rgba(0,0,0,.08); font-size: var(--fs-sm); }
 .chip.ativo .gn-chip-n { background: rgba(255,255,255,.25); }
-/* Listas em cartão (LinhaLista variante cartão, sem-acoes): o
-   container global .lista-cartao traz margin da tela e o swipe-wrap
-   margin lateral — aqui a aba já dá o respiro (padding do
-   tab-content, chips/título acima), então zera pra não duplicar;
-   a separação entre cartões é o gap compacto de 8px. */
-.gn .lista-cartao { margin: 0; display: flex; flex-direction: column; gap: 8px; }
-.gn .lista-cartao :deep(.swipe-wrap) { margin: 0; transition: border-color .3s; }
-/* Sub em coluna: linha de texto, observação e selo descem sob o
-   nome, um por linha — selo nunca disputa largura com o nome. */
-.gn .lista-cartao :deep(.row-sub) { flex-direction: column; align-items: flex-start; gap: 2px; }
-.gn .lista-cartao :deep(.row-sub > *) { max-width: 100%; }
-/* Avatar continua círculo no slot compacto de 44px do cartão. */
-.gn .lista-cartao :deep(.ll-icone > .gn-avatar) { border-radius: 50%; }
-.gn-clicavel :deep(.list-row) { cursor: pointer; }
-.gn-nome-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-.gn-nums b { font-family: var(--mono); }
-/* À direita só o valor, que é curto: fica na linha sem espremer. */
-.gn-valor { font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); white-space: nowrap; }
-.gn-valor.red { color: var(--red); }
+.gn-lista { display: flex; flex-direction: column; gap: 8px; }
 .gn-cli-wrap { display: flex; flex-direction: column; gap: 6px; }
 .gn-cli-inativar { min-height: 44px; padding: 9px 13px; border: 1px dashed var(--border); border-radius: var(--r-full); background: transparent; color: var(--muted); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; overflow-wrap: break-word; }
 .gn-badge.st-inativo { background: var(--cream-deep); color: var(--muted); }
-.gn-avatar { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-md); background: var(--cream-deep); color: var(--brown-dark); }
+.gn-cli { display: flex; align-items: center; gap: 8px 12px; width: 100%; text-align: left; padding: 11px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  cursor: pointer; font-family: var(--font); }
+.gn-cli:active { background: var(--cream); }
+.gn-avatar { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-md); background: var(--cream-deep); color: var(--brown-dark); }
 .gn-avatar.grande { width: 52px; height: 52px; font-size: var(--fs-xl); }
 .gn-avatar.st-bom { background: var(--green-bg); color: var(--green); }
 .gn-avatar.st-atencao { background: var(--orange-bg); color: var(--orange); }
 .gn-avatar.st-problema { background: var(--red-soft); color: var(--red); }
+.gn-cli-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gn-cli-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.gn-cli-nome small { font-weight: 600; color: var(--muted); }
+.gn-cli-linha { font-size: var(--fs-sm); color: var(--muted); overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .gn-cli-obs { font-size: var(--fs-sm); color: var(--brown-mid); overflow-wrap: break-word; }
 .gn-cli-obs i { font-size: var(--fs-sm); margin-right: 3px; color: var(--gold-dark); }
-.gn-badge { align-self: flex-start; max-width: 100%; padding: 1px 8px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; text-align: center; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; background: var(--cream-deep); color: var(--brown-mid); }
+/* À direita só o valor, que é curto: pode ficar na linha sem espremer. */
+.gn-cli-dir { flex-shrink: 0; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.gn-cli-dir b { font-family: var(--mono); font-size: var(--fs-md); color: var(--brown-dark); }
+.gn-badge { align-self: flex-start; max-width: 100%; padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; text-align: center; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; background: var(--cream-deep); color: var(--brown-mid); }
 .gn-badge.st-bom { background: var(--green-bg); color: var(--green); }
 .gn-badge.st-atencao { background: var(--orange-bg); color: var(--orange); }
 .gn-badge.st-problema { background: var(--red-soft); color: var(--red); }
 
-/* Produtos: destaque temporário (vindo de Próximos passos) cai no
-   cartão da LinhaLista — classe atravessa pro swipe-wrap. */
-.gn .lista-cartao :deep(.swipe-wrap.destaque) { border-color: var(--gold-dark); }
-.gn .lista-cartao :deep(.swipe-wrap.destaque .swipe-content),
-.gn .lista-cartao :deep(.swipe-wrap.destaque .list-row) { background: var(--cream); }
-.gn-grupo { max-width: 100%; padding: 1px 8px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; background: var(--cream-deep); color: var(--brown-mid); }
+/* Produtos */
+.gn-prod { padding: 11px 13px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);  transition: border-color .3s, background .3s; }
+.gn-prod.destaque { border-color: var(--gold-dark); background: var(--cream); }
+.gn-prod-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+.gn-prod-nome { flex: 1 1 140px; min-width: 0; font-weight: 800; font-size: var(--fs-lg); color: var(--brown-dark); overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.gn-grupo { flex: 0 1 auto; margin-left: auto; max-width: 100%; padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; background: var(--cream-deep); color: var(--brown-mid); }
 .gn-grupo.g-chefe { background: var(--green-bg); color: var(--green); }
 .gn-grupo.g-divulgar { background: #E6F1FB; color: var(--blue); }
 .gn-grupo.g-reajustar { background: var(--orange-bg); color: var(--orange); }
 .gn-grupo.g-repensar { background: var(--red-soft); color: var(--red); }
-.gn-prod-dica { align-self: stretch; margin-top: 4px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--cream); font-size: var(--fs-sm); color: var(--brown-dark); }
+.gn-prod-nums { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-sm); color: var(--muted); }
+.gn-prod-nums b { font-family: var(--mono); }
+.gn-prod-dica { margin-top: 7px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--cream); font-size: var(--fs-sm); color: var(--brown-dark); }
 .gn-prod-dica i { color: var(--gold-dark); margin-right: 4px; }
 .gn-combos { margin-top: 14px; }
 .gn-sub { margin: 14px 2px 6px; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .gn-combo-par { padding: 8px 12px; margin-bottom: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font-size: var(--fs-md); font-weight: 700; color: var(--brown-dark); }
 .gn-combo-par i { color: var(--gold-dark); margin-right: 6px; } .gn-combo-par small { color: var(--muted); font-weight: 600; margin-left: 6px; }
+
+/* Pontos */
+.gn-loja { padding: 10px 13px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+.gn-loja-nome { font-weight: 800; color: var(--brown-dark); font-size: var(--fs-lg); overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.gn-loja-nums { margin-top: 2px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-sm); color: var(--muted); }
+.gn-loja-nums b { font-family: var(--mono); color: var(--brown-dark); }
 
 /* Ficha */
 .gn-ficha { padding: 16px 16px max(32px, calc(24px + env(safe-area-inset-bottom))); display: flex; flex-direction: column; gap: 4px; }

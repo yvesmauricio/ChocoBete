@@ -27,31 +27,25 @@
       <button  type="button" class="cl-novo cl-novo--vazio" @click="abrirForm(null, busca.trim())"><i class="fas fa-plus"></i> {{ busca.trim() ? 'Cadastrar ' + busca.trim() : 'Novo cliente' }}</button>
     </div>
 
-    <!-- Agrupado por letra; cada cliente é um cartão LinhaLista sem
-         folha ⋯ (toque abre a ficha, WhatsApp à direita). A .cl já dá
-         a margem lateral, por isso o container zera a dele. -->
-    <section v-for="g in grupos" :key="g.letra" class="cl-grupo lista-cartao lista-cartao--sem-margem lista-cartao--compacta">
+    <section v-for="g in grupos" :key="g.letra" class="cl-grupo">
       <h3 class="cl-letra">{{ g.letra }}</h3>
-      <LinhaLista v-for="c in g.itens" :key="c.uuid" variante="cartao" sem-acoes
-        :id="c.uuid" @click="abrirFicha(c)">
-        <template #icon>
-          <span class="ll-avatar cl-av" :style="tom(c.nome)" aria-hidden="true">{{ iniciais(c.nome) }}</span>
-        </template>
-        <template #title>{{ c.nome }}</template>
-        <template #sub>
-          <span v-if="c.pedidos.length" class="cl-meta"><span>{{ pl(c.pedidos.length, 'pedido', 'pedidos') }}</span><span>{{ reais(c.total) }}</span></span>
-          <span v-else-if="c.soFiado" class="cl-meta"><span>{{ c.fiado.loja }}</span></span>
-          <span v-else class="cl-meta"><span>Sem pedidos ainda</span></span>
-          <span v-if="resumoAbertos(c) || c.fiado || repetidos(c).length" class="cl-chips">
-            <span v-if="resumoAbertos(c)" class="cl-chip" :class="resumoAbertos(c).atrasado ? 'cl-chip--atraso' : 'cl-chip--aberto'">{{ resumoAbertos(c).texto }}</span>
-            <span v-if="c.fiado" class="cl-chip" :class="estaAberto(c.fiado) ? 'cl-chip--fiado' : 'cl-chip--emdia'">{{ estaAberto(c.fiado) ? 'Fiado em aberto ' + reais(c.fiado.saldo) : 'Fiado em dia' }}</span>
-            <span v-if="repetidos(c).length" class="cl-chip cl-chip--repetido">Telefone repetido</span>
+      <div v-for="c in g.itens" :key="c.uuid" class="cl-linha">
+        <button type="button" class="cl-abrir" @click="abrirFicha(c)">
+          <span class="cl-av" :style="tom(c.nome)" aria-hidden="true">{{ iniciais(c.nome) }}</span>
+          <span class="cl-corpo">
+            <strong class="cl-nome">{{ c.nome }}</strong>
+            <span v-if="c.pedidos.length" class="cl-meta"><span>{{ pl(c.pedidos.length, 'pedido', 'pedidos') }}</span><span>{{ reais(c.total) }}</span></span>
+            <span v-else-if="c.soFiado" class="cl-meta"><span>{{ c.fiado.loja }}</span></span>
+            <span v-else class="cl-meta"><span>Sem pedidos ainda</span></span>
+            <span class="cl-chips">
+              <span v-if="resumoAbertos(c)" class="cl-chip" :class="resumoAbertos(c).atrasado ? 'cl-chip--atraso' : 'cl-chip--aberto'">{{ resumoAbertos(c).texto }}</span>
+              <span v-if="c.fiado" class="cl-chip" :class="estaAberto(c.fiado) ? 'cl-chip--fiado' : 'cl-chip--emdia'">{{ estaAberto(c.fiado) ? 'Fiado em aberto ' + reais(c.fiado.saldo) : 'Fiado em dia' }}</span>
+              <span v-if="repetidos(c).length" class="cl-chip cl-chip--repetido">Telefone repetido</span>
+            </span>
           </span>
-        </template>
-        <template v-if="c.telefone" #right>
-          <a class="cl-zap" :href="urlWhatsapp(c.telefone)" target="_blank" rel="noopener" @click.stop :aria-label="'Chamar ' + c.nome + ' no WhatsApp'"><i class="fab fa-whatsapp"></i></a>
-        </template>
-      </LinhaLista>
+        </button>
+        <a v-if="c.telefone" class="cl-zap" :href="urlWhatsapp(c.telefone)" target="_blank" rel="noopener" @click.stop :aria-label="'Chamar ' + c.nome + ' no WhatsApp'"><i class="fab fa-whatsapp"></i></a>
+      </div>
     </section>
 
     <!-- ══ Ficha ══ -->
@@ -242,7 +236,6 @@
 import TelaHeader from '../TelaHeader.vue'
 import BuscaChips from '../ui/BuscaChips.vue'
 import CampoTexto from '../ui/CampoTexto.vue'
-import LinhaLista from '../ui/LinhaLista.vue'
 import { ref, computed, nextTick } from 'vue'
 import BaseModal from '../BaseModal.vue'
 import { useVoltarAndroid } from '../../composables/useVoltarAndroid.js'
@@ -565,8 +558,8 @@ defineExpose({ carregar, aplicarFiltroFiado, abrirNovo: () => abrirForm(null) })
 </script>
 
 <style scoped>
-/* Clientes: caderneta de endereços. Lista agrupada por letra, cada
-   cliente num cartão LinhaLista com monograma e status em chips. */
+/* Clientes: caderneta de endereços. Título em fonte de título (peso único), lista agrupada por letra,
+   sem cards: cada cliente é uma linha com monograma, e o status vai em chips. */
 /* respiro inferior pro FAB (+) não cobrir o último item da lista */
 .cl { padding: 0 16px calc(var(--fab-size) + 54px); display: flex; flex-direction: column; gap: 14px; }
 .cl > .tab-hdr { margin: 0 -16px; }
@@ -584,20 +577,21 @@ defineExpose({ carregar, aplicarFiltroFiado, abrirNovo: () => abrirForm(null) })
 .cl-vazio { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px 2px; color: var(--muted); font-size: var(--fs-md); line-height: 1.5; }
 .cl-vazio strong { font: 400 var(--fs-3xl)/1.25 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
 
-.cl-grupo { display: flex; flex-direction: column; }
-.cl-grupo + .cl-grupo { margin-top: -4px; }
-.cl-letra { margin: 2px 0 6px; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-.cl-zap:focus-visible, .cl-novo:focus-visible, .cl-btn:focus-visible { outline: 3px solid rgba(138,72,76,.45); outline-offset: 2px; }
-/* Monograma: na lista compacta o ll-avatar dá os 44px do cartão; aqui só o
-   tom/fonte locais. Na ficha ele cresce com --g. */
-.cl-av { border-radius: var(--r-md); font: 400 var(--fs-2xl) var(--font-display); font-synthesis: none; }
-.cl-av--g { display: grid; place-items: center; width: 56px; height: 56px; font-size: var(--fs-3xl); }
-/* Meta e chips cada um na sua linha do sub (flex-basis cheio): os
-   selos descem pra baixo do nome em vez de espremer a coluna dele. */
-.cl-meta { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 8px; white-space: normal; overflow-wrap: break-word; }
+.cl-grupo { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 4px 14px 2px; }
+.cl-letra { margin: 10px 0 0; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.cl-linha { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+.cl-grupo .cl-linha:last-child { border-bottom: 0; }
+.cl-abrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 9px 0; border: 0; background: transparent; text-align: left; cursor: pointer; font-family: var(--font); }
+.cl-abrir:active { background: var(--cream-deep); }
+.cl-abrir:focus-visible, .cl-zap:focus-visible, .cl-novo:focus-visible, .cl-btn:focus-visible { outline: 3px solid rgba(138,72,76,.45); outline-offset: 2px; }
+.cl-av { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); font: 400 var(--fs-xl) var(--font-display); font-synthesis: none; }
+.cl-av--g { width: 56px; height: 56px; font-size: var(--fs-3xl); }
+.cl-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cl-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
+.cl-meta { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: var(--fs-sm); color: var(--muted); white-space: normal; overflow-wrap: break-word; }
 .cl-meta span:nth-child(2) { font-weight: 700; color: var(--brown-mid); font-variant-numeric: tabular-nums; }
-.cl-chips { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 5px; }
-.cl-chip { padding: 2px 8px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; background: var(--cream-deep); color: var(--brown-mid); }
+.cl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.cl-chip { padding: 3px 10px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; background: var(--cream-deep); color: var(--brown-mid); }
 .cl-chip--aberto { background: var(--gold-bg); color: var(--gold-dark); }
 .cl-chip--atraso { background: var(--red-soft); color: var(--red); }
 .cl-chip--fiado { background: var(--orange-bg); color: var(--orange); }

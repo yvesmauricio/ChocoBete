@@ -10,7 +10,6 @@
     <div class="swipe-content">
       <slot />
       <button
-        v-if="!semAcoes"
         type="button"
         class="swipe-more"
         aria-label="Mais ações"
@@ -49,9 +48,7 @@ const props = defineProps({
   // Título da folha de ações (nome do item da linha)
   titulo: { type: String, default: '' },
   // 'cartao' (LinhaLista variante cartão): raio/sombra do mockup.
-  variante: { type: String, default: 'padrao', validator: v => ['padrao', 'cartao'].includes(v) },
-  // Lista sem folha de ações: sem ⋯ inventado, só o cartão.
-  semAcoes: { type: Boolean, default: false }
+  variante: { type: String, default: 'padrao', validator: v => ['padrao', 'cartao'].includes(v) }
 })
 
 // Singleton: só uma folha aberta por vez (e quem chama closeAll() continua funcionando)

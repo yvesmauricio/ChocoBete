@@ -134,65 +134,49 @@
             <svg v-if="!grupoUnico" class="cad-loja-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
           </div>
 
-          <div class="cad-grupo-clientes cad-grupo-clientes--indent lista-cartao lista-cartao--sem-margem lista-cartao--compacta" :class="{ colapsado: lojaColapsada(g) }">
-            <LinhaLista
-              v-for="c in g.clientes" :key="c.clienteId" variante="cartao" sem-acoes
-              :id="`vc-cli-${c.clienteId}`" :titulo="c.clienteNome"
-              :class="{ 'vc-cli-atrasado': c.atrasado }"
-              @click="abrirModal({ tipo: 'cliente', id: c.clienteId })"
-            >
-              <template #icon>
-                <span class="ll-avatar cad-cli-avatar" :class="{ atrasado: c.atrasado }">{{ iniciais(c.clienteNome) }}</span>
-              </template>
-              <template #title>{{ c.clienteNome }}</template>
-              <template #sub>
-                <span v-if="c.clienteFuncao" class="cad-funcao-tag cad-funcao-tag--linha">{{ c.clienteFuncao }}</span>
-              </template>
-              <template #right>
-                <span class="vc-cli-dir">
-                  <span v-if="c.saldo > 0.01" class="cad-cli-valor" :class="{ 'cad-cli-valor--red': c.atrasado }">
-                    <b>R$ {{ fmt(c.saldo) }}</b>
-                    <span class="cad-cli-status" :class="statusCliente(c).cls">{{ statusCliente(c).txt }}</span>
-                  </span>
-                  <span v-else class="cad-chip cad-chip--ok"><i class="fas fa-check"></i> Em dia</span>
-                  <i class="fas fa-chevron-right vc-seta-dir"></i>
-                </span>
-              </template>
-            </LinhaLista>
+          <div class="cad-grupo-clientes cad-grupo-clientes--indent" :class="{ colapsado: lojaColapsada(g) }">
+            <button v-for="c in g.clientes" :key="c.clienteId" type="button" class="cad-cli-card vc-cli-linha" :class="{ atrasado: c.atrasado }" @click="abrirModal({ tipo: 'cliente', id: c.clienteId })">
+              <div class="cad-cli-avatar" :class="{ atrasado: c.atrasado }">{{ iniciais(c.clienteNome) }}</div>
+              <div class="cad-cli-info">
+                <div class="cad-cli-nome">{{ c.clienteNome }}</div>
+                <div v-if="c.clienteFuncao" class="cad-cli-sub"><span class="cad-funcao-tag cad-funcao-tag--linha">{{ c.clienteFuncao }}</span></div>
+              </div>
+              <div v-if="c.saldo > 0.01" class="cad-cli-valor" :class="{ 'cad-cli-valor--red': c.atrasado }">
+                <b>R$ {{ fmt(c.saldo) }}</b>
+                <span class="cad-cli-status" :class="statusCliente(c).cls">{{ statusCliente(c).txt }}</span>
+              </div>
+              <span v-else class="cad-chip cad-chip--ok"><i class="fas fa-check"></i> Em dia</span>
+              <i class="fas fa-chevron-right vc-seta-dir"></i>
+            </button>
           </div>
         </div>
       </template>
 
       <!-- HISTÓRICO -->
       <template v-else>
-        <div class="lista-cartao lista-cartao--sem-margem lista-cartao--compacta">
-          <LinhaLista
-            v-for="m in movimentosFiltrados" :key="m.chave" variante="cartao" sem-acoes
-            :id="`vc-mov-${m.chave}`" :titulo="m.fiado.clienteNome"
-            @click="abrirModal({ tipo: 'fiado', id: m.fiado.id })"
-          >
-            <template #icon>
-              <span v-if="m.tipo === 'pagamento'" class="ll-avatar vc-av vc-av--pago"><i class="fas fa-circle-check"></i></span>
-              <span v-else class="ll-avatar vc-av" :class="{ 'vc-av--pago': m.fiado.status === 'pago' }">
-                <i v-if="m.fiado.status === 'pago'" class="fas fa-check"></i><template v-else>{{ iniciais(m.fiado.clienteNome) }}</template>
-              </span>
-            </template>
-            <template #title>{{ m.fiado.clienteNome }}</template>
-            <template #sub>
-              <span v-if="m.tipo === 'pagamento'" class="vc-sub-linhas">
+        <div class="vc-lista">
+          <button v-for="m in movimentosFiltrados" :key="m.chave" class="vc-linha" @click="abrirModal({ tipo: 'fiado', id: m.fiado.id })">
+            <template v-if="m.tipo === 'pagamento'">
+              <span class="vc-av vc-av--pago"><i class="fas fa-circle-check"></i></span>
+              <span class="vc-linha-txt">
+                <span class="vc-linha-nome">{{ m.fiado.clienteNome }}</span>
                 <span class="vc-linha-sub">Pagamento · {{ fmtBR(m.data) }}<template v-if="fmtHora(m.hora)"> {{ fmtHora(m.hora) }}</template> · {{ m.fiado.lojaNome }}</span>
                 <span class="vc-linha-sub vc-linha-sub--pag">{{ m.quitou ? `Quitou a compra de R$ ${fmt(m.fiado.total)}` : `Pagou em parte · faltou R$ ${fmt(m.saldoDepois)}` }}</span>
               </span>
-              <span v-else class="vc-sub-linhas">
+              <span class="vc-linha-val vc-linha-val--pago">+ R$ {{ fmt(m.valor) }}</span>
+            </template>
+            <template v-else>
+              <span class="vc-av" :class="{ 'vc-av--pago': m.fiado.status === 'pago' }">
+                <i v-if="m.fiado.status === 'pago'" class="fas fa-check"></i><template v-else>{{ iniciais(m.fiado.clienteNome) }}</template>
+              </span>
+              <span class="vc-linha-txt">
+                <span class="vc-linha-nome">{{ m.fiado.clienteNome }}</span>
                 <span class="vc-linha-sub">{{ fmtBR(m.fiado.dataVenda) }} · {{ m.fiado.lojaNome }} · {{ qtdItens(m.fiado) }}</span>
                 <span v-if="totalPago(m.fiado) > 0 && m.fiado.status === 'aberto'" class="vc-linha-sub vc-linha-sub--pag">Já pagou R$ {{ fmt(totalPago(m.fiado)) }} · falta R$ {{ fmt(m.fiado.saldo) }}</span>
               </span>
+              <span class="vc-linha-val" :class="{ 'vc-linha-val--pago': m.fiado.status === 'pago' }">R$ {{ fmt(m.fiado.total) }}</span>
             </template>
-            <template #right>
-              <span v-if="m.tipo === 'pagamento'" class="vc-linha-val vc-linha-val--pago">+ R$ {{ fmt(m.valor) }}</span>
-              <span v-else class="vc-linha-val" :class="{ 'vc-linha-val--pago': m.fiado.status === 'pago' }">R$ {{ fmt(m.fiado.total) }}</span>
-            </template>
-          </LinhaLista>
+          </button>
         </div>
         <div v-if="!movimentosFiltrados.length" class="vc-vazio">
           <p>{{ !fiados.length
@@ -297,7 +281,6 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import BotaoVoltar from '../components/BotaoVoltar.vue'
-import LinhaLista from '../components/ui/LinhaLista.vue'
 import { useStore } from '../store.js'
 import { useModalStack } from '../composables/useModalStack.js'
 // Só funções de LEITURA — nada que grave está importado aqui.
@@ -777,6 +760,7 @@ function statusClasse(f) {
 @media (prefers-reduced-motion: reduce) {
   .vc-painel, .vc-painel.aberto { transition: none; }
 }
+.vc-lista { display: flex; flex-direction: column; gap: 8px; }
 .vc-linha {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); 
@@ -784,14 +768,15 @@ function statusClasse(f) {
 }
 .vc-linha:active { transform: scale(.985); border-color: var(--brown-light); }
 .vc-linha--folha { box-shadow: none; margin-bottom: 8px; }
-.vc-av { background: var(--cream); color: var(--brown); font-size: var(--fs-md); font-weight: 900; }
-/* Sub do movimento em linhas empilhadas dentro do row-sub (flex) da LinhaLista */
-.vc-sub-linhas { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.vc-av {
+  width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; background: var(--cream); color: var(--brown);
+  font-size: var(--fs-md); font-weight: 900; display: flex; align-items: center; justify-content: center;
+}
 .vc-av--pago { background: var(--green-bg); color: var(--green); }
 .vc-linha-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vc-linha-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--text); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 .vc-linha-nome small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-.vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
+.vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.3; }
 .vc-linha-val { flex: 0 1 auto; margin-left: auto; font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; }
 .vc-linha-val--pago { color: var(--green); }
 .vc-linha-sub--pag { color: var(--green); font-weight: 700; }
@@ -875,7 +860,7 @@ function statusClasse(f) {
 .cad-loja-chevron { color: var(--brown-light); flex-shrink: 0; transition: transform .22s cubic-bezier(.4,0,.2,1); margin-left: 4px; }
 .cad-loja-header.colapsado .cad-loja-chevron { transform: rotate(-90deg); }
 .cad-grupo-clientes {
-  display: flex; flex-direction: column;
+  display: flex; flex-direction: column; gap: 4px;
   overflow: hidden; transition: max-height .28s cubic-bezier(.4,0,.2,1), opacity .22s ease;
   max-height: 9999px; opacity: 1;
   /* folga interna (compensada pela margem negativa) pra o overflow:hidden da
@@ -884,15 +869,24 @@ function statusClasse(f) {
 }
 .cad-grupo-clientes--indent { margin-left: 10px; padding-left: 8px; }
 .cad-grupo-clientes.colapsado { max-height: 0 !important; opacity: 0; padding-top: 0; padding-bottom: 0; }
-.lista-cartao .vc-cli-atrasado { border-color: var(--red-border); }
-.cad-cli-avatar { background: var(--cream-deep); color: var(--brown-mid); font-size: var(--fs-sm); border: 1.5px solid var(--border2); }
+.cad-cli-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden;  }
+.cad-cli-card.atrasado { border-color: var(--red-border); background: var(--red-bg); }
+.cad-cli-avatar {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  background: var(--cream-deep); color: var(--brown-mid); font-size: var(--fs-sm); font-weight: 800;
+  display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--border2);
+}
 .cad-cli-avatar.atrasado { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+.cad-cli-info  { flex: 1 1 120px; min-width: 0; }
+.cad-cli-nome  { font-size: var(--fs-lg); font-weight: 800; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 .cad-funcao-tag {
   display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: var(--r-full);
   background: var(--cream); color: var(--brown-dark); border: 1px solid var(--border);
   font-size: var(--fs-sm); font-weight: 800; letter-spacing: .02em; vertical-align: middle; white-space: nowrap;
 }
-.cad-cli-valor { text-align: right; flex: 0 1 auto; margin-left: auto; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; line-height: 1.15; }
+.cad-cli-card.atrasado { border-color: var(--red-border); background: var(--surface); }
+.cad-cli-sub { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.cad-cli-valor { text-align: right; flex: 0 1 auto; margin-left: auto; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; line-height: 1.15; }
 .cad-cli-valor .cad-cli-status { font-size: var(--fs-sm); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: right; color: var(--muted); }
 .cad-cli-valor .cad-cli-status--red { color: var(--red); }
 .cad-cli-valor .cad-cli-status--warn { color: var(--orange); }
@@ -909,11 +903,15 @@ function statusClasse(f) {
 .cad-chip--red     { background: var(--red-bg);    color: var(--red); }
 .cad-loja-nome small { margin-top: 1px; }
 .cad-loja-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: 0 1 auto; margin-left: auto; max-width: 100%; }
+.cad-cli-nome { min-width: 0; }
 /* ── Aparência igual ao painel do vendedor (regras acima copiadas de lá) ── */
 .cad-grupo-loja { margin-bottom: 12px; }
 .cad-empty p { margin: 0; font-size: var(--fs-md); font-weight: 700; }
-/* Valor/selo + seta à direita da linha do cliente (selo desce se não couber) */
-.vc-cli-dir { display: flex; align-items: center; gap: 6px; }
+.vc-cli-linha {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; min-height: 60px; text-align: left;
+  cursor: pointer; font-family: var(--font); transition: transform .1s;
+}
+.vc-cli-linha:active { transform: scale(.985); }
 .vc-seta-dir { color: var(--brown-light); font-size: var(--fs-sm); flex-shrink: 0; }
 
 </style>
