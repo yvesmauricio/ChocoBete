@@ -1,7 +1,9 @@
 // Migração das outras listas pro padrão cartão (2027-01-02, Yves
 // aprovou no aparelho Receitas/Estoque): LinhaLista variante cartão
-// sem-acoes nas listas de cadastro/consulta; vizinhos congelados
-// (FABs/rodapés intactos). E navegação sem piscar o editor: Pedidos
+// sem-acoes nas listas de cadastro/consulta, em densidade compacta
+// (Yves preferiu as listas mais compactas, como Receitas/Estoque);
+// vizinhos congelados (FABs/rodapés intactos). E navegação sem
+// piscar o editor: Pedidos
 // e "O que tenho hoje" nascem na tela certa na primeira pintura.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -37,8 +39,36 @@ test('listas migradas usam LinhaLista cartão sem-acoes', () => {
   // Caderneta lojas/clientes: mesma anatomia via CadernetaSwipeItem
   assert.match(ler('src/components/CadernetaSwipeItem.vue'), /<SwipeRow :row-id="rowId" :titulo="titulo" variante="cartao">/)
   const main = ler('src/assets/main.css')
-  assert.match(main, /\.swipe-front--cartao \{ min-height: 80px; padding: 14px 2px 14px 14px; gap: 12px; \}/)
-  assert.match(main, /\.swipe-front--cartao \.cad-list-icon \{ width: 52px; height: 52px;/)
+  assert.match(main, /\.swipe-front--cartao \{ min-height: 68px; padding: 10px 2px 10px 12px; gap: 10px; \}/)
+  assert.match(main, /\.swipe-front--cartao \.cad-list-icon \{ width: 44px; height: 44px;/)
+})
+
+test('migradas compactas; Receitas/Estoque aprovadas intactas', () => {
+  const main = ler('src/assets/main.css')
+  // Densidade compacta: 44/68/8, nome com basis maior (ícone menor
+  // devolve largura), sem truncamento nem nowrap novo.
+  assert.match(main, /\.lista-cartao--compacta \.swipe-wrap\{margin-bottom:8px\}/)
+  assert.match(main, /\.lista-cartao--compacta \.list-row--cartao \{ min-height: 68px; padding: 10px 2px 10px 12px; gap: 4px 10px; \}/)
+  assert.match(main, /\.lista-cartao--compacta \.list-row--cartao\.list-row--sem-acoes \{ padding-right: 12px; \}/)
+  assert.match(main, /\.lista-cartao--compacta \.list-row--cartao \.ll-avatar \{ width: 44px; height: 44px; \}/)
+  assert.match(main, /\.lista-cartao--compacta \.list-row--cartao \.row-info \{ flex: 1 1 112px; min-width: 0; \}/)
+  assert.doesNotMatch(main, /lista-cartao--compacta[^}]*text-overflow/)
+  // Toda lista migrada usa a densidade; o piloto aprovado, não.
+  for (const arquivo of [
+    'src/components/clientes/ClientesMiolo.vue',
+    'src/components/CatalogoFormasModal.vue',
+    'src/components/GuiaNegocio.vue',
+    'src/views/TabVendasConsulta.vue',
+    'src/views/TabCaderneta.vue',
+    'src/components/AparelhosServidor.vue',
+    'src/components/GerenciarCopiasDrive.vue',
+  ]) assert.match(ler(arquivo), /lista-cartao--compacta/, arquivo)
+  assert.doesNotMatch(ler('src/views/TabReceitas.vue'), /lista-cartao--compacta/)
+  assert.doesNotMatch(ler('src/views/TabInsumos.vue'), /lista-cartao--compacta/)
+  // Financeiro acompanha a altura compacta, cor por natureza intacta.
+  const fin = ler('src/components/FinanceListRow.vue')
+  assert.match(fin, /padding: 10px 12px;\n  min-height: 68px;/)
+  assert.match(ler('src/views/TabFinanceiro.vue'), /\.lancamento-row \{ margin: 0 16px 8px; min-height: 68px; \}/)
 })
 
 test('vizinhos congelados: FABs das telas migradas intactos', () => {

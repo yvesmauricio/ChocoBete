@@ -766,7 +766,7 @@
 
         <!-- HISTÓRICO: lista única, da venda mais recente para a mais antiga -->
         <template v-if="modoResumo === 'historico'">
-          <div v-if="movimentosFiltrados.length" class="lista-cartao lista-cartao--sem-margem">
+          <div v-if="movimentosFiltrados.length" class="lista-cartao lista-cartao--sem-margem lista-cartao--compacta">
             <LinhaLista
               v-for="m in movimentosFiltrados" :key="m.chave" variante="cartao" sem-acoes
               :id="`resumo-mov-${m.chave}`" :titulo="m.fiado.clienteNome"
@@ -4436,8 +4436,8 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 
 /* ── List items ──────────────────────────────────────── */
 .cad-list-info { flex: 1; min-width: 0; }
-.cad-list-nome { font-size: var(--fs-xl); font-weight: 700; }
-.cad-list-sub  { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; }
+.cad-list-nome { font-size: var(--fs-lg); font-weight: 800; line-height: 1.2; }
+.cad-list-sub  { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; line-height: 1.3; }
 
 
 /* ── Lançar ──────────────────────────────────────────── */
@@ -5533,9 +5533,9 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 /* Listas */
 .vc-av { background: var(--cream); color: var(--brown); font-size: var(--fs-md); font-weight: 900; }
 /* Sub do movimento em linhas empilhadas dentro do row-sub (flex) da LinhaLista */
-.vc-sub-linhas { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vc-sub-linhas { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .vc-av--pago { background: var(--green-bg); color: var(--green); }
-.vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.3; }
+.vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 .vc-linha-val { flex: 0 1 auto; margin-left: auto; font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; }
 .vc-linha-val--pago { color: var(--green); }
 .vc-linha-sub--pag { color: var(--green); font-weight: 700; }

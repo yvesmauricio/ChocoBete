@@ -30,7 +30,7 @@
     <!-- Agrupado por letra; cada cliente é um cartão LinhaLista sem
          folha ⋯ (toque abre a ficha, WhatsApp à direita). A .cl já dá
          a margem lateral, por isso o container zera a dele. -->
-    <section v-for="g in grupos" :key="g.letra" class="cl-grupo lista-cartao lista-cartao--sem-margem">
+    <section v-for="g in grupos" :key="g.letra" class="cl-grupo lista-cartao lista-cartao--sem-margem lista-cartao--compacta">
       <h3 class="cl-letra">{{ g.letra }}</h3>
       <LinhaLista v-for="c in g.itens" :key="c.uuid" variante="cartao" sem-acoes
         :id="c.uuid" @click="abrirFicha(c)">
@@ -585,18 +585,19 @@ defineExpose({ carregar, aplicarFiltroFiado, abrirNovo: () => abrirForm(null) })
 .cl-vazio strong { font: 400 var(--fs-3xl)/1.25 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
 
 .cl-grupo { display: flex; flex-direction: column; }
-.cl-letra { margin: 2px 0 8px; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.cl-grupo + .cl-grupo { margin-top: -4px; }
+.cl-letra { margin: 2px 0 6px; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .cl-zap:focus-visible, .cl-novo:focus-visible, .cl-btn:focus-visible { outline: 3px solid rgba(138,72,76,.45); outline-offset: 2px; }
-/* Monograma: na lista o ll-avatar dá os 52px do cartão; aqui só o
+/* Monograma: na lista compacta o ll-avatar dá os 44px do cartão; aqui só o
    tom/fonte locais. Na ficha ele cresce com --g. */
 .cl-av { border-radius: var(--r-md); font: 400 var(--fs-2xl) var(--font-display); font-synthesis: none; }
 .cl-av--g { display: grid; place-items: center; width: 56px; height: 56px; font-size: var(--fs-3xl); }
 /* Meta e chips cada um na sua linha do sub (flex-basis cheio): os
    selos descem pra baixo do nome em vez de espremer a coluna dele. */
-.cl-meta { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 10px; white-space: normal; overflow-wrap: break-word; }
+.cl-meta { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 8px; white-space: normal; overflow-wrap: break-word; }
 .cl-meta span:nth-child(2) { font-weight: 700; color: var(--brown-mid); font-variant-numeric: tabular-nums; }
-.cl-chips { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; }
-.cl-chip { padding: 3px 10px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; background: var(--cream-deep); color: var(--brown-mid); }
+.cl-chips { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 5px; }
+.cl-chip { padding: 2px 8px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; background: var(--cream-deep); color: var(--brown-mid); }
 .cl-chip--aberto { background: var(--gold-bg); color: var(--gold-dark); }
 .cl-chip--atraso { background: var(--red-soft); color: var(--red); }
 .cl-chip--fiado { background: var(--orange-bg); color: var(--orange); }

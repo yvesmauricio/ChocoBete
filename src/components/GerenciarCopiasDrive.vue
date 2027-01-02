@@ -69,7 +69,7 @@
             <template v-if="resumo.historicos"> · {{ resumo.historicos }} versão(ões) anterior(es)</template>
           </p>
 
-          <div class="lista-cartao lista-cartao--sem-margem">
+          <div class="lista-cartao lista-cartao--sem-margem lista-cartao--compacta">
             <LinhaLista
               v-for="copia in copias" :key="copia.id" variante="cartao" sem-acoes
               :id="'copia-drive-' + copia.id" :titulo="copia.nome"

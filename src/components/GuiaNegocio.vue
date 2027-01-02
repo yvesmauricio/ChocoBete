@@ -117,7 +117,7 @@
           </button>
         </div>
         <div v-if="!clientesFiltrados.length" class="gn-nada">{{ textoNenhumCliente }}</div>
-        <div v-else class="lista-cartao gn-clicavel">
+        <div v-else class="lista-cartao lista-cartao--compacta gn-clicavel">
           <div v-for="c in clientesVisiveis" :key="c.id" class="gn-cli-wrap">
           <LinhaLista variante="cartao" sem-acoes :id="'gn-cli-' + c.id" @click="abrirCliente(c)">
             <template #icon>
@@ -154,7 +154,7 @@
           Soma de {{ dataBR(conciliacao.periodo.de) }} a {{ dataBR(conciliacao.periodo.ate) }}.
           <template v-if="conciliacao.inicioCaderneta > conciliacao.periodo.de">A Caderneta começa em {{ dataBR(conciliacao.inicioCaderneta) }}: antes disso, pode haver fiado contado como à vista.</template>
         </p>
-        <div class="lista-cartao">
+        <div class="lista-cartao lista-cartao--compacta">
           <LinhaLista v-for="p in pagadoresAvista" :key="p.chave" variante="cartao" sem-acoes :id="'gn-avista-' + p.chave">
             <template #title>{{ p.nome }}<small v-if="p.tambemClienteFiado" class="gn-nome-sub"> · também é cliente de fiado</small><small v-if="p.nomeIncompleto" class="gn-nome-sub"> · nome incompleto no extrato</small></template>
             <template #sub>
@@ -217,7 +217,7 @@
           </button>
         </div>
         <div v-if="!produtosFiltrados.length" class="gn-nada">Nenhum produto neste grupo.</div>
-        <div v-else class="lista-cartao">
+        <div v-else class="lista-cartao lista-cartao--compacta">
           <LinhaLista v-for="p in produtosVisiveis" :key="p.chave" variante="cartao" sem-acoes
             :id="'gn-prod-' + p.chave" :class="{ destaque: destaqueProduto === p.chave }">
             <template #title>{{ p.nome }}</template>
@@ -253,7 +253,7 @@
       <!-- ══ 5. PONTOS DE VENDA ═════════════════════════════════════ -->
       <div v-if="mostra('clientes') && lojasAnalise.length > 1" class="gn-bloco">
         <div class="gn-titulo"><i class="fas fa-store"></i> Pontos de venda (90 dias)</div>
-        <div class="lista-cartao">
+        <div class="lista-cartao lista-cartao--compacta">
           <LinhaLista v-for="l in lojasAnalise" :key="l.id" variante="cartao" sem-acoes :id="'gn-loja-' + l.id">
             <template #title>{{ l.nome }}</template>
             <template #sub>
@@ -704,14 +704,14 @@ function executarAcao(a) {
    container global .lista-cartao traz margin da tela e o swipe-wrap
    margin lateral — aqui a aba já dá o respiro (padding do
    tab-content, chips/título acima), então zera pra não duplicar;
-   a separação entre cartões é o gap de 10px, igual Receitas/Estoque. */
-.gn .lista-cartao { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+   a separação entre cartões é o gap compacto de 8px. */
+.gn .lista-cartao { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .gn .lista-cartao :deep(.swipe-wrap) { margin: 0; transition: border-color .3s; }
 /* Sub em coluna: linha de texto, observação e selo descem sob o
    nome, um por linha — selo nunca disputa largura com o nome. */
-.gn .lista-cartao :deep(.row-sub) { flex-direction: column; align-items: flex-start; gap: 3px; }
+.gn .lista-cartao :deep(.row-sub) { flex-direction: column; align-items: flex-start; gap: 2px; }
 .gn .lista-cartao :deep(.row-sub > *) { max-width: 100%; }
-/* Avatar continua círculo no slot de ícone 52px do cartão. */
+/* Avatar continua círculo no slot compacto de 44px do cartão. */
 .gn .lista-cartao :deep(.ll-icone > .gn-avatar) { border-radius: 50%; }
 .gn-clicavel :deep(.list-row) { cursor: pointer; }
 .gn-nome-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
@@ -722,14 +722,14 @@ function executarAcao(a) {
 .gn-cli-wrap { display: flex; flex-direction: column; gap: 6px; }
 .gn-cli-inativar { min-height: 44px; padding: 9px 13px; border: 1px dashed var(--border); border-radius: var(--r-full); background: transparent; color: var(--muted); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; overflow-wrap: break-word; }
 .gn-badge.st-inativo { background: var(--cream-deep); color: var(--muted); }
-.gn-avatar { flex-shrink: 0; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-md); background: var(--cream-deep); color: var(--brown-dark); }
-.gn-avatar.grande { font-size: var(--fs-xl); }
+.gn-avatar { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: var(--fs-md); background: var(--cream-deep); color: var(--brown-dark); }
+.gn-avatar.grande { width: 52px; height: 52px; font-size: var(--fs-xl); }
 .gn-avatar.st-bom { background: var(--green-bg); color: var(--green); }
 .gn-avatar.st-atencao { background: var(--orange-bg); color: var(--orange); }
 .gn-avatar.st-problema { background: var(--red-soft); color: var(--red); }
 .gn-cli-obs { font-size: var(--fs-sm); color: var(--brown-mid); overflow-wrap: break-word; }
 .gn-cli-obs i { font-size: var(--fs-sm); margin-right: 3px; color: var(--gold-dark); }
-.gn-badge { align-self: flex-start; max-width: 100%; padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; text-align: center; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; background: var(--cream-deep); color: var(--brown-mid); }
+.gn-badge { align-self: flex-start; max-width: 100%; padding: 1px 8px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; text-align: center; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; background: var(--cream-deep); color: var(--brown-mid); }
 .gn-badge.st-bom { background: var(--green-bg); color: var(--green); }
 .gn-badge.st-atencao { background: var(--orange-bg); color: var(--orange); }
 .gn-badge.st-problema { background: var(--red-soft); color: var(--red); }
@@ -739,7 +739,7 @@ function executarAcao(a) {
 .gn .lista-cartao :deep(.swipe-wrap.destaque) { border-color: var(--gold-dark); }
 .gn .lista-cartao :deep(.swipe-wrap.destaque .swipe-content),
 .gn .lista-cartao :deep(.swipe-wrap.destaque .list-row) { background: var(--cream); }
-.gn-grupo { max-width: 100%; padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; background: var(--cream-deep); color: var(--brown-mid); }
+.gn-grupo { max-width: 100%; padding: 1px 8px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; background: var(--cream-deep); color: var(--brown-mid); }
 .gn-grupo.g-chefe { background: var(--green-bg); color: var(--green); }
 .gn-grupo.g-divulgar { background: #E6F1FB; color: var(--blue); }
 .gn-grupo.g-reajustar { background: var(--orange-bg); color: var(--orange); }

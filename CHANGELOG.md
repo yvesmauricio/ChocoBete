@@ -6,6 +6,14 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-02
 
+- **Listas migradas mais compactas.** Clientes, Inteligência,
+  consulta/cobranças, Caderneta, formas/embalagens, aparelhos,
+  cópias do Drive e movimentos do Financeiro ficaram com cartões
+  mais baixos e menos respiro entre linhas, no espírito das listas
+  de Receitas/Estoque aprovadas — sem mudar botões flutuantes,
+  rodapés, nomes inteiros ou selos. Receitas e Estoque continuam
+  exatamente como estavam.
+
 - **Listas no padrão cartão e navegação sem piscar.** O padrão de
   Receitas/Estoque se espalhou: Clientes, Inteligência (clientes,
   produtos, pontos de venda), consulta/cobranças, movimentos da

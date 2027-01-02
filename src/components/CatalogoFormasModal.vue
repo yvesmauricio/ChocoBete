@@ -12,7 +12,7 @@
             <button v-for="a in ABAS" :key="a.id" type="button" class="chip" :class="{ active: aba === a.id }" @click="aba = a.id">{{ a.nome }} ({{ lista.filter(f => f.tipo === a.id).length }})</button>
           </div>
         </div>
-        <div v-if="filtrados.length" class="lista-cartao cf-lista">
+        <div v-if="filtrados.length" class="lista-cartao lista-cartao--compacta cf-lista">
           <LinhaLista v-for="f in filtrados" :key="f.id" variante="cartao" sem-acoes
             :id="String(f.id)" @click="abrirItem(f)">
             <template #icon>
@@ -176,8 +176,9 @@ async function excluir() {
 /* Cartões alinhados à busca/chips (16px) e com respiro no fim da
    folha: a margem padrão da lista-cartao (18px) duplicaria/desalinharia. */
 .cf-lista { margin: 4px 16px 24px; }
-/* Código e resumo cada um na sua linha do sub, como antes. */
-.cf-sub { flex: 1 1 100%; }
+/* Código e resumo fluem na mesma linha do sub quando cabem;
+   se não couberem, quebram entre itens, sem truncar. */
+.cf-sub { min-width: 0; }
 .cf-sec { background: var(--surface); }
 .cf-sec:last-of-type { margin-bottom: 0; }
 .cf-foto { display: flex; align-items: center; justify-content: center; height: 220px; background: var(--surface); overflow: hidden; flex-shrink: 0; }

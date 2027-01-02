@@ -17,7 +17,7 @@
       <p v-else-if="!aparelhos.length" class="aps-msg">
         Nenhum aparelho listado. Entre no servidor neste aparelho e atualize.
       </p>
-      <div class="lista-cartao lista-cartao--sem-margem">
+      <div class="lista-cartao lista-cartao--sem-margem lista-cartao--compacta">
         <LinhaLista
           v-for="a in aparelhos" :key="a.id" variante="cartao" sem-acoes
           :id="'aparelho-' + a.id" :titulo="a.nome || 'Aparelho sem nome'"

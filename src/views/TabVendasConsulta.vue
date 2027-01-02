@@ -134,7 +134,7 @@
             <svg v-if="!grupoUnico" class="cad-loja-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
           </div>
 
-          <div class="cad-grupo-clientes cad-grupo-clientes--indent lista-cartao lista-cartao--sem-margem" :class="{ colapsado: lojaColapsada(g) }">
+          <div class="cad-grupo-clientes cad-grupo-clientes--indent lista-cartao lista-cartao--sem-margem lista-cartao--compacta" :class="{ colapsado: lojaColapsada(g) }">
             <LinhaLista
               v-for="c in g.clientes" :key="c.clienteId" variante="cartao" sem-acoes
               :id="`vc-cli-${c.clienteId}`" :titulo="c.clienteNome"
@@ -165,7 +165,7 @@
 
       <!-- HISTÓRICO -->
       <template v-else>
-        <div class="lista-cartao lista-cartao--sem-margem">
+        <div class="lista-cartao lista-cartao--sem-margem lista-cartao--compacta">
           <LinhaLista
             v-for="m in movimentosFiltrados" :key="m.chave" variante="cartao" sem-acoes
             :id="`vc-mov-${m.chave}`" :titulo="m.fiado.clienteNome"
@@ -786,12 +786,12 @@ function statusClasse(f) {
 .vc-linha--folha { box-shadow: none; margin-bottom: 8px; }
 .vc-av { background: var(--cream); color: var(--brown); font-size: var(--fs-md); font-weight: 900; }
 /* Sub do movimento em linhas empilhadas dentro do row-sub (flex) da LinhaLista */
-.vc-sub-linhas { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vc-sub-linhas { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .vc-av--pago { background: var(--green-bg); color: var(--green); }
 .vc-linha-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vc-linha-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--text); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 .vc-linha-nome small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-.vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.3; }
+.vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 .vc-linha-val { flex: 0 1 auto; margin-left: auto; font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; }
 .vc-linha-val--pago { color: var(--green); }
 .vc-linha-sub--pag { color: var(--green); font-weight: 700; }
@@ -892,7 +892,7 @@ function statusClasse(f) {
   background: var(--cream); color: var(--brown-dark); border: 1px solid var(--border);
   font-size: var(--fs-sm); font-weight: 800; letter-spacing: .02em; vertical-align: middle; white-space: nowrap;
 }
-.cad-cli-valor { text-align: right; flex: 0 1 auto; margin-left: auto; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; line-height: 1.15; }
+.cad-cli-valor { text-align: right; flex: 0 1 auto; margin-left: auto; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; line-height: 1.15; }
 .cad-cli-valor .cad-cli-status { font-size: var(--fs-sm); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: right; color: var(--muted); }
 .cad-cli-valor .cad-cli-status--red { color: var(--red); }
 .cad-cli-valor .cad-cli-status--warn { color: var(--orange); }

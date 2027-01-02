@@ -46,9 +46,9 @@ const variantClass = computed(() => ({
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  padding: 14px;
-  min-height: 80px;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  min-height: 68px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 5px solid transparent;
@@ -87,7 +87,7 @@ const variantClass = computed(() => ({
   overflow-wrap: break-word;
   word-break: normal;
   hyphens: none;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .finance-row-sub {
@@ -95,9 +95,10 @@ const variantClass = computed(() => ({
   color: var(--muted);
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-wrap: wrap;
-  margin-top: 2px;
+  margin-top: 1px;
+  line-height: 1.3;
 }
 
 .finance-row-right {
