@@ -13,15 +13,18 @@ const cardapio = ler('src/views/TabCardapio.vue')
 const caderneta = ler('src/views/TabCaderneta.vue')
 const main = ler('src/assets/main.css')
 
-test('FABs Publicar e tela cheia aparecem nos dois perfis', () => {
+test('barra Publicar e tela cheia aparecem nos dois perfis', () => {
   // Bete: standalone basta (a tela só existe aberta). Admin: continua
-  // exigindo a aba ativa, porque a tela fica montada escondida (v-show)
-  // e o FAB fixo vazaria pras outras abas.
-  assert.match(cardapio, /<div v-if="props\.standalone \|\| s\.tab === 'cardapio'" class="cx-fab-grupo">/)
+  // exigindo a aba ativa, porque a tela fica montada escondida (v-show).
+  // Publicar não flutua mais sobre os cartões: barra grudada na base
+  // da rolagem, no fluxo da tela, com tela cheia como ícone ao lado.
+  assert.match(cardapio, /<div v-if="props\.standalone \|\| s\.tab === 'cardapio'" class="cx-barra-acao">/)
   assert.doesNotMatch(cardapio, /!props\.standalone && s\.tab === 'cardapio'/)
-  const grupo = cardapio.slice(cardapio.indexOf('cx-fab-grupo'), cardapio.indexOf('</div>', cardapio.indexOf('cx-fab-tela')))
-  assert.match(grupo, /cx-fab-publicar/, 'Publicar dentro do grupo')
-  assert.match(grupo, /cx-fab-tela/, 'tela cheia dentro do grupo')
+  assert.doesNotMatch(cardapio, /cx-fab-grupo|cx-fab-publicar|cx-fab-tela/)
+  const barra = cardapio.slice(cardapio.indexOf('cx-barra-acao'), cardapio.indexOf('CONFIGURAÇÕES DO CARDÁPIO'))
+  assert.match(barra, /cx-barra-publicar/, 'Publicar dentro da barra')
+  assert.match(barra, /cx-barra-tela/, 'tela cheia dentro da barra')
+  assert.match(cardapio, /\.cx-barra-acao \{ position: sticky;/)
 })
 
 test('standalone se contém em altura cheia e o corpo rola', () => {
@@ -43,13 +46,13 @@ test('abas grudam no topo do corpo da Bete e abaixo do cabeçalho no Admin', () 
     'Bete: cabeçalho fora da rolagem, aba no topo do corpo')
 })
 
-test('FAB sem cobrir o fim da lista nos dois perfis', () => {
-  // Respiro inferior do corpo reserva Publicar + tela cheia empilhados.
-  assert.match(cardapio, /\.cp-body \{[^}]*padding-bottom: calc\(150px \+ env\(safe-area-inset-bottom\)\)/)
-  // Sem barra de navegação inferior, o grupo desce pra borda na Bete;
-  // no Admin continua acima da nav (token global).
-  assert.match(cardapio, /\.cardapio-tab--standalone \{[^}]*--fab-bottom: calc\(18px \+ env\(safe-area-inset-bottom\)\)/)
-  assert.match(cardapio, /\.cx-fab-grupo \{ position: fixed; right: var\(--fab-right\); bottom: var\(--fab-bottom\);/)
+test('barra sem cobrir o fim da lista nos dois perfis', () => {
+  // A barra está no fluxo: reserva a própria altura no fim da lista,
+  // sem respiro morto de 150px no corpo.
+  assert.doesNotMatch(cardapio, /padding-bottom: calc\(150px/)
+  // Admin: para acima da navegação fixa; Bete (sem nav): na borda.
+  assert.match(cardapio, /\.cx-barra-acao \{ position: sticky; bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\);/)
+  assert.match(cardapio, /\.cardapio-tab--standalone \.cx-barra-acao \{ bottom: 0; \}/)
 })
 
 test('publicar sem chave na Bete aponta pro Admin, não pra Ajustes', () => {

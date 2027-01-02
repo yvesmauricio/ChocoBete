@@ -392,8 +392,9 @@ Para montar:
 Editar no app **não** muda o link do cliente na hora. É preciso
 publicar:
 
-1. Toque em **Publicar** (no botão flutuante de **Receitas** ou no
-   botão do **Cardápio**).
+1. Toque em **Publicar** (no botão flutuante de **Receitas** ou na
+   barra inferior do **Cardápio**, que também mostra se há
+   alterações não publicadas).
 2. Aguarde a confirmação. Os dois cardápios, Dia a dia e Festa, são
    publicados juntos.
 3. Abra o link como cliente para conferir (se der, numa janela

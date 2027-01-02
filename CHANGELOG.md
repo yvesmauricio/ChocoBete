@@ -6,6 +6,16 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-02
 
+- **Editor de cardápio compacto e vendável.** Os cartões de item
+  ficaram justos ao conteúdo (sem o vão morto embaixo da descrição):
+  foto de 52px, nome com o ponto de situação, preço e margem à
+  direita e as setas de ordem num trilho integrado à borda do
+  cartão. **Publicar** saiu da pílula flutuante sobre a lista e virou
+  barra inferior do editor, com o estado (publicado ou alterações
+  pendentes) e o atalho de tela cheia ao lado. No detalhe do item, a
+  prévia "como o cliente vê" não gruda mais sobre o conteúdo ao
+  rolar. Margem e custo no editor aparecem só no Admin.
+
 - **Listas como no código aprovado e navegação sem piscar.** As
   listas voltaram ao desenho anterior à migração para o padrão
   cartão (Estoque e Clientes como referência): cartão só em

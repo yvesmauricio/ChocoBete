@@ -49,23 +49,6 @@
         </div>
       </Teleport>
 
-      <!-- Botões flutuantes sempre à mão nesta tela, nos dois perfis:
-           publicar as alterações e abrir o cardápio em tela cheia. No
-           Admin a tela fica montada escondida (v-show), então só mostra
-           com a aba ativa; na Bete (standalone) a tela só existe aberta,
-           e s.tab é a aba do Admin — exigir s.tab escondia os dois FABs. -->
-      <div v-if="props.standalone || s.tab === 'cardapio'" class="cx-fab-grupo">
-        <button type="button" class="cx-fab-publicar" :class="{ 'cx-fab-publicar--pendente': alteracoesPendentes && !publicandoLink }" :disabled="publicandoLink || balcaoVazio"
-          :title="balcaoVazio ? 'Publicar indisponível: nenhum item ativo no cardápio' : 'Publicar as alterações (Festa e Dia a dia)'" @click="publicarAlteracoes">
-          <i class="fas" :class="publicandoLink ? 'fa-spinner fa-spin' : (linkStatus === 'pronto' && !alteracoesPendentes ? 'fa-circle-check' : 'fa-cloud-arrow-up')"></i>
-          <span>{{ publicandoLink ? 'Publicando…' : (linkStatus === 'pronto' && !alteracoesPendentes ? 'Publicado' : 'Publicar') }}</span>
-          <span v-if="alteracoesPendentes && !publicandoLink" class="cx-fab-ponto" aria-label="Há alterações não publicadas"></span>
-        </button>
-        <button type="button" class="cx-fab-tela" title="Abrir cardápio em tela cheia" aria-label="Abrir cardápio em tela cheia" @click="abrirTelaCheiaCardapio">
-          <i class="fas fa-expand"></i>
-        </button>
-      </div>
-
     <!-- ── Abas do cardápio ── indicador claro de qual cardápio está
          aberto (nome + ícone + traço embaixo), e ao mesmo tempo o "alvo"
          visual do swipe: arrasta o dedo pra esquerda/direita em qualquer
@@ -194,11 +177,6 @@
 
           <div v-for="r in grupo.itens" :key="r.uuid" class="cp-item" :class="{ 'cp-item--inativo': !itemCfg(r.uuid).ativo }">
             <div class="cp-item-topo">
-              <!-- Indicador de situação (o controle fica no painel, um só): toque abre o painel -->
-              <button class="cp-status-btn" :title="OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).label + ' — toque para editar'" :aria-label="'Situação: ' + OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).label"
-                @click="abrirItem(r.uuid)">
-                <span class="cp-status-dot" :class="estadoItem(r.uuid)"></span>
-              </button>
 
               <!-- Tocar na foto já abre a escolha de imagem: o caminho mais curto pra trocar a foto -->
               <label class="cp-item-avatar cx-avatar" :title="itemCfg(r.uuid).foto ? 'Trocar foto' : r.foto ? 'Personalizar foto' : 'Adicionar foto'">
@@ -208,9 +186,9 @@
                 <span class="cx-avatar-cam"><i class="fas fa-camera"></i></span>
               </label>
 
-              <button class="cp-item-corpo" @click="abrirItem(r.uuid)">
+              <button class="cp-item-corpo" :title="OPCOES_ESTADO.find(o => o.id === estadoItem(r.uuid)).label + ' — toque para editar'" @click="abrirItem(r.uuid)">
                 <div class="cp-item-linha1">
-                  <span class="cp-item-nome">{{ r.nomeCardapio || r.nome }}</span>
+                  <span class="cp-item-nome"><span class="cp-status-dot" :class="estadoItem(r.uuid)" aria-hidden="true"></span>{{ r.nomeCardapio || r.nome }}</span>
                   <span class="cp-item-preco">{{ R$(precoExibido(r)) }}<span v-if="infoMargem(r)" class="cp-margem" :class="infoMargem(r).nivel" :title="infoMargem(r).titulo">{{ infoMargem(r).texto }}</span></span>
                 </div>
                 <div v-if="itemCfg(r.uuid).destaque || itemCfg(r.uuid).sob_encomenda" class="cp-item-selos">
@@ -245,6 +223,27 @@
           </div>
         </div>
       </div>
+
+      <!-- Barra de ação do editor: grudada na base da rolagem, no fluxo
+           da tela (reserva a própria altura no fim da lista) em vez de
+           pílula flutuando sobre os cartões. Tela cheia mora aqui como
+           ícone; Publicar é a ação primária, com o estado ao lado.
+           Admin: exige a aba ativa (tela montada escondida em v-show);
+           Bete standalone: a tela só existe aberta. -->
+      <div v-if="props.standalone || s.tab === 'cardapio'" class="cx-barra-acao">
+        <span class="cx-barra-estado" :class="{ pendente: alteracoesPendentes && !publicandoLink }">
+          <i class="fas" :class="publicandoLink ? 'fa-spinner fa-spin' : (alteracoesPendentes ? 'fa-pen' : 'fa-circle-check')"></i>
+          {{ publicandoLink ? 'Publicando…' : (alteracoesPendentes ? 'Alterações não publicadas' : (linkStatus === 'pronto' ? 'Cardápio publicado' : 'Pronto para publicar')) }}
+        </span>
+        <button type="button" class="cx-barra-tela" title="Abrir cardápio em tela cheia" aria-label="Abrir cardápio em tela cheia" @click="abrirTelaCheiaCardapio">
+          <i class="fas fa-expand"></i>
+        </button>
+        <button type="button" class="cx-barra-publicar" :class="{ 'cx-barra-publicar--pendente': alteracoesPendentes && !publicandoLink }" :disabled="publicandoLink || balcaoVazio"
+          :title="balcaoVazio ? 'Publicar indisponível: nenhum item ativo no cardápio' : 'Publicar as alterações (Festa e Dia a dia)'" @click="publicarAlteracoes">
+          <i class="fas" :class="publicandoLink ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i>
+          <span>{{ publicandoLink ? 'Publicando…' : (linkStatus === 'pronto' && !alteracoesPendentes ? 'Publicado' : 'Publicar') }}</span>
+        </button>
+      </div>
       </div>
     </div>
 
@@ -265,7 +264,7 @@
         <div class="cx-modal">
 
           <!-- Prévia fixa no topo: mostra o efeito de cada mudança -->
-          <div class="cx-previa cx-previa--fixa" :class="{ 'cx-previa--oculto': estadoItem(r.uuid) === 'oculto' }">
+          <div class="cx-previa" :class="{ 'cx-previa--oculto': estadoItem(r.uuid) === 'oculto' }">
             <span class="cx-previa-rot"><i class="fas fa-mobile-screen"></i> Como o cliente vê</span>
             <div class="cx-previa-card">
               <div v-if="fotoItem(r)" class="cx-previa-avatar"><img :src="fotoItem(r)" alt=""></div>
@@ -994,6 +993,7 @@ const OPCOES_ORIGEM_DESCRICAO = [
 
 // Margem de qualquer item (preço do cardápio x custo da receita): verde ok, âmbar baixa, vermelho prejuízo
 function infoMargem(r) {
+  if (props.standalone) return null // custo/margem só no Admin
   const receita = s.receitas.find(x => x.uuid === r.uuid)
   if (!receita) return null
   const custo = s.getLucroInfo(receita).custoUnit
@@ -2510,12 +2510,11 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
    telas da Bete cuidam da própria rolagem — sem altura contida aqui, o
    corpo crescia além da tela e nada rolava (conteúdo cortado). A tela
    vira coluna de altura cheia: cabeçalho fixo fora da rolagem e só o
-   corpo rola. Sem barra de navegação inferior neste perfil, os FABs
-   descem pra perto da borda; o respiro inferior do corpo (150px)
-   continua reservando o fim da lista acima deles. */
+   corpo rola. Sem barra de navegação inferior neste perfil, a barra
+   de ação gruda na borda de baixo do corpo. */
 .cardapio-tab--aguardando-intencao .cp-body,
 .cardapio-tab--aguardando-intencao .tab-hdr { visibility: hidden; }
-.cardapio-tab--standalone { display: flex; flex-direction: column; height: 100%; min-height: 0; --fab-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.cardapio-tab--standalone { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .cardapio-tab--standalone .cad-body { min-height: 0; overscroll-behavior-y: contain; }
 /* Abas Dia a dia/Festa grudam no topo do corpo que rola — o cabeçalho
    já está fora dele, então o deslocamento da altura do cabeçalho (que
@@ -2565,11 +2564,25 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 }
 
 
-.cp-body { display: flex; flex-direction: column; gap: 14px; padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
-/* Botões flutuantes (acima da barra de navegação, no canto direito) */
-.cx-fab-grupo { position: fixed; right: var(--fab-right); bottom: var(--fab-bottom); z-index: var(--z-fab); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
-.cx-fab-grupo > * { pointer-events: auto; }
-.cp-hoje-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); min-height: 48px; margin: 12px 16px; padding: 0 16px; border-radius: var(--r-lg); border: 1.5px solid var(--gold); background: var(--gold-bg); color: var(--brown); font-weight: 800; }
+.cp-body { display: flex; flex-direction: column; gap: 12px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+/* Barra de ação do editor: sticky na base da rolagem, largura da
+   coluna, fundo sólido — ação primária sempre à mão sem flutuar
+   sobre os cartões. No Admin a rolagem é o .main (nav fixa por
+   cima), então a barra para acima da navegação; na Bete não há nav
+   e ela desce pra perto da borda (regra standalone abaixo). */
+.cx-barra-acao { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; gap: 10px; margin: 2px -16px -6px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--border); }
+.cardapio-tab--standalone .cx-barra-acao { bottom: 0; }
+.cx-barra-estado { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); line-height: 1.3; }
+.cx-barra-estado i { color: var(--green); font-size: var(--fs-md); }
+.cx-barra-estado.pendente { color: var(--brown-dark); }
+.cx-barra-estado.pendente i { color: var(--gold-dark); }
+.cx-barra-tela { flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--brown-dark); font-size: var(--fs-xl); display: flex; align-items: center; justify-content: center; touch-action: manipulation; transition: transform var(--t); }
+.cx-barra-tela:active { transform: scale(.94); }
+.cx-barra-publicar { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: var(--r-full); border: none; background: var(--brown-dark); color: var(--cream); font-family: inherit; font-weight: 800; font-size: var(--fs-md); touch-action: manipulation; transition: transform var(--t), background var(--t); }
+.cx-barra-publicar:active { transform: scale(.96); }
+.cx-barra-publicar:disabled { opacity: .55; }
+.cx-barra-publicar--pendente { background: var(--accent); color: var(--surface); }
+.cp-hoje-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 0; padding: 0 16px; border-radius: var(--r-full); border: 1.5px solid var(--gold); background: var(--gold-bg); color: var(--brown); font-weight: 800; }
 .cp-hoje { padding: 16px 16px 24px; }
 .cp-hoje-dica { margin: 0 4px 16px; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
 .cp-hoje-aviso { display: flex; flex-direction: column; gap: 6px; margin: 0 4px 16px; font-size: var(--fs-md); font-weight: 700; color: var(--brown); }
@@ -2586,16 +2599,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cp-hoje-acao { flex: 1; min-height: 50px; padding: 0 12px; border-radius: var(--r-lg); border: 1.5px solid var(--border2); background: none; color: var(--brown); font-weight: 800; }
 .cp-hoje-acao--publicar { flex: 1.4; background: var(--brown); border-color: var(--brown); color: var(--surface); }
 .cp-hoje-acao:disabled { opacity: .5; }
-.cx-fab-publicar { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: var(--r-full); border: 1.5px solid var(--gold); background: var(--surface); color: var(--brown-dark); font-family: inherit; font-weight: 800; font-size: var(--fs-md); box-shadow: 0 3px 12px rgba(95,45,47, .22); touch-action: manipulation; transition: transform var(--t), background var(--t); }
-.cx-fab-publicar i { color: var(--gold-dark); font-size: var(--fs-xl); }
-.cx-fab-publicar:active { transform: scale(.95); }
-.cx-fab-publicar:disabled { opacity: .7; }
-.cx-fab-publicar--pendente { background: linear-gradient(135deg, var(--gold-light), var(--gold)); border-color: transparent; color: var(--surface); }
-.cx-fab-publicar--pendente i { color: var(--surface); }
-.cx-fab-ponto { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #d93025; border: 2px solid var(--surface); }
-.cx-fab-tela { width: var(--fab-size); height: var(--fab-size); border-radius: 50%; border: none; background: var(--brown-dark); color: var(--surface); font-size: var(--fs-3xl); display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 12px rgba(95,45,47, .3); touch-action: manipulation; transition: transform var(--t); }
-.cx-fab-tela:active { transform: scale(.92); }
-.cp-conteudo { display: flex; flex-direction: column; gap: 14px; }
+.cp-conteudo { display: flex; flex-direction: column; gap: 12px; }
 .cp-tabs--sticky { position: sticky; top: var(--altura-cabecalho, 0px); z-index: 3; margin: 0 -16px; flex-shrink: 0; background: var(--bg); }
 
 
@@ -2655,8 +2659,8 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 
 /* seletor de cardápio agora usa .seg-control/.seg-btn globais (main.css) */
 
-.cp-grupos { display: flex; flex-direction: column; gap: 18px; }
-.cp-grupo-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.cp-grupos { display: flex; flex-direction: column; gap: 16px; }
+.cp-grupo-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .cp-grupo-titulo-bloco { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; flex: 1; padding-top: 4px; }
 .cp-grupo-titulo {
   font-size: var(--fs-sm); font-weight: 800; letter-spacing: .6px; text-transform: uppercase;
@@ -2744,7 +2748,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 
 .cp-item { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); margin-bottom: 8px; overflow: hidden; scroll-margin-top: calc(80px + env(safe-area-inset-top)); }
 .cp-item--inativo { opacity: .5; }
-.cp-item-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px; }
+.cp-item-topo { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 12px; padding: 12px; }
 
 .cp-switch-btn { flex-shrink: 0; border: none; background: none; padding: 0; }
 .cp-switch { display: inline-flex; align-items: center; width: 34px; height: 20px; border-radius: var(--r-full); background: var(--border2); padding: 2px; transition: var(--t); }
@@ -2760,13 +2764,14 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 }
 .cp-item-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-.cp-item-corpo { flex: 1 1 140px; min-width: 0; text-align: left; border: none; background: none; padding: 0; }
-.cp-item-mover { display: flex; flex-direction: column; flex: 0 1 auto; margin-left: auto; }
-.cp-item-mover-btn { width: 30px; height: 24px; display: grid; place-items: center; border: none; border-radius: var(--r-s); background: transparent; color: var(--brown-mid); font-size: var(--fs-sm); cursor: pointer; }
+.cp-item-corpo { flex: 1 1 auto; min-width: 0; align-self: flex-start; text-align: left; border: none; background: none; padding: 2px 0; font-family: inherit; cursor: pointer; }
+.cp-item-mover { display: flex; flex-direction: column; flex-shrink: 0; align-self: stretch; margin: -12px -12px -12px 0; border-left: 1px solid var(--border); }
+.cp-item-mover-btn { flex: 1; width: 44px; min-height: 44px; display: grid; place-items: center; border: none; background: transparent; color: var(--brown-mid); font-size: var(--fs-sm); cursor: pointer; }
+.cp-item-mover-btn + .cp-item-mover-btn { border-top: 1px solid var(--border); }
 .cp-item-mover-btn:active:not(:disabled) { background: var(--gold-bg); color: var(--brown-dark); }
 .cp-item-mover-btn:disabled { opacity: .3; cursor: default; }
-.cp-item-linha1 { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
-.cp-item-nome { font-weight: 700; color: var(--text); overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.cp-item-linha1 { display: flex; align-items: flex-start; gap: 8px; }
+.cp-item-nome { flex: 1; min-width: 0; font-weight: 700; color: var(--text); overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .cp-item-selos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
 .cp-item-selo-destaque {
   display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-sm); font-weight: 700;
@@ -2779,7 +2784,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
   color: var(--amber-ink); background: var(--amber-bg); border: 1px solid #e8c179; border-radius: var(--r-full);
   padding: 1px 7px; width: fit-content;
 }
-.cp-item-preco { font-weight: 800; font-size: var(--fs-sm); color: var(--gold-dark); white-space: nowrap; }
+.cp-item-preco { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-weight: 800; font-size: var(--fs-sm); color: var(--gold-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cp-item-desc { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.35; }
 
 .cp-remover-foto { font-size: var(--fs-sm); color: var(--red); font-weight: 700; padding: 6px 8px; border: none; background: none; }
@@ -2798,7 +2803,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 /* ══════════════════════════════════════════════════════════════
    Cardápio no app (classes cx-*)
 ══════════════════════════════════════════════════════════════ */
-.cp-body, .cp-conteudo { gap: 16px; }
+.cp-body, .cp-conteudo { gap: 12px; }
 .cx-compartilhar { display: flex; flex-direction: column; gap: 12px; }
 
 /* Cartões */
@@ -2813,11 +2818,11 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-capa-foto button { position: absolute; top: 2px; right: 2px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--brown-dark); cursor: pointer; }
 .cx-atalhos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 /* Atalhos em "ladrilho": ícone no topo, texto curto embaixo — os 4 cabem numa linha só, mesmo em telas de 360px */
-.cx-atalho { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 66px; min-width: 0; padding: 10px 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  color: var(--brown-dark); font-family: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; transition: transform .12s, background var(--t); }
+.cx-atalho { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 56px; min-width: 0; padding: 8px 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  color: var(--brown-dark); font-family: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; transition: transform .12s, background var(--t); }
 .cx-atalho:active { background: var(--cream); transform: scale(.96); }
 .cx-atalho:disabled { opacity: .55; }
 .cx-atalho span { max-width: 100%; font-size: var(--fs-sm); line-height: 1.1; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; }
-.cx-atalho i { font-size: var(--fs-3xl); color: var(--gold-dark); }
+.cx-atalho i { font-size: var(--fs-2xl); color: var(--gold-dark); }
 
 /* Configurações: seções com resumo do estado atual */
 .cp-modal-config-body { gap: 12px; }
@@ -2848,9 +2853,8 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-switch:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 
 /* Edição do item */
-.cp-item { border-radius: var(--r-lg); margin-bottom: 10px;  }
-.cp-item-topo { gap: 10px; padding: 12px; }
-.cp-item-avatar { width: 54px; height: 54px; border-radius: var(--r-md); overflow: visible; font-size: var(--fs-5xl); }
+.cp-item { border-radius: var(--r-lg); margin-bottom: 10px; box-shadow: var(--shadow-sm); }
+.cp-item-avatar { align-self: flex-start; width: 52px; height: 52px; border-radius: var(--r-md); overflow: visible; font-size: var(--fs-5xl); }
 .cp-item-avatar img { border-radius: var(--r-md); }
 .cx-avatar { position: relative; cursor: pointer; }
 .cx-avatar-cam { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--brown-dark); color: var(--surface); font-size: var(--fs-3xs); border: 2px solid var(--surface); }
@@ -2861,13 +2865,12 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-salvo.salvo { color: var(--green); }
 .cx-salvo.erro { color: var(--red); }
 
-/* Indicador de situação na linha do item */
-.cp-status-btn { width: 36px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 0; }
-.cp-status-dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(0,0,0,.06); }
+/* Indicador de situação junto ao nome do item */
+.cp-status-dot { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(0,0,0,.06); vertical-align: baseline; }
 .cp-status-dot.ativo { background: #3a9d4a; }
 .cp-status-dot.encomenda { background: #d99a1e; }
 .cp-status-dot.oculto { background: #b5b0a8; }
-.cp-margem { margin-left: 6px; padding: 1px 7px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; vertical-align: middle; }
+.cp-margem { margin-left: 0; padding: 1px 7px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; vertical-align: middle; }
 .cp-margem.boa { background: var(--green-bg); color: var(--green); }
 .cp-margem.excelente { background: #cdeed2; color: #1b5a24; }
 .cp-margem.atencao { background: var(--amber-bg); color: var(--amber-ink); }
@@ -2886,7 +2889,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-estado[data-estado="encomenda"] { --cx-fundo: var(--amber-bg); --cx-borda: #e8c179; }
 .cx-estado[data-estado="oculto"] { --cx-fundo: #ececec; --cx-borda: #cfcfcf; }
 .cx-estado::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 16px) / 3); border-radius: var(--cx-ctl); background: var(--cx-fundo); border: 1.5px solid var(--cx-borda); box-shadow: 0 1px 4px rgba(60, 35, 10, .14); transform: translateX(calc(var(--i, 0) * (100% + 4px))); transition: transform .24s cubic-bezier(.3, .7, .2, 1), background var(--t), border-color var(--t); }
-.cx-estado-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 58px; padding: 8px 4px; border: none; border-radius: var(--cx-ctl); background: transparent; color: var(--cx-apoio); font-family: inherit; font-weight: 700; font-size: var(--fs-sm); line-height: 1.15; text-align: center; transition: color var(--t); touch-action: manipulation; }
+.cx-estado-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; padding: 6px 4px; border: none; border-radius: var(--cx-ctl); background: transparent; color: var(--cx-apoio); font-family: inherit; font-weight: 700; font-size: var(--fs-sm); line-height: 1.15; text-align: center; transition: color var(--t); touch-action: manipulation; }
 .cx-estado-btn i { font-size: var(--fs-xl); }
 .cx-estado-btn.ativo.on { color: var(--green); }
 .cx-estado-btn.encomenda.on { color: var(--amber-ink); }
@@ -2903,13 +2906,13 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 /* Prévia: como o cliente vê */
 .cx-previa { display: flex; flex-direction: column; gap: 6px; }
 .cx-previa-rot { font-size: var(--fs-sm); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--cx-apoio); display: flex; align-items: center; gap: 6px; }
-.cx-previa-card { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-radius: var(--cx-card); background: #fffbfa; border: 1px dashed var(--border2); }
+.cx-previa-card { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: var(--cx-card); background: #fffbfa; border: 1px dashed var(--border2); }
 .cx-previa--oculto .cx-previa-card { opacity: .45; }
-.cx-previa-avatar { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
+.cx-previa-avatar { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
 .cx-previa-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cx-previa-corpo { flex: 1; min-width: 0; }
 .cx-previa-linha1 { display: flex; align-items: baseline; gap: 8px; }
-.cx-previa-nome { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-3xl); line-height: 1.15; color: var(--brown-dark); }
+.cx-previa-nome { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.15; color: var(--brown-dark); }
 .cx-previa-pontos { flex: 1 1 14px; min-width: 14px; border-bottom: 1.5px dotted #d9aeb6; transform: translateY(-4px); }
 .cx-previa-preco { font-weight: 700; font-size: var(--fs-md); color: var(--brown-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cx-previa-selos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
@@ -2949,7 +2952,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-textarea { width: 100%; font: inherit; padding: 12px; min-height: 76px; border-radius: var(--r-md); border: 1.5px solid var(--border2); background: var(--bg); color: var(--text); resize: vertical; box-sizing: border-box; }
 
 /* Lista por categoria: título legível, alvos de toque maiores */
-.cp-grupos { gap: 20px; }
+.cp-grupos { gap: 16px; }
 .cp-grupo-titulo { font-size: var(--fs-xl); font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--brown-dark); }
 .cp-grupo-selo-minimo, .cp-grupo-selo-estado { font-size: var(--fs-sm); padding: 3px 9px; }
 .cp-grupo-opcoes-btn { width: 40px; height: 40px; font-size: var(--fs-lg); }
@@ -2965,9 +2968,8 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 @media (prefers-reduced-motion: reduce) { .cx-switch, .cx-switch::after { transition: none; } }
 
 /* ── Modal de edição do item ── */
-.cx-modal { --cx-ctl: 12px; --cx-card: 16px; --cx-apoio: #6b5a48; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
-.cx-previa--fixa { position: sticky; top: calc(var(--altura-cabecalho, 0px) + 52px); z-index: 2; background: var(--bg); padding: 10px 0 8px; }
-.cx-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--cx-card); background: var(--surface); }
+.cx-modal { --cx-ctl: 12px; --cx-card: 16px; --cx-apoio: #6b5a48; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; }
+.cx-card { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--cx-card); background: var(--surface); }
 .cx-card-tit { display: flex; align-items: center; gap: 7px; margin: 0; font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); }
 .cx-card-tit > i { color: var(--gold-dark); font-size: var(--fs-md); }
 .cx-origem { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg); }
