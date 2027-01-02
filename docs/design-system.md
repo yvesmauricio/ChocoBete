@@ -172,7 +172,7 @@ o rodapé é só **Concluído**.
 - **Busca padrão** é a **segunda linha** de toda tela de lista, logo
   abaixo do título (filtros/chips/segmentado vêm depois): pílula
   branca de 44px, lupa à esquerda, foco framboesa com anel suave —
-  `.search-wrap`/`.search-input` ou `.busca-padrao` em `main.css`,
+  `.search-wrap`/`.search-input` em `main.css` (ou o componente `BuscaChips`),
   mesmo formato e posição em Receitas, Estoque, Clientes, Cozinha,
   Cardápio, Pedidos, Vendas e Caderneta. **Abas** internas em texto
   com traço framboesa; **segmentado** em pílula com ativo cacau.

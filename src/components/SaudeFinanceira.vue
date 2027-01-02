@@ -266,11 +266,6 @@ function marcarFora(ym, fora) {
 .sf-das.e-pago { border-left-color: var(--green); } .sf-das.e-pago > i { color: var(--green); }
 .sf-das.e-a-vencer { border-left-color: var(--gold-dark); } .sf-das.e-a-vencer > i { color: var(--gold-dark); }
 .sf-das.e-atrasado { border-left-color: var(--red); background: var(--red-soft); } .sf-das.e-atrasado > i { color: var(--red); }
-.sf-hist { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-.sf-hist-pill { padding: 4px 10px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; display: inline-flex; align-items: center; gap: 5px; }
-.sf-hist-pill.ok { background: var(--green-bg); color: var(--green); }
-.sf-hist-pill.falta { background: var(--cream-deep); color: var(--muted); }
-.sf-hist-pill i { font-size: var(--fs-sm); }
 
 .sf-lista { display: flex; flex-direction: column; gap: 8px; }
 .sf-fixo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }

@@ -4360,28 +4360,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   --text-faint: var(--brown-mid);
 }
 
-.cad-btn-texto-grande.ativo { background: var(--gold-bg); border-color: var(--brown); color: var(--brown-dark); }
-
 .cad-tela { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-
-/* ── Topbar ──────────────────────────────────────────── */
-.cad-topbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 14px; min-height: 56px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-.cad-topbar-title {
-  font-size: var(--fs-lg); font-weight: 800; color: var(--text);
-  display: flex; flex-direction: column; align-items: center;
-}
-.cad-topbar-sub { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
-.cad-btn-icon {
-  width: 40px; height: 40px; border: none; background: transparent;
-  color: var(--brown); cursor: pointer; display: flex; align-items: center; justify-content: center;
-  border-radius: var(--r-s);
-}
-.cad-btn-icon:active { background: var(--border); }
 
 /* ── Lombada perfurada (assinatura visual da Caderneta) ── */
 .cad-spiral {
@@ -4417,99 +4396,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   font-size: var(--fs-md); cursor: pointer; padding: 0;
 }
 .cad-hdr-icon-btn.ativo { background: var(--gold); color: var(--surface); border-color: var(--gold); }
-.cad-hdr-icon-btn .cad-aa { font-weight: 800; font-size: var(--fs-sm); }
-/* Botão de sync com o servidor no cabeçalho (mesmas cores do outro perfil) */
-
-/* ── Dashboard body ──────────────────────────────────── */
-
-/* Hero — card ledger dominante: a única info que precisa saltar aos olhos */
-.cad-hero {
-  background: var(--brown);
-  border-radius: var(--r-lg); padding: 18px 18px 0; color: var(--surface); position: relative; overflow: hidden;
-  margin-bottom: 14px;
-}
-.cad-hero::before {
-  content: ''; position: absolute; inset: 0;
-  background: radial-gradient(circle at 85% -10%, rgba(244,169,189,.25), transparent 55%);
-  pointer-events: none;
-}
-.cad-hero-label {
-  font-size: var(--fs-sm); font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--gold-light); display: flex; align-items: center; gap: 6px; position: relative;
-}
-.cad-hero-val { font: 400 var(--fs-7xl)/1.1 var(--font-display); font-synthesis: none; margin-top: 6px; position: relative; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cad-hero-sub { font-size: var(--fs-sm); color: rgba(255,255,255,.65); margin-top: 2px; font-weight: 600; position: relative; }
-.cad-hero-status {
-  width: 100%; margin-top: 14px; display: flex; align-items: center; gap: 8px;
-  padding: 12px 2px; border: none; background: transparent; cursor: pointer;
-  border-top: 1px solid rgba(255,255,255,.14); font-family: var(--font);
-  font-size: var(--fs-sm); font-weight: 800; text-align: left; position: relative;
-}
-.cad-hero-status.vencido { color: var(--red-border); }
-.cad-hero-status.ok { color: #a8f0cd; cursor: default; }
-.cad-hero-status span { flex: 1; }
-.cad-hero-status .chev { font-size: var(--fs-sm); opacity: .7; }
-
-/* CTA — estilo canhoto/ticket, secundário ao hero */
-.cad-cta-fiado {
-  width: 100%; display: flex; align-items: center; gap: 12px;
-  padding: 14px 16px; margin-bottom: 18px; cursor: pointer;
-  border-radius: var(--r-md); text-align: left; font-family: var(--font);
-  background: var(--gold-bg); border: 1.5px dashed var(--gold); position: relative;
-}
-.cad-cta-fiado:active { transform: scale(.98); }
-.cad-cta-fiado-ico {
-  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
-  background: var(--gold); color: var(--surface);
-  display: flex; align-items: center; justify-content: center;
-}
-.cad-cta-fiado-txt { flex: 1; min-width: 0; }
-.cad-cta-fiado-tit { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); }
-.cad-cta-fiado-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--brown-mid); margin-top: 1px; }
-.cad-cta-fiado-seta { color: var(--gold-dark); font-size: var(--fs-sm); flex-shrink: 0; }
-
-/* Títulos de seção */
-
-/* Alerta do dia */
-
-/* Acesso rápido — grid 2×2: com 4 atalhos, fica mais equilibrado que uma
-   fileira só (ficaria compacto demais) ou 3+1 sobrando sozinho embaixo. */
-/* Badge azul: já tem tudo agendado, só falta entregar — sem urgência de
-   ligar pro cliente. Sem essa classe, o vermelho padrão indica que tem
-   pedido sem nenhuma data combinada ainda. */
-
-/* ══ Cobrança — QR Pix + QR de contato (tela inicial da Bete) ══════════ */
-
-/* Estado vazio: sem WhatsApp/chave Pix cadastrado ainda */
-.cad-cobr-vazio {
-  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
-  background: var(--gold-bg); border: 1.5px dashed var(--gold); border-radius: var(--r-md);
-  padding: 28px 20px; margin-bottom: 14px; color: var(--brown-mid);
-}
-.cad-cobr-vazio i { font-size: var(--fs-4xl); color: var(--gold-dark); }
-.cad-cobr-vazio p { font-size: var(--fs-sm); line-height: 1.5; margin: 0; }
-.cad-cobr-vazio strong { color: var(--brown-dark); }
-
-.cad-cobr-painel { display: flex; flex-direction: column; align-items: center; margin-bottom: 14px; }
-
-/* Campo de valor — grande, fácil de tocar, some/reaparece o "limpar" */
-.cad-pix-valor-box {
-  display: flex; align-items: center; gap: 6px; width: 100%; max-width: 280px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
-  padding: 6px 14px; margin-bottom: 16px; 
-}
-.cad-pix-valor-prefixo { font-size: var(--fs-2xl); font-weight: 800; color: var(--brown-mid); }
-.cad-pix-valor-input {
-  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
-  font-family: var(--mono); font-size: var(--fs-5xl); font-weight: 800; color: var(--brown-dark);
-  padding: 8px 0; text-align: left;
-}
-.cad-pix-valor-limpar {
-  width: 26px; height: 26px; border-radius: 50%; border: none; flex-shrink: 0;
-  background: var(--bg); color: var(--muted); display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-sm); cursor: pointer;
-}
-.cad-pix-valor-limpar:active { background: var(--border); }
 
 /* QR — grande e bem visível, é o protagonista da tela */
 .cad-pix-qr-wrap {
@@ -4540,34 +4426,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-pix-copiar.copiado { background: var(--green); color: var(--surface); border-color: var(--green); }
 .cad-pix-copiar:active { transform: scale(.98); }
 
-/* ── Barra inferior da Bete — reúne os atalhos que antes ficavam soltos
-   na tela (Fiado, Cobranças, Cardápio, Pedidos, Calculadora), deixando o
-   topo livre pro QR de cobrança. Mesmo padrão visual do AppNav do Yves. */
-
-/* Reserva espaço no fim do scroll do dashboard pra barra inferior fixa
-   (mesma altura aproximada do AppNav) não tampar o último conteúdo. */
-
-.cad-dash-actions { display: flex; gap: 10px; margin-bottom: 24px; }
-.cad-action-btn {
-  flex: 1; padding: 14px 12px; border: none; border-radius: var(--r-md);
-  font-family: var(--font); font-size: var(--fs-md); font-weight: 800;
-  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
-  
-}
-.cad-action-btn.primary  { background: var(--brown); color: var(--surface); }
-.cad-action-btn.secondary { background: var(--surface); color: var(--brown); border: 1px solid var(--border); }
-.cad-action-btn:active { opacity: .8; }
-
-.cad-nav-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
-.cad-nav-chip {
-  display: flex; align-items: center; gap: 5px;
-  padding: 8px 14px; border-radius: var(--r-full); border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted);
-  font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
-}
-.cad-nav-chip.ativo { background: var(--brown); color: var(--surface); border-color: var(--brown); }
-.cad-nav-chip:active { opacity: .8; }
-
 /* ── Scroll das listas (busca é BuscaChips variante caderneta) ── */
 .cad-scroll-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 0 calc(16px + env(safe-area-inset-bottom)); }
 
@@ -4588,56 +4446,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 }
 .cad-lancar-body::-webkit-scrollbar {
   display: none;
-}
-.cad-date-tags { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
-.cad-tag-label { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); text-transform: uppercase; }
-.cad-tag-date {
-  background: var(--gold-bg); color: var(--gold);
-  border: 1px solid rgba(212,100,132,.3); min-height: 32px; padding: 0 10px;
-  border-radius: var(--r-s); font-size: var(--fs-sm); font-weight: 800; cursor: pointer;
-  display: inline-flex; align-items: center;
-}
-.cad-cliente-card {
-  display: flex; align-items: center; gap: 14px;
-  background: var(--cream); border: 1px solid var(--border);
-  border-radius: var(--r-md); padding: 14px;
-}
-.cad-avatar {
-  width: 48px; height: 48px; border-radius: 50%;
-  background: var(--brown); color: var(--surface);
-  font-size: var(--fs-2xl); font-weight: 800;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.cad-cliente-info { flex: 1; min-width: 0; }
-.cad-cliente-nome { font-size: var(--fs-xl); font-weight: 800; }
-.cad-cliente-loja { font-size: var(--fs-sm); color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 4px; }
-
-.cad-section-label { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); margin-bottom: 8px; }
-.cad-section-label--required { display: flex; align-items: center; gap: 6px; }
-.cad-required-badge {
-  font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-  background: rgba(212,100,132,.15); color: var(--gold-dark);
-  padding: 2px 6px; border-radius: var(--r-full);
-}
-
-.cad-produtos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cad-produto-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-md); padding: 16px 12px 12px;
-  display: flex; flex-direction: column; align-items: center; gap: 5px;
-   transition: border-color var(--t), background var(--t);
-}
-.cad-produto-card.ativo { border-color: var(--brown-light); background: var(--cream); }
-.cad-prod-emoji { font-size: var(--fs-7xl); line-height: 1; }
-.cad-prod-nome  { font-size: var(--fs-sm); font-weight: 700; text-align: center; }
-.cad-prod-preco { font-size: var(--fs-sm); color: var(--muted); font-family: var(--mono); }
-
-/* Lista vertical de produtos — uma linha por item, fácil de rolar/ler no celular
-   (mesma lógica de leitura do cardápio interativo, sem depender de 2 colunas) */
-.cad-prod-busca {
-  width: 100%; padding: 11px 14px; margin-bottom: 10px; box-sizing: border-box;
-  border: 1px solid var(--border); border-radius: var(--r-full);
-  font-size: var(--fs-md); background: var(--surface); outline: none; font-family: var(--font); color: var(--text);
 }
 .cad-prod-categoria { margin-bottom: 16px; }
 .cad-prod-categoria-titulo {
@@ -4661,24 +4469,8 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-prod-linha-nome { font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
 .cad-prod-linha-preco { font-size: var(--fs-sm); color: var(--muted); font-family: var(--mono); margin-top: 2px; }
 .cad-prod-linha-subtotal { color: var(--green); font-weight: 700; }
-.cad-nv-produto-nome { display: -webkit-box; min-height: 2.5em; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
-.cad-nv-produto-lista { gap: 6px; }
-.cad-nv-produto-linha { gap: 10px; padding: 10px 12px; min-height: 60px; }
-.cad-nv-produto-linha .cad-prod-linha-avatar { width: 40px; height: 40px; font-size: var(--fs-3xl); }
-.cad-nv-produto-info { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-.cad-nv-produto-info .cad-prod-linha-preco { margin-top: 0; line-height: 1.3; }
 .cad-nv-sugestao { margin: 0 0 8px; font-size: var(--fs-xs); color: var(--brown); opacity: .85; display: flex; align-items: center; gap: 6px; }
 .cad-chip-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-
-/* Cabeçalho da seção "O que ela levou?" com atalho pra gerenciar produtos */
-.section-label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.section-label-row .section-label { margin-bottom: 0; }
-.cad-btn-gerenciar-prod {
-  display: flex; align-items: center; gap: 5px; border: none; background: transparent;
-  color: var(--brown-mid); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700;
-  cursor: pointer; padding: 4px 8px; border-radius: var(--r-sm);
-}
-.cad-btn-gerenciar-prod:active { background: var(--cream); }
 
 /* Modo "lançar só o valor" — pra quando o produto não está na lista */
 .cad-valor-simples { display: flex; flex-direction: column; gap: 10px; }
@@ -4704,8 +4496,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-link-detalhar:active { opacity: .7; }
 
 .cad-valor-input-wrap:focus-within { border-color: var(--brown-light); }
-.cad-valor-input-wrap--sm { padding: 10px 14px; border-radius: var(--r-md); }
-.cad-valor-input--sm { font-size: var(--fs-4xl); }
 /* Receber pagamento */
 .cad-receber-campo { margin-bottom: 8px; }
 .cad-receber-campo .cad-valor-input-wrap { box-shadow: none; transition: border-color var(--t); }
@@ -4719,30 +4509,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-chip-row--inicio { justify-content: flex-start; margin-bottom: 0; }
 .cad-form-group > .cad-nv-data { margin-top: 2px; }
 .cad-receber-ok--bloco { padding: 12px 14px; margin-bottom: 14px; border-radius: var(--r-sm); background: var(--green-bg); font-size: var(--fs-sm); }
-
-/* Campo de data clicável */
-.cad-date-field {
-  display: flex; align-items: center; gap: 8px; position: relative;
-  padding: 12px 14px; border-radius: var(--r-sm); cursor: pointer;
-  border: 1px solid var(--border); font-size: var(--fs-md); font-weight: 700;
-  transition: border-color var(--t), background var(--t);
-}
-.cad-date-field--filled { background: var(--cream); border-color: var(--brown-light); color: var(--brown); }
-.cad-date-field--empty  { background: var(--surface); color: var(--muted); }
-.cad-date-field:active  { opacity: .8; }
-.cad-venc-aviso {
-  font-size: var(--fs-sm); color: var(--orange); font-weight: 700;
-  margin-top: 6px; padding: 6px 10px;
-  background: var(--orange-bg); border-radius: var(--r-sm);
-}
-
-.cad-footer-fixo {
-  position: absolute; bottom: 0; left: 0; right: 0;
-  background: var(--bg); border-top: 1px solid var(--border);
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  display: flex; align-items: center; gap: 12px; z-index: 50;
-  box-shadow: 0 -4px 20px rgba(95,45,47,.08);
-}
 .cad-footer-total { flex: 1; }
 .cad-footer-label { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
 .cad-footer-val   { font-size: var(--fs-5xl); font-weight: 800; color: var(--brown); font-family: var(--mono); line-height: 1.1; }
@@ -4754,130 +4520,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 }
 .cad-btn-salvar:active   { opacity: .85; }
 .cad-btn-salvar:disabled { opacity: .4; cursor: default; }
-
-/* ── Resumo ──────────────────────────────────────────── */
-
-/* Topo do resumo */
-.cad-resumo-topbar {
-  display: flex; flex-direction: column; gap: 9px;
-  padding: 10px 14px 12px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-.cad-resumo-titlebar {
-  display: flex; align-items: center; gap: 10px;
-  min-height: 34px;
-}
-.cad-resumo-titulo {
-  font-size: var(--fs-lg); font-weight: 800;
-  color: var(--brown-dark); display: flex; align-items: center; gap: 7px;
-}
-.cad-resumo-titulo svg { color: var(--brown-mid); flex-shrink: 0; }
-.cad-resumo-filter-row {
-  display: flex; align-items: center; gap: 8px;
-  width: 100%; min-width: 0;
-}
-.cad-resumo-search {
-  flex: 1 1 auto; min-width: 0;
-  display: flex; align-items: center; gap: 6px;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-full); padding: 0 10px; height: 34px;
-}
-.cad-resumo-search-input {
-  flex: 1; background: transparent; border: none; outline: none;
-  font-size: var(--fs-sm); font-family: var(--font); color: var(--text);
-}
-.cad-resumo-search-input::placeholder { color: var(--muted); }
-.cad-resumo-clear {
-  background: none; border: none; cursor: pointer; padding: 0;
-  color: var(--muted); display: flex; align-items: center;
-}
-.cad-resumo-seg-control {
-  flex-shrink: 0;
-  display: flex; gap: 6px; margin-top: 10px;
-}
-.cad-resumo-seg-btn {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 7px 6px 8px; border-radius: var(--r-lg);
-  border: 1px solid var(--border); background: var(--surface);
-  cursor: pointer; transition: all .18s; font-family: var(--font);
-}
-.cad-resumo-seg-label {
-  font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
-}
-.cad-resumo-seg-val {
-  font-size: var(--fs-md); font-weight: 800; color: var(--brown); font-family: var(--mono);
-}
-.cad-resumo-seg-val--red { color: var(--red); }
-.cad-resumo-seg-btn.active {
-  background: var(--brown-dark); border-color: var(--brown-dark);
-  box-shadow: 0 1px 4px rgba(95,45,47,.25);
-}
-.cad-resumo-seg-btn.active .cad-resumo-seg-label { color: var(--cream); opacity: .8; }
-.cad-resumo-seg-btn.active .cad-resumo-seg-val { color: var(--cream); }
-.cad-resumo-seg-btn.active .cad-resumo-seg-val--red { color: var(--red-border); }
-
-/* (legado) Seção "Sem vencimento" — card único (mesma linguagem visual do
-   cad-cli-card/cad-grupo-loja usados no restante desta tela) */
-.cad-secao {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-md); overflow: hidden; margin: 0 0 12px;
-}
-.cad-secao-header {
-  display: flex; align-items: center; gap: 6px;
-  padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--cream);
-}
-.cad-secao-ico { font-size: var(--fs-sm); }
-.cad-secao-titulo { flex: 1; font-size: var(--fs-sm); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.cad-secao-badge {
-  font-size: var(--fs-sm); font-weight: 800; background: var(--border2); color: var(--muted);
-  padding: 2px 8px; border-radius: var(--r-full);
-}
-
-.cad-agend-row {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
-  padding: 10px 14px; border-bottom: 1px solid var(--border);
-}
-.cad-agend-row:last-child { border-bottom: none; }
-.cad-agend-row--gray   { background: var(--cream); }
-
-.cad-agend-avatar {
-  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
-  background: var(--cream-deep); color: var(--brown-mid); font-size: var(--fs-sm); font-weight: 800;
-  display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--border2);
-}
-.cad-agend-avatar--gray { background: var(--border); color: var(--muted); }
-
-.cad-agend-info { flex: 1 1 140px; min-width: 0; }
-.cad-agend-nome  { font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
-.cad-agend-loja  { font-size: var(--fs-sm); color: var(--muted); }
-.cad-agend-itens {
-  font-size: var(--fs-sm);
-  color: var(--muted);
-  overflow-wrap: break-word;
-  word-break: normal;
-  hyphens: none;
-  white-space: pre-line;
-  line-height: 1.35;
-}
-.cad-agend-dir   { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 1 auto; margin-left: auto; max-width: 100%; }
-.cad-agend-val   { font-size: var(--fs-md); font-weight: 800; font-family: var(--mono); color: var(--brown); }
-.cad-agend-data  { font-size: var(--fs-sm); color: var(--muted); font-weight: 700; }
-.cad-btn-agendar {
-  display: flex; align-items: center; gap: 4px; white-space: nowrap;
-  padding: 5px 10px; border: 1.5px solid var(--border2); border-radius: var(--r-full);
-  background: var(--surface); color: var(--muted);
-  font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
-}
-.cad-btn-agendar:active { background: var(--border); }
-
-.cad-separador {
-  display: flex; align-items: center; gap: 10px;
-  font-size: var(--fs-sm); font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em;
-}
-.cad-separador::before, .cad-separador::after {
-  content: ''; flex: 1; height: 1px; background: var(--border);
-}
 
 /* Grupos */
 .cad-grupo-loja { display: flex; flex-direction: column; gap: 6px; }
@@ -4920,10 +4562,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 }
 .cad-cli-info  { flex: 1 1 120px; min-width: 0; }
 .cad-cli-nome  { font-size: var(--fs-lg); font-weight: 800; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
-.cad-cli-tel   { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; white-space: normal; overflow-wrap: break-word; }
-.cad-cli-total { font-size: var(--fs-lg); font-weight: 800; font-family: var(--mono); white-space: nowrap; flex-shrink: 0; }
-.cad-cli-total--red { color: var(--red); }
-.cad-cli-total--ok  { color: var(--green); }
 .cad-cli-chevron { color: var(--brown-light); flex-shrink: 0; transition: transform .22s; }
 .cad-cli-header.colapsado .cad-cli-chevron { transform: rotate(-90deg); }
 .cad-cli-btns {
@@ -4968,9 +4606,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   box-shadow: none;
 }
 .cad-compras-lista .cad-compra-swipe:last-child { margin-bottom: 12px; }
-.cad-compra-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; padding: 8px 12px; gap: 6px 10px; border-bottom: 1px dashed var(--border); min-height: 52px; }
-.cad-compra-row:last-child { border-bottom: none; }
-.cad-compra-row.atrasada   { background: var(--red-bg); }
 .cad-compra-esq { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .cad-compra-data { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .cad-compra-itens {
@@ -4998,24 +4633,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-compra-valor { font-size: var(--fs-md); font-weight: 800; font-family: var(--mono); white-space: nowrap; }
 .cad-compra-valor--red { color: var(--red); }
 .cad-compra-meta  { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
-.cad-compra-status { font-size: var(--fs-sm); color: var(--orange); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
-.cad-compra-status.pago { color: var(--green); }
-.cad-compra-vence { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
-.cad-compra-vence--red  { color: var(--red); font-weight: 700; }
-.cad-compra-vence--gray { color: var(--muted); }
-
-/* ── Config ──────────────────────────────────────────── */
-.cad-prod-edit-row {
-  display: grid; grid-template-columns: 44px 1fr 74px 44px;
-  align-items: center; gap: 6px; margin-bottom: 8px; box-sizing: border-box;
-}
-.cad-input-emoji {
-  width: 44px; height: 44px; text-align: center; font-size: var(--fs-3xl);
-  border: 1px solid var(--border); border-radius: var(--r-sm);
-  padding: 4px; background: var(--surface); box-sizing: border-box; flex-shrink: 0;
-}
-
-.kpi-card.alerta-red { border-color: var(--red-dim); background: var(--red-bg); }
 
 /* ── Checkout de Lançamento ── */
 .cad-footer-lancar {
@@ -5032,47 +4649,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   border-radius: var(--r-md); font-weight: 800; font-size: var(--fs-xl);
   display: flex; align-items: center; justify-content: center; gap: 8px; border: none;
 }
-
-.cad-summary-card {
-  background: var(--cream);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: 12px 14px;
-  margin-bottom: 18px;
-}
-.cad-summary-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 10px;
-}
-.cad-summary-row:last-child { margin-bottom: 0; }
-.cad-summary-details {
-  margin: 0;
-  white-space: pre-line;
-  text-align: left;
-  font-size: var(--fs-lg);
-  color: var(--brown-dark);
-  line-height: 1.4;
-}
-
-.cad-input-nome  { min-width: 0; width: 100%; padding: 10px 8px !important; font-size: var(--fs-md) !important; box-sizing: border-box; }
-.cad-input-preco { min-width: 0; width: 100%; padding: 10px 6px !important; font-size: var(--fs-md) !important; text-align: right; box-sizing: border-box; }
-.ajustes-nav-wrap { display: flex; overflow-x: auto; gap: 2px; padding: 0 16px; scrollbar-width: none; }
-.ajustes-nav-wrap::-webkit-scrollbar { display: none; }
-.cad-taxas-row { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
-.cad-taxa-item {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 14px; background: var(--cream); border: 1px solid var(--border);
-  border-radius: var(--r-sm); min-height: 52px;
-}
-.cad-taxa-label { font-size: var(--fs-md); font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
-.cad-taxa-input-wrap { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-.cad-taxa-input-wrap .input { width: 80px; margin-bottom: 0; }
-.cad-taxa-unit { font-size: var(--fs-md); font-weight: 700; color: var(--brown); }
-.ajustes-content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 16px 100px; display: flex; flex-direction: column; gap: 16px; }
-.ajustes-content .sheet-card { flex-shrink: 0; }
 
 /* ── Modais ───────────────────────────────────────────── */
 .cad-modal-overlay, .cad-overlay {
@@ -5199,7 +4775,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   box-shadow: 0 8px 32px rgba(95,45,47,.18);
 }
 .calc-modal-header { margin-top: 0; margin-bottom: 10px; }
-.calc-modal-subtitle { font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; margin: -4px 0 16px; }
 
 .calc-input-wrap {
   background: linear-gradient(180deg, var(--cream) 0%, var(--surface) 100%);
@@ -5330,7 +4905,6 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-det-item:last-child { border-bottom: none; }
 .cad-det-item-emoji { font-size: var(--fs-lg); flex-shrink: 0; }
 .cad-det-item-nome  { flex: 1; min-width: 0; font-weight: 700; color: var(--text); overflow-wrap: break-word; }
-.cad-det-item-qtd   { color: var(--muted); font-weight: 700; flex-shrink: 0; }
 .cad-det-item-tag   { flex-shrink: 0; white-space: nowrap; padding: 2px 8px; border-radius: var(--r-full); background: var(--cream); border: 1px solid var(--border); color: var(--brown-mid); font-family: var(--mono); font-size: var(--fs-sm); font-weight: 800; }
 .cad-det-item-sub   { font-family: var(--mono); font-weight: 800; color: var(--brown); flex-shrink: 0; white-space: nowrap; }
 .cad-det-livre {
@@ -5534,10 +5108,6 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-nv-card-rodape .cad-nv-outro-btn { margin: 0; padding: 6px 0; font-size: var(--fs-sm); color: var(--muted); }
 .cad-nv-card-total { font-size: var(--fs-sm); font-weight: 800; color: var(--green); font-family: var(--mono); }
 .cad-nv-card .cad-nv-outro-painel { margin-top: 6px; }
-
-/* Outros valores (mesma categoria, outro preço) */
-.cad-nv-cat--extra { margin-left: 22px; padding: 10px 10px 10px 14px; border-style: dashed; }
-.cad-nv-cat--extra .cad-nv-cat-nome { font-size: var(--fs-lg); }
 .cad-nv-outro-btn {
   align-self: flex-start; margin: -4px 0 0 4px; padding: 6px 10px; border: 0; background: none; cursor: pointer;
   font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; color: var(--brown-mid);
@@ -5658,17 +5228,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-rep-grupo { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
 .cad-rep-titulo { font-size: var(--fs-sm); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .cad-dialog-btns--col { flex-direction: column; }
-
-/* Aviso de backup no início */
-
-/* ══ Cobranças · redesign dos cards (Aberto / Vencidos / Histórico) ══ */
-.cad-resumo-seg-btn { min-width: 0; }
 .cad-cli-card.atrasado { border-color: var(--red-border); background: var(--surface); }
-.cad-cli-faixa {
-  display: flex; align-items: center; gap: 6px; padding: 6px 12px;
-  background: var(--red-bg); color: var(--red); font-size: var(--fs-sm); font-weight: 800;
-  border-bottom: 1px solid var(--red-border);
-}
 .cad-cli-sub { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .cad-cli-valor { text-align: right; flex: 0 1 auto; margin-left: auto; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; line-height: 1.15; }
 .cad-cli-valor .cad-cli-status { font-size: var(--fs-sm); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: right; color: var(--muted); }
@@ -5684,20 +5244,9 @@ button.cad-nv-perfil-topo { cursor: pointer; }
   font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; flex: 0 1 auto;
 }
 .cad-chip i { font-size: var(--fs-sm); }
-.cad-chip--ok      { background: var(--green-bg);  color: var(--green); }
 .cad-chip--warn    { background: var(--orange-bg); color: var(--orange); }
 .cad-chip--red     { background: var(--red-bg);    color: var(--red); }
 .cad-chip--neutral { background: var(--cream);     color: var(--muted); border: 1px solid var(--border); }
-
-.cad-cli-kpis {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 12px 10px;
-  overflow: hidden; transition: max-height .28s cubic-bezier(.4,0,.2,1), opacity .22s ease, padding .22s ease;
-  max-height: 80px; opacity: 1;
-}
-.cad-cli-kpis.colapsado { max-height: 0 !important; opacity: 0; padding-top: 0; padding-bottom: 0; }
-.cad-cli-kpis > div { background: var(--cream); border-radius: var(--r-s); padding: 6px 8px; min-width: 0; }
-.cad-cli-kpis small { display: block; font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
-.cad-cli-kpis b { font-size: var(--fs-sm); font-weight: 800; font-family: var(--mono); color: var(--brown); white-space: nowrap; }
 
 /* Receber/Cobrar/Pix com texto + Lançar fiado (+) numa fileira só em 360px:
    os três de texto dividem o espaço (min-width 0, sem estourar o cartão). */
@@ -5711,94 +5260,23 @@ button.cad-nv-perfil-topo { cursor: pointer; }
   flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px; padding: 0;
   background: var(--surface); border: 1.5px solid var(--border2); color: var(--brown); font-size: var(--fs-lg);
 }
-
-.cad-mes {
-  font-size: var(--fs-sm); font-weight: 700; color: var(--muted); padding: 6px 12px; margin-top: 4px;
-  background: var(--cream); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-}
-.cad-compra-vence, .cad-compra-pgto-bar { margin-top: 0; }
-
-.cad-hist-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: 100%; padding: 2px 0; }
-.cad-hist-ico {
-  width: 30px; height: 30px; border-radius: 50%; flex: none;
-  display: flex; align-items: center; justify-content: center; font-size: var(--fs-sm);
-}
-.cad-hist-ico--ok   { background: var(--green-bg);  color: var(--green); }
-.cad-hist-ico--warn { background: var(--orange-bg); color: var(--orange); }
-.cad-hist-meio { flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.cad-hist-estorno { font-size: var(--fs-sm); font-weight: 700; color: var(--orange); }
-.cad-hist-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 1 auto; margin-left: auto; max-width: 100%; }
-.cad-hist-dir .cad-compra-valor { color: var(--text); }
-.cad-hist-mais {
-  display: block; width: 100%; background: none; border: none; cursor: pointer;
-  padding: 10px 12px 12px; font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; color: var(--muted);
-}
-.cad-hist-mais:active { background: var(--cream); }
-
-.cad-hist-info {
-  display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-s);
-  border: 1px dashed var(--border2); background: var(--surface); font-size: var(--fs-sm); color: var(--muted); line-height: 1.4;
-}
-.cad-hist-info i { margin-top: 2px; }
-.cad-hist-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
-/* Cobranças · cabeçalho fixo (Todos/Vencidos + busca), loja e cliente */
-.cad-hdr-pill {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 36px; padding: 0 14px;
-  border-radius: var(--r-full); border: 1.5px solid var(--border2); background: var(--surface); color: var(--brown-mid);
-  font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; cursor: pointer;
-}
-.cad-hdr-pill:active { background: var(--cream); }
-.cad-hdr .cad-resumo-seg-btn {
-  flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: center; align-items: baseline;
-  column-gap: 6px; row-gap: 0; min-height: 44px; padding: 6px 8px;
-}
-.cad-hdr .cad-resumo-seg-label { font-size: var(--fs-sm); text-transform: none; letter-spacing: 0; font-weight: 800; }
-.cad-hdr .search-wrap { margin: 8px 0 0; }
-.cad-hdr .search-input { min-height: 42px; padding-top: 8px; padding-bottom: 8px; font-size: var(--fs-md); }
-.cad-sit-chips { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; scrollbar-width: none; }
-.cad-sit-chips::-webkit-scrollbar { display: none; }
+.cad-compra-pgto-bar { margin-top: 0; }
 .cad-loja-nome small { margin-top: 1px; }
 .cad-loja-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: 0 1 auto; margin-left: auto; max-width: 100%; }
 .cad-cli-status { font-weight: 600; }
 .cad-cli-status--red { color: var(--red); font-weight: 800; }
 .cad-cli-status--warn { color: var(--orange); font-weight: 800; }
-.cad-cli-zap {
-  width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; font-size: var(--fs-3xl);
-  background: var(--surface); color: var(--green); border: 1.5px solid var(--green-dim);
-}
-.cad-cli-zap:active { background: var(--green-bg); }
 .cad-chip-btn {
   display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 2px; border: none; background: none;
   color: var(--brown); font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; cursor: pointer;
 }
-.cad-hist-chip {
-  min-height: 34px; padding: 0 14px; border-radius: var(--r-full); border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
-}
-.cad-hist-chip.active { background: var(--brown-dark); border-color: var(--brown-dark); color: var(--cream); }
 
 .cad-det-estornos .cad-det-pagtos-titulo { color: var(--orange); }
 .cad-det-est-sub { display: block; font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
 .cad-det-pagto-val--est { color: var(--orange); }
 .cad-det-sem-pagto { font-size: var(--fs-sm); color: var(--muted); margin: 8px 2px 0; }
-
-/* ── Telas pequenas / números grandes (ex.: 1.000+ compras, R$ 12.345,67) ── */
-.cad-resumo-seg-btn { overflow: hidden; }
-.cad-resumo-seg-val {
-  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  font-size: clamp(11px, 3.7vw, 14px);
-}
-.cad-cli-kpis { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 1fr); }
-.cad-cli-kpis b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: clamp(11px, 3.4vw, 13px); }
 .cad-cli-nome { min-width: 0; }
-.cad-hist-meio, .cad-hist-row { min-width: 0; }
-.cad-hist-meio { overflow-wrap: break-word; }
-.cad-hist-dir { max-width: 100%; }
-.cad-hist-dir .cad-chip { max-width: 100%; }
-.cad-hist-dir .cad-compra-valor { max-width: 100%; white-space: nowrap; }
 @media (max-width: 360px) {
-  .cad-chip-extra { display: none; }
   .cad-cli-header { gap: 8px; padding: 10px; }
   .cad-cli-avatar { width: 36px; height: 36px; }
   .cad-cli-valor b { font-size: var(--fs-lg); }
@@ -5903,16 +5381,12 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 /* Atalhos: grade 2×2, botões horizontais de 48px */
 .cd-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
 .cd-atalho { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 10px 14px; background: transparent; border: 0; border-radius: 0; color: var(--ink); font-family: var(--font); text-align: left; cursor: pointer; transition: transform var(--t), background var(--t); }
-.cd-atalho--largo { grid-column: 1 / -1; }
 .cd-atalho small { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
 .cd-atalho:nth-child(odd) { border-right: 1px solid var(--border); }
 .cd-atalho:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
 .cd-atalho:active { background: var(--paper); }
 .cd-atalho i { flex-shrink: 0; width: 20px; text-align: center; font-size: var(--fs-xl); color: var(--accent); }
 .cd-atalho span { flex: 1; min-width: 0; font-size: var(--fs-md); font-weight: 800; color: var(--ink); line-height: 1.2; overflow-wrap: break-word; }
-.cd-atalho .cd-badge { flex: 0 0 auto; }
-.cd-badge { min-width: 22px; height: 22px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--red); color: var(--surface); font-size: var(--fs-xs); font-weight: 800; }
-.cd-atalho .cd-badge--info, .cd-badge--info { flex: 0 0 auto; background: var(--accent); color: var(--surface); }
 
 /* Barra de baixo */
 .cd-barra { flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px 16px max(14px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -8px 24px rgba(95,45,47, .06); }
@@ -6038,11 +5512,6 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .vc-seg-btn.sel { background: var(--surface); color: var(--brown-dark);  }
 /* O rótulo quebra em 2 linhas se precisar, em vez de ser cortado com "…". */
 .vc-seg-nome { min-width: 0; text-align: center; line-height: 1.15; overflow-wrap: break-word; }
-.vc-seg-n {
-  min-width: 20px; padding: 1px 6px; border-radius: var(--r-full); background: rgba(0, 0, 0, .06);
-  font-family: var(--mono); font-size: var(--fs-sm); font-weight: 800; text-align: center;
-}
-.vc-seg-btn.sel .vc-seg-n { background: var(--brown); color: var(--surface); }
 
 /* Lembrete do filtro ativo quando o painel está fechado */
 .vc-filtro-ativo {
@@ -6064,12 +5533,10 @@ button.cad-nv-perfil-topo { cursor: pointer; }
   font-family: var(--font); transition: transform .1s, border-color var(--t);
 }
 .vc-linha:active { transform: scale(.985); border-color: var(--brown-light); }
-.vc-linha--folha { box-shadow: none; margin-bottom: 8px; }
 .vc-av {
   width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; background: var(--cream); color: var(--brown);
   font-size: var(--fs-md); font-weight: 900; display: flex; align-items: center; justify-content: center;
 }
-.vc-av--loja { border-radius: var(--r-md); font-size: var(--fs-xl); color: var(--brown-mid); }
 .vc-av--pago { background: var(--green-bg); color: var(--green); }
 .vc-linha-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vc-linha-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--text); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
@@ -6078,10 +5545,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .vc-linha-val { flex: 0 1 auto; margin-left: auto; font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; }
 .vc-linha-val--pago { color: var(--green); }
 .vc-linha-sub--pag { color: var(--green); font-weight: 700; }
-.vc-ok { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; margin-left: auto; font-size: var(--fs-sm); font-weight: 800; color: var(--green); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: right; }
 .vc-mais { margin: 14px 0 0; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
-.vc-spin { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--brown); border-radius: 50%; animation: vc-giro .7s linear infinite; }
-@keyframes vc-giro { to { transform: rotate(360deg); } }
 
 
 /* Excluir / Corrigir compra */
@@ -6104,8 +5568,6 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-pix-acoes > button { flex: 1 1 0; min-width: 0; min-height: 48px; margin-top: 0; }
 .cad-pix-copiar--modal { max-width: none; width: auto; }
 .cad-pix-enviar { justify-content: center; padding: 10px 8px; font-size: var(--fs-md); }
-.cad-pix-pagou { width: 100%; margin-top: 12px; justify-content: center; min-height: 46px; font-size: var(--fs-lg); }
-.cad-pix-aviso { margin: 8px 0 0; text-align: center; font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; color: var(--muted); }
 
 .cd-pix-abrir { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; font: inherit; cursor: pointer; min-height: 44px; padding: 0; }
 .cd-pix-seta { font-size: var(--fs-xs); opacity: .8; }

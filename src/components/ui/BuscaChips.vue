@@ -56,7 +56,7 @@ import { nextTick, watch } from 'vue'
 // para null…): aqui só emite a intenção.
 const busca = defineModel('busca', { type: String, default: '' })
 const filtro = defineModel('filtro', { type: [String, null], default: null })
-const props = defineProps({
+defineProps({
   chips: { type: Array, default: () => [] }, // [{ valor, rotulo, total, tom? }] tom: 'alerta' | 'aviso'
   placeholder: { type: String, default: 'Buscar...' },
   rotuloChips: { type: String, default: 'Filtrar' },

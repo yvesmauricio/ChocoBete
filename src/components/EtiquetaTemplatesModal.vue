@@ -129,7 +129,6 @@ async function apagar(t) {
 <style scoped>
 .tm { padding: 0 16px 24px; }
 .tm-intro { margin: 4px 0 10px; }
-.tm-dica { margin: 12px 0 0; }
 .tm-lista { display: flex; flex-direction: column; gap: 8px; }
 .tm-card { display: flex; align-items: center; border: 1.5px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden; transition: border-color var(--t), background var(--t); }
 .tm-card.is-ativa { border-color: var(--ink); background: var(--accent-soft); }

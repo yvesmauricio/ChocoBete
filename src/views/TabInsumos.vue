@@ -1069,10 +1069,6 @@ async function confirmarAjuste() {
 /* Nome inteiro: quebra entre palavras, sem clamp nem reticências. */
 :deep(.row-name) { white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 :deep(.row-sub) { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
-.foto-campo { display: flex; gap: 14px; align-items: center; }
-.foto-campo-previa { width: 96px; height: 96px; border-radius: var(--r-md); overflow: hidden; flex-shrink: 0; background: var(--gold-bg); border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: var(--fs-5xl); }
-.foto-campo-previa img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.foto-campo-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 
 .est-direita { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .input-with-suffix { display:flex; align-items:stretch; border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); overflow:hidden; transition:border-color var(--t); }
@@ -1096,9 +1092,6 @@ async function confirmarAjuste() {
 .sim-complemento { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); text-align: left; }
 .sim-complemento-titulo { font-size: var(--fs-sm); font-weight: 700; color: var(--brown-mid); margin-bottom: 6px; }
 .sim-complemento-item { display: flex; justify-content: space-between; font-size: var(--fs-md); color: var(--text); padding: 4px 0; }
-
-.cp-check { display: flex; align-items: center; gap: 9px; margin-top: 9px; color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
-.cp-check input { width: 16px; height: 16px; accent-color: var(--brown); flex-shrink: 0; }
 
 /* ── Toggle "compra por valor" ── */
 .valor-toggle {
@@ -1167,7 +1160,6 @@ async function confirmarAjuste() {
 /* ── Blocos do cadastro: ordem por frequência de uso ── */
 .item-blocos { display: flex; flex-direction: column; padding-bottom: 16px; }
 .item-blocos :deep(.form-section-label) { flex-wrap: wrap; }
-.item-blocos .grid-2 > .fg { min-width: 0; }
 .item-blocos :deep(.input) { max-width: 100%; }
 /* Lista padrão: quantidade à direita, status em selo sem corte */
 .est-qtd { display: inline-block; min-width: 64px; text-align: right; white-space: nowrap; font-size: var(--fs-xl); font-weight: 800; }

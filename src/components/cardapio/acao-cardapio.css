@@ -9,10 +9,3 @@
 }
 .cp-acao:disabled { opacity: .6; }
 .cp-acao--principal { background: var(--brown); color: var(--surface); border-color: var(--brown); }
-/* "Atualizar link online" e a engrenagem de Configurações formam a dupla
-   secundária/terciária ao lado do CTA principal — antes usavam estilos
-   sem relação entre si (um contorno sólido, outro tracejado), o que dava
-   uma sensação de "três botões de apps diferentes" na mesma barra. Agora
-   os dois dividem a mesma linguagem (contorno + peso), só distinguindo
-   por conteúdo: texto+ícone vs. só ícone. */
-.cp-acao--icone { flex: 0 0 auto; min-width: 0; width: 44px; padding: 11px; }

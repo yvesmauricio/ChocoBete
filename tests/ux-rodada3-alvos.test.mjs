@@ -82,7 +82,7 @@ test('chips e segmentados das telas: 44px', () => {
   tem44(regra(main, '.te-chip {'), 'chip do editor de etiqueta')
   const seg = regra(main, ':root:root .etq-seg-btn,')
   tem44(seg, 'variantes de seg-btn')
-  for (const sel of ['.cx-link-seg-btn', '.cx-origem-btn', '.vc-seg-btn', '.vc-aba', '.rs-seg-btn']) {
+  for (const sel of ['.cx-origem-btn', '.vc-seg-btn', '.vc-aba', '.rs-seg-btn']) {
     assert.ok(main.includes(`:root:root ${sel}`) || seg.includes(sel) || main.includes(sel),
       `segmentado fora da regra de 44px: ${sel}`)
   }

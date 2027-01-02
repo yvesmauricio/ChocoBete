@@ -2023,39 +2023,6 @@ onMounted(() => s.carregarFinanceiro())
 </script>
 
 <style scoped>
-/* seletor de grupo agora usa .seg-control/.seg-btn globais (main.css) */
-/* ── Painel excluir por banco ─────────────────────────────── */
-
-/* Transição painel excluir */
-
-
-
-/* ── Barra discreta de ações da lista ─── */
-.lista-acoes-bar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 8px 16px 4px;
-  background: transparent;
-}
-.btn-selecionar-sutil {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-full);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  transition: all var(--t);
-}
-.btn-selecionar-sutil:active {
-  background: var(--cream-deep);
-  color: var(--brown-mid);
-  border-color: var(--brown-mid);
-}
-.btn-selecionar-sutil i { font-size: var(--fs-sm); }
 
 /* ── Botão fechar seleção ─── */
 .sel-fechar-btn { background: rgba(255,255,255,.14); border: none; color: rgba(255,255,255,.9); width: 44px; height: 44px; border-radius: var(--r-full); display: flex; align-items: center; justify-content: center; font-size: var(--fs-xl); flex-shrink: 0; margin-left: auto; }
@@ -2086,21 +2053,6 @@ onMounted(() => s.carregarFinanceiro())
 .cat-list-item span { flex: 1; }
 .cat-list-check { color: var(--brown); font-size: var(--fs-md); }
 .grupo { margin-bottom: 4px; }
-.grupo-titulo { font-size: var(--fs-sm); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-.grupo-natureza { padding: 2px 7px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; }
-.nat-entrada { background: var(--green-bg); color: var(--green); }
-.nat-operacional { background: var(--red-bg); color: var(--red); }
-.nat-pessoal { background: var(--gold-bg); color: var(--orange); }
-.filtro-select { padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg); color: var(--text); font-size: var(--fs-sm); appearance: none; }
-.filtro-select.sm { width: auto; min-width: 80px; }
-.nat-interna { background: var(--blue-bg); color: var(--blue); }
-.check-icon { color: var(--brown) !important; font-size: var(--fs-sm) !important; width: auto !important; }
-
-/* ── Estilos Filtros Modernos Consolidados ── */
-/* Filtros fixos ABAIXO do cabeçalho da tela (altura medida pelo
-   TelaHeader), nunca por cima dele. */
-
-.periodo-mini-nav { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
 
 
 
@@ -2202,10 +2154,6 @@ onMounted(() => s.carregarFinanceiro())
 /* Transição barra lote */
 .barra-lote-enter-active, .barra-lote-leave-active { transition: all .22s var(--t-spring); }
 .barra-lote-enter-from, .barra-lote-leave-to { opacity: 0; transform: translateX(-50%) translateY(16px) scale(.95); }
-.row-banco-badge { width: 26px; height: 26px; border-radius: var(--r-s); font-size: var(--fs-sm); font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.row-banco-badge.pagbank { background: var(--gold-bg); color: var(--gold-dark); }
-.row-banco-badge.itau    { background: var(--blue-bg); color: var(--blue); }
-.row-banco-badge.bb      { background: var(--gold-bg); color: var(--blue); }
 .row-left { flex: 1; min-width: 0; }
 .row-title { font-size: var(--fs-lg); font-weight: 600; color: var(--text); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.3; }
 .row-subtitle { font-size: var(--fs-sm); color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
@@ -2225,10 +2173,6 @@ onMounted(() => s.carregarFinanceiro())
 .barra.entrada { background: var(--green); }
 .barra.saida   { background: var(--red); opacity: .75; }
 .barra-mes { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; white-space: nowrap; }
-
-/* Tabela anual */
-
-.renda-pessoal { background: var(--purple-bg); border-radius: var(--r-xs); padding-left: 4px; padding-right: 4px; }
 
 /* ── Aba Relatórios ─────────────────────────────────────── */
 .rel-tipo-nav { display: flex; gap: 8px; padding: 0; }
@@ -2321,11 +2265,8 @@ onMounted(() => s.carregarFinanceiro())
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-.lc-hdr { display: none; } /* hidden — using card layout instead */
+} /* hidden — using card layout instead */
 .lc-row { flex-direction: column; align-items: stretch; gap: 4px; }
-/* top line: badge + valor */
-.lc-row .lc-col-cat  { order: 1; }
 .lc-row .lc-col-val  { order: 1; }
 .lc-row .lc-col-desc { order: 2; color: var(--text); font-size: var(--fs-sm); overflow-wrap: break-word; line-height: 1.35; }
 .lc-row .lc-col-data { order: 3; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
@@ -2333,7 +2274,6 @@ onMounted(() => s.carregarFinanceiro())
 .lc-col-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .lc-col-data { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .lc-col-desc { color: var(--text); overflow-wrap: break-word; line-height: 1.35; font-size: var(--fs-sm); }
-.lc-col-cat  { }
 .lc-col-val  { font-family: var(--mono); font-size: var(--fs-md); font-weight: 700; flex-shrink: 0; }
 .lc-badge {
   display: inline-block;
@@ -2497,85 +2437,12 @@ onMounted(() => s.carregarFinanceiro())
 }
 .rel-nota i { flex-shrink: 0; color: var(--brown-light); margin-top: 1px; }
 
-/* ── Meta de Retirada (reorganizada: KPIs no topo, um número principal
-   por card, detalhes do cálculo e explicação escondidos por padrão) ── */
-
-/* Cabeçalho — duas métricas com o mesmo peso visual, empilhadas no
-   celular estreito (padrão do app, ver .mei-grid) e lado a lado a
-   partir de 420px. */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* Mês + selo de status — dá pra escanear a lista inteira sem ler números */
-
-
-
-
-
-
-
-/* Número principal do card — o que a pessoa realmente veio ver */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* Detalhes do cálculo — escondido por padrão, abre em lista vertical
-   (evita o wrap quebrado que operadores soltos causavam em telas estreitas) */
-
-
-
-
-
-
-
-
-
-
-
-
-/* Explicação do tempo de produção — accordion, some do caminho até que
-   a pessoa peça por ele */
-
-
-
-
-
-
-
-
-
-@media (min-width: 420px) {
-  .mei-grid { display: grid; grid-template-columns: repeat(2, 1fr); }
-}
-
 /* ════════════════════════════════════════════════════════════
    FIXES SAMSUNG A22 — tela estreita (≤ 380px)
    ════════════════════════════════════════════════════════════ */
 
 /* 2 ── Livro Caixa: layout mobile — descrição + valor na linha 1, data + tipo na linha 2 */
 @media (max-width: 380px) {
-  .lc-hdr { display: none; }
   .lc-row {
     display: flex;
     flex-wrap: wrap;
@@ -2610,11 +2477,6 @@ onMounted(() => s.carregarFinanceiro())
     padding-top: 3px;
     margin-right: 8px;
   }
-  .lc-col-cat {
-    order: 3;
-    flex: 0 0 auto;
-    padding-top: 3px;
-  }
 }
 
 
@@ -2626,38 +2488,9 @@ onMounted(() => s.carregarFinanceiro())
 }
 .lc-quadro::-webkit-scrollbar { display: none; }
 
-/* Botão gerar documento oficial */
-.btn-gerar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  background: var(--blue);
-  color: var(--surface);
-  border: none;
-  border-radius: var(--r-sm);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--t), transform var(--t);
-  flex-shrink: 0;
-}
-.btn-gerar:active { background: var(--brown-dark); transform: scale(.96); }
-
-.incluir-pessoal-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-  cursor: pointer;
-}
-
 .report-config-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px; }
 .report-config-grid { display: grid; grid-template-columns: 1fr; gap: 10px; align-items: end; }
 .report-config-grid .fg { margin: 0; }
-.incluir-pessoal-toggle-modern { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); cursor: pointer; flex: 1; min-width: 0; }
 .btn-gerar-large { width: 100%; min-height: 52px; padding: 10px; background: var(--blue); color: var(--surface); border: none; border-radius: var(--r-md); font-size: var(--fs-lg); font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all var(--t); }
 .btn-gerar-large:active { background: var(--brown-dark); transform: scale(0.98); }
 .btn-gerar-large:disabled { opacity: .5; cursor: default; transform: none; }
@@ -2667,11 +2500,12 @@ onMounted(() => s.carregarFinanceiro())
    @MEDIA PRINT — formatação para impressão
    ════════════════════════════════════════════════════════════ */
 @media print {
-  /* Esconder chrome do app */
-  .hdr, .nav, .tab-hdr,
-  .rel-tipo-nav,
-  .teto-alertas, .ano-selector-inline,
-  .btn-abrir-import { display: none !important; }
+  /* Esconder chrome do app */ .hdr,
+.nav,
+.tab-hdr,
+.rel-tipo-nav,
+.teto-alertas,
+.ano-selector-inline { display: none !important; }
 
   /* Resetar container */
   body, html { height: auto !important; overflow: visible !important; font-size: var(--fs-lg); }
@@ -2689,24 +2523,16 @@ onMounted(() => s.carregarFinanceiro())
     margin-bottom: 8pt;
   }
 
-  /* Tabelas: mostrar sem scroll */
-  .lc-quadro, .tabela-anual {
+  /* Tabelas: mostrar sem scroll */ .lc-quadro {
     overflow: visible !important;
   }
   .lc-q-linha  { min-width: auto !important; }
-  .ta-hdr, .ta-row { min-width: auto !important; }
-
-  /* Livro Caixa: restaurar grid de 4 colunas no papel */
-  .lc-hdr {
-    display: grid !important;
-    grid-template-columns: 56px 1fr 80px 64px !important;
-  }
   .lc-row {
     display: grid !important;
     grid-template-columns: 56px 1fr 80px 64px !important;
     flex-wrap: unset !important;
   }
-  .lc-col-data, .lc-col-desc, .lc-col-cat, .lc-col-val {
+  .lc-col-data, .lc-col-desc, .lc-col-val {
     order: unset !important;
     flex: unset !important;
     padding-top: 0 !important;
@@ -2968,7 +2794,6 @@ onMounted(() => s.carregarFinanceiro())
 /* Avisos e retirada já feita */
 .fin-aviso { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; padding: 11px 13px; border-radius: var(--r-md); background: var(--orange-bg); color: var(--orange); font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; }
 .fin-aviso i { margin-top: 2px; }
-.fin-aviso--mini { font-size: var(--fs-sm); padding: 9px 11px; }
 
 
 .lc-estorno { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }

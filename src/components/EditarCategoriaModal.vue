@@ -198,7 +198,6 @@ async function salvar() {
 
 <style scoped>
 .modal-inner-ext { display: flex; flex-direction: column; height: 100%; }
-.modal-sub-hdr { padding: 10px 16px; font-size: var(--fs-sm); color: var(--muted); background: var(--surface); border-bottom: 1px solid var(--border); }
 
 .descricao-edit-box { padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
 .descricao-edit-box .label { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }

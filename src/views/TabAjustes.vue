@@ -1592,7 +1592,6 @@ async function zerarDados() {
 .aj-pagina { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 430px; margin: 0 auto; }
 .aj-cab { padding: 0 2px; }
 .aj-titulo { margin: 0; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.2; color: var(--brown-dark); }
-.aj-desc { margin: 4px 0 0; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
 
 .aj-grupo { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
 .aj-grupo-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
@@ -1612,7 +1611,6 @@ async function zerarDados() {
 .aj-atualiza-avancado { margin: 4px 16px 16px; font-size: var(--fs-sm); }
 .aj-atualiza-avancado summary { cursor: pointer; color: var(--muted); font-weight: 600; }
 .aj-atualiza-avancado p { margin: 8px 0; color: var(--muted); }
-.aj-grupo-desc { margin: 2px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
 
 /* Cartão */
 .aj-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  overflow: hidden; }
@@ -1637,7 +1635,7 @@ async function zerarDados() {
 .aj-pill { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; margin-left: auto; max-width: 100%; padding: 5px 11px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 700; line-height: 1.2; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; }
 .aj-pill--ok { background: var(--green-bg); color: var(--green); }
 .aj-pill--off { background: var(--cream); color: var(--muted); }
-.aj-pill--rec, .aj-pill--aviso { background: var(--orange-bg); color: var(--orange); }
+.aj-pill--aviso { background: var(--orange-bg); color: var(--orange); }
 .aj-contagem { align-self: center; min-width: 24px; padding: 2px 8px; border-radius: var(--r-full); background: var(--cream); color: var(--brown-mid); font-size: var(--fs-sm); font-weight: 800; text-align: center; }
 
 /* Resumo do backup */
@@ -1733,7 +1731,6 @@ async function zerarDados() {
 .aj-form .fg { margin: 0; }
 .aj-form .btn { width: 100%; min-height: 46px; }
 .aj-nota { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--muted); }
-.aj-nota--erro { color: var(--red); font-weight: 600; }
 .aj-nota code { padding: 1px 5px; border-radius: var(--r-xs); background: var(--cream); font-size: var(--fs-sm); }
 
 .aj-rodape { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
@@ -1745,9 +1742,6 @@ async function zerarDados() {
 @media (prefers-reduced-motion: reduce) {
   .aj-item > summary::after, .aj-colapso > summary::after, .aj-radio, .aj-radio::after, .aj-opcao, .aj-tile { transition: none; }
 }
-
-/* ── Complementos para Perfis, Identidade e Financeiro ── */
-.aj-form--sem-topo { padding-top: 0; }
 .aj-form-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
 .aj-form-2--iguais { grid-template-columns: 1fr 1fr; }
 .aj-form select.input { min-height: 48px; }
@@ -1756,14 +1750,6 @@ async function zerarDados() {
 .aj-form :deep(.hint) { line-height: 1.5; }
 .aj-form .fg > .aj-nota { margin-top: 0; }
 .aj-vazio { margin: 0; padding: 20px 16px; text-align: center; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
-
-/* Botão tracejado "Adicionar" */
-.aj-adicionar {
-  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 12px;
-  font: inherit; font-size: var(--fs-lg); font-weight: 700; color: var(--brown-mid);
-  background: transparent; border: 1.5px dashed var(--border2); border-radius: var(--r-lg); cursor: pointer;
-}
-.aj-adicionar:active { background: var(--cream); }
 .aj-item-btn--add { color: var(--brown-mid); }
 .aj-item-btn--add:first-child { border-top: none; }
 
@@ -1772,13 +1758,9 @@ async function zerarDados() {
 .aj-botoes .btn { width: 100%; min-height: 46px; padding: 10px 8px; gap: 6px; font-size: var(--fs-md); line-height: 1.25; }
 .aj-salvar { width: 100%; min-height: 52px; margin-top: 8px; font-size: var(--fs-xl); }
 .aj-form .aj-botoes .btn { width: 100%; }
-
-/* Interruptores (liga/desliga) */
-.aj-lista-switch { border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
 .aj-switch-linha { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; border-top: 1px solid var(--border); cursor: pointer; }
 .aj-switch-linha:first-child { border-top: none; }
 .aj-switch-linha--tile { padding: 16px; gap: 14px; align-items: center; }
-.aj-switch-txt { flex: 1; font-size: var(--fs-lg); font-weight: 700; color: var(--brown-dark); }
 .aj-switch {
   -webkit-appearance: none; appearance: none; position: relative; flex-shrink: 0; margin: 0;
   width: 50px; height: 30px; border-radius: var(--r-full); background: var(--border2); cursor: pointer; transition: background var(--t);
@@ -1814,7 +1796,6 @@ async function zerarDados() {
 /* Logotipo */
 .aj-logo { width: 64px; height: 64px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--r-md); background: var(--cream); border: 1px solid var(--border2); }
 .aj-logo img { width: 100%; height: 100%; object-fit: contain; }
-.aj-logo--vazio { color: var(--gold-dark); font-size: var(--fs-5xl); }
 
 /* Campo com prefixo (R$) igual aos demais campos — a mao (giro) e
    dentro do CampoNumero (meta/teto), via :deep */

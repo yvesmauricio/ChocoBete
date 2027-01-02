@@ -27,7 +27,7 @@ export const tenantUrlOk = (t) => typeof t === 'string' && /^[0-9a-zA-Z_-]{1,64}
 
 export const chaveFotoTenant = (tenantId, hash) => `tenants/${tenantId}/fotos/${hash}`
 export const chaveFotoPublicaTenant = (tenantId, hash) => `tenants/${tenantId}/publico/${hash}`
-export const chaveFotoPublicaLegada = (hash) => `cardapio-publico/${hash}`
+const chaveFotoPublicaLegada = (hash) => `cardapio-publico/${hash}`
 export const chaveInsumoTenant = (tenantId, uuid, v) => `tenants/${tenantId}/insumos/${uuid}/${v}`
 export const chaveInsumoLegada = (uuid, v) => (v ? `insumos/${uuid}/${v}` : `insumos/${uuid}`)
 

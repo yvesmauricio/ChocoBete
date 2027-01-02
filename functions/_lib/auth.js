@@ -11,7 +11,7 @@
 import { json } from './util.js'
 
 export const ACESSO_MS = 15 * 60_000            // acesso curto: ~15 min
-export const REFRESH_MS = 60 * 24 * 60 * 60_000 // refresh rotativo: ~60 dias
+const REFRESH_MS = 60 * 24 * 60 * 60_000 // refresh rotativo: ~60 dias
 
 const PBKDF2_ITERACOES = 100_000
 const SALT_BYTES = 16
@@ -94,7 +94,7 @@ export const HASH_SENHA_FALSO =
 
 // --- tokens opacos: 32 bytes aleatórios em base64url; no banco, só o hash ---
 
-export const gerarToken = () => bytesParaBase64url(crypto.getRandomValues(new Uint8Array(TOKEN_BYTES)))
+const gerarToken = () => bytesParaBase64url(crypto.getRandomValues(new Uint8Array(TOKEN_BYTES)))
 
 export async function hashToken(token) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(token)))

@@ -2156,8 +2156,6 @@ async function excluirDireto(r) {
 .rec-fab-publicar--pendente { background: linear-gradient(135deg, var(--gold-light), var(--gold)); border-color: transparent; color: var(--surface); }
 .rec-fab-publicar--pendente i { color: var(--surface); }
 .rec-fab-ponto { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #d93025; border: 2px solid var(--surface); }
-
-.label-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hist-preco-btn {
   display: inline-flex; align-items: center; gap: 4px;
   background: none; border: none; color: var(--brown-mid);
@@ -2191,8 +2189,6 @@ async function excluirDireto(r) {
 
 /* ── Cadastro em 4 blocos ── */
 .bloco-sep { height: 1px; background: var(--border); margin: 14px 0; }
-.peso-diff { display: flex; gap: 6px; align-items: baseline; }
-.peso-diff.peso-alerta { color: var(--orange); font-weight: 700; }
 .profit-grupo { font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
 .profit-grupo small { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .profit-label small { color: var(--muted); font-weight: 600; }
@@ -2590,19 +2586,6 @@ async function excluirDireto(r) {
 
 /* Forma da receita: a foto é o destaque, o código vem logo ao lado */
 .receita-mini { width: 52px; height: 52px; object-fit: cover; background: var(--cream); border: 1px solid var(--border); }
-.receita-foto { display: flex; align-items: center; justify-content: center; height: 180px; overflow: hidden; cursor: pointer; border: 1.5px dashed var(--border2); border-radius: var(--r-lg); background: var(--cream); color: var(--muted); font-size: var(--fs-md); }
-.receita-foto img { width: 100%; height: 100%; object-fit: cover; }
-.receita-foto-acoes { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.forma-card { display: flex; gap: 14px; align-items: center; padding: 12px; margin-bottom: 12px; background: var(--gold-bg); border-radius: var(--r-lg); }
-.forma-card.ampliada { flex-direction: column; align-items: stretch; }
-.forma-foto { position: relative; width: 104px; height: 104px; flex-shrink: 0; padding: 0; border: none; border-radius: var(--r-md); overflow: hidden; background: var(--surface); cursor: pointer; }
-.forma-card.ampliada .forma-foto { width: 100%; height: 280px; }
-.forma-foto img { width: 100%; height: 100%; object-fit: contain; }
-.forma-foto i { position: absolute; right: 6px; bottom: 6px; padding: 6px; border-radius: var(--r-s); font-size: var(--fs-sm); background: var(--surface); color: var(--brown-mid); }
-.forma-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: break-word; }
-.forma-codigo { font-size: var(--fs-4xl); line-height: 1.2; color: var(--brown-dark); }
-.forma-nome { font-weight: 700; color: var(--text); }
-.forma-detalhe { font-size: var(--fs-sm); color: var(--muted); }
 
 /* ── Formulário em abas ── */
 .rec-fixo { position: sticky; top: 0; z-index: 5; padding: 12px 16px 0; background: var(--paper); }

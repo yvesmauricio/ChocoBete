@@ -13,11 +13,11 @@
 // snapshot é paginado por chave. Drive é só cópia manual (etapa 4).
 import { loginNovoAtivo } from './auth.js'
 
-export const SYNC_V = 1
-export const MAX_OPERACOES_LOTE = 50
-export const MAX_DELTA = 100
-export const MAX_SNAPSHOT = 100
-export const MAX_BASELINE_LOTE = 100
+const SYNC_V = 1
+const MAX_OPERACOES_LOTE = 50
+const MAX_DELTA = 100
+const MAX_SNAPSHOT = 100
+const MAX_BASELINE_LOTE = 100
 
 export const syncNovoAtivo = (env) => loginNovoAtivo(env) && env?.SYNC_NOVO === '1'
 
@@ -130,7 +130,7 @@ function limparCusto(valor) {
 }
 
 /** Estado/payload como este papel pode ver. Cliente nunca chega aqui. */
-export function filtrarPorPapel(papel, entidade, entidadeUuid, valor) {
+function filtrarPorPapel(papel, entidade, entidadeUuid, valor) {
   // PIN é trava local do aparelho (etapa 4): nem Admin recebe pelo servidor.
   if (entidade === 'config' && String(entidadeUuid) === 'admin_pin') return null
   if (papel === 'admin') return valor
@@ -437,8 +437,8 @@ async function gravarOperacao(env, identidade, op, seq, decisao, agora) {
 // lote E pelo menos 10% dos registros ativos do tenant (limpar conta
 // cada uid). A re-baseline explícita do Admin (botão com confirmação e
 // números) é o caminho legítimo e não passa por aqui.
-export const REGRESSAO_MIN_ALVOS = 10
-export const REGRESSAO_FRACAO = 0.1
+const REGRESSAO_MIN_ALVOS = 10
+const REGRESSAO_FRACAO = 0.1
 
 const ehDestrutiva = (op) =>
   typeof op?.tipo === 'string' &&

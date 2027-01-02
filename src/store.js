@@ -2223,36 +2223,6 @@ async function registrarProducaoFantasma(dados) {
     }
   }
 
-  /**
-   * Baixa de estoque transacional e idempotente (C4). `chave` identifica a
-   * baixa (ex.: uuids do lote): repetir com a mesma chave não baixa 2×.
-   * Sem chave/lote, mantém o comportamento antigo (déficit global).
-   */
-  async function baixarEstoqueInsumos(listaUso, { lote = null, chave = null } = {}) {
-    let jaBaixado = false
-    await _transacaoEstoque([db.produtos, db.config], async () => {
-      if (chave) {
-        const baixas = await _lerConfigTx('estoque_baixas', {})
-        if (baixas[chave]) { jaBaixado = true; return }
-        await _aplicarUsoTx(listaUso, { lote, sinal: -1 })
-        baixas[chave] = { lote, data: new Date().toISOString() }
-        await _gravarConfigTx('estoque_baixas', _podarBaixas(baixas))
-      } else {
-        await _aplicarUsoTx(listaUso, { lote, sinal: -1 })
-      }
-    })
-    agendarSync()
-    return { jaBaixado }
-  }
-
-  async function recomporEstoqueInsumos(producao) {
-    if (!producao?.ingredientes_snapshot && !producao?.receita_id) return
-    await _transacaoEstoque([db.produtos, db.config], async () => {
-      await _aplicarUsoTx(usoDosItens([producao]), { lote: producao.data_producao || null, sinal: 1 })
-    })
-    agendarSync()
-  }
-
   async function retomarLoteNaCozinha(dataProducao) {
     const itens = producoes.value.filter(p => p.data_producao === dataProducao)
     if (!itens.length) return
@@ -2606,12 +2576,12 @@ async function registrarProducaoFantasma(dados) {
     saveContasFinanceiras, arquivarContaFinanceira,
 
     // Ações
-    init, carregarProducoes, registrarProducao, atualizarLoteProducao, marcarLoteProducaoConcluido, marcarLoteProducaoPendente, atualizarPresenteProducao, atualizarLoteFinanceiro, editarItemProducao,
+    init, carregarProducoes, atualizarLoteProducao, marcarLoteProducaoConcluido, marcarLoteProducaoPendente, atualizarPresenteProducao, atualizarLoteFinanceiro, editarItemProducao,
     registrarLoteProducao, registrarLoteComBaixa, salvarInfoLote, estornarProducao, salvarProduto, excluirProduto, retomarLoteNaCozinha,
     cancelarEdicaoLote, desagendarPedidos, concluirLoteAgendado, marcarPedidosComoProntos,
     salvarReceita, excluirReceita, getCustoTotal, getLucroInfo, getCustoInfo, getPesoTotal,
-    baixarEstoqueInsumos, cozinhaLote, cozinhaChecklist, salvarCozinhaLocal,
-    hasLocalChanges, recomporEstoqueInsumos, historicoPrecoProduto, estornarLotePorData,
+    cozinhaLote, cozinhaChecklist, salvarCozinhaLocal,
+    hasLocalChanges, historicoPrecoProduto, estornarLotePorData,
     historicoPrecoVenda, sincronizarPrecoReceita,
     loteOriginalEmEdicao,
     producaoBusca,

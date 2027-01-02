@@ -6,6 +6,13 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-02
 
+- **Faxina final de código solto.** Saíram 419 classes CSS sem uso
+  (549 regras) conferidas uma a uma — a maior parte era resto de
+  telas que mudaram de casa (Caderneta, Inteligência, Cardápio,
+  Financeiro) —, duas funções mortas do store e exports que ninguém
+  importava. Classes de transição, do cardápio público gerado e dos
+  ícones foram conferidas e ficaram. Nada muda no uso.
+
 - **Receitas e Estoque no padrão do mockup.** As duas listas viraram
   piloto da **variante cartão** da linha de lista: foto/ícone maior à
   esquerda, nome inteiro, custo/preço embaixo e valor com margem à

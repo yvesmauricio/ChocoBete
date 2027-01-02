@@ -205,7 +205,6 @@ async function usarPadrao() {
 .ai { padding: 4px 16px 32px; display: flex; flex-direction: column; gap: 22px; }
 .ai-secao { display: flex; flex-direction: column; gap: 8px; }
 .ai-titulo { margin: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--brown-dark); }
-.ai-desc { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
 
 .ai-aviso { display: flex; gap: 10px; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--orange-bg); color: var(--brown-mid); font-size: var(--fs-sm); line-height: 1.4; }
 .ai-aviso i { margin-top: 2px; color: var(--orange); }
@@ -241,7 +240,6 @@ async function usarPadrao() {
 .ai-acoes .btn { width: 100%; min-height: 46px; }
 .ai-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px 8px; }
 .ai-campos .fg { margin: 0; }
-.ai-ideal { font-weight: 600; color: var(--muted); font-size: var(--fs-xs); }
 .ai-erro { margin: 0; padding: 0 16px 12px; font-size: var(--fs-sm); font-weight: 700; color: var(--red); }
 @media (max-width: 380px) { .ai-campos { grid-template-columns: 1fr; } }
 .ai-mais > summary, .ai-ajuda > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; }

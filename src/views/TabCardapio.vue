@@ -2582,7 +2582,6 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
    precisam de scroll/largura total), então o padding fica por conta de
    quem usa — igual ao cp-body da tela principal. */
 .cp-modal-config-body { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
-.cp-link-inline { color: var(--brown); font-weight: 700; text-decoration: underline; background: none; border: none; padding: 0; font-size: inherit; }
 
 .cp-aviso {
   display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--gold-dark);
@@ -2626,12 +2625,6 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
   background: var(--bg); text-align: center; box-sizing: border-box;
 }
 .cp-dias-sufixo { font-size: var(--fs-sm); color: var(--muted); font-weight: 500; }
-
-.cp-numero-detectado {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  font-size: var(--fs-md); color: var(--text); font-weight: 600;
-  padding: 9px 10px; border-radius: var(--r-md); border: 1px solid var(--border2); background: var(--bg);
-}
 .cp-link {
   background: none; border: none; padding: 0; font: inherit; font-size: var(--fs-sm); font-weight: 600;
   color: var(--gold-dark); text-decoration: underline; cursor: pointer; white-space: nowrap;
@@ -2766,10 +2759,6 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cp-item-preco { font-weight: 800; font-size: var(--fs-sm); color: var(--gold-dark); white-space: nowrap; }
 .cp-item-desc { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.35; }
 
-.cp-item-expand { flex-shrink: 0; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; color: var(--muted); border: none; background: none; padding: 0; }
-
-.cp-item-painel { padding: 4px 12px 14px; display: flex; flex-direction: column; gap: 10px; border-top: 1px dashed var(--border); margin-top: 4px; padding-top: 12px; }
-
 .cp-remover-foto { font-size: var(--fs-sm); color: var(--red); font-weight: 700; padding: 6px 8px; border: none; background: none; }
 
 
@@ -2789,49 +2778,10 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cp-body, .cp-conteudo { gap: 16px; }
 .cx-compartilhar { display: flex; flex-direction: column; gap: 12px; }
 
-/* Modo balcão: o botão que quem atende precisa achar de primeira */
-.cx-balcao { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 70px; padding: 12px 14px; border: none; border-radius: var(--r-xl); background: linear-gradient(135deg, var(--gold-light) 0%, #e58ba3 100%); color: var(--brown-dark); text-align: left; box-shadow: 0 6px 16px rgba(212,100,132, .28); cursor: pointer; font-family: var(--font); transition: transform var(--t); }
-.cx-balcao:active { transform: scale(.985); }
-.cx-balcao-ico { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: rgba(255, 255, 255, .38); font-size: var(--fs-2xl); }
-.cx-balcao-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.cx-balcao-txt strong { font-size: var(--fs-xl); font-weight: 800; }
-.cx-balcao-txt small { margin-top: 2px; font-size: var(--fs-sm); font-weight: 600; opacity: .8; }
-.cx-balcao-seta { font-size: var(--fs-sm); opacity: .65; }
-
 /* Cartões */
 .cx-tile { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--cream); color: var(--brown-mid); font-size: var(--fs-xl); }
-.cx-tile--ouro { background: var(--gold-bg); color: var(--gold-dark); }
-
-/* Botões */
-.cx-btn-enviar { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; border: none; border-radius: var(--r-lg); background: var(--brown-dark); color: var(--surface); font-family: var(--font); font-size: var(--fs-xl); font-weight: 800; cursor: pointer; transition: transform var(--t); }
-.cx-btn-enviar:active { transform: scale(.98); }
-.cx-btn-enviar:disabled { opacity: .65; }
-.cx-btn-sec { flex: 1; min-height: 46px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1.5px solid var(--border2); border-radius: var(--r-md); background: var(--surface); color: var(--brown); font-family: var(--font); font-size: var(--fs-md); font-weight: 700; cursor: pointer; white-space: nowrap; transition: background var(--t); }
-.cx-btn-sec:active { background: var(--cream); }
-.cx-btn-sec:disabled { opacity: .55; }
-.cx-btn-perigo { color: var(--red); border-color: var(--red-dim); }
-.cx-btn-sec:focus-visible, .cx-btn-enviar:focus-visible, .cx-balcao:focus-visible, .cx-atalho:focus-visible, .cx-sec-cab:focus-visible, .cx-linha-switch:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
-
-/* Link do cardápio */
-.cx-link { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
-.cx-link-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cx-link-lbl { font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); display: inline-flex; align-items: center; gap: 7px; }
-.cx-link-lbl i { color: var(--gold-dark); }
-.cx-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; }
-.cx-status--ok { background: var(--green-bg); color: var(--green); }
-.cx-status--espera { background: var(--gold-bg); color: var(--gold-dark); }
-.cx-link-url { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: var(--r-md); background: var(--cream); border: 1px solid var(--border); color: var(--brown); font-size: var(--fs-md); font-weight: 700; text-decoration: none; min-width: 0; }
-.cx-link-url span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.cx-link-url i { flex-shrink: 0; font-size: var(--fs-sm); opacity: .6; }
-.cx-link-aviso { margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--orange-bg); color: var(--orange); font-size: var(--fs-sm); font-weight: 700; line-height: 1.4; }
-.cx-link-aviso--ok { background: var(--green-bg); color: var(--green); }
-.cx-link-btns { display: flex; gap: 8px; }
-.cx-link-seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-md); background: var(--cream); border: 1px solid var(--border); }
-.cx-link-seg-btn { flex: 1; min-height: 38px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--brown); font-family: var(--font); font-size: var(--fs-md); font-weight: 700; cursor: pointer; }
-.cx-link-seg-btn--on { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.12); color: var(--brown-dark); }
-.cx-link-dica { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--brown); opacity: .8; }
+.cx-atalho:focus-visible, .cx-sec-cab:focus-visible, .cx-linha-switch:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
 .cx-nota { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--muted); }
-.cx-nota--solta { padding-top: 2px; }
 
 /* Atalhos */
 .cx-capa-fotos { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
@@ -2845,7 +2795,6 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-atalho:disabled { opacity: .55; }
 .cx-atalho span { max-width: 100%; font-size: var(--fs-sm); line-height: 1.1; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; }
 .cx-atalho i { font-size: var(--fs-3xl); color: var(--gold-dark); }
-.cx-badge { min-width: 22px; height: 22px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--red); color: var(--surface); font-size: var(--fs-xs); font-weight: 800; }
 
 /* Configurações: seções com resumo do estado atual */
 .cp-modal-config-body { gap: 12px; }
@@ -2869,20 +2818,11 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cx-linha-txt strong i { color: var(--gold-dark); font-size: var(--fs-md); }
 .cx-linha-txt small { font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
 .cx-linha-fixa { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.cx-linha-fixa .cx-btn-sec { flex: 0 0 auto; }
 .cx-switch { -webkit-appearance: none; appearance: none; position: relative; flex-shrink: 0; margin: 0; width: 50px; height: 30px; border-radius: var(--r-full); background: var(--border2); cursor: pointer; transition: background var(--t); }
 .cx-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform var(--t); }
 .cx-switch:checked { background: var(--gold); }
 .cx-switch:checked::after { transform: translateX(20px); }
 .cx-switch:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: 2px; }
-
-/* Explicações longas recolhidas */
-.cx-saiba { border-radius: var(--r-md); background: var(--bg); }
-.cx-saiba > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 12px; font-size: var(--fs-sm); font-weight: 700; color: var(--brown-mid); }
-.cx-saiba > summary::-webkit-details-marker { display: none; }
-.cx-saiba > summary::before { content: '?'; width: 20px; height: 20px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--border2); color: var(--brown-dark); font-size: var(--fs-xs); font-weight: 800; }
-.cx-saiba > p { margin: 0; padding: 0 12px 12px; font-size: var(--fs-sm); line-height: 1.55; color: var(--muted); }
-.cx-saiba--dentro { border-radius: 0; border-top: 1px solid var(--border); }
 
 /* Edição do item */
 .cp-item { border-radius: var(--r-lg); margin-bottom: 10px;  }
@@ -2999,7 +2939,7 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
 .cp-item-desc { font-size: var(--fs-sm); white-space: normal; display: block; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.35; }
 .cp-tab { padding: 14px 6px; font-size: var(--fs-lg); }
 .cp-aba-padrao-btn { min-height: 40px; font-size: var(--fs-sm); padding: 0 14px; }
-@media (prefers-reduced-motion: reduce) { .cx-switch, .cx-switch::after, .cx-balcao, .cx-btn-enviar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cx-switch, .cx-switch::after { transition: none; } }
 
 /* ── Modal de edição do item ── */
 .cx-modal { --cx-ctl: 12px; --cx-card: 16px; --cx-apoio: #6b5a48; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }

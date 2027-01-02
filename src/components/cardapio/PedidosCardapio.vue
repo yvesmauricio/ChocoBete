@@ -1559,7 +1559,6 @@ function linkWhatsAppCliente(pedido) {
 
 /* Pedidos agora é um modal padrão (BaseModal); a folha de detalhes sobe acima dele */
 .cp-ov-acima { z-index: var(--z-popover); }
-.pd-nota { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
 .cp-pedidos-sync {
   width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
   color: rgba(255,255,255,.85); font-size: var(--fs-xl); padding: 0;
@@ -1568,78 +1567,20 @@ function linkWhatsAppCliente(pedido) {
 .cp-pedidos-sync:active { background: rgba(255,255,255,.12); }
 .cp-pedidos-sync:disabled { opacity: .5; }
 .tab-actions .cp-pedidos-sync { color: var(--brown-dark); }
-.cp-badge {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px;
-  border-radius: var(--r-full); background: var(--red); color: var(--surface); font-size: var(--fs-2xs); font-weight: 700; padding: 0 5px; margin-left: 4px;
-}
-
-.cp-pedidos-titulo { font-weight: 700; font-size: var(--fs-md); color: var(--brown-dark); }
 .cp-pedidos-corpo { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 
 /* Delta do EstadoVazio simples: respiro maior e texto sem teto de largura */
 .cp-pedidos-vazio.estado-vazio { padding: 60px 24px; font-size: var(--fs-sm); line-height: 1.6; }
 .cp-pedidos-vazio.estado-vazio :deep(p) { max-width: none; font-size: var(--fs-sm); }
-
-.cp-pedido-card { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); padding: 12px 14px; transition: opacity var(--t); }
-.cp-pedido-card.is-agendado { border-color: var(--blue); border-left-width: 3px; }
-.cp-pedido-card.is-entregue { opacity: .62; }
-.cp-pedido-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.cp-pedido-cliente { display: flex; flex-direction: column; }
-.cp-pedido-cliente strong { font-size: var(--fs-md); color: var(--brown-dark); }
-.cp-pedido-data { font-size: var(--fs-sm); color: var(--muted); }
-.cp-pedido-site { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 1px 7px; border-radius: var(--r-full); background: var(--cream); color: var(--brown-dark); font-weight: 700; }
-.cp-pedido-site i { font-size: var(--fs-sm); }
-.cp-pedido-extra { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; }
-.cp-pedido-extra i { width: 14px; text-align: center; }
 .cp-girando i { animation: cp-giro 1s linear infinite; }
 @keyframes cp-giro { to { transform: rotate(360deg); } }
-.cp-pedido-status {
-  display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); font-weight: 700;
-  padding: 4px 9px; border-radius: var(--r-full); white-space: nowrap; flex-shrink: 0;
-}
-.cp-pedido-status i { font-size: var(--fs-sm); }
-.cp-pedido-status.is-pendente { background: var(--orange-bg); color: var(--orange); }
-.cp-pedido-status.is-agendado { background: var(--blue-bg); color: var(--blue); }
-.cp-pedido-status.is-entregue { background: var(--green-bg); color: var(--green); }
-.cp-pedido-status.is-cancelado { background: var(--red-bg); color: var(--red); }
-.cp-pedido-itens { font-size: var(--fs-sm); color: var(--brown-mid); margin-top: 8px; line-height: 1.6; }
-.cp-pedido-pagamento { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-sm); color: var(--muted); margin-top: 8px; }
-.cp-pedido-acoes { display: flex; gap: 8px; margin-top: 10px; }
-.cp-pedido-acoes .cp-acao { flex: 1; justify-content: center; padding: 8px 10px; font-size: var(--fs-sm); }
-.cp-pedido-acoes--secundarias .cp-acao { background: transparent; }
-.cp-acao--perigo { color: var(--red); border-color: var(--red-dim); }
-.cp-pedido-acoes .cp-acao--icone { flex: 0 0 auto !important; width: 38px; padding: 8px; }
 .cp-acao--entregue { background: var(--green) !important; border-color: var(--green) !important; color: var(--surface) !important; font-weight: 700; }
 .cp-acao--entregue:active { background: #145c35 !important; }
-
-/* ── Agendamento do pedido — data/hora combinada com o cliente (não tem
-     relação nenhuma com produção, é só "pra quando ficou combinado"). ── */
-.cp-pedido-agenda-info {
-  display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: var(--fs-sm);
-  color: var(--blue); background: var(--blue-bg); border-radius: var(--r-sm);
-  padding: 9px 11px;
-}
-.cp-pedido-agenda-info i { font-size: var(--fs-sm); flex-shrink: 0; }
-.cp-pedido-agenda-editor {
-  margin-top: 10px; padding: 12px; border-radius: var(--r-sm); background: var(--blue-bg);
-  border: 1px solid #cfe0fb;
-}
-.cp-pedido-agenda-editor-titulo {
-  display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 700;
-  color: var(--blue); margin-bottom: 10px;
-}
-.cp-pedido-agenda-editor-campos { display: flex; gap: 8px; }
-.cp-pedido-agenda-campo { display: flex; flex-direction: column; gap: 4px; flex: 1.3; font-size: var(--fs-sm); color: var(--muted); font-weight: 700; }
-.cp-pedido-agenda-campo--hora { flex: 1; }
-.cp-pedido-agenda-campo em { font-weight: 500; font-style: normal; opacity: .75; }
 .cp-pedido-agenda-input {
   width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--r-sm);
   font-size: var(--fs-md); font-family: var(--font); color: var(--text); background: var(--surface);
 }
 .cp-pedido-agenda-input:focus { outline: none; border-color: var(--blue); }
-.cp-pedido-agenda-editor-acoes { display: flex; gap: 8px; margin-top: 10px; }
-.cp-pedido-agenda-editor-acoes .cp-acao { flex: 1; justify-content: center; padding: 9px 14px; font-size: var(--fs-sm); }
-.cp-pedido-agenda-editor-acoes .cp-acao--principal { flex: 1.4; }
 
 /* Pedidos: abas sublinhadas (mesmo padrão de Receitas), badge do filtro, FAB */
 .ped-abas { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
@@ -1675,7 +1616,6 @@ function linkWhatsAppCliente(pedido) {
 
 /* Pedidos: lista no padrão do sistema (o restante vem de assets/lista-padrao.css) */
 .cp-pedidos-corpo--lista { display: block; padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); }
-.pd-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
 .pd-chip { padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; background: var(--gold-bg); color: var(--gold-dark); white-space: nowrap; }
 .pd-chip.is-agendado { background: var(--blue-bg); color: var(--blue); }
 .pd-chip.is-pronto { background: var(--green-bg); color: var(--green); }
@@ -1693,7 +1633,6 @@ function linkWhatsAppCliente(pedido) {
 .pd-rodape-btn--perigo { background: var(--red); color: var(--surface); }
 .pd-av--atraso { background: var(--red-bg); color: var(--red); }
 .pd-av--cancelado { background: var(--cream-deep); color: var(--muted); }
-.pd-sub--atraso { color: var(--red); }
 
 /* Detalhe do pedido */
 .pd-corpo { padding: 2px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -1752,7 +1691,6 @@ function linkWhatsAppCliente(pedido) {
 .pd-rodape .pd-rodape-btn--cancelar { flex: 0 0 auto; }
 .pd-rodape .pd-rodape-btn--mais { flex: 0 0 58px; flex-direction: column; gap: 1px; padding: 4px 2px; font-size: var(--fs-xs); }
 .pd-rodape .pd-rodape-btn--mais i { font-size: var(--fs-xl); }
-.pd-acoes-linha { display: flex; gap: 8px; }
 .pd-prod-cab { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--brown-mid); }
 .pd-prod-cab em { margin-left: auto; min-width: 0; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; text-align: right; font-style: normal; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .pd-prod-seta { flex: 0 0 auto; font-size: var(--fs-sm); color: var(--muted); }
@@ -1774,11 +1712,8 @@ function linkWhatsAppCliente(pedido) {
 
 .pd-prod-acoes .cp-acao { min-height: 46px; min-width: 0; font-size: var(--fs-md); white-space: nowrap; }
 .pd-prod-acoes .cp-acao--principal { flex: 1.5; }
-.pd-acoes-linha .cp-acao { flex: 1; justify-content: center; min-height: 44px; }
-.pd-acoes-linha--perigo { margin-top: 4px; }
 
 .pd-custos-corpo { margin-top: 6px; }
-.pd-custos-sub { margin: 12px 0 2px; font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
 .pd-linha--insumo { font-size: var(--fs-sm); padding: 7px 0; }
 .pd-custos .pd-linha small { font-weight: 600; color: var(--muted); }
 

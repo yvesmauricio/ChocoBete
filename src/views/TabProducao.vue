@@ -1015,11 +1015,7 @@ onMounted(() => {
 .pd-produzir-head { min-height: 16px; padding: 4px 0; }
 .pd-feitos-head { padding: 0 0 8px 16px; }
 .pd-feito-ok { flex-shrink: 0; color: var(--green); }
-
-
-.pd-section-title { margin: 22px 16px 12px; color: var(--ink); font: 400 var(--fs-4xl) var(--font-display); font-synthesis: none; }
 .pd-produzir-head { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-right: 16px; }
-.pd-produzir-head .pd-section-title { margin-right: 0; }
 .pd-sel-acoes { display: flex; gap: 8px; flex-shrink: 0; margin-top: 10px; }
 .pd-sel-btn { min-height: 40px; padding: 0 14px; border-radius: var(--r-full); border: 1px solid var(--border2); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .pd-sel-btn--pri[aria-pressed="false"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
@@ -1040,7 +1036,6 @@ onMounted(() => {
 .pd-barra-enter-active, .pd-barra-leave-active { transition: transform .18s ease, opacity .18s ease; }
 .pd-barra-enter-from, .pd-barra-leave-to { transform: translateY(16px); opacity: 0; }
 .pd-feitos-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-right: 16px; }
-.pd-feitos-head .pd-section-title { margin-right: 0; }
 .pd-contador { flex-shrink: 0; padding: 4px 10px; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 700; margin-top: 10px; }
 .pd-feitos-busca { display: block; width: auto; margin: 0 16px 10px; }
 /* Delta sobre o EstadoVazio simples: aqui o vazio sempre foi texto à
@@ -1062,7 +1057,6 @@ onMounted(() => {
 /* Pílulas de estado */
 .lbadge { flex-shrink: 0; max-width: 100%; white-space: nowrap; font-size: var(--fs-sm); font-weight: 700; padding: 5px 10px; border-radius: var(--r-full); border: 0; display: inline-flex; align-items: center; gap: 5px; }
 .lbadge-scheduled { background: var(--accent-soft); color: var(--accent); }
-.pd-pilula-status { background: var(--accent-soft); color: var(--accent); }
 .lbadge-warning { background: var(--red-bg); color: var(--red); }
 
 /* Sabores do lote */

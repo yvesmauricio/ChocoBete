@@ -48,9 +48,7 @@ const props = defineProps({
   // Título da folha de ações (nome do item da linha)
   titulo: { type: String, default: '' },
   // 'cartao' (LinhaLista variante cartão): raio/sombra do mockup.
-  variante: { type: String, default: 'padrao', validator: v => ['padrao', 'cartao'].includes(v) },
-  // Legado do swipe: não é mais usado, mantido para não quebrar quem ainda passa.
-  width:  { type: Number, default: 0 }
+  variante: { type: String, default: 'padrao', validator: v => ['padrao', 'cartao'].includes(v) }
 })
 
 // Singleton: só uma folha aberta por vez (e quem chama closeAll() continua funcionando)

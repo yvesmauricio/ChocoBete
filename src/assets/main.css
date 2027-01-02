@@ -109,7 +109,7 @@ p,.hint{text-wrap:pretty}
 .btn{max-width:100%;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;text-align:center}
 .badge{max-width:100%;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none}
 .row-right{white-space:normal}
-.fg,.grid-2>*{min-width:0}
+.fg {min-width:0}
 
 /* ── Tab raiz (layout de coluna) ── */
 .tab-financeiro { display: flex; flex-direction: column; width: 100%; }
@@ -130,14 +130,9 @@ p,.hint{text-wrap:pretty}
 
 /* ── Search ── */
 /* Busca padrão das listas: segunda linha do cabeçalho, pílula branca de
-   44px, lupa à esquerda, foco framboesa — igual em toda tela de lista.
-   .search-wrap/.search-input é a forma com input-pílula; .busca-padrao é
-   a forma com caixa flex (ícone + input + ação opcional dentro). */
+   44px, lupa à esquerda, foco framboesa — igual em toda tela de lista. */
 .search-wrap{position:relative;margin-bottom:10px}
 .search-input{width:100%;padding:12px 16px 12px 40px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--text);transition:border-color var(--t),box-shadow var(--t);font-size:var(--fs-md);min-height:48px}
-.busca-padrao{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--muted);transition:border-color var(--t),box-shadow var(--t)}
-.busca-padrao:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.busca-padrao input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text)}
 .search-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:var(--fs-md);pointer-events:none}
 
@@ -157,17 +152,11 @@ p,.hint{text-wrap:pretty}
 .filtro-toggle-btn{position:relative}
 .filtro-toggle-btn.active{background:var(--cream);border-color:var(--brown-mid);color:var(--brown-mid)}
 
-/* Transição slide-down — usada pelos painéis de filtro colapsáveis e pelo calendário do Painel */
-.slide-down-enter-active,.slide-down-leave-active{transition:all .22s ease;overflow:hidden}
-.slide-down-enter-from,.slide-down-leave-to{opacity:0;max-height:0}
-.slide-down-enter-to,.slide-down-leave-from{opacity:1;max-height:600px}
-
 /* ── Buttons ── */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 20px;border-radius:var(--r-full);border:none;font-size:var(--fs-lg);font-weight:800;min-height:50px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;transition:opacity var(--t),transform var(--t)}
 .btn:active{transform:scale(.96)}
 .btn:disabled{opacity:.45;pointer-events:none}
 .btn-primary{background:var(--brown);color:var(--surface)}
-.btn-accent{background:var(--accent);color:var(--surface)}
 .btn-ghost{background:transparent;color:var(--muted)}
 .btn-secondary{background:transparent;color:var(--brown);border:1px solid var(--border2)}
 .btn-danger{background:var(--red);color:var(--surface)}
@@ -203,7 +192,6 @@ p,.hint{text-wrap:pretty}
 .input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .input:disabled{opacity:.6;cursor:not-allowed}
 .hint{font-size: var(--fs-sm);color:var(--muted);line-height:1.45}
-.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
 select.input{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-repeat:no-repeat;background-position:right 18px center,right 13px center;background-size:5px 5px;padding-right:34px}
 
@@ -252,8 +240,6 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .swipe-btn.del{background:var(--red)}
 .swipe-btn.share{background:var(--green)}
 .swipe-btn.print{background:var(--teal)}
-.swipe-btn.gift{background:var(--brown)}
-.swipe-btn.gift:active{background:var(--brown-dark)}
 .swipe-btn.estornar{background:var(--orange)}
 .swipe-btn.festa{background:var(--purple)}
 .swipe-btn.info{background:var(--gold)}
@@ -273,7 +259,6 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .acoes-lista .swipe-btn.copy{--c:var(--blue)}
 .acoes-lista .swipe-btn.share{--c:var(--green)}
 .acoes-lista .swipe-btn.print{--c:var(--teal)}
-.acoes-lista .swipe-btn.gift{--c:var(--brown)}
 .acoes-lista .swipe-btn.estornar{--c:var(--orange)}
 .acoes-lista .swipe-btn.festa{--c:var(--purple)}
 .acoes-lista .swipe-btn.info{--c:var(--gold)}
@@ -387,13 +372,9 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .lc-hist-data { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; flex: 1; }
 .lc-hist-preco { font-size: var(--fs-md); font-weight: 800; font-family: var(--mono); color: var(--brown-dark); }
 .lc-hist-qtd { font-size: var(--fs-sm); font-weight: 700; font-family: var(--mono); color: var(--green); }
-
-/* ── Utils ── */
-.mt-4{margin-top:4px}
 .mt-12{margin-top:12px}
 .mt-16{margin-top:16px}
 .mt-24{margin-top:24px}
-.mb-10{margin-bottom:10px}
 .mb-16{margin-bottom:16px}
 .p-0{padding:0}
 .spacer{flex:1}
@@ -454,12 +435,6 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .margem-txt--boa      { color: var(--green); }
 .margem-txt--excelente{ color: var(--green); font-weight: 800; }
 .margem-txt--sempreco { color: var(--muted); }
-.badge.margem-bd--prejuizo { background: var(--red-bg); color: var(--red); }
-.badge.margem-bd--baixa    { background: var(--orange-bg); color: var(--orange); }
-.badge.margem-bd--atencao  { background: var(--amber-bg); color: var(--amber-ink); }
-.badge.margem-bd--boa      { background: var(--green-bg); color: var(--green); }
-.badge.margem-bd--excelente{ background: var(--green); color: var(--surface); }
-.badge.margem-bd--sempreco { background: var(--bg); color: var(--muted); }
 .recipe-tamanho-badge {
   display: inline-block;
   margin-left: 6px;
@@ -709,9 +684,7 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .qtd-e-unid { font-size: var(--fs-sm); color: var(--muted); font-weight: 500; }
 
 
-/* checklist: caixinha vazia não deve parecer marcada */
 .badge-green{background:var(--green-bg);color:var(--green)}
-.check-item:not(.done) .check-box{color:var(--border2)}
 
 /* ── Transição entre telas (Admin): a tela que aparece entra deslizando; barra de baixo só esmaece ── */
 @keyframes nav-entra-fade { from { opacity: 0 } to { opacity: 1 } }
@@ -844,9 +817,7 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 }
 
 /* Segmentados e afins com min-height menor no scoped da tela
-   (seg-btn base já é 44 acima; aqui as variantes próprias de cada tela). */
-:root:root .etq-seg-btn,
-:root:root .cx-link-seg-btn,
+   (seg-btn base já é 44 acima; aqui as variantes próprias de cada tela). */ :root:root .etq-seg-btn,
 :root:root .cx-origem-btn,
 :root:root .vc-seg-btn,
 :root:root .vc-aba,
@@ -856,8 +827,7 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 
 /* Nome de cliente (Clientes, Caderneta, Vendas, Guia, conciliação),
    nome do item (pedido do Briefing, item do cardápio, loja/agenda da
-   Caderneta) e linha genérica: quebra, não trunca. */
-:root:root .cl-nome,
+   Caderneta) e linha genérica: quebra, não trunca. */ :root:root .cl-nome,
 :root:root .cad-cli-nome,
 :root:root .vc-linha-nome,
 :root:root .vc-linha-sub,
@@ -866,7 +836,6 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 :root:root .pedido-nome,
 :root:root .cp-item-nome,
 :root:root .cad-loja-nome,
-:root:root .cad-agend-nome,
 :root:root .row-name,
 :root:root .row-sub {
   white-space: normal;
@@ -903,8 +872,7 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
    e hyphens:none: quebra só entre palavras (ou o elemento vizinho,
    ex. badge, desce de linha). Nome de pessoa/produto usa break-word
    (só parte palavra que sozinha não cabe na linha), nunca anywhere.
-================================================================ */
-:root:root .tab-title,
+================================================================ */ :root:root .tab-title,
 :root:root .modal-title,
 :root:root .lc-modal-titulo,
 :root:root .cad-hdr-titulo,
@@ -924,10 +892,7 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 :root:root .ecs-titulo,
 :root:root .pin-titulo,
 :root:root .confirm-title,
-:root:root .pd-section-title,
-:root:root .lote-titulo,
-:root:root .pr-titulo,
-:root:root .cad-topbar-title {
+:root:root .lote-titulo {
   font-family: var(--titulo-fonte);
   font-size: var(--titulo-tamanho);
   font-weight: var(--titulo-peso);
@@ -943,15 +908,10 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
   hyphens: none;
   text-wrap: balance;
 }
-/* Ao rolar, título e altura ficam constantes (ver .tab-hdr). */
-
-/* Segundo nível único: título de seção/cartão/folha. */
-:root:root .sf-titulo,
+/* Ao rolar, título e altura ficam constantes (ver .tab-hdr). */ /* Segundo nível único: título de seção/cartão/folha. */ :root:root .sf-titulo,
 :root:root .gn-titulo,
 :root:root .cv-titulo,
-:root:root .grupo-titulo,
 :root:root .menu-grupo-titulo,
-:root:root .cad-secao-titulo,
 :root:root .cad-rep-titulo,
 :root:root .nav-overflow-grupo-nome,
 :root:root .dp-titulo,

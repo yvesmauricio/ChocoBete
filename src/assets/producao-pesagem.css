@@ -1,7 +1,6 @@
 /* Linguagem única de "Dia de produção" e "Total para pesar".
    Hierarquia: chocolate (bloco cacau) > recheios > demais insumos. Quantidade sempre à direita. */
 .pr-secao { display: flex; flex-direction: column; gap: 10px; }
-.pr-titulo { margin: 0; font: 400 var(--fs-4xl)/1.2 var(--font-display); color: var(--brown-dark); font-synthesis: none; }
 .pr-rotulo { margin: 8px 0 0; font-size: var(--fs-md); font-weight: 700; color: var(--ink-soft); }
 .pr-cartao { margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
 .pr-item + .pr-item { border-top: 1px solid var(--border); }

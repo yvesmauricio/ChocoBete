@@ -5,7 +5,7 @@
 const RE_FOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/
 const RE_FOTO_R2 = /^\/api\/foto-publica\/[0-9a-zA-Z_-]{1,64}\/[0-9a-f]{64}$/
 
-export const fotoCapaValida = (f) =>
+const fotoCapaValida = (f) =>
   typeof f === 'string' && f.length <= 60_000 && (RE_FOTO.test(f) || RE_FOTO_R2.test(f))
 
 export function limparFotos(b) {
