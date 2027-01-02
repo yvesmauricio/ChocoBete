@@ -160,12 +160,19 @@ o rodapé é só **Concluído**.
   Nome inteiro quebrando entre palavras — nunca reticências nem
   palavra partida; selo/valor à direita não espreme o nome (direita
   larga desce de linha). **Variante cartão**
-  (`LinhaLista variante="cartao"`, piloto Receitas/Estoque): foto/
+  (`LinhaLista variante="cartao"`): foto/
   ícone de 52px à esquerda, nome, sub embaixo, valor (+ margem/
   status) à direita e ⋯ no fim; respiro de 14px no cartão e 12px
   foto–texto, altura mínima de 80px. É a anatomia única pras listas
-  de cadastro — tela nova nasce nela, as demais migram ao serem
-  mexidas.
+  de cadastro/consulta (Receitas, Estoque, Clientes, Inteligência,
+  consulta/cobranças, movimentos da Caderneta, formas/embalagens,
+  aparelhos e cópias do Drive; lojas/clientes da Caderneta pela
+  mesma anatomia no `CadernetaSwipeItem`, com saldo e folha ⋯).
+  Lista sem ação por linha usa `sem-acoes` (sem ⋯ inventado, respiro
+  direito simétrico). Linha de domínio com anatomia própria (cartão
+  de pedido, movimento do Financeiro com cor por natureza, item do
+  editor de cardápio, grade do balcão, configurações) não é forçada
+  nela — segue token + selo que desce.
 - **KPI**: cartão branco, rótulo pequeno em caixa-alta, número serifado;
   alerta em fundo suave (vermelho/âmbar claro), nunca bloco saturado.
   Sem gradiente marrom e sem sombra em cartão — sombra só em flutuante.

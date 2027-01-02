@@ -19,27 +19,27 @@ const regra = (t, sel) => {
 
 test('Inteligência/Clientes: selo sob o nome, valor ao lado, nome não espreme', () => {
   const gn = ler('src/components/GuiaNegocio.vue')
-  // Selo (longo) mora na coluna do texto; à direita vai só o valor,
-  // que é curto — a linha não precisa quebrar nem espremer o nome.
-  assert.doesNotMatch(regra(gn, 'gn-cli'), /flex-wrap: wrap/)
-  assert.match(regra(gn, 'gn-cli-info'), /flex: 1 1 0; min-width: 0/)
-  assert.match(regra(gn, 'gn-cli-nome'), /word-break: normal; hyphens: none/)
-  const dir = gn.slice(gn.indexOf('class="gn-cli-dir"'))
-  assert.doesNotMatch(dir.slice(0, dir.indexOf('</button>')), /gn-badge/)
+  // Lista migrada pra LinhaLista cartão sem-acoes: selo (longo) mora
+  // no sub, sob o nome; à direita vai só o valor curto.
+  assert.match(gn, /<LinhaLista variante="cartao" sem-acoes :id="'gn-cli-' \+ c\.id" @click="abrirCliente\(c\)">/)
+  const linha = gn.slice(gn.indexOf("id=\"'gn-cli-'"), gn.indexOf('</LinhaLista>', gn.indexOf("id=\"'gn-cli-'")))
+  assert.ok(linha.indexOf('gn-badge') < linha.indexOf('#right'), 'selo antes da direita (no sub)')
+  assert.doesNotMatch(linha.slice(linha.indexOf('#right')), /gn-badge/)
   const badge = regra(gn, 'gn-badge')
   assert.match(badge, /align-self: flex-start/)
   assert.match(badge, /white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none/)
   assert.doesNotMatch(badge, /nowrap|ellipsis/)
-  // irmãs da mesma tela
+  // irmãs que continuam próprias (matriz, o que mais leva)
   for (const [topo, nome, selo] of [
-    ['gn-prod-topo', 'gn-prod-nome', 'gn-grupo'],
-    ['gn-matriz-det-topo', null, 'gn-grupo'],
+    ['gn-matriz-det-topo', null, null],
     ['gn-levou-linha', 'gn-levou-nome', 'gn-levou-qtd'],
   ]) {
     assert.match(regra(gn, topo), /flex-wrap: wrap/, topo)
     if (nome) assert.match(regra(gn, nome), /flex: 1 1 140px/, nome)
-    assert.match(regra(gn, selo), /margin-left: auto/, selo)
+    if (selo) assert.match(regra(gn, selo), /margin-left: auto/, selo)
   }
+  // produtos migrados: selo de grupo no sub, sem topo próprio
+  assert.match(gn, /<LinhaLista v-for="p in produtosVisiveis"[^>]*variante="cartao" sem-acoes/)
 })
 
 test('padrão compartilhado: list-row e vc-linha com mínimo garantido', () => {
@@ -69,7 +69,7 @@ test('listas irmãs: texto com basis, direita desce, sem reticências no nome', 
   for (const [arquivo, container, texto, direita] of casos) {
     const t = ler(arquivo)
     if (container) assert.match(regra(t, container), /flex-wrap: wrap/, `${arquivo} .${container}`)
-    assert.match(regra(t, texto), /flex: 1 1 1[2-5]0px/, `${arquivo} .${texto}`)
+    assert.match(regra(t, texto), /flex: 1 1 1[0-5][04]px/, `${arquivo} .${texto}`)
     assert.match(regra(t, direita), /margin-left: auto/, `${arquivo} .${direita}`)
     assert.doesNotMatch(regra(t, direita), /flex-shrink: 0/, `${arquivo} .${direita} ainda rouba largura`)
   }
@@ -83,17 +83,24 @@ test('Caderneta/consulta: nome inteiro, sem ellipsis, valor desce', () => {
         assert.doesNotMatch(r, /ellipsis|nowrap/, `${arquivo}: ${r}`)
       }
     }
-    assert.match(regra(t, 'cad-cli-info'), /flex: 1 1 120px/, arquivo)
+    // Movimentos migrados pra LinhaLista cartão sem-acoes nas duas;
+    // valor continua descendo pelo flex-wrap do cartão.
+    assert.match(t, /<LinhaLista[^>]*variante="cartao" sem-acoes/, arquivo)
     assert.match(regra(t, 'cad-cli-valor'), /margin-left: auto/, arquivo)
-    assert.match(regra(t, 'vc-linha-txt'), /flex: 1 1 140px/, arquivo)
   }
+  // Resumo da Caderneta: clientes por loja continuam próprios
+  const cad = ler('src/views/TabCaderneta.vue')
+  assert.match(regra(cad, 'cad-cli-info'), /flex: 1 1 120px/)
+  // Consulta: clientes por loja também migraram
+  const vc = ler('src/views/TabVendasConsulta.vue')
+  assert.match(vc, /:id="`vc-cli-\$\{c\.clienteId\}`"/)
 })
 
 test('lista em cartão sem moldura dupla; LinhaLista mantém selo que desce', () => {
   const main = ler('src/assets/main.css')
   // Cada linha já é cartão (SwipeRow): a seção só dá a margem da tela.
   assert.match(main, /\.lista-cartao\{margin:var\(--margem-tela\)\}/)
-  assert.match(main, /\.tab-content\.lista-cartao \.swipe-wrap\{margin:0 0 10px\}/)
+  assert.match(main, /\.lista-cartao \.swipe-wrap\{margin:0 0 10px\}/)
   assert.doesNotMatch(main, /\.lista-cartao\{[^}]*border/)
   // O slot direito da LinhaLista é genérico (valor ou selo): não pode
   // virar nowrap/flex-shrink:0, senão selo longo volta a espremer.

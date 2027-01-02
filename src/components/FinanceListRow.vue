@@ -46,12 +46,13 @@ const variantClass = computed(() => ({
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  padding: 12px;
+  gap: 6px 12px;
+  padding: 14px;
+  min-height: 80px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 5px solid transparent;
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   
   transition: background var(--t), border-left-color var(--t);
 }
@@ -74,7 +75,7 @@ const variantClass = computed(() => ({
 }
 
 .finance-row-main {
-  flex: 1 1 140px;
+  flex: 1 1 104px;
   min-width: 0;
 }
 

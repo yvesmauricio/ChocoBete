@@ -11,19 +11,44 @@ const aba = (loader) => defineAsyncComponent({
   delay: 150 // chunk em cache abre sem piscar o "Abrindo…"
 })
 
-export const TabReceitas     = aba(() => import('./TabReceitas.vue'))
-export const TabProducao     = aba(() => import('./TabProducao.vue'))
-export const TabPainel       = aba(() => import('./TabPainel.vue'))
-export const TabInsumos      = aba(() => import('./TabInsumos.vue'))
-export const TabInteligencia = aba(() => import('./TabInteligencia.vue'))
-export const TabFinanceiro   = aba(() => import('./TabFinanceiro.vue'))
-export const TabCozinha      = aba(() => import('./TabCozinha.vue'))
-export const TabAjustes      = aba(() => import('./TabAjustes.vue'))
-export const TabBriefing     = aba(() => import('./TabBriefing.vue'))
-export const TabEtiquetas    = aba(() => import('./TabEtiquetas.vue'))
-export const TabCardapio     = aba(() => import('./TabCardapio.vue'))
-export const TabPedidos      = aba(() => import('./TabPedidos.vue'))
-export const TabKits         = aba(() => import('./TabKits.vue'))
-export const TabCaderneta    = aba(() => import('./TabCaderneta.vue'))
-export const TabVendasConsulta = aba(() => import('./TabVendasConsulta.vue'))
-export const TabClientes     = aba(() => import('./TabClientes.vue'))
+const loaders = {
+  receitas: () => import('./TabReceitas.vue'),
+  producao: () => import('./TabProducao.vue'),
+  painel: () => import('./TabPainel.vue'),
+  insumos: () => import('./TabInsumos.vue'),
+  inteligencia: () => import('./TabInteligencia.vue'),
+  financeiro: () => import('./TabFinanceiro.vue'),
+  cozinha: () => import('./TabCozinha.vue'),
+  ajustes: () => import('./TabAjustes.vue'),
+  briefing: () => import('./TabBriefing.vue'),
+  etiquetas: () => import('./TabEtiquetas.vue'),
+  cardapio: () => import('./TabCardapio.vue'),
+  pedidos: () => import('./TabPedidos.vue'),
+  kits: () => import('./TabKits.vue'),
+  caderneta: () => import('./TabCaderneta.vue'),
+  vendas: () => import('./TabVendasConsulta.vue'),
+  clientes: () => import('./TabClientes.vue'),
+}
+
+// Pré-carrega o chunk no toque (pointerdown), antes do clique trocar
+// de aba: a primeira abertura não espera download nem pisca outra tela.
+export function preCarregarAba(nome) {
+  loaders[nome]?.().catch(() => {})
+}
+
+export const TabReceitas     = aba(loaders.receitas)
+export const TabProducao     = aba(loaders.producao)
+export const TabPainel       = aba(loaders.painel)
+export const TabInsumos      = aba(loaders.insumos)
+export const TabInteligencia = aba(loaders.inteligencia)
+export const TabFinanceiro   = aba(loaders.financeiro)
+export const TabCozinha      = aba(loaders.cozinha)
+export const TabAjustes      = aba(loaders.ajustes)
+export const TabBriefing     = aba(loaders.briefing)
+export const TabEtiquetas    = aba(loaders.etiquetas)
+export const TabCardapio     = aba(loaders.cardapio)
+export const TabPedidos      = aba(loaders.pedidos)
+export const TabKits         = aba(loaders.kits)
+export const TabCaderneta    = aba(loaders.caderneta)
+export const TabVendasConsulta = aba(loaders.vendas)
+export const TabClientes     = aba(loaders.clientes)

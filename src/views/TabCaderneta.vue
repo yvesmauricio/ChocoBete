@@ -218,10 +218,9 @@
             <i class="fas fa-plus" aria-hidden="true"></i> Adicionar loja
           </button>
         </EstadoVazio>
-        <!-- LinhaLista não coube aqui (nem em clientes/compras): a linha da
-             Caderneta é mais alta, nome maior, ações dividem a folha ⋯ em
-             partes iguais com ícones próprios e cliente ainda mostra o
-             painel de saldo — a LinhaLista mudaria esse desenho. -->
+        <!-- Lojas/clientes/compras: cartão pelo CadernetaSwipeItem
+             (mesma anatomia cartão, folha ⋯ em partes iguais e painel
+             de saldo do cliente — desenho que a LinhaLista mudaria). -->
         <CadernetaSwipeItem
           v-for="l in lojasFiltradas" :key="l.id" :id="l.id" scope="lojas" :titulo="l.nome"
           @click="escolherLoja(l)"
@@ -767,29 +766,34 @@
 
         <!-- HISTÓRICO: lista única, da venda mais recente para a mais antiga -->
         <template v-if="modoResumo === 'historico'">
-          <div v-if="movimentosFiltrados.length" class="vc-lista">
-            <button v-for="m in movimentosFiltrados" :key="m.chave" type="button" class="vc-linha" @click="abrirDetalheFiado(m.fiado)">
-              <template v-if="m.tipo === 'pagamento'">
-                <span class="vc-av vc-av--pago"><i class="fas fa-circle-check"></i></span>
-                <span class="vc-linha-txt">
-                  <span class="vc-linha-nome">{{ m.fiado.clienteNome }}</span>
+          <div v-if="movimentosFiltrados.length" class="lista-cartao lista-cartao--sem-margem">
+            <LinhaLista
+              v-for="m in movimentosFiltrados" :key="m.chave" variante="cartao" sem-acoes
+              :id="`resumo-mov-${m.chave}`" :titulo="m.fiado.clienteNome"
+              @click="abrirDetalheFiado(m.fiado)"
+            >
+              <template #icon>
+                <span v-if="m.tipo === 'pagamento'" class="ll-avatar vc-av vc-av--pago"><i class="fas fa-circle-check"></i></span>
+                <span v-else class="ll-avatar vc-av" :class="{ 'vc-av--pago': m.fiado.saldo <= 0.01 }">
+                  <i v-if="m.fiado.saldo <= 0.01" class="fas fa-check"></i><template v-else>{{ iniciais(m.fiado.clienteNome) }}</template>
+                </span>
+              </template>
+              <template #title>{{ m.fiado.clienteNome }}</template>
+              <template #sub>
+                <span v-if="m.tipo === 'pagamento'" class="vc-sub-linhas">
                   <span class="vc-linha-sub">Pagamento · {{ fmtBR(m.data) }}<template v-if="fmtHora(m.hora)"> {{ fmtHora(m.hora) }}</template> · {{ m.fiado.lojaNome }}</span>
                   <span class="vc-linha-sub vc-linha-sub--pag">{{ m.quitou ? `Quitou a compra de R$ ${fmt(m.fiado.total)}` : `Pagou em parte · faltou R$ ${fmt(m.saldoDepois)}` }}</span>
                 </span>
-                <span class="vc-linha-val vc-linha-val--pago">+ R$ {{ fmt(m.valor) }}</span>
-              </template>
-              <template v-else>
-                <span class="vc-av" :class="{ 'vc-av--pago': m.fiado.saldo <= 0.01 }">
-                  <i v-if="m.fiado.saldo <= 0.01" class="fas fa-check"></i><template v-else>{{ iniciais(m.fiado.clienteNome) }}</template>
-                </span>
-                <span class="vc-linha-txt">
-                  <span class="vc-linha-nome">{{ m.fiado.clienteNome }}</span>
+                <span v-else class="vc-sub-linhas">
                   <span class="vc-linha-sub">{{ fmtBR(m.fiado.dataVenda) }} · {{ m.fiado.lojaNome }} · {{ qtdItens(m.fiado) || 'Valor avulso' }}</span>
                   <span v-if="totalPagoF(m.fiado) > 0 && m.fiado.saldo > 0.01" class="vc-linha-sub vc-linha-sub--pag">Já pagou R$ {{ fmt(totalPagoF(m.fiado)) }} · falta R$ {{ fmt(m.fiado.saldo) }}</span>
                 </span>
-                <span class="vc-linha-val" :class="{ 'vc-linha-val--pago': m.fiado.saldo <= 0.01 }">R$ {{ fmt(m.fiado.total) }}</span>
               </template>
-            </button>
+              <template #right>
+                <span v-if="m.tipo === 'pagamento'" class="vc-linha-val vc-linha-val--pago">+ R$ {{ fmt(m.valor) }}</span>
+                <span v-else class="vc-linha-val" :class="{ 'vc-linha-val--pago': m.fiado.saldo <= 0.01 }">R$ {{ fmt(m.fiado.total) }}</span>
+              </template>
+            </LinhaLista>
           </div>
           <EstadoVazio v-else variante="consulta"
             :texto="stats.qtdCompras === 0
@@ -1809,6 +1813,7 @@ import ClientesCaderneta from '../components/clientes/ClientesCaderneta.vue'
 import BuscaChips from '../components/ui/BuscaChips.vue'
 import CampoTexto from '../components/ui/CampoTexto.vue'
 import EstadoVazio from '../components/ui/EstadoVazio.vue'
+import LinhaLista from '../components/ui/LinhaLista.vue'
 import Stepper from '../components/ui/Stepper.vue'
 import EnviarCardapioSheet from '../components/EnviarCardapioSheet.vue'
 import {
@@ -5526,21 +5531,10 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 }
 
 /* Listas */
-.vc-lista { display: flex; flex-direction: column; gap: 12px; }
-.vc-linha {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); 
-  font-family: var(--font); transition: transform .1s, border-color var(--t);
-}
-.vc-linha:active { transform: scale(.985); border-color: var(--brown-light); }
-.vc-av {
-  width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; background: var(--cream); color: var(--brown);
-  font-size: var(--fs-md); font-weight: 900; display: flex; align-items: center; justify-content: center;
-}
+.vc-av { background: var(--cream); color: var(--brown); font-size: var(--fs-md); font-weight: 900; }
+/* Sub do movimento em linhas empilhadas dentro do row-sub (flex) da LinhaLista */
+.vc-sub-linhas { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .vc-av--pago { background: var(--green-bg); color: var(--green); }
-.vc-linha-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.vc-linha-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--text); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
-.vc-linha-nome small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.3; }
 .vc-linha-val { flex: 0 1 auto; margin-left: auto; font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; }
 .vc-linha-val--pago { color: var(--green); }

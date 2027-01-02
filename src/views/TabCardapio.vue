@@ -1,5 +1,5 @@
 <template>
-  <div class="cardapio-tab" :class="{ 'cardapio-tab--standalone': props.standalone }">
+  <div class="cardapio-tab" :class="{ 'cardapio-tab--standalone': props.standalone, 'cardapio-tab--aguardando-intencao': intencaoAguardando }">
 
     <!-- Cabeçalho único nos dois perfis (Admin e vendedor): mesmo
          TelaHeader/BotaoVoltar e título sans padrão, sem identidade
@@ -1098,6 +1098,10 @@ const abrirTelaCheiaPadrao = computed(() =>
 // trava de volta (a preferência não muda).
 const modoBalcaoTravado = computed(() => abrirTelaCheiaPadrao.value)
 const hojeAberto = ref(false)
+// Intenção (hoje/pedidos/kits) aguardando a carga da primeira
+// montagem: o editor fica invisível até aplicar — atalho nunca
+// pisca o editor antes da tela certa (relato do Yves no aparelho).
+const intencaoAguardando = ref(false)
 
 // "Fechar" (X) sai de vez da tela cheia — direto pro painel/dashboard, sem
 // passar pela edição do cardápio. "Editar" (o outro botão) só fecha a tela
@@ -1245,6 +1249,7 @@ onMounted(async () => {
     const aguardando = pedidoAguardandoPronto
     pedidoAguardandoPronto = null
     if (aguardando) aplicarPedidoCardapio(aguardando)
+    intencaoAguardando.value = false
   }
 })
 
@@ -2220,8 +2225,8 @@ let hojeVeioDoPainel = false
 async function abrirModalHoje() {
   hojeVeioDoPainel = true
   telaCheiaAberta.value = false // fecha já: trocar de cardápio não mostra o balcão no caminho
+  hojeAberto.value = true // abre já: trocar de cardápio carrega por baixo do modal, sem piscar o editor
   if (cardapioAtivo.value !== 'diaadia') await trocarCardapio('diaadia')
-  hojeAberto.value = true
 }
 async function fecharHoje() {
   try { await flushSalvar() } catch { /* o aviso já aparece em salvar() */ }
@@ -2315,8 +2320,24 @@ function receberPedidoCardapio() {
   if (pedido.modo === 'edicao' || pedido.modo === 'hoje') telaCheiaAberta.value = false
   if (!cardapioPronto) {
     pedidoAguardandoPronto = pedido
-    // Kits da Bete já nasce aberto na primeira pintura, como antes.
-    if (pedido.modo === 'kits' && props.standalone) { kitsVeioDeAtalho = true; kitsModalAberto.value = true }
+    // Primeira pintura já na tela certa (este watch immediate roda no
+    // setup, antes de renderizar): Hoje/Pedidos/Kits nascem abertos e
+    // o editor fica invisível até a carga terminar e aplicar de novo
+    // (idempotente) — sem piscar o editor no caminho, nos dois perfis.
+    if (['hoje', 'pedidos', 'kits'].includes(pedido.modo)) intencaoAguardando.value = true
+    if (pedido.modo === 'hoje') {
+      hojeVeioDoPainel = true
+      cardapioAtivo.value = 'diaadia'
+      hojeAberto.value = true
+    }
+    if (pedido.modo === 'pedidos') {
+      if (props.standalone) { pedidosVeioDeAtalho = true; pedidosPainelAberto.value = true }
+      else s.setTab('pedidos')
+    }
+    if (pedido.modo === 'kits') {
+      if (props.standalone) { kitsVeioDeAtalho = true; kitsModalAberto.value = true }
+      else s.setTab('kits')
+    }
     return
   }
   aplicarPedidoCardapio(pedido)
@@ -2492,6 +2513,8 @@ useVoltarAndroid(computed(() => !!modalHistoricoPreco.value), () => { modalHisto
    corpo rola. Sem barra de navegação inferior neste perfil, os FABs
    descem pra perto da borda; o respiro inferior do corpo (150px)
    continua reservando o fim da lista acima deles. */
+.cardapio-tab--aguardando-intencao .cp-body,
+.cardapio-tab--aguardando-intencao .tab-hdr { visibility: hidden; }
 .cardapio-tab--standalone { display: flex; flex-direction: column; height: 100%; min-height: 0; --fab-bottom: calc(18px + env(safe-area-inset-bottom)); }
 .cardapio-tab--standalone .cad-body { min-height: 0; overscroll-behavior-y: contain; }
 /* Abas Dia a dia/Festa grudam no topo do corpo que rola — o cabeçalho

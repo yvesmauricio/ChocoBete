@@ -151,5 +151,5 @@ test('KPI A receber abre Cobranças da Caderneta, não Clientes nem Pedidos', ()
   assert.match(admin, /watch\(\(\) => s\.pedidoNavegacao, consumirPedidoFiado\)/)
   assert.match(clientes, /function aplicarFiltroFiado\(\) \{\s+busca\.value = ''\s+filtro\.value = 'fiado'/)
   // KPI Pedidos em aberto continua indo pra Pedidos
-  assert.match(painelDia, /<button v-if="verPedidos" type="button" class="dia-kpi" @click="s\.setTab\('pedidos'\)">/)
+  assert.match(painelDia, /<button v-if="verPedidos" type="button" class="dia-kpi" @pointerdown="preCarregarAba\('pedidos'\)" @click="s\.setTab\('pedidos'\)">/)
 })

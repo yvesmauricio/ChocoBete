@@ -26,7 +26,7 @@ test('variante cartão existe na LinhaLista e no SwipeRow, padrão intacto', () 
 test('anatomia do mockup em main.css: 52px, respiro 14/12/10, sem espremer', () => {
   assert.match(main, /:root:root \.list-row--cartao \{ min-height: 80px; padding: 14px 2px 14px 14px; gap: 6px 12px; \}/)
   assert.match(main, /\.list-row--cartao \.ll-icone \{ width: 52px; height: 52px;/)
-  assert.match(main, /\.tab-content\.lista-cartao \.swipe-wrap\{margin:0 0 10px\}/)
+  assert.match(main, /\.lista-cartao \.swipe-wrap\{margin:0 0 10px\}/)
   // Basis curto: valor fica na linha em 360px; direita larga desce
   // (flex-wrap da .list-row) em vez de espremer o nome.
   assert.match(main, /\.list-row--cartao \.row-info \{ flex: 1 1 104px; \}/)

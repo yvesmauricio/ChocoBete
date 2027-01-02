@@ -180,10 +180,10 @@ test('BuscaChips: API enxuta, busca/chips/filtros num lugar só', () => {
 })
 
 test('LinhaLista: ações em array, nome inteiro, toque longo repassado', () => {
-  assert.deepEqual(propsDe(linhaLista), ['id', 'variante', 'titulo', 'acoes'])
+  assert.deepEqual(propsDe(linhaLista), ['id', 'variante', 'titulo', 'acoes', 'semAcoes'])
   assert.match(linhaLista, /v-for="a in acoes"/)
   assert.match(linhaLista, /class="swipe-btn"\s+:class="a\.cor"\s+@click="a\.aoTocar\(\)"/)
-  assert.match(linhaLista, /<SwipeRow :row-id="id" :titulo="titulo" :variante="variante">/)
+  assert.match(linhaLista, /<SwipeRow :row-id="id" :titulo="titulo" :variante="variante" :sem-acoes="semAcoes">/)
   for (const ev of ['click', 'mousedown', 'mouseup', 'mouseleave', 'touchstart', 'touchend', 'touchmove']) {
     assert.match(linhaLista, new RegExp(`@${ev}(\\.passive)?="emit\\('${ev}'`), ev)
   }

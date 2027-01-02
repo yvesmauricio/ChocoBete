@@ -67,8 +67,10 @@ test('App monta TabPedidos/TabKits como as outras abas', () => {
   assert.doesNotMatch(app, /v-show="(?!s\.tab ===)/)
   assert.match(app, /watch\(\(\) => s\.tab, voltarAoInicio\)/)
   const async = ler('src/views/abasAsync.js')
-  assert.match(async, /export const TabPedidos\s+= aba\(\(\) => import\('\.\/TabPedidos\.vue'\)\)/)
-  assert.match(async, /export const TabKits\s+= aba\(\(\) => import\('\.\/TabKits\.vue'\)\)/)
+  assert.match(async, /pedidos: \(\) => import\('\.\/TabPedidos\.vue'\)/)
+  assert.match(async, /export const TabPedidos\s+= aba\(loaders\.pedidos\)/)
+  assert.match(async, /kits: \(\) => import\('\.\/TabKits\.vue'\)/)
+  assert.match(async, /export const TabKits\s+= aba\(loaders\.kits\)/)
 })
 
 test('setTab/voltar: pilha comum pra Kits e Pedidos, sem regra de painel', () => {

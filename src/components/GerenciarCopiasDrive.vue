@@ -69,26 +69,34 @@
             <template v-if="resumo.historicos"> · {{ resumo.historicos }} versão(ões) anterior(es)</template>
           </p>
 
-          <article v-for="copia in copias" :key="copia.id" class="gcd-item">
-            <div class="gcd-item-txt">
-              <strong>{{ copia.nome }}</strong>
-              <span>
-                {{ rotuloTipoCopiaDrive(copia.tipo) }}
-                <template v-if="copia.fixada"> · fixada</template>
-                · {{ copia.modifiedTime ? dataHoraBR(copia.modifiedTime) : 'sem data' }}
-                · {{ formatarBytes(copia.size) }}
-              </span>
-            </div>
-            <button
-              class="btn btn-danger btn-icon-only gcd-excluir"
-              :disabled="ocupado"
-              :aria-label="`Excluir ${copia.nome}`"
-              title="Excluir esta cópia"
-              @click="excluirUma(copia)"
+          <div class="lista-cartao lista-cartao--sem-margem">
+            <LinhaLista
+              v-for="copia in copias" :key="copia.id" variante="cartao" sem-acoes
+              :id="'copia-drive-' + copia.id" :titulo="copia.nome"
             >
-              <i class="fas fa-trash"></i>
-            </button>
-          </article>
+              <template #icon><span class="ll-avatar gcd-avatar"><i class="fas fa-file-arrow-down"></i></span></template>
+              <template #title>{{ copia.nome }}</template>
+              <template #sub>
+                <span>
+                  {{ rotuloTipoCopiaDrive(copia.tipo) }}
+                  <template v-if="copia.fixada"> · fixada</template>
+                  · {{ copia.modifiedTime ? dataHoraBR(copia.modifiedTime) : 'sem data' }}
+                  · {{ formatarBytes(copia.size) }}
+                </span>
+              </template>
+              <template #right>
+                <button
+                  class="btn btn-danger btn-icon-only gcd-excluir"
+                  :disabled="ocupado"
+                  :aria-label="`Excluir ${copia.nome}`"
+                  title="Excluir esta cópia"
+                  @click.stop="excluirUma(copia)"
+                >
+                  <i class="fas fa-trash"></i>
+                </button>
+              </template>
+            </LinhaLista>
+          </div>
 
           <button class="btn btn-danger gcd-btn" :disabled="ocupado" @click="excluirTodas">
             <i class="fas fa-trash"></i>
@@ -107,6 +115,7 @@
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useStore } from '../store.js'
+import LinhaLista from './ui/LinhaLista.vue'
 import { dataHoraBR, formatarBytes } from '../utils.js'
 import {
   isGoogleDriveBackupConfigured,
@@ -273,16 +282,6 @@ onBeforeUnmount(() => desconectarGerenciadorCopiasDrive())
 .gcd-msg--erro { color: var(--red); }
 .gcd-btn { width: 100%; min-height: 48px; white-space: normal; line-height: 1.3; }
 .gcd-acoes-topo { display: flex; flex-direction: column; gap: 8px; }
-.gcd-item {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
-  border: 1px solid var(--border); border-radius: var(--r-sm);
-  padding: 10px 12px; background: var(--bg);
-}
-.gcd-item-txt { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.gcd-item-txt strong {
-  font-size: var(--fs-sm); font-weight: 800; color: var(--brown-dark);
-  line-height: 1.35; overflow-wrap: break-word;
-}
-.gcd-item-txt span { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; line-height: 1.4; }
+.gcd-avatar { background: var(--cream-deep); color: var(--brown-mid); }
 .gcd-excluir { flex: 0 0 auto; margin-left: auto; width: 44px; height: 44px; }
 </style>
