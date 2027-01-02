@@ -6,6 +6,13 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **PDF do cardápio sem depender de internet.** O gerador de PDF
+  (jsPDF) e o de imagem (html2canvas) agora vêm empacotados no app,
+  na versão instalada — antes o PDF carregava uma versão antiga de
+  um CDN e falhava sem conexão. Gerar o cardápio em PDF/imagem
+  funciona offline. De quebra, saíram exports mortos do código
+  (funções que ninguém chamava), sem mudar comportamento.
+
 - **Importar no visual novo, repetido sob seu controle.** A aba
   **Financeiro › Importar** ganhou o cartão da referência: banco ativo
   em seletor segmentado com ponto colorido, situação resumida

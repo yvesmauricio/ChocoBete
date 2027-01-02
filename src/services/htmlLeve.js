@@ -3,7 +3,7 @@
 // embutidas nele. Aqui as fotos são reduzidas SÓ na cópia publicada, e só quando
 // precisa: o que está salvo no app não muda.
 
-export const LIMITE_HTML = 1_450_000 // folga em relação ao limite do servidor
+const LIMITE_HTML = 1_450_000 // folga em relação ao limite do servidor
 
 // Do mais leve ao mais forte: [maior lado em px, qualidade]
 const PASSOS = [[640, 0.8], [480, 0.74], [360, 0.68], [280, 0.62], [200, 0.55]]

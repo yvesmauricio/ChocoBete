@@ -11,7 +11,7 @@
 //   a partir de 65%      → excelente
 // Preço abaixo do custo (margem negativa) é tratado à parte, como 'prejuizo'.
 
-export const MARGEM_LIMITES = Object.freeze({
+const MARGEM_LIMITES = Object.freeze({
   atencao: 40,    // a partir daqui deixa de ser "baixa"
   boa: 50,        // a partir daqui é "boa"
   excelente: 65,  // a partir daqui é "excelente"

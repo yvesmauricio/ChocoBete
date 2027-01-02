@@ -41,7 +41,7 @@ async function todos(idb) {
 }
 
 /** Hash rápido (FNV-1a 32 bits + tamanho) só para detectar "igual ao anterior". */
-export function assinaturaDeDados(dados) {
+function assinaturaDeDados(dados) {
   const texto = JSON.stringify(dados)
   let h = 0x811c9dc5
   for (let i = 0; i < texto.length; i++) {

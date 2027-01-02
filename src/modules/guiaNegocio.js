@@ -28,7 +28,7 @@ const mediana = (arr) => {
 const arredMeio = (v, modo = 'round') => Math[modo](v * 2) / 2 // para R$ 0,50
 
 // "Família" da categoria (Barra = Barras = Barrinha; plural some)
-export function familia(nome) {
+function familia(nome) {
   const k = norm(nome) || 'geral'
   if (/^barrinhas?$/.test(k)) return 'barra'
   if (/^tortas?$/.test(k)) return 'bolo' // Torta e Bolo são a mesma categoria

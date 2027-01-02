@@ -12,9 +12,9 @@ import { montarSnapshotCustoPedido } from '../modules/snapshotCustoPedido.js'
 import { criarCustos } from '../store/custos.js'
 import { carregarKits } from '../modules/kitsMontaveis.js'
 
-export const CHAVE_CURSOR = 'd1_pedidos_cursor'
-export const CHAVE_FILA_APAGAR = 'd1_pedidos_apagar'
-export const CHAVE_FILA_STATUS = 'd1_pedidos_status'
+const CHAVE_CURSOR = 'd1_pedidos_cursor'
+const CHAVE_FILA_APAGAR = 'd1_pedidos_apagar'
+const CHAVE_FILA_STATUS = 'd1_pedidos_status'
 // Relê um pouco antes do cursor: pedido gravado por último com carimbo um pouco mais antigo não se perde.
 // Seguro: importarPedidosSite ignora o que já está igual aqui.
 const FOLGA_CURSOR_MS = 60_000

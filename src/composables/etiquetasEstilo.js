@@ -25,7 +25,7 @@ export const ESTILO_PADRAO = Object.freeze({
   mostrarContato: true
 })
 
-export const LIMITES = Object.freeze({
+const LIMITES = Object.freeze({
   tamSabor: { min: 6, max: 12, passo: 0.5 },
   tamContato: { min: 5, max: 9, passo: 0.5 },
   desloc: { min: -2, max: 2, passo: 0.25 }

@@ -608,7 +608,7 @@ const ENTIDADES_SEM_VENDEDOR = new Set(['financeiro', 'historico_preco', 'histor
  * Config do aparelho (sessão, perfil, PIN local) nunca é tocada; para o
  * vendedor, config ausente também fica (parte dela é filtrada por papel).
  */
-export async function aplicarSnapshotCompleto(registros, { papel = 'admin' } = {}) {
+async function aplicarSnapshotCompleto(registros, { papel = 'admin' } = {}) {
   const visiveis = Object.keys(TABELA_POR_ENTIDADE)
     .filter(e => papel === 'admin' || !ENTIDADES_SEM_VENDEDOR.has(e))
   const noServidor = new Map(visiveis.map(e => [e, new Set()]))

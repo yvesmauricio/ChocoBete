@@ -4,7 +4,7 @@
 // histórico com motivo OPCIONAL (chip rápido e/ou texto livre), sem
 // engessar: dá pra cancelar sem dizer nada. Custo nunca entra aqui —
 // motivo e origem são internos, não vão pro cliente.
-export const STATUS_PRE_PEDIDO = 'pre_pedido'
+const STATUS_PRE_PEDIDO = 'pre_pedido'
 
 export const MOTIVOS_CANCELAMENTO = [
   { id: 'preco', rotulo: 'Preço' },

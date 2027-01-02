@@ -77,7 +77,7 @@ export const IMAGEM_OMITIDA = '[imagem omitida da operação]'
 // conteúdo>`. A imagem em si sobe pro R2 na pasta do tenant antes do sync
 // (services/fotosServidor.js) e o aparelho que recebe baixa pela
 // referência e volta a guardar o dataURL local — a tela não muda.
-export const PREFIXO_REFERENCIA_FOTO = 'foto-r2:'
+const PREFIXO_REFERENCIA_FOTO = 'foto-r2:'
 const RE_REFERENCIA_FOTO = /^foto-r2:([0-9a-f]{64})$/
 const RE_DATA_URL_IMAGEM = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
 

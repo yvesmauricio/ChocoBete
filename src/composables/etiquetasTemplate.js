@@ -19,8 +19,8 @@
 
 import { FONTES, normalizarEstilo } from './etiquetasEstilo.js'
 
-export const VERSAO_TEMPLATE = 1
-export const TIPOS_BLOCO = Object.freeze(['texto', 'imagem', 'qr', 'linha', 'retangulo', 'circulo'])
+const VERSAO_TEMPLATE = 1
+const TIPOS_BLOCO = Object.freeze(['texto', 'imagem', 'qr', 'linha', 'retangulo', 'circulo'])
 export const MAX_BLOCOS = 40
 
 /**
@@ -51,7 +51,7 @@ const ALIAS = { nome: 'sabor', sabor: 'nome' } // quem preenche um, preenche o o
 const RE_CAMPO = /\{([a-z_][a-z0-9_]*)\}/gi
 
 /** Valor de um campo, olhando primeiro a etiqueta e depois a loja. Sempre texto aparado. */
-export function valorDoCampo(id, campos = {}, globais = {}) {
+function valorDoCampo(id, campos = {}, globais = {}) {
   const k = String(id).toLowerCase()
   for (const fonte of [campos, globais]) {
     for (const chave of [k, ALIAS[k]]) {
@@ -62,7 +62,7 @@ export function valorDoCampo(id, campos = {}, globais = {}) {
 }
 
 /** Nomes dos campos usados em um texto: "{lote} {validade}" → ['lote', 'validade']. */
-export const camposDoTexto = (texto) => [...String(texto ?? '').matchAll(RE_CAMPO)].map(m => m[1].toLowerCase())
+const camposDoTexto = (texto) => [...String(texto ?? '').matchAll(RE_CAMPO)].map(m => m[1].toLowerCase())
 
 /**
  * Troca {campos} pelos valores. Texto sem campo sai como está. Com campos, se TODOS estão
@@ -213,7 +213,7 @@ export function templateProducao(estiloBruto) {
 // company.etiqueta_templates   lista de templates criados pela loja (vai no backup e no sync)
 // company.etiqueta_template_id '' = etiqueta clássica (sabor + contato, do estilo); senão o id do template
 
-export const MAX_TEMPLATES = 30
+const MAX_TEMPLATES = 30
 
 /** Templates válidos da loja (os inválidos são ignorados em vez de quebrar a tela). */
 export function templatesPersonalizados(company) {
@@ -250,7 +250,7 @@ export function templateDoUso(company, uso = 'produto') {
 // mesmo do caminho clássico (desenharFolha usa templateDoEstilo quando não recebe template).
 
 /** Modelo embutido: sabor em cima, contato embaixo. */
-export const modeloInicial = (company) => templateDoEstilo(company?.etiqueta_estilo)
+const modeloInicial = (company) => templateDoEstilo(company?.etiqueta_estilo)
 
 /** Modelos que a loja pode escolher: os dela; se não tem nenhum, só o modelo inicial. */
 export function modelosDaLoja(company) {
@@ -266,7 +266,7 @@ export function modeloDoUso(company, uso = 'produto') {
   return templateDoUso(company, uso) || modelosDaLoja(company)[0]
 }
 
-export function novoIdTemplate(company) {
+function novoIdTemplate(company) {
   const usados = new Set(templatesPersonalizados(company).map(t => t.id))
   let id
   do { id = `tpl-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}` } while (usados.has(id))

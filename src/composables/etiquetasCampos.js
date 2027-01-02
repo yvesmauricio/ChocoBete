@@ -21,14 +21,14 @@ export function lerDataISO(iso) {
 }
 
 /** Soma dias corridos (a partir do meio-dia: seguro contra horário de verão). */
-export function somarDias(d, dias) {
+function somarDias(d, dias) {
   const r = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)
   r.setDate(r.getDate() + Math.trunc(dias))
   return r
 }
 
 /** 'AAMMDD' da data — base do lote. */
-export const aammdd = (d) => `${String(d.getFullYear()).slice(-2)}${doisDig(d.getMonth() + 1)}${doisDig(d.getDate())}`
+const aammdd = (d) => `${String(d.getFullYear()).slice(-2)}${doisDig(d.getMonth() + 1)}${doisDig(d.getDate())}`
 
 /**
  * Próximo lote do dia: 'AAMMDD-01', '-02'… `ultimo` = { dia:'AAMMDD', n } do último lote gerado (ou null).
@@ -44,7 +44,7 @@ export function proximoLote(d, ultimo) {
 export const consomeSequencia = (loteUsado, sugestao) => !!sugestao && String(loteUsado || '').trim() === sugestao.lote
 
 /** 30 → '30 g'; 1250 → '1,25 kg'. 0/vazio → ''. */
-export function pesoTexto(gramas) {
+function pesoTexto(gramas) {
   const g = Number(gramas)
   if (!(g > 0)) return ''
   if (g >= 1000) return `${String(Math.round(g) / 1000).replace('.', ',')} kg`
@@ -52,7 +52,7 @@ export function pesoTexto(gramas) {
 }
 
 /** 12.5 → 'R$ 12,50'. 0/vazio → ''. */
-export function precoTexto(valor) {
+function precoTexto(valor) {
   const v = Number(valor)
   if (!(v > 0)) return ''
   return `R$ ${v.toFixed(2).replace('.', ',')}`

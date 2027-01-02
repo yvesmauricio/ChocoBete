@@ -7,8 +7,8 @@
 // O gerenciador conecta numa conta SÓ para listar e excluir esses
 // arquivos — sem baixar, mesclar ou sincronizar nada.
 
-export const NOME_COPIA_PRINCIPAL = 'ChocoBete-backup.json'
-export const PREFIXO_COPIA_HISTORICO = 'ChocoBete-backup-hist-'
+const NOME_COPIA_PRINCIPAL = 'ChocoBete-backup.json'
+const PREFIXO_COPIA_HISTORICO = 'ChocoBete-backup-hist-'
 
 /** 'principal' | 'historico' | 'outro' pelo nome do arquivo. */
 export function tipoCopiaDrive(nome) {

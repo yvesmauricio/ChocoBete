@@ -366,15 +366,6 @@ export async function gravarRegistro(tabela, registro, tipo) {
   )
 }
 
-/** add + operação (lê de volta pra operação levar o uid gerado). */
-export async function adicionarRegistro(tabela, registro, tipo) {
-  return registrarOperacao(
-    async (chave) => operacaoDeRegistro(tabela, tipo, await db[tabela].get(chave) || registro),
-    () => db[tabela].add(registro),
-    [tabela]
-  )
-}
-
 /** bulkPut + uma operação por registro, mesma transação. */
 export async function gravarRegistros(tabela, registros, tipo) {
   if (!registros?.length) return []
@@ -787,7 +778,7 @@ function linhasComUid(tabela, rows) {
  *    Aborta lançando Error('LOCAL_MUDOU') sem alterar nada.
  */
 // Tabelas e chaves de config da Caderneta (o vendedor é quem controla esses dados).
-export const TABELAS_CADERNETA = ['cad_lojas', 'cad_clientes', 'cad_fiados']
+const TABELAS_CADERNETA = ['cad_lojas', 'cad_clientes', 'cad_fiados']
 const ehConfigDaCaderneta = (chave) => typeof chave === 'string' && chave.startsWith('cad_')
 
 /** Um backup reconhecível: objeto com pelo menos uma tabela conhecida como array.

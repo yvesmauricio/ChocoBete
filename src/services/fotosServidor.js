@@ -18,7 +18,7 @@ import {
 const MAX_SIMULTANEAS = 3
 
 /** Todas as fotos dataURL de um valor (recursivo), por hash. */
-export function coletarFotosDataUrl(valor, achadas = new Map()) {
+function coletarFotosDataUrl(valor, achadas = new Map()) {
   if (typeof valor === 'string') {
     if (valor.startsWith('data:image') && valor.length > 200) {
       const referencia = referenciaDaFoto(valor)
@@ -104,7 +104,7 @@ export async function subirFotosLocais(
 }
 
 /** Referência → dataURL baixado do R2 da loja, ou null. */
-export async function baixarFotoReferencia(referencia, { token, fetchFn }) {
+async function baixarFotoReferencia(referencia, { token, fetchFn }) {
   const hash = hashDaReferenciaFoto(referencia)
   if (!hash || !token) return null
   try {

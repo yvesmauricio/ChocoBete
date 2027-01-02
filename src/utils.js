@@ -1,7 +1,7 @@
 const moneyFmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /** Converte qualquer valor para número de forma segura */
-export const toNumber = (value) => {
+const toNumber = (value) => {
   const number = Number(value)
   return Number.isFinite(number) ? number : 0
 }
@@ -272,7 +272,7 @@ export function getMesRef(dataIso) {
 }
 
 /** Aliases comuns para colunas de extratos bancários */
-export const COLUNAS_ALIASES = {
+const COLUNAS_ALIASES = {
   data: ['data', 'datadatransacao', 'datadolancamento', 'datadomovimento', 'datahora', 'lancamento'],
   tipo: ['tipo', 'tipodatransacao', 'tipodolancamento', 'natureza', 'tipolancamento'],
   descricao: ['descricao', 'descricaodatransacao', 'descricaodolancamento', 'historico', 'detalhes', 'titulo', 'transacao'],
@@ -346,7 +346,7 @@ export const maskTelefone = (v) => {
   return d.replace(/^(\d{2})(\d)(\d{4})(\d{4})/, '($1) $2 $3-$4')
 }
 
-export const isInsumoSemPeso = (nome) => {
+const isInsumoSemPeso = (nome) => {
   const chave = normalizar(nome)
   return ['etiqueta', 'embalagem', 'rotulo', 'rótulo', 'fita', 'laco', 'laço', 'caixa', 'sacola'].some(term => chave.includes(term))
 }
@@ -378,7 +378,7 @@ export const getNowLocal = () => {
 }
 
 /** Remove sufixos técnicos do nome de uma receita (ex: "Trufa Ninho - Base" -> "Trufa Ninho") */
-export function limparNomeReceita(n) {
+function limparNomeReceita(n) {
   return String(n || '')
     .replace(/\s*[-–]\s*(base|final|intermediária|intermediaria)\s*$/i, '')
     .replace(/\s*\(.*?\)\s*$/i, '')

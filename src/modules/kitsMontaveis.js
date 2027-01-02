@@ -6,8 +6,8 @@
 
 import { configGet, configSet } from '../db.js'
 
-export const CHAVE_KITS = 'kits_montaveis'
-export const CHAVE_CAPA_KITS = 'kits_capa' // imagem de fundo do bloco "Monte seu kit" no cardápio (dataURL)
+const CHAVE_KITS = 'kits_montaveis'
+const CHAVE_CAPA_KITS = 'kits_capa' // imagem de fundo do bloco "Monte seu kit" no cardápio (dataURL)
 
 export async function carregarCapaKits() {
   const v = await configGet(CHAVE_CAPA_KITS, '')
@@ -96,7 +96,7 @@ export function precoDoKit(formato, escolhas) {
   return precoInteiro(soma + formato.adicional)
 }
 
-export const totalEscolhido = (escolhas) => (escolhas || []).reduce((t, e) => t + (Number(e.qtd) || 0), 0)
+const totalEscolhido = (escolhas) => (escolhas || []).reduce((t, e) => t + (Number(e.qtd) || 0), 0)
 
 /** { ok, faltam, sobram } — o kit só entra no pedido com a caixa CHEIA. */
 

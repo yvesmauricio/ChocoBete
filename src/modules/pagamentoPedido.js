@@ -47,7 +47,7 @@ export function registroDestinoRecebido(pedido, fiado, destino, em = new Date().
   return { destino, valorRecebido: recebido, em }
 }
 
-export const buscarFiadoDoPedido = (uuid) => db.cad_fiados.filter(f => f.pedidoUuid === uuid).first()
+const buscarFiadoDoPedido = (uuid) => db.cad_fiados.filter(f => f.pedidoUuid === uuid).first()
 
 /** Cria o fiado do que falta receber. Se o pedido já tem um, devolve o mesmo (nunca duplica a dívida). */
 export async function lancarNoFiado(pedido, clienteId, dataVenc) {

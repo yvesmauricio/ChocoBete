@@ -14,7 +14,7 @@ import { configGet, configSet } from '../db.js'
 const CHAVE_APARELHO = 'aparelho_perfil'
 const CHAVE_PIN = 'admin_pin'
 
-export const PAPEIS = { vendedor: 'vendedor', admin: 'admin' }
+const PAPEIS = { vendedor: 'vendedor', admin: 'admin' }
 
 export const aparelho = ref(null)            // { nome, papel } ou null (ainda não configurado)
 export const aparelhoCarregado = ref(false)  // já leu o banco?

@@ -23,8 +23,8 @@
 // vários serviços; cada origem tem um dono no código:
 // - script-src accounts.google.com: Google Identity Services do backup
 //   no Drive (src/services/googleDriveBackup.js carrega gsi/client);
-//   cdnjs.cloudflare.com: pdf.js (pdfService), jsPDF e html2canvas
-//   (useCardapio) carregados sob demanda.
+//   cdnjs.cloudflare.com: só o pdf.js (pdfService) sob demanda —
+//   jsPDF/html2canvas vêm empacotados no build (useCardapio).
 // - 'unsafe-inline' (script): onload da fonte no index.html e, principalmente,
 //   o cardápio do balcão roda num <iframe srcdoc> que HERDA a CSP do
 //   app — ele tem <script> inline e onclick inline.

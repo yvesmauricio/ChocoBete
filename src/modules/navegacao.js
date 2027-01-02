@@ -1,7 +1,7 @@
 // Sem `curto` divergente (rodada 3, item 20): um nome por tela. Financeiro
 // nem entra na barra do celular (fica em Mais › Gestão, com o nome cheio) e
 // Produção já cabia na barra — nome curto diferente só confundia.
-export const NAV_PRINCIPAL = [
+const NAV_PRINCIPAL = [
   { id: 'painel',     icon: 'fas fa-house',                label: 'Painel' },
   { id: 'cozinha',    icon: 'fas fa-utensils',             label: 'Produzir' },
   { id: 'receitas',   icon: 'fas fa-book-open',            label: 'Receitas' },
@@ -21,7 +21,7 @@ export const NAV_EXTRA = [
 ]
 
 // ── Agrupamento da navegação (só organização visual: ids e permissões não mudam) ──
-export const NAV_TODOS = [...NAV_PRINCIPAL, ...NAV_EXTRA]
+const NAV_TODOS = [...NAV_PRINCIPAL, ...NAV_EXTRA]
 
 // Pedidos, Clientes e Kits dependem do módulo 'cardapio'.
 const EXIGEM_CARDAPIO = ['pedidos', 'kits', 'clientes']
@@ -32,12 +32,12 @@ export function itemVisivel(id, modulos) {
 
 // "Compras" não é uma tela da NAV: é a segunda aba do Painel. Aparece nos grupos do Painel
 // (abre a aba) e fica de fora do menu "Mais".
-export const ITEM_COMPRAS = { id: 'compras', icon: 'fas fa-basket-shopping', label: 'Compras', local: true, destino: 'painel', aba: 'compras' }
+const ITEM_COMPRAS = { id: 'compras', icon: 'fas fa-basket-shopping', label: 'Compras', local: true, destino: 'painel', aba: 'compras' }
 
 // Mapa único de áreas (Painel › Minhas áreas e menu "Mais"). Só agrupa ids que já existem.
 
 // "Backup" também não é uma tela: abre Ajustes direto na aba Backup.
-export const ITEM_BACKUP = { id: 'backup', icon: 'fas fa-cloud-arrow-up', label: 'Backup', local: true, destino: 'ajustes', aba: 'backup' }
+const ITEM_BACKUP = { id: 'backup', icon: 'fas fa-cloud-arrow-up', label: 'Backup', local: true, destino: 'ajustes', aba: 'backup' }
 
 // Gaveta "Mais áreas" (celular): grades pares (2×2, 2×1, 2×2). O que está na barra não repete aqui.
 // 'cozinha' só aparece para perfil sem Produção (nos demais, abre pelo "+ Avulsa").

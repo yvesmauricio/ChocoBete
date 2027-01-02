@@ -227,7 +227,7 @@ não vale pra resposta de Function** — quem serve HTML pela Function
 
 | Rota | Quem manda | Resumo |
 |---|---|---|
-| `/`, `/index.html` (app) | `_headers` | `default-src 'none'`; script da própria origem + Google Identity (`accounts.google.com`, backup Drive) + cdnjs (pdf.js/jsPDF/html2canvas); connect pro Drive (`www.googleapis.com`), GIS e `chocobete.pages.dev` (fotos/API fora do domínio); img `data:`/`blob:` (foto base64 e `createObjectURL`); frame do GIS e do balcão `srcdoc` |
+| `/`, `/index.html` (app) | `_headers` | `default-src 'none'`; script da própria origem + Google Identity (`accounts.google.com`, backup Drive) + cdnjs (só pdf.js; jsPDF/html2canvas empacotados); connect pro Drive (`www.googleapis.com`), GIS e `chocobete.pages.dev` (fotos/API fora do domínio); img `data:`/`blob:` (foto base64 e `createObjectURL`); frame do GIS e do balcão `srcdoc` |
 | `/sw.js` | `_headers` | CSP própria porque governa os `fetch` do Workbox: connect pra fontes do Google e cdnjs (runtime caching) |
 | `/pedido-diaadia`, `/pedido-festa` | Function (`servir.js`) + `_headers` no fallback estático | Só própria origem + fontes do Google; img `'self'` (R2 via `/api/foto-publica`) e `data:` (reserva base64); connect `'self'` (POST `/api/pedido`). Sem `unsafe-eval` |
 | `/pedido` (capa) | Function (`pedido.js`) + `_headers` | Sem JS próprio; img `'self'`/`data:` (fotos da capa em base64) |

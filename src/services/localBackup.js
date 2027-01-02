@@ -119,7 +119,7 @@ function dataDoNomeHistorico(nome) {
 
 /** Pura: dos nomes de histórico, quais manter (as HISTORY_MAX mais novas + a
  *  mais nova de cada dia nos últimos HISTORY_DIAS dias). Nome sem data fica. */
-export function escolherHistoricoLocalParaManter(nomes, agora = Date.now()) {
+function escolherHistoricoLocalParaManter(nomes, agora = Date.now()) {
   const manter = new Set()
   const comData = []
   for (const n of nomes) {

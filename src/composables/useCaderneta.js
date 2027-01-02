@@ -10,7 +10,7 @@ export { ehVencido, validarVencimento, dataISOValida, saldoDerivado, totalPagoFi
 
 // ── Helpers ──────────────────────────────────────────────────
 export const hoje = () => new Date().toLocaleDateString('sv')
-export const horaAtual = () => new Date().toTimeString().slice(0, 5)
+const horaAtual = () => new Date().toTimeString().slice(0, 5)
 
 export function fmt(v) {
   return Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -69,7 +69,7 @@ export async function getLojas({ incluirArquivadas = false } = {}) {
 }
 
 /** Loja com o mesmo nome (inclui arquivadas), ignorando `idIgnorar`. */
-export async function acharLojaDuplicada(nome, idIgnorar = null) {
+async function acharLojaDuplicada(nome, idIgnorar = null) {
   const chave = chaveNome(nome)
   if (!chave) return null
   const lojas = await db.cad_lojas.toArray()
@@ -90,7 +90,7 @@ export async function previaRenomearLoja(id, novoNome) {
 const CHAVE_LOG_RENOMEACAO = 'cad_log_renomeacao_loja'
 const LOG_RENOMEACAO_MAX = 30
 
-export async function getLogRenomeacoesLoja() {
+async function getLogRenomeacoesLoja() {
   const row = await db.config.get(CHAVE_LOG_RENOMEACAO).catch(() => null)
   return Array.isArray(row?.valor) ? row.valor : []
 }
@@ -251,7 +251,7 @@ export async function getTodosClientes() {
 
 /** Cliente já cadastrado (em QUALQUER loja, inclusive arquivado) com o mesmo telefone.
  *  Sem telefone, só considera duplicado o mesmo nome E a mesma função dentro da mesma loja. */
-export async function acharClienteDuplicado({ nome, telefone, lojaId, funcao }, idIgnorar = null) {
+async function acharClienteDuplicado({ nome, telefone, lojaId, funcao }, idIgnorar = null) {
   const tel = chaveTelefone(telefone)
   const todos = (await db.cad_clientes.toArray()).filter(c => c.id !== idIgnorar)
   if (tel) {
@@ -511,7 +511,7 @@ export async function getStats() {
 // ── PAGAMENTO ────────────────────────────────────────────────
 // `extra` (opcional): { data, financeiroHash } — usado quando a baixa vem da conciliação com o extrato:
 // grava a DATA REAL do Pix e a ligação com o lançamento do Financeiro (para não sugerir de novo).
-export function dadosPagamento(valor, saldoAntes, saldoDepois, extra = {}) {
+function dadosPagamento(valor, saldoAntes, saldoDepois, extra = {}) {
   const dataReal = /^\d{4}-\d{2}-\d{2}$/.test(String(extra.data || '')) ? extra.data : null
   return {
     valor,

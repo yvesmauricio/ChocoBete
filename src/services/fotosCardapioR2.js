@@ -17,7 +17,7 @@
 // pode apontar pro domínio público via .env.
 import { baseServidor } from './dominioPublico.js'
 
-export const RE_IMAGEM_EMBUTIDA = /data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+/g
+const RE_IMAGEM_EMBUTIDA = /data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+/g
 
 /** data-URL → { tipo, bytes } ou null se não for imagem embutida reconhecida. */
 export function decodificarDataUrl(dataUrl) {

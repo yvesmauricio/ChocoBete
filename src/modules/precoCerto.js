@@ -82,7 +82,7 @@ export function contaDoPreco(preco, { custoUnit, base, riscoPct }) {
 }
 
 /** Analisa um produto: piso, preço certo, passo de reajuste e conta aberta no preço atual. */
-export function precoCertoProduto({ custoUnit, precoAtual, base, riscoPct, crescimentoPct = 0.05 }) {
+function precoCertoProduto({ custoUnit, precoAtual, base, riscoPct, crescimentoPct = 0.05 }) {
   const piso = ceilMeio(custoUnit / Math.max(0.3, 1 - base.fixosPct - riscoPct))
   const alvoPct = clamp((base.alvoAplicadoPct ? base.alvoAplicadoPct / 100 : base.retiradaPct + crescimentoPct), 0.15, 0.40) // fatia que deve sobrar para você crescer
   const certo = Math.max(piso, ceilMeio(custoUnit / Math.max(0.25, 1 - base.fixosPct - riscoPct - alvoPct)))

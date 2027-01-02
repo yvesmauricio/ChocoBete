@@ -21,7 +21,7 @@ const PALAVRAS_IGNORADAS = new Set(['de', 'da', 'do', 'dos', 'das', 'e', 'ltda',
 /** Extrai o nome do pagador de descrições como:
  *   Itaú:   "PIX TRANSF ANA SOUZA12/11"      BB:  "12/11 14:23 12345678901 ANA SOUZA"
  *   Outros: "Pix recebido de ANA SOUZA SILVA" */
-export function extrairPagador(descricao) {
+function extrairPagador(descricao) {
   let t = ' ' + String(descricao || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' '
   t = t.replace(/\b\d{2}\/\d{2}(\/\d{2,4})?\b/g, ' ')          // datas 12/11 ou 12/11/2026
        .replace(/\d{2}\/\d{2}(?=\s*$)/g, ' ')                   // data colada no fim: "SOUZA12/11"
@@ -42,7 +42,7 @@ function tokensNome(nome) {
   return norm(nome).split(' ').filter(p => p.length >= 3 && !PALAVRAS_IGNORADAS.has(p))
 }
 const casa = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a))) // extrato trunca nomes
-export function similaridadeNome(tokensPagador, nomeCliente) {
+function similaridadeNome(tokensPagador, nomeCliente) {
   const tc = tokensNome(nomeCliente)
   if (!tokensPagador.length || !tc.length) return 0
   const comuns = tc.filter(t => tokensPagador.some(p => casa(p, t))).length

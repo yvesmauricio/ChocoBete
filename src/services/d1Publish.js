@@ -9,7 +9,7 @@
 import { configGet, configSet } from '../db.js'
 import { baseServidor } from './dominioPublico.js'
 
-export const CHAVE_CONFIG_D1 = 'd1_publish_config'
+const CHAVE_CONFIG_D1 = 'd1_publish_config'
 
 export async function carregarConfigD1() {
   const salvo = await configGet(CHAVE_CONFIG_D1, null)

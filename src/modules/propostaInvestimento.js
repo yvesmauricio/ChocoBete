@@ -70,7 +70,7 @@ export const totalInvestimento = (itens) => c2((itens || []).reduce((s, i) => s 
 
 /** Sobra média por unidade vendida (preço − custo da receita), ponderada pela quantidade.
  *  Só considera produtos com custo conhecido. Devolve 0 se não der para calcular. */
-export function sobraMediaPorUnidade(produtos) {
+function sobraMediaPorUnidade(produtos) {
   let qtd = 0, soma = 0
   for (const p of produtos || []) {
     if (p.sobra === null || p.sobra === undefined || !(p.qtd > 0)) continue

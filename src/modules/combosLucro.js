@@ -4,7 +4,7 @@
 import { baseNomeItem, norm } from './guiaNegocio.js'
 import { componentesOriginaisKitPedido } from './pedidoItens.js'
 
-export const MARGEM_MINIMA = 0.35 // abaixo disso o combo não é sugerido
+const MARGEM_MINIMA = 0.35 // abaixo disso o combo não é sugerido
 const DESCONTO = 0.05
 const PARTE_DO_LUCRO = 0.5 // com desconto, sobra ao menos metade do lucro do item a mais
 

@@ -33,7 +33,7 @@ async function comprimirAlpha(amostras) {
  * @returns {Promise<{ w:number, h:number, jpeg:string, alphaData:string, alphaFilter:string, dataUrl:string } | null>}
  *   jpeg e alphaData = streams em latin1 para o escritor de PDF
  */
-export function prepararImagem(dataUrl, maxPx = 600) {
+function prepararImagem(dataUrl, maxPx = 600) {
   if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return Promise.resolve(null)
   const chave = `${maxPx}|${dataUrl}`
   if (!cache.has(chave)) {

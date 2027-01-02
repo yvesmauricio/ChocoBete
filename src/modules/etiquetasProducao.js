@@ -20,7 +20,7 @@ export function ehTrufa(r) {
 }
 
 /** Quantas trufas cabem numa forma. */
-export function trufasPorForma(r) {
+function trufasPorForma(r) {
   const peso = Number(r?.peso_unitario || 0)
   if (peso >= 30) return 8
   if (peso > 0) return 12

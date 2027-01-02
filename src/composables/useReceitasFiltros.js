@@ -19,10 +19,10 @@ export const VARIACOES = Object.freeze([
 
 // Só estas subcategorias têm variação Padrão/Festa. Para liberar a sub-barra
 // em outra (ex.: 'Brownie'), basta incluí-la aqui.
-export const CATEGORIAS_COM_VARIACAO = Object.freeze(['Trufa'])
+const CATEGORIAS_COM_VARIACAO = Object.freeze(['Trufa'])
 
 // Rótulo do chip (plural) a partir do valor salvo na receita.
-export const ROTULO_CATEGORIA = Object.freeze({
+const ROTULO_CATEGORIA = Object.freeze({
   Trufa: 'Trufas', Cone: 'Cones', Barra: 'Barras', Brownie: 'Brownies',
   Bolo: 'Bolos', 'Páscoa': 'Páscoa', Presentes: 'Presentes',
 })

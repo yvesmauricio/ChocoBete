@@ -7,7 +7,7 @@
 //  • data real do pagamento — só quando é confiável (informada em "Quando pagou" ou vinda do extrato:
 //    o app grava hora 12:00 nesses casos). Pagamentos registrados "no dia" não provam nada.
 
-export const ROTULO_CHIP = { '5dia': '5º dia útil', '15': 'dia 15', 'fim': 'fim do mês' }
+const ROTULO_CHIP = { '5dia': '5º dia útil', '15': 'dia 15', 'fim': 'fim do mês' }
 const CHIPS = ['5dia', '15', 'fim']
 
 const JANELA_DIAS = 180      // só olha compras com vencimento nos últimos 6 meses
@@ -21,7 +21,7 @@ const valido = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso)
 const diasEntre = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000)
 
 /** Qual das três datas combinadas a data `iso` representa (com tolerância de fim de semana), ou null. */
-export function classeDaData(iso) {
+function classeDaData(iso) {
   iso = isoDia(iso)
   if (!valido(iso)) return null
   const [y, m, d] = iso.split('-').map(Number)
@@ -45,7 +45,7 @@ const pagamentoConfiavel = (f) =>
   [...(f.pagamentos || [])].reverse().find(p => p && p.hora === '12:00' && valido(isoDia(p.data)))
 
 /** Soma os "votos" de cada fiado quitado. Retorna { pesos, contagem, n }. */
-export function contarVotos(fiados, hoje) {
+function contarVotos(fiados, hoje) {
   const pesos = { '5dia': 0, '15': 0, 'fim': 0 }
   const contagem = { '5dia': 0, '15': 0, 'fim': 0 }
   let n = 0

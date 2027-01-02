@@ -47,7 +47,7 @@ const ACAO_ROTULO = {
 const ehObjeto = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 const numero = (v) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null)
 
-export const formatarReais = (v) => {
+const formatarReais = (v) => {
   const n = numero(v)
   if (n === null) return null
   return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })

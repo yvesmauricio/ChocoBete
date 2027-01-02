@@ -18,7 +18,7 @@ function dataBR(iso) {
 }
 
 /** Pedidos salvos + função que dá o nome do cliente (cadastro corrigido tem prioridade). */
-export async function carregarContextoPedidos() {
+async function carregarContextoPedidos() {
   const [pedidos, salvos] = await Promise.all([
     listarPedidosCardapio(),
     db.clientes_pedidos.toArray().catch(() => []),

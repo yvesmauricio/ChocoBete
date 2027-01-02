@@ -63,7 +63,7 @@ export function abrirImpressao(svgs, pagina = { w: 210, h: 297 }) {
  * Prepara o que o motor de templates precisa do navegador: imagens (logo → JPEG) e QR code.
  * `opcoes` = { template, globais, logo (data URL) }; sem template devolve {} (etiqueta clássica).
  */
-export async function prepararOpcoes(opcoes) {
+async function prepararOpcoes(opcoes) {
   if (!opcoes || !opcoes.template) return {}
   const imagens = await prepararImagensTemplate(opcoes.template, opcoes.logo)
   return { template: opcoes.template, globais: opcoes.globais || {}, imagens, qr: gerarQrMatriz }

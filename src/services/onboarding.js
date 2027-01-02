@@ -12,7 +12,7 @@ const novoId = () => (globalThis.crypto?.randomUUID
   : `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`)
 
 /** Contagens de dado REAL (exemplo fora) + estado do onboarding. */
-export async function lerEstadoOnboarding(s, papel) {
+async function lerEstadoOnboarding(s, papel) {
   const [onboarding, clientes, pedidos, lojas, fiados] = await Promise.all([
     configGet(CHAVE_ONBOARDING, null).catch(() => null),
     db.clientes_pedidos.toArray().catch(() => []),

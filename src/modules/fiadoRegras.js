@@ -2,7 +2,7 @@
 // Fonte única para Caderneta, Painel e Vendas não divergirem no que é
 // "vencido" nem no saldo que sobra depois de um pagamento.
 
-export const centavosFiado = (v) => Math.round((Number(v) || 0) * 100) / 100
+const centavosFiado = (v) => Math.round((Number(v) || 0) * 100) / 100
 
 /** 'AAAA-MM-DD' de verdade (rejeita 2026-02-31, texto solto, null). */
 export function dataISOValida(v) {

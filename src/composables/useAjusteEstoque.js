@@ -12,7 +12,7 @@
 import { db, configGet, anexarOperacao } from '../db.js'
 import { arredondar, casasEstoque } from '../utils.js'
 
-export const CFG_AJUSTES = 'ajustes_estoque'
+const CFG_AJUSTES = 'ajustes_estoque'
 
 export const TIPOS_AJUSTE = [
   { id: 'retirada', label: 'Retirada ou perda', icone: 'fa-arrow-right-from-bracket',

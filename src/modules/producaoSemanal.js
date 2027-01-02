@@ -29,7 +29,7 @@ export function diaLocal(v) {
 }
 
 /** Segunda-feira da semana de uma data AAAA-MM-DD. */
-export function inicioSemana(iso) {
+function inicioSemana(iso) {
   const d = new Date(iso + 'T12:00:00Z')
   const dow = (d.getUTCDay() + 6) % 7 // segunda = 0
   return new Date(d.getTime() - dow * DIA).toISOString().slice(0, 10)

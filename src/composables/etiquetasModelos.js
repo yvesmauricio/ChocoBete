@@ -27,7 +27,7 @@ export const PAPEL_A4 = Object.freeze({ w: 210, h: 297 })
  * Medidas tiradas do antigo template Word renderizado pelo LibreOffice. Não "arredonde":
  * é a calibração que faz a folha física bater.
  */
-export const PIMACO_A5Q_1226 = Object.freeze({
+const PIMACO_A5Q_1226 = Object.freeze({
   id: 'pimaco-a5q-1226',
   nome: 'Pimaco A5Q-1226',
   marca: 'Pimaco',
@@ -46,7 +46,7 @@ export const PIMACO_A5Q_1226 = Object.freeze({
 export const MODELO_PADRAO_ID = PIMACO_A5Q_1226.id
 
 /** Modelos que acompanham o app. Outros (os da loja) vêm de modelosPersonalizados(). */
-export const MODELOS = Object.freeze({
+const MODELOS = Object.freeze({
   [PIMACO_A5Q_1226.id]: PIMACO_A5Q_1226
 })
 
@@ -147,7 +147,7 @@ export function criarGrade(modelo = PIMACO_A5Q_1226) {
 export const GRADE_PADRAO = criarGrade(PIMACO_A5Q_1226)
 
 /** Acha um modelo pelo id (catálogo do app + os da loja); cai no padrão se não existir. */
-export function modeloPorId(id, personalizados = []) {
+function modeloPorId(id, personalizados = []) {
   if (MODELOS[id]) return MODELOS[id]
   const achado = (personalizados || []).find(m => m && m.id === id)
   if (achado) {
@@ -177,7 +177,7 @@ export function descreverModelo(m) {
 }
 
 /** Modelos da loja já validados (descarta o que veio estragado de um backup). */
-export function modelosPersonalizados(company) {
+function modelosPersonalizados(company) {
   const lista = Array.isArray(company?.etiqueta_modelos) ? company.etiqueta_modelos : []
   const vistos = new Set()
   const out = []
@@ -203,7 +203,7 @@ export function modeloAtual(company) {
   return modeloPorId(company?.etiqueta_modelo_id || MODELO_PADRAO_ID, modelosPersonalizados(company))
 }
 
-export function novoIdModelo() {
+function novoIdModelo() {
   return `loja-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 }
 

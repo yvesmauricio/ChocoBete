@@ -20,12 +20,12 @@ const mediana = (arr) => {
 }
 
 /** Pedido do cardápio → "compra" no formato comum. */
-export const compraDePedido = (p) => ({
+const compraDePedido = (p) => ({
   origem: 'pedido', id: p.uuid, dataVenda: diaLocal(p.criadoEm), total: Number(p.total) || 0, saldo: 0,
   itens: p.itens || [], status: p.status || 'pendente', cancelada: p.status === 'cancelado',
 })
 /** Venda do fiado → "compra" no formato comum. */
-export const compraDeFiado = (f) => ({
+const compraDeFiado = (f) => ({
   origem: 'fiado', id: `f${f.id}`, dataVenda: diaFiado(f.dataVenda), total: Number(f.total) || 0, saldo: Number(f.saldo) || 0,
   itens: f.itens || [], status: f.status || 'aberto', cancelada: false,
 })

@@ -75,14 +75,14 @@ export function planoDeProducao(pedidos, receitas, ajustes = {}) {
   return { linhas, semReceita: [...semReceita] }
 }
 
-export function vespera(iso) {
+function vespera(iso) {
   const d = new Date(iso + 'T12:00:00Z')
   d.setUTCDate(d.getUTCDate() - 1)
   return d.toISOString().slice(0, 10)
 }
 
 // Inversa da data usada para agendar a produção na véspera da entrega.
-export function diaSeguinte(iso) {
+function diaSeguinte(iso) {
   if (!iso) return ''
   const d = new Date(iso + 'T12:00:00Z')
   d.setUTCDate(d.getUTCDate() + 1)
@@ -111,7 +111,7 @@ export const dataDoLoteDoPedido = (p) => ehLotePedido(p.producaoData) ? entregaD
 // não entra no plano, senão a produção seria agendada de novo.
 export const prontoForaDoLote = (p) => !ehLotePedido(p.producaoData) && (p.status === 'pronto' || !!p.prontoEm)
 
-export const textoDaLinha = (l) => l.formas
+const textoDaLinha = (l) => l.formas
   ? `${l.nome}: ${l.formas} ${l.formas === 1 ? 'forma' : 'formas'} (${l.produzir} un)`
   : `${l.nome}: ${l.produzir} un`
 

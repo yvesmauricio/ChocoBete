@@ -22,7 +22,7 @@ export { GRADE_PADRAO, criarGrade }
 
 const PT = 72 / 25.4 // pontos por milímetro
 
-export const PAGE = PAPEL_A4 // A4 — também o papel da folha de teste de calibração
+const PAGE = PAPEL_A4 // A4 — também o papel da folha de teste de calibração
 
 // Estilo dos textos: vem de etiquetasEstilo.js (padrão = igual ao template:
 // sabor 9pt negrito marrom; contato 7pt preto). O usuário pode mudar no editor.
@@ -30,7 +30,7 @@ const AJUSTE_Y = 0.057   // ajuste fino medido contra o LibreOffice (mm)
 const ENTRELINHA = 0.085 // espaço extra entre o sabor e o contato (mm)
 
 // Folha de teste para calibrar (moldura de 190 x 270 mm em (10, 10)).
-export const TESTE = { x: 10, y: 10, w: 190, h: 270 }
+const TESTE = { x: 10, y: 10, w: 190, h: 270 }
 
 export const CALIBRACAO_PADRAO = Object.freeze({ sx: 1, sy: 1, ox: 0, oy: 0 })
 
@@ -209,7 +209,7 @@ const alturaPilha = (itens) =>
  * @param {Array} blocos  saída de blocosDeTexto
  * @returns {{ itens: Array<{b, tam:number, linhas:string[]}>, altura:number }}
  */
-export function layoutPilha(blocos, larguraMax, alturaMax) {
+function layoutPilha(blocos, larguraMax, alturaMax) {
   const itens = blocos.map(b => ({ b, tam: b.tam, linhas: [] }))
   const refaz = () => itens.forEach(it => {
     it.linhas = quebrar(it.b.texto, it.b.negrito, it.tam, larguraMax, it.b.fonte, fonteDe(it.b.fonte).fator)

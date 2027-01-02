@@ -9,13 +9,13 @@
 const DIA = 86_400_000
 // Fila pendente só vira risco depois de 1 dia: vender offline e
 // sincronizar à noite é o uso normal, não motivo de alarme.
-export const FILA_ANTIGA_DIAS = 1
+const FILA_ANTIGA_DIAS = 1
 // Fila zerada mas sem falar com o servidor há mais de uma semana:
 // vale confirmar que está tudo em dia.
-export const SEM_SYNC_DIAS = 7
+const SEM_SYNC_DIAS = 7
 // Cópia de reserva fora do servidor (arquivo baixado): cobrança leve,
 // mensal. O servidor continua sendo a verdade; isto é só um plano B.
-export const COPIA_RESERVA_DIAS = 30
+const COPIA_RESERVA_DIAS = 30
 
 function diasDesde(iso, agora) {
   if (!iso) return Infinity

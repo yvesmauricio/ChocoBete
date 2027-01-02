@@ -380,7 +380,7 @@ async function findHistoricoFiles() {
 }
 
 /** Hash rápido (FNV-1a + tamanho) do texto — só para detectar "igual ao anterior". */
-export function hashTexto(texto) {
+function hashTexto(texto) {
   let h = 0x811c9dc5
   for (let i = 0; i < texto.length; i++) {
     h ^= texto.charCodeAt(i)
@@ -401,7 +401,7 @@ function chaveSemana(d) {
  *  Fica: as `recentes` mais novas + a mais nova de cada dia dos últimos `dias`
  *  dias + a mais nova de cada semana das últimas `semanas` semanas + as
  *  fixadas. Arquivo sem data nunca é apagado (na dúvida, guarda). */
-export function escolherHistoricoParaManter(arquivos, {
+function escolherHistoricoParaManter(arquivos, {
   recentes = DRIVE_HISTORY_MAX,
   dias = DRIVE_HISTORY_DIAS,
   semanas = DRIVE_HISTORY_SEMANAS,
@@ -436,7 +436,7 @@ export function escolherHistoricoParaManter(arquivos, {
 
 /** Pura: dado o histórico atual (mais novo primeiro), diz se vale arquivar a
  *  versão que está prestes a ser sobrescrita. */
-export function deveArquivarAgora(historico, { agora = new Date(), forcar = false } = {}) {
+function deveArquivarAgora(historico, { agora = new Date(), forcar = false } = {}) {
   if (forcar) return true
   const lista = (historico || [])
     .filter(f => f.modifiedTime && !isNaN(new Date(f.modifiedTime)))
@@ -578,20 +578,9 @@ export async function desconectarGoogleDriveBackup() {
   }
 }
 
-
-export async function getBackupTimestamp() {
-  try {
-    ensureConfigured()
-    const file = await findBackupFile()
-    return file?.modifiedTime ? new Date(file.modifiedTime) : null
-  } catch {
-    return null
-  }
-}
-
 /** Estado atual do arquivo principal no Drive: { id, modifiedTime } ou null se
- *  ainda não existe. DIFERENTE de getBackupTimestamp: aqui erro de rede/token
- *  é lançado (quem chama precisa distinguir "não existe" de "não consegui ver"). */
+ *  ainda não existe. Erro de rede/token é lançado (quem chama precisa
+ *  distinguir "não existe" de "não consegui ver"). */
 export async function lerEstadoRemoto() {
   ensureConfigured()
   const file = await findBackupFile()
@@ -678,21 +667,9 @@ export async function salvarBackupNoDrive(backup, { verificarContra, forcar = fa
   }
 }
 
-export async function restaurarBackupDoDrive() {
-  ensureConfigured()
-  const file = await findBackupFile()
-  if (!file) throw new Error('Nenhum backup encontrado no Google Drive')
-
-  const response = await driveFetch(
-    `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`
-  )
-  const data = await response.json()
-  return data?.backup || data
-}
-
-/** Como restaurarBackupDoDrive, mas também devolve o modifiedTime do arquivo
- *  lido (lido ANTES do download — se o arquivo mudar no meio, o próximo
- *  sync apenas baixa de novo, nunca perde alteração). */
+/** Baixa o backup principal do Drive e devolve também o modifiedTime do
+ *  arquivo lido (lido ANTES do download — se o arquivo mudar no meio, o
+ *  próximo sync apenas baixa de novo, nunca perde alteração). */
 export async function restaurarBackupDoDriveComInfo() {
   ensureConfigured()
   const file = await findBackupFile()
@@ -766,10 +743,6 @@ export async function restaurarVersaoHistoricoDrive(fileId) {
 let tokenClientGerenciador = null
 let tokenGerenciador = null
 let contaGerenciador = null
-
-export function contaGerenciadorCopiasDrive() {
-  return contaGerenciador
-}
 
 async function fetchGerenciador(url, options = {}) {
   if (!navigator.onLine) throw new Error('Sem conexão com a internet.')

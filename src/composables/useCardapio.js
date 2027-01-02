@@ -10,8 +10,8 @@
 //      com fontes vetoriais, sem libs extras).
 //   2) Tela cheia    → o mesmo HTML, mostrado num overlay dentro do próprio app.
 //   3) Imagem WhatsApp → o cardápio (ou 1 item) é desenhado num container
-//      escondido e "fotografado" com html2canvas (carregado sob demanda, do
-//      CDN — mesmo padrão do pdfService.js para o pdf.js).
+//      escondido e "fotografado" com html2canvas empacotado (chunk sob
+//      demanda, precacheado — funciona offline, igual ao jsPDF).
 
 import { configGet, configSet } from '../db.js'
 import { resolverChavePix, limparTextoPix } from '../services/pixService.js'
@@ -73,7 +73,7 @@ function gerarQrSvg(texto, { cellSize = 4, margin = 4 } = {}) {
   return null
 }
 
-export const CHAVE_CONFIG_CARDAPIO = 'cardapio_config'
+const CHAVE_CONFIG_CARDAPIO = 'cardapio_config'
 
 /** Os cardápios disponíveis — cada um é totalmente independente (itens, capa,
  *  regras de mínimo/sinal/antecedência, link publicado). "festa" é o cardápio
@@ -185,10 +185,6 @@ export async function salvarAbaPadraoCardapio(id) {
   await configSet(CHAVE_ABA_PADRAO_CARDAPIO, id)
 }
 
-export function getItemConfig(config, uuid) {
-  return { ...ITEM_DEFAULT(), ...(config.itens?.[uuid] || {}) }
-}
-
 // ── Herança entre cardápios ──────────────────────────────────────────────
 // O mesmo produto (mesma receita) pode estar no Dia a dia e em Festas.
 // Campo de EXIBIÇÃO vazio num cardápio herda o preenchido do outro —
@@ -262,7 +258,7 @@ export function pesoUnitarioDaReceita(r, getPesoTotal) {
 }
 
 /** 30 -> "30 g" · 1250 -> "1,25 kg". Devolve '' quando não há peso utilizável. */
-export function formatarPeso(g) {
+function formatarPeso(g) {
   const n = Number(g || 0)
   if (!(n >= 0.5)) return ''
   if (n < 1000) return `${Math.round(n)} g`
@@ -576,7 +572,7 @@ const CONECTORES_DESC = new Set(['com', 'de', 'do', 'da', 'dos', 'das', 'e', 'ao
 const normPalavra = (w) => String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,;:!?]+$/g, '')
 const maiuscula1 = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s
 
-export function separarDescricaoComum(itens, campoDescricao = 'descricao') {
+function separarDescricaoComum(itens, campoDescricao = 'descricao') {
   const textoDescricao = item => String(item[campoDescricao] || '').trim()
   const descritos = itens.filter(i => textoDescricao(i))
   if (descritos.length < 2 || descritos.length < itens.length / 2) return { descricaoCategoria: '', itens }
@@ -925,29 +921,17 @@ function politicaLinhas(config, { incluirPrazo = true } = {}) {
   return linhas
 }
 
+// jsPDF (versão instalada no package.json) e html2canvas vêm empacotados
+// no build, em chunk sob demanda que o Service Worker precacheia — gerar
+// PDF/imagem funciona offline, sem CDN nem versão paralela antiga.
 async function getJsPDF() {
-  if (window.jspdf?.jsPDF) return window.jspdf.jsPDF
-  if (!navigator.onLine) throw new Error('Sem conexão para gerar o PDF.')
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
-    script.onload = () => resolve(window.jspdf.jsPDF)
-    script.onerror = () => reject(new Error('Não foi possível carregar o gerador de PDF.'))
-    document.head.appendChild(script)
-  })
+  const { jsPDF } = await import('jspdf')
+  return jsPDF
 }
 
-// ── html2canvas sob demanda (mesmo padrão do pdfService.js) ──
 async function getHtml2Canvas() {
-  if (window.html2canvas) return window.html2canvas
-  if (!navigator.onLine) throw new Error('Sem conexão para gerar a imagem.')
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
-    script.onload = () => resolve(window.html2canvas)
-    script.onerror = () => reject(new Error('Não foi possível carregar o gerador de imagem.'))
-    document.head.appendChild(script)
-  })
+  const { default: html2canvas } = await import('html2canvas')
+  return html2canvas
 }
 
 // Mesma dupla de fontes do resto do app: Young Serif nos títulos e

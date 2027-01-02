@@ -4,7 +4,7 @@
 const CHAVE = 'chocobete_erros'
 const MAX = 20
 
-export function registrarErro(origem, mensagem) {
+function registrarErro(origem, mensagem) {
   try {
     const lista = lerErros()
     lista.unshift({ quando: new Date().toISOString(), origem, mensagem: String(mensagem || '').slice(0, 300) })

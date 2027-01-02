@@ -8,7 +8,7 @@
 // de vencer entre o que ainda deve estar no estoque). É uma estimativa para
 // avisar, não um controle rigoroso por lote.
 
-export const DIAS_AVISO_VALIDADE = 15
+const DIAS_AVISO_VALIDADE = 15
 
 const pad = n => String(n).padStart(2, '0')
 

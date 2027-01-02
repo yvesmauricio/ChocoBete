@@ -26,9 +26,6 @@ export function resumoRestauracao(dados) {
   }
 }
 
-/** Compatibilidade: resumo só da Caderneta. */
-export const resumoCaderneta = resumoRestauracao
-
 const ROTULOS = [
   ['clientes', 'cliente(s)'],
   ['fiados', 'lançamento(s) de fiado'],

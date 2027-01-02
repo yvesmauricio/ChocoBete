@@ -43,7 +43,7 @@ function mesesFechados(relatorio, hoje, n = 3, filtro = () => true) {
 
 // ── 1) Custo real × custo das receitas ───────────────────────
 /** Compara o que saiu do banco em insumos com o custo de ingredientes das produções registradas. */
-export function custoRealVsReceitas({ relatorio = [], producoes = [], receitas = [], hoje }) {
+function custoRealVsReceitas({ relatorio = [], producoes = [], receitas = [], hoje }) {
   const meses = mesesFechados(relatorio, hoje, 3, r => Number(r.saidas_insumos) > 0 || Number(r.receitas_mei) > 0)
   if (!meses.length) return null
   const refs = new Set(meses.map(m => m.mes_ref))
@@ -97,7 +97,7 @@ function nomeLimpo(d) {
 }
 
 /** Despesas do negócio que se repetem todo mês (assinaturas, gás, internet…), sem insumos e sem DAS. */
-export function custosRecorrentes({ financeiro = [], hoje, janela = 6 }) {
+function custosRecorrentes({ financeiro = [], hoje, janela = 6 }) {
   const desde = somaDias(hoje, -janela * 31)
   const mesAtual = mesYm(hoje)
   const saidas = financeiro.filter(e => e.natureza === 'operacional' && Number(e.valor) < 0 && dia(e.data) >= desde &&
@@ -162,13 +162,13 @@ function feriadosDoAno(ano) { // sem expediente bancário
   feriadosCache.set(ano, set)
   return set
 }
-export function ehDiaUtil(iso) {
+function ehDiaUtil(iso) {
   const d = new Date(`${iso}T12:00:00Z`)
   const dow = d.getUTCDay()
   return dow !== 0 && dow !== 6 && !feriadosDoAno(d.getUTCFullYear()).has(iso)
 }
 /** Vencimento do DAS de uma competência 'AAAA-MM': dia 20 do mês seguinte, ajustado para dia útil. */
-export function vencimentoDas(ym) {
+function vencimentoDas(ym) {
   let iso = `${addMes(ym, 1)}-20`
   while (!ehDiaUtil(iso)) iso = somaDias(iso, 1)
   return iso
@@ -266,7 +266,7 @@ export function statusDas({ financeiro = [], hoje, dasValor = 0, atribuicoes = {
 /** Projeção simples SEM considerar o saldo que já está na conta: só o que costuma entrar e sair.
  *  Entradas: média dos últimos meses fechados (esperado) e o pior desses meses menos uma folga (cauteloso).
  *  Os fiados a vencer e os atrasados aparecem só como informação — vendas novas também geram entrada. */
-export function folegoDeCaixa({ fiados = [], relatorio = [], hoje, metaRetirada = 0, horizonte = 30 }) {
+function folegoDeCaixa({ fiados = [], relatorio = [], hoje, metaRetirada = 0, horizonte = 30 }) {
   const fim = somaDias(hoje, horizonte)
   const abertos = fiados.filter(estaAberto)
   const aVencer = abertos.filter(f => f.dataVenc && dia(f.dataVenc) >= hoje && dia(f.dataVenc) <= fim)
