@@ -18,7 +18,7 @@
     </div>
 
     <div v-if="verPedidos || verFiado" class="dia-kpis">
-      <button v-if="verPedidos" type="button" class="dia-kpi" @click="s.setTab('pedidos')">
+      <button v-if="verPedidos" type="button" class="dia-kpi" @pointerdown="preCarregarAba('pedidos')" @click="s.setTab('pedidos')">
         <small>Pedidos em aberto</small>
         <strong>{{ reais(totalAberto) }}</strong>
         <span :class="{ neutro: !abertos.length }">{{ abertos.length }} {{ abertos.length === 1 ? 'pedido' : 'pedidos' }}<template v-if="prePedidos.length"> · {{ prePedidos.length }} {{ prePedidos.length === 1 ? 'pré-pedido' : 'pré-pedidos' }} pra confirmar</template></span>
@@ -55,6 +55,7 @@ import CabecalhoLogo from '../CabecalhoLogo.vue'
 import { db, listarPedidosCardapio } from '../../db.js'
 import { getNowLocal } from '../../utils.js'
 import { itemVisivel } from '../../modules/navegacao.js'
+import { preCarregarAba } from '../../views/abasAsync.js'
 import { totalRecebivelPedidos } from '../../modules/pagamentoPedido.js'
 import { ehVencido } from '../../modules/fiadoRegras.js'
 

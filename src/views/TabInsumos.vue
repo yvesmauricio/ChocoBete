@@ -1068,7 +1068,9 @@ async function confirmarAjuste() {
 /* Nome do insumo inteiro, em até duas linhas */
 /* Nome inteiro: quebra entre palavras, sem clamp nem reticências. */
 :deep(.row-name) { white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
-:deep(.row-sub) { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+/* Sub com altura reservada da exclamação (26px) e sem quebrar:
+   com ou sem alerta de validade, o cartão fica do mesmo tamanho. */
+:deep(.row-sub) { display: flex; align-items: center; flex-wrap: nowrap; gap: 4px 10px; min-height: 26px; }
 
 .est-direita { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .input-with-suffix { display:flex; align-items:stretch; border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); overflow:hidden; transition:border-color var(--t); }

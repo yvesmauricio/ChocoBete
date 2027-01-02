@@ -27,7 +27,7 @@ test('FABs Publicar e tela cheia aparecem nos dois perfis', () => {
 test('standalone se contém em altura cheia e o corpo rola', () => {
   assert.match(main, /\.main--bete\{[^}]*overflow:hidden/,
     'premissa: perfil da Bete não rola no .main')
-  assert.match(cardapio, /:class="\{ 'cardapio-tab--standalone': props\.standalone \}"/)
+  assert.match(cardapio, /:class="\{ 'cardapio-tab--standalone': props\.standalone, 'cardapio-tab--aguardando-intencao': intencaoAguardando \}"/)
   const regra = cardapio.match(/\.cardapio-tab--standalone \{([^}]*)\}/)[1]
   assert.match(regra, /display: flex; flex-direction: column; height: 100%; min-height: 0;/)
   assert.match(cardapio, /\.cardapio-tab--standalone \.cad-body \{ min-height: 0;/,

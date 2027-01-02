@@ -6,6 +6,16 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-02
 
+- **Listas como no código aprovado e navegação sem piscar.** As
+  listas voltaram ao desenho anterior à migração para o padrão
+  cartão (Estoque e Clientes como referência): cartão só em
+  Receitas/Estoque, demais listas como estavam, botões flutuantes
+  e rodapés intactos. No Estoque, a exclamação de validade não
+  aumenta mais o cartão — todos ficam do mesmo tamanho. E abrir
+  **Pedidos** ou **O que tenho hoje** não mostra mais o editor do
+  cardápio antes: a tela certa já nasce aberta, nos dois perfis,
+  na primeira vez e nas seguintes.
+
 - **Faxina final de código solto.** Saíram 419 classes CSS sem uso
   (549 regras) conferidas uma a uma — a maior parte era resto de
   telas que mudaram de casa (Caderneta, Inteligência, Cardápio,

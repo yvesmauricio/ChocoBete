@@ -68,3 +68,12 @@ test('Estoque sem + Repor na linha; repor segue na folha ⋯', () => {
   assert.match(insumos, /\{ rotulo: 'Repor', icone: 'fas fa-plus', cor: 'share', aoTocar: \(\) => repor\(p\) \}/)
   assert.match(insumos, /function repor\(p\) \{[\s\S]*?abrirModalPreco\(p\)/)
 })
+
+test('Estoque: exclamação não aumenta o cartão (altura reservada)', () => {
+  // Sub reserva os 26px do botão de alerta e não quebra de linha:
+  // com ou sem exclamação, todos os cartões têm o mesmo tamanho.
+  assert.match(insumos, /:deep\(\.row-sub\) \{ display: flex; align-items: center; flex-wrap: nowrap; gap: 4px 10px; min-height: 26px; \}/)
+  assert.match(insumos, /\.est-alerta-validade \{ width: 26px; height: 26px;/)
+  // Sem a densidade compacta da migração revertida.
+  assert.doesNotMatch(main, /lista-cartao--compacta|list-row--sem-acoes/)
+})

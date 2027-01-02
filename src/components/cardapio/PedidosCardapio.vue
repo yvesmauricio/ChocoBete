@@ -89,7 +89,8 @@
         </button>
       </div>
 
-      <EstadoVazio v-if="!pedidosSalvos.length" variante="simples" class="cp-pedidos-vazio"
+      <div v-if="carregandoLista" class="loading-box" role="status" aria-label="Carregando pedidos"><div class="spinner spinner-sm"></div></div>
+      <EstadoVazio v-else-if="!pedidosSalvos.length" variante="simples" class="cp-pedidos-vazio"
         icone="fas fa-clipboard-list" titulo="Nenhum pedido ainda." :texto="textoVazioPedidos">
         <button v-if="semReceita && telaCheia" type="button" class="btn btn-primary" @click="emit('cadastrar-receita')">
           <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar receita
@@ -479,6 +480,8 @@ async function snapshotCusto(pedido) {
 }
 
 const pedidosSalvos = ref([])
+// Primeira carga: spinner em vez do vazio piscando antes da lista.
+const carregandoLista = ref(true)
 // Vazio de verdade: sem receita não há o que vender — o próximo passo é
 // cadastrar (Admin) ou pedir ao Admin (Bete, janela sem tela cheia).
 // Com receita, o passo é o primeiro pedido. Pedido do site só é
@@ -509,9 +512,13 @@ async function carregarClientesSalvos() {
 // Quantidade a produzir escolhida à mão: { 'AAAA-MM-DD' (entrega): { receitaUuid: quantidade } }
 const ajustesProducao = ref({})
 async function carregarPedidosSalvos() {
-  const [lista] = await Promise.all([listarPedidosCardapio(), carregarClientesSalvos()])
-  pedidosSalvos.value = lista
-  ajustesProducao.value = (await configGet('producao_ajustes', {})) || {}
+  try {
+    const [lista] = await Promise.all([listarPedidosCardapio(), carregarClientesSalvos()])
+    pedidosSalvos.value = lista
+    ajustesProducao.value = (await configGet('producao_ajustes', {})) || {}
+  } finally {
+    carregandoLista.value = false
+  }
 }
 // uuid do pedido → cadastro do cliente (só quem tem cadastro; o resto cai no que está no pedido)
 const clientePorPedido = computed(() => {

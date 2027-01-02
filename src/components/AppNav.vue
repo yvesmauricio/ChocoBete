@@ -3,6 +3,7 @@
     <button v-for="n in itensBarra" :key="n.id"
       class="nav-btn" :class="{ active: abaAtiva === n.id }"
       :title="n.label"
+      @pointerdown="preCarregarAba(n.id)"
       @click="s.setTab(n.id); menuAberto = false">
       <i :class="n.icon"></i>
       <span>{{ n.curto || n.label }}</span>
@@ -53,6 +54,7 @@
               <button v-for="n in g.itens" :key="n.id" type="button"
                 class="nav-overflow-item" :class="{ active: !n.local && s.tab === n.id }"
                 :aria-current="!n.local && s.tab === n.id ? 'page' : undefined"
+                @pointerdown="preCarregarAba(n.destino || n.id)"
                 @click="abrirItem(n)">
                 <span class="nav-overflow-icon"><i :class="n.icon" aria-hidden="true"></i></span>
                 <span class="nav-overflow-label">{{ n.label }}</span>
@@ -82,6 +84,7 @@ import { useStore } from '../store.js'
 import { obterGruposMais, obterBarraMobile, ABA_PAI } from '../modules/navegacao.js'
 import { insumosParaRepor } from '../modules/painelSugestoes.js'
 import { useVoltarAndroid } from '../composables/useVoltarAndroid.js'
+import { preCarregarAba } from '../views/abasAsync.js'
 const s = useStore()
 // 'modulos' é a lista de ids de tela que o Admin pode ver (Ajustes → Perfis).
 const props = defineProps({ modulos: { type: Array, default: () => [] } })
