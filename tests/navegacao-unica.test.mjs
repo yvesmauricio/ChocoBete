@@ -34,7 +34,7 @@ test('API: um pedido pendente tipado, consumido uma vez', () => {
   const modos = trecho(store, 'const MODOS_NAVEGACAO = {', '}')
   for (const linha of [
     "painel: ['compras']",
-    "ajustes: ['backup', 'conflitos', 'contas', 'empresa', 'vendedor']",
+    "ajustes: ['backup', 'conflitos', 'contas', 'contas-lista', 'empresa', 'vendedor']",
     "clientes: ['fiado', 'novo-cliente']",
     "caderneta: ['cobrancas']",
     "receitas: ['nova-receita']",
@@ -127,7 +127,7 @@ test('destinos simples: chamador tipado + consumo na 1ª montagem e nas seguinte
   }
   // backup abre a aba interna; fiado só é consumido pelo invólucro Admin
   assert.match(ler('src/views/TabAjustes.vue'),
-    /consumirPedidoNavegacao\('ajustes', \['backup', 'conflitos', 'contas', 'empresa', 'vendedor'\]\)/)
+    /consumirPedidoNavegacao\('ajustes', \['backup', 'conflitos', 'contas', 'contas-lista', 'empresa', 'vendedor'\]\)/)
   const clientes = ler('src/views/TabClientes.vue')
   assert.match(trecho(clientes, 'function consumirPedidoFiado()', '// "+ Pedido"'),
     /s\.consumirPedidoNavegacao\('clientes', \['fiado', 'novo-cliente'\]\)/)

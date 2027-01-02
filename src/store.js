@@ -66,7 +66,7 @@ export const useStore = defineStore('choco', () => {
   // Pedido: { id, destino, modo, origem, params }
   //   destino: aba/tela ('painel', 'cardapio', 'clientes', ...)
   //   modo:    o que abrir lá dentro (null = só trocar de aba):
-  //            painel→'compras' · ajustes→'backup' | 'conflitos' | 'contas' | 'empresa' | 'vendedor'
+  //            painel→'compras' · ajustes→'backup' | 'conflitos' | 'contas' (nova) | 'contas-lista' (gerenciar) | 'empresa' | 'vendedor'
   //            clientes→'fiado' | 'novo-cliente'
   //            receitas→'nova-receita' · financeiro→'importar'
   //            insumos→'abrir-insumo' (params.uuid) | 'novo-insumo'
@@ -745,6 +745,7 @@ export const useStore = defineStore('choco', () => {
   const clean = (obj) => JSON.parse(JSON.stringify(obj))
   const {
     normalizarContaFinanceira,
+    alternarArquivamentoConta,
     getContaFinanceiraById,
     getContasFinanceirasPorBanco,
     resolverContaFinanceira,
@@ -853,7 +854,7 @@ export const useStore = defineStore('choco', () => {
   // de abrir a tela errada ou deixar pedido pendurado pra visita seguinte.
   const MODOS_NAVEGACAO = {
     painel: ['compras'],
-    ajustes: ['backup', 'conflitos', 'contas', 'empresa', 'vendedor'],
+    ajustes: ['backup', 'conflitos', 'contas', 'contas-lista', 'empresa', 'vendedor'],
     clientes: ['fiado', 'novo-cliente'],
     caderneta: ['cobrancas'],
     receitas: ['nova-receita'],
@@ -2424,6 +2425,13 @@ async function registrarProducaoFantasma(dados) {
     agendarSync()
   }
 
+  /** Arquiva/restaura uma conta: some do importar e das escolhas, sem
+   *  tocar em lançamento nenhum — histórico e MEI ficam como estão. */
+  function arquivarContaFinanceira(id, arquivada) {
+    saveContasFinanceiras(alternarArquivamentoConta(
+      contasFinanceiras.value, id, arquivada, new Date().toISOString().slice(0, 10)))
+  }
+
   function saveContasFinanceiras(contas = []) {
     const normalizadas = contas
       .map(normalizarContaFinanceira)
@@ -2611,7 +2619,7 @@ async function registrarProducaoFantasma(dados) {
 
     // Config
     company, logoMarca, perfis, modoListaCompras, saveModoListaCompras, listaComprasSalva, salvarListaComprasLocal, googleDriveAvailable, googleDriveConfigured, saveCompany, savePerfis,
-    saveContasFinanceiras,
+    saveContasFinanceiras, arquivarContaFinanceira,
 
     // Ações
     init, carregarProducoes, registrarProducao, atualizarLoteProducao, marcarLoteProducaoConcluido, marcarLoteProducaoPendente, atualizarPresenteProducao, atualizarLoteFinanceiro, editarItemProducao,

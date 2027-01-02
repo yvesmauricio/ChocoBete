@@ -189,7 +189,7 @@ test('VendasConsulta zerada: sem KPI/abas/busca e diz quem cadastra', () => {
 // ── Navegação com intenção dos atalhos do vazio ──────────────
 test('modos novos registrados e consumidos uma vez', () => {
   for (const linha of [
-    "ajustes: ['backup', 'conflitos', 'contas', 'empresa', 'vendedor']",
+    "ajustes: ['backup', 'conflitos', 'contas', 'contas-lista', 'empresa', 'vendedor']",
     "receitas: ['nova-receita']",
     "financeiro: ['importar']",
     "insumos: ['abrir-insumo', 'novo-insumo']",

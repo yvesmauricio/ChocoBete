@@ -302,7 +302,8 @@
           </div>
           <article class="aj-card">
             <p v-if="!s.contasFinanceiras.length" class="aj-vazio">Nenhuma conta cadastrada ainda. Adicione uma para começar a importar extratos.</p>
-            <div v-for="(conta, idx) in s.contasFinanceiras" :key="conta.id" class="aj-linha-item">
+            <p v-else-if="!contasAtivas.length" class="aj-vazio">Nenhuma conta ativa. As arquivadas estão guardadas abaixo, com o histórico.</p>
+            <div v-for="conta in contasAtivas" :key="conta.id" class="aj-linha-item">
               <div class="aj-tile" :class="`aj-tile--${conta.banco}`">
                 <i class="fas" :class="conta.banco === 'itau' ? 'fa-landmark' : (conta.banco === 'bb' ? 'fa-building-columns' : 'fa-mobile-screen')"></i>
               </div>
@@ -311,13 +312,33 @@
                 <div class="aj-row-sub">{{ nomeBanco(conta.banco) }} · {{ nomeNatureza(conta.natureza) }}</div>
               </div>
               <button class="aj-icbtn" title="Editar conta" aria-label="Editar conta" @click="abrirModalConta(conta)"><i class="fas fa-pencil"></i></button>
-              <button class="aj-icbtn aj-icbtn--perigo" title="Excluir conta" aria-label="Excluir conta" @click="removerConta(idx)"><i class="fas fa-trash-can"></i></button>
+              <button class="aj-icbtn" title="Arquivar conta" aria-label="Arquivar conta" @click="arquivarConta(conta)"><i class="fas fa-box-archive"></i></button>
             </div>
             <button class="aj-item-btn aj-item-btn--add" @click="abrirModalConta(null)">
               <i class="fas fa-plus aj-item-icone"></i>
               <span>Adicionar conta</span>
             </button>
           </article>
+          <details v-if="contasArquivadas.length" class="aj-card aj-colapso">
+            <summary class="aj-row">
+              <div class="aj-tile"><i class="fas fa-box-archive"></i></div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">Contas arquivadas</div>
+                <div class="aj-row-sub">{{ contasArquivadas.length === 1 ? '1 conta guardada, fora do importar' : `${contasArquivadas.length} contas guardadas, fora do importar` }}</div>
+              </div>
+            </summary>
+            <div v-for="conta in contasArquivadas" :key="conta.id" class="aj-linha-item aj-linha-item--arquivada">
+              <div class="aj-tile" :class="`aj-tile--${conta.banco}`">
+                <i class="fas" :class="conta.banco === 'itau' ? 'fa-landmark' : (conta.banco === 'bb' ? 'fa-building-columns' : 'fa-mobile-screen')"></i>
+              </div>
+              <div class="aj-row-txt">
+                <div class="aj-row-titulo">{{ conta.nome }}</div>
+                <div class="aj-row-sub">{{ nomeBanco(conta.banco) }} · {{ nomeNatureza(conta.natureza) }} · arquivada</div>
+              </div>
+              <button class="aj-icbtn" title="Restaurar conta" aria-label="Restaurar conta" @click="restaurarConta(conta)"><i class="fas fa-rotate-left"></i></button>
+              <button class="aj-icbtn aj-icbtn--perigo" title="Excluir conta" aria-label="Excluir conta" @click="removerConta(conta)"><i class="fas fa-trash-can"></i></button>
+            </div>
+          </details>
         </div>
 
         <div class="aj-grupo">
@@ -1232,7 +1253,9 @@ const modalConta = ref(false)
 // Conta nova nasce SEM natureza: a pessoa escolhe Empresa ou Pessoal na
 // hora (é isso que decide a classificação do Pix recebido na importação).
 // Conta existente abre com a natureza que já tinha — nada muda nela.
-const formConta = reactive({ id: null, nome: '', banco: 'pagbank', titular: '', natureza: '', papel: '' })
+const formConta = reactive({ id: null, nome: '', banco: 'pagbank', titular: '', natureza: '', papel: '', arquivada: false, arquivada_em: '' })
+const contasAtivas = computed(() => s.contasFinanceiras.filter(c => !c.arquivada))
+const contasArquivadas = computed(() => s.contasFinanceiras.filter(c => c.arquivada))
 const OPCOES_BANCO = [
   { valor: 'pagbank', rotulo: 'PagBank' },
   { valor: 'itau', rotulo: 'Itaú' },
@@ -1244,7 +1267,7 @@ function abrirModalConta(conta = null) {
   if (conta) {
     Object.assign(formConta, JSON.parse(JSON.stringify(conta)))
   } else {
-    Object.assign(formConta, { id: null, nome: '', banco: 'pagbank', titular: '', natureza: '', papel: '' })
+    Object.assign(formConta, { id: null, nome: '', banco: 'pagbank', titular: '', natureza: '', papel: '', arquivada: false, arquivada_em: '' })
   }
   modalConta.value = true
 }
@@ -1254,11 +1277,12 @@ function abrirModalConta(conta = null) {
 // com o formulário de conta. Fica depois de abrirModalConta pra primeira
 // montagem (immediate) não chamar função com refs ainda não criados.
 watch(() => s.pedidoNavegacao, () => {
-  const pedido = s.consumirPedidoNavegacao('ajustes', ['backup', 'conflitos', 'contas', 'empresa', 'vendedor'])
+  const pedido = s.consumirPedidoNavegacao('ajustes', ['backup', 'conflitos', 'contas', 'contas-lista', 'empresa', 'vendedor'])
   if (!pedido) return
   if (pedido.modo === 'conflitos') { abaAtiva.value = 'backup'; abrirConflitosSignal.value++ }
   else if (pedido.modo === 'backup' || pedido.modo === 'vendedor') abaAtiva.value = 'backup'
   else if (pedido.modo === 'empresa') abaAtiva.value = 'perfil'
+  else if (pedido.modo === 'contas-lista') abaAtiva.value = 'financeiro'
   else { abaAtiva.value = 'financeiro'; abrirModalConta() }
 }, { immediate: true })
 
@@ -1495,16 +1519,29 @@ const NOMES_BANCO = { pagbank: 'PagBank', itau: 'Itaú', bb: 'Banco do Brasil', 
 function nomeBanco(banco) { return NOMES_BANCO[banco] || 'Outro banco' }
 function nomeNatureza(natureza) { return natureza === 'empresarial' ? 'Empresa' : natureza === 'pessoal' ? 'Pessoal' : (natureza || '') }
 
-async function removerConta(idx) {
+async function arquivarConta(conta) {
+  const ok = await confirmar.ask(
+    `Arquivar "${conta.nome}"? Ela some do importar e das escolhas do dia a dia, mas o histórico e o MEI dos meses passados ficam intactos. Dá para restaurar quando quiser, aqui em Contas arquivadas.`,
+    { title: 'Arquivar conta', confirmLabel: 'Arquivar', icon: 'fas fa-box-archive' }
+  )
+  if (!ok) return
+  s.arquivarContaFinanceira(conta.id, true)
+  s.notify('Conta arquivada. Histórico guardado.')
+}
+
+function restaurarConta(conta) {
+  s.arquivarContaFinanceira(conta.id, false)
+  s.notify('Conta de volta às ativas.')
+}
+
+async function removerConta(conta) {
   const ok = await confirmar.ask('Deseja excluir esta conta bancária? Lançamentos vinculados a ela não serão apagados.', {
     title: 'Excluir Conta',
     confirmLabel: 'Excluir',
     type: 'danger'
   })
   if (ok) {
-    const novas = [...s.contasFinanceiras]
-    novas.splice(idx, 1)
-    s.saveContasFinanceiras(novas)
+    s.saveContasFinanceiras(s.contasFinanceiras.filter(c => c.id !== conta.id))
     s.notify('Conta removida!')
   }
 }
@@ -1761,6 +1798,7 @@ async function zerarDados() {
 .aj-linha-item .aj-tile { width: 40px; height: 40px; font-size: var(--fs-xl); }
 .aj-linha-item .aj-row-titulo { font-size: var(--fs-lg); }
 .aj-linha-item .aj-row-txt { align-self: center; }
+.aj-linha-item--arquivada .aj-row-titulo, .aj-linha-item--arquivada .aj-tile { opacity: .65; }
 .aj-tile--pagbank { background: var(--gold-bg); color: var(--gold-dark); }
 .aj-tile--itau { background: var(--orange-bg); color: var(--orange); }
 .aj-tile--bb { background: var(--blue-bg); color: var(--blue); }

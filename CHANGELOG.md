@@ -6,6 +6,17 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Conta arquivada + Importar mais leve.** Conta que você não usa mais
+  (ex.: Itaú) pode ser **arquivada** em Ajustes › Financeiro › Contas:
+  ela some do importar e das escolhas do dia a dia, mas o histórico e
+  o MEI dos meses passados ficam intactos, e dá para **restaurar**
+  quando quiser na seção recolhida **Contas arquivadas**. A aba
+  **Financeiro › Importar** virou um fluxo só — **1 Conta, 2 Arquivo,
+  3 Conferir** — com banco em chips (quando há mais de um), situação
+  só do banco escolhido, conta única já mostrada sem precisar
+  selecionar, pendências em linhas compactas e extratos guardados
+  recolhidos no fim.
+
 - **Ações da semana mais diretas.** Botões do cartão em **uma linha**
   (ação principal, **Adiar** e **Dispensar**) também em 360px, textos
   menores e objetivos, e o cartão de reativar não tem mais o botão

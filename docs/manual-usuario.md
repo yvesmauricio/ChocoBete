@@ -495,8 +495,10 @@ teto, relatórios).
 #### Importar extrato do banco
 
 1. Abra **Financeiro › Importar**.
-2. Escolha o **banco** e a **conta**.
-3. Envie o arquivo do extrato (CSV) baixado do banco.
+2. Se houver mais de um banco ativo, toque no **banco**; a conta única
+   já aparece escolhida.
+3. Envie o arquivo do extrato baixado do banco (CSV do PagBank/BB, PDF
+   do Itaú).
 4. Confira a **prévia** (conta, quantidade, período e totais) e só
    então confirme — cancelar não grava nada. Depois, use
    **Classificar agora** se quiser classificar na hora. Lançamentos repetidos são ignorados
@@ -507,8 +509,13 @@ teto, relatórios).
    de cliente (transferência da sua própria conta, não); na conta
    pessoal, Pix que o app não reconhece fica a classificar.
 
-Extrato importado por engano pode ser excluído na própria aba, na
-parte recolhida de extratos.
+Extrato importado por engano pode ser excluído na própria aba, em
+**Extratos guardados** (recolhido no fim).
+
+Conta que você não usa mais não precisa ser excluída: em **Ajustes ›
+Financeiro › Contas financeiras**, toque em **arquivar**. Ela some do
+importar e das escolhas, o histórico e o MEI dos meses passados ficam
+intactos, e dá para restaurar em **Contas arquivadas** quando quiser.
 
 ### Etiquetas
 

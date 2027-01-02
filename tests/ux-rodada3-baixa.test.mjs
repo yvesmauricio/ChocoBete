@@ -48,8 +48,8 @@ test('o PIN redefine mesmo em Ajustes › Aparelho, sem pedir o antigo', () => {
 // ── 2) Conta nova: escolha Empresa/Pessoal obrigatória ───────────────
 test('conta nova nasce sem natureza e só salva depois de escolher', () => {
   assert.doesNotMatch(ajustes, /natureza: 'pessoal', papel/)
-  assert.match(ajustes, /const formConta = reactive\(\{ id: null, nome: '', banco: 'pagbank', titular: '', natureza: '', papel: '' \}\)/)
-  assert.match(ajustes, /Object\.assign\(formConta, \{ id: null, nome: '', banco: 'pagbank', titular: '', natureza: '', papel: '' \}\)/)
+  assert.match(ajustes, /const formConta = reactive\(\{ id: null, nome: '', banco: 'pagbank', titular: '', natureza: '', papel: '', arquivada: false, arquivada_em: '' \}\)/)
+  assert.match(ajustes, /Object\.assign\(formConta, \{ id: null, nome: '', banco: 'pagbank', titular: '', natureza: '', papel: '', arquivada: false, arquivada_em: '' \}\)/)
   // Salvar travado sem escolha + guarda na função (não só no botão).
   assert.match(ajustes, /:disabled="!formConta\.nome \|\| !formConta\.natureza" @click="salvarConta"/)
   assert.match(trecho(ajustes, 'function salvarConta()', 'const taxasCaderneta'),

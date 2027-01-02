@@ -94,9 +94,9 @@ test('fiação: Painel e dashboard montam o cartão com destinos certos', () => 
 })
 
 test('modos novos são tipados e consumidos na tela certa', () => {
-  assert.match(store, /ajustes: \['backup', 'conflitos', 'contas', 'empresa', 'vendedor'\]/)
+  assert.match(store, /ajustes: \['backup', 'conflitos', 'contas', 'contas-lista', 'empresa', 'vendedor'\]/)
   assert.match(store, /clientes: \['fiado', 'novo-cliente'\]/)
-  assert.match(ajustes, /consumirPedidoNavegacao\('ajustes', \['backup', 'conflitos', 'contas', 'empresa', 'vendedor'\]\)/)
+  assert.match(ajustes, /consumirPedidoNavegacao\('ajustes', \['backup', 'conflitos', 'contas', 'contas-lista', 'empresa', 'vendedor'\]\)/)
   assert.match(ajustes, /pedido\.modo === 'empresa'\) abaAtiva\.value = 'perfil'/)
   assert.match(clientes, /pedido\.modo === 'novo-cliente'\) miolo\.value\?\.abrirNovo\(\)/)
 })

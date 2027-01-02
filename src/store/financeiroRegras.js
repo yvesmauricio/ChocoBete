@@ -30,17 +30,29 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
       banco: normalizarTextoFinanceiro(conta.banco || ''),
       titular: String(conta.titular || '').trim(),
       natureza: conta.natureza === 'empresarial' ? 'empresarial' : 'pessoal',
-      papel: String(conta.papel || '').trim()
+      papel: String(conta.papel || '').trim(),
+      // Arquivada: fora do uso diário (importar/escolhas), mas o cadastro
+      // e todo o histórico ligado a ela ficam intactos — MEI de meses
+      // passados continua lendo a natureza dela. Reversível.
+      arquivada: conta.arquivada === true,
+      arquivada_em: conta.arquivada === true ? String(conta.arquivada_em || '').slice(0, 10) : ''
     }
+  }
+
+  function contaFinanceiraArquivada(conta) {
+    return conta?.arquivada === true
   }
 
   function getContaFinanceiraById(id) {
     return contasFinanceiras.value.find(conta => conta.id === id) || null
   }
 
-  function getContasFinanceirasPorBanco(banco) {
+  // Por padrão só as ATIVAS: é o que importar/escolhas do dia a dia veem.
+  // Histórico (resolver lançamento antigo) pede incluirArquivadas.
+  function getContasFinanceirasPorBanco(banco, { incluirArquivadas = false } = {}) {
     const bancoNorm = normalizarTextoFinanceiro(banco || '')
-    return contasFinanceiras.value.filter(conta => conta.banco === bancoNorm)
+    return contasFinanceiras.value.filter(conta =>
+      conta.banco === bancoNorm && (incluirArquivadas || !contaFinanceiraArquivada(conta)))
   }
 
   function resolverContaFinanceira(dados = {}) {
@@ -49,9 +61,22 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
       if (conta) return conta
     }
 
-    const contasMesmoBanco = getContasFinanceirasPorBanco(dados.banco || '')
-    if (contasMesmoBanco.length === 1) return contasMesmoBanco[0]
+    const ativas = getContasFinanceirasPorBanco(dados.banco || '')
+    if (ativas.length === 1) return ativas[0]
+    if (ativas.length > 1) return null
+    // Sem ativa daquele banco, a arquivada ainda resolve o histórico
+    // (lançamento antigo sem conta_id mantém a natureza da época).
+    const arquivadas = getContasFinanceirasPorBanco(dados.banco || '', { incluirArquivadas: true })
+      .filter(contaFinanceiraArquivada)
+    if (arquivadas.length === 1) return arquivadas[0]
     return null
+  }
+
+  /** Nova lista com a conta arquivada/restaurada; as outras intactas. */
+  function alternarArquivamentoConta(contas = [], id, arquivada, hojeIso = '') {
+    return contas.map(conta => conta.id === id
+      ? { ...conta, arquivada: arquivada === true, arquivada_em: arquivada ? String(hojeIso || '').slice(0, 10) : '' }
+      : conta)
   }
 
   function normalizarTipoFinanceiro(tipo) {
@@ -695,9 +720,11 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
     normalizarTextoDuplicidadeFinanceiro,
     gerarContaId,
     normalizarContaFinanceira,
+    contaFinanceiraArquivada,
     getContaFinanceiraById,
     getContasFinanceirasPorBanco,
     resolverContaFinanceira,
+    alternarArquivamentoConta,
     normalizarTipoFinanceiro,
     CATEGORIAS_MEI_PADRAO,
     categoriasFinanceiro,

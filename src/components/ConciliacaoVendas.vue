@@ -5,7 +5,7 @@
     <EstadoVazio v-else-if="!resultado.itens.length" variante="destaque" icone="fas fa-file-import"
       titulo="Importe um extrato para ver suas vendas por aqui"
       texto="Quando houver Pix recebidos no Financeiro, o app separa o que é pagamento de fiado do que é venda à vista, mesmo você não lançando as vendas à vista.">
-      <button v-if="!s.contasFinanceiras.length" type="button" class="btn btn-primary btn-sm" @click="cadastrarConta">
+      <button v-if="!s.contasFinanceiras.some(c => !c.arquivada)" type="button" class="btn btn-primary btn-sm" @click="cadastrarConta">
         <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
       </button>
       <button v-else type="button" class="btn btn-primary btn-sm" @click="emit('importar')">

@@ -1,12 +1,17 @@
 <template>
   <div class="importador-wrap">
-    <section class="sheet-card">
-      <div class="sheet-body">
-        <div class="fg">
+    <section class="importador-envio">
+        <!-- Conta única já vem escolhida: mostra o destino sem pedir toque.
+             Com mais de uma conta ativa do banco, a escolha continua aqui. -->
+        <p v-if="contas?.length === 1" class="conta-unica">
+          <span>Conta</span>
+          <strong>{{ contas[0].nome }}<template v-if="contas[0].titular"> · {{ contas[0].titular }}</template></strong>
+        </p>
+        <div v-else class="fg">
           <label class="label">Conta de destino</label>
-          <select 
-            :value="contaId" 
-            @change="$emit('update:contaId', $event.target.value)" 
+          <select
+            :value="contaId"
+            @change="$emit('update:contaId', $event.target.value)"
             class="input"
             :disabled="loading || !!previa"
           >
@@ -34,8 +39,6 @@
           </div>
           <i class="fas fa-chevron-right upload-chevron"></i>
         </label>
-
-      </div>
     </section>
 
     <!-- Prévia resumida: nada foi gravado ainda; só importa ao confirmar -->
@@ -137,16 +140,20 @@ defineEmits(['file-change', 'update:contaId', 'confirmar-previa', 'cancelar-prev
 </script>
 
 <style scoped>
-.importador-wrap { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.importador-wrap { display: flex; flex-direction: column; gap: 14px; }
+.importador-envio { display: flex; flex-direction: column; gap: 12px; }
+.conta-unica { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: var(--fs-md); color: var(--muted); }
+.conta-unica span { font-size: var(--rotulo-tamanho); font-weight: var(--rotulo-peso); letter-spacing: var(--rotulo-espaco); text-transform: uppercase; }
+.conta-unica strong { color: var(--ink); overflow-wrap: break-word; }
 /* position:relative é essencial: sem ele o .file-input (absolute inset:0)
    se ancora no .shell e cobre a tela inteira, travando a rolagem da aba. */
-.upload-card { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px dashed var(--border2); border-radius: var(--r-md); background: var(--cream); position: relative; cursor: pointer; }
+.upload-card { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 16px; border: 1.5px dashed var(--border2); border-radius: var(--r-lg); background: var(--cream); position: relative; cursor: pointer; }
 .upload-icon { width: 42px; height: 42px; border-radius: var(--r-md); background: var(--surface); color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .upload-card.itau .upload-icon { color: var(--blue); }
 .upload-card.bb .upload-icon { background: #eaf1ff; color: var(--blue); }
-.upload-copy { min-width: 0; display: flex; flex-direction: column; }
-.upload-copy strong { font-size: var(--fs-md); color: var(--brown-dark); }
-.upload-copy span { font-size: var(--fs-sm); color: var(--muted); }
+.upload-copy { flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.upload-copy strong { font-size: var(--fs-lg); color: var(--ink); overflow-wrap: break-word; }
+.upload-copy span { font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); overflow-wrap: break-word; }
 .file-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .upload-card.disabled { opacity: .55; cursor: not-allowed; }
 .upload-card.disabled .file-input { cursor: not-allowed; }
@@ -156,7 +163,7 @@ defineEmits(['file-change', 'update:contaId', 'confirmar-previa', 'cancelar-prev
 .result-item strong { font-family: var(--mono); font-size: var(--fs-lg); }
 
 /* ── Feedback de Sucesso ── */
-.result-section { border-top: 3px solid var(--green); }
+.result-section { border-color: var(--green-dim); }
 .success-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 12px; background: var(--green-bg); border-radius: var(--r-md); }
 .success-banner.warning { background: var(--orange-bg); border-color: var(--gold-light); }
 .success-banner.warning .success-icon-circle { background: var(--orange-bg); color: var(--orange); border: 2px solid var(--gold-light); }
@@ -171,10 +178,10 @@ defineEmits(['file-change', 'update:contaId', 'confirmar-previa', 'cancelar-prev
 .result-desfazer-nota { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); text-align: center; }
 
 /* ── Prévia antes de gravar ── */
-.previa-section { border-top: 3px solid var(--gold); }
+.previa-section { border-color: var(--rose-border); }
 .previa-cab { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
 .previa-cab > i { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--gold-bg); color: var(--gold-dark); font-size: var(--fs-2xl); }
-.previa-cab h4 { margin: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--brown-dark); }
+.previa-cab h4 { margin: 0; font-family: var(--titulo-secao-fonte); font-size: var(--titulo-secao-tamanho); font-weight: var(--titulo-secao-peso); color: var(--ink); }
 .previa-cab p { margin: 3px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
 .previa-lista { display: flex; flex-direction: column; margin: 0; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
 .previa-lista > div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 10px 12px; background: var(--bg); border-top: 1px solid var(--border); }

@@ -5,7 +5,7 @@
     <EstadoVazio v-else-if="!saude.folego.temBase && !saude.recorrentes.itens.length && !saude.das.temHistorico && !saude.custoReal"
       variante="destaque" icone="fas fa-heart-pulse" titulo="Importe alguns meses de extrato"
       texto="Com o histórico do banco, o app mostra seu fôlego de caixa, o DAS, seus custos fixos reais e quanto você gasta de verdade com insumos.">
-      <button v-if="!s.contasFinanceiras.length" type="button" class="btn btn-primary btn-sm" @click="cadastrarConta">
+      <button v-if="!s.contasFinanceiras.some(c => !c.arquivada)" type="button" class="btn btn-primary btn-sm" @click="cadastrarConta">
         <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
       </button>
       <button v-else type="button" class="btn btn-primary btn-sm" @click="emit('importar')">

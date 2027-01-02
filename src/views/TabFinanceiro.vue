@@ -31,108 +31,94 @@
 
         <header class="im-cab">
           <h3 class="im-titulo">Importar extrato</h3>
+          <p class="im-sub">Envie o arquivo do banco e confira a prévia. Nada entra sem a sua confirmação.</p>
+          <ol class="im-passos" aria-label="Como importar">
+            <li><span>1</span> Conta</li>
+            <li><span>2</span> Arquivo</li>
+            <li><span>3</span> Conferir</li>
+          </ol>
         </header>
 
         <div v-if="!temAlgumBancoConfigurado" class="im-card im-vazio">
           <div class="im-vazio-icone"><i class="fas fa-building-columns"></i></div>
-          <strong>Nenhuma conta cadastrada</strong>
-          <span>Cadastre uma conta bancária para poder importar extratos e acompanhar entradas e saídas.</span>
-          <button type="button" class="btn btn-primary btn-sm mt-12" @click="cadastrarConta">
-            <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
-          </button>
+          <strong>{{ s.contasFinanceiras.length ? 'Nenhuma conta ativa para importar' : 'Nenhuma conta cadastrada' }}</strong>
+          <span v-if="temContasArquivadas">Suas contas arquivadas estão guardadas com o histórico. Restaure uma ou cadastre a conta que você usa hoje.</span>
+          <span v-else>Cadastre a conta que você usa para importar o extrato dela.</span>
+          <div class="im-vazio-acoes">
+            <button type="button" class="btn btn-primary btn-sm" @click="cadastrarConta">
+              <i class="fas fa-plus" aria-hidden="true"></i> Cadastrar conta
+            </button>
+            <button v-if="s.contasFinanceiras.length" type="button" class="btn btn-secondary btn-sm" @click="gerenciarContas">Gerenciar contas</button>
+          </div>
         </div>
 
         <template v-else>
-          <!-- Passo 1: situação de cada banco (e escolha de qual importar) -->
-          <section class="im-bloco">
-            <div class="im-passo-cab">
-              <span v-if="situacaoBancos.length > 1" class="im-passo">1</span>
-              <h4>{{ situacaoBancos.length > 1 ? 'Escolha o banco' : 'Situação do extrato' }}</h4>
-            </div>
-            <div class="ib-lista" role="radiogroup" aria-label="Banco do extrato">
-              <button v-for="b in situacaoBancos" :key="b.id" type="button" class="ib-banco" :class="['e-' + b.estado, { active: bancoImport === b.id }]"
-                role="radio" :aria-checked="bancoImport === b.id" @click="bancoImport = b.id">
-                <span class="ib-ico"><i class="fas" :class="b.icone"></i></span>
-                <span class="ib-info">
-                  <span class="ib-topo"><strong>{{ b.nome }}</strong><span class="ib-selo" :class="'e-' + b.estado">{{ b.selo }}</span></span>
-                  <span v-if="b.total" class="ib-linha">Último lançamento em {{ b.ultimaBr }} · {{ b.total }} {{ b.total === 1 ? 'lançamento' : 'lançamentos' }}</span>
-                  <span v-else class="ib-linha">Nada importado ainda. Envie o extrato em {{ b.formato }}.</span>
-                  <span v-if="b.dica" class="ib-dica"><i class="fas fa-lightbulb"></i> {{ b.dica }}</span>
-                </span>
-                <i v-if="situacaoBancos.length > 1" class="fas ib-radio" :class="bancoImport === b.id ? 'fa-circle-dot' : 'fa-circle'"></i>
+          <!-- Fluxo único: banco (se houver mais de um) → arquivo → prévia -->
+          <section class="im-card im-fluxo">
+            <div v-if="situacaoBancos.length > 1" class="im-bancos" role="radiogroup" aria-label="Banco do extrato">
+              <button v-for="b in situacaoBancos" :key="b.id" type="button" class="im-banco-chip"
+                :class="{ active: bancoImport === b.id }" role="radio" :aria-checked="bancoImport === b.id"
+                @click="bancoImport = b.id">
+                {{ b.nome }} <small>{{ b.formato }}</small>
               </button>
             </div>
-          </section>
+            <p v-if="situacaoBancoSelecionado" class="im-situacao">
+              <span class="ib-selo" :class="'e-' + situacaoBancoSelecionado.estado">{{ situacaoBancoSelecionado.selo }}</span>
+              <span v-if="situacaoBancoSelecionado.total">{{ situacaoBancoSelecionado.nome }} · último lançamento em {{ situacaoBancoSelecionado.ultimaBr }}</span>
+              <span v-else>{{ situacaoBancoSelecionado.nome }} · nada importado ainda, envie o {{ situacaoBancoSelecionado.formato }}</span>
+            </p>
+            <p v-if="situacaoBancoSelecionado?.dica" class="im-dica">{{ situacaoBancoSelecionado.dica }}</p>
 
-          <!-- Lançamentos sem categoria: contam como despesa até serem classificados -->
-          <section v-if="pendClassificar.qtd" class="im-bloco">
-            <div class="im-card ib-pend">
-              <i class="fas fa-circle-question ib-pend-ico"></i>
-              <div class="ib-pend-txt">
-                <strong>{{ pendClassificar.qtd }} {{ pendClassificar.qtd === 1 ? 'lançamento sem categoria' : 'lançamentos sem categoria' }}</strong>
-                <span>Somam {{ Rs(pendClassificar.valor) }} e contam como despesa do negócio até você classificar.</span>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" @click="abrirAClassificar()">Classificar</button>
+            <div class="importador-panel">
+              <ImportadorExtrato v-if="bancoImport === 'pagbank'" @editar-lancamento="abrirModalEdicao" @classificar-agora="abrirAClassificar()" />
+              <ImportadorItau v-else-if="bancoImport === 'itau'" @classificar-agora="abrirAClassificar()" />
+              <ImportadorBancoBrasil v-else-if="bancoImport === 'bb'" @classificar-agora="abrirAClassificar()" />
+            </div>
+
+            <div class="im-rodape">
+              <span>Repetidos são ignorados.</span>
+              <button type="button" class="im-link" @click="gerenciarContas">Gerenciar contas</button>
             </div>
           </section>
 
+          <!-- Pendências da importação: linhas compactas, fora do fluxo -->
+          <div v-if="pendClassificar.qtd" class="im-pendencia">
+            <i class="fas fa-circle-question"></i>
+            <p><strong>{{ pendClassificar.qtd }} {{ pendClassificar.qtd === 1 ? 'lançamento' : 'lançamentos' }} a classificar</strong> · {{ Rs(pendClassificar.valor) }}</p>
+            <button type="button" class="btn btn-secondary btn-sm" @click="abrirAClassificar()">Classificar</button>
+          </div>
 
-          <!-- Desfazer a última importação: fica na aba (não some ao trocar de banco) -->
-          <section v-if="s.ultimaImportacao?.ids?.length" class="im-bloco">
-            <div class="im-card ib-desfazer">
-              <i class="fas fa-rotate-left ib-desfazer-ico"></i>
-              <div class="ib-pend-txt">
-                <strong>Última importação: {{ s.ultimaImportacao.ids.length }} {{ s.ultimaImportacao.ids.length === 1 ? 'lançamento' : 'lançamentos' }}<template v-if="nomeBancoImportacao(s.ultimaImportacao.banco)"> do {{ nomeBancoImportacao(s.ultimaImportacao.banco) }}</template></strong>
-                <span>Importou na conta ou no arquivo errado? Dá para desfazer enquanto estiver nesta sessão.</span>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm ib-desfazer-btn" @click="desfazerUltimaImportacao">Desfazer importação</button>
-            </div>
-          </section>
-
-          <!-- Passo 2: envio do arquivo (os importadores são componentes próprios, não mudam) -->
-          <section class="im-bloco">
-            <div class="im-passo-cab">
-              <span v-if="situacaoBancos.length > 1" class="im-passo">2</span>
-              <h4>{{ bancoImport === 'itau' ? 'Envie o PDF do Itaú' : bancoImport === 'bb' ? 'Envie o CSV do Banco do Brasil' : 'Envie o CSV do PagBank' }}</h4>
-            </div>
-            <p class="ib-obs">Repetidos são ignorados automaticamente.</p>
-            <div class="im-card im-card--painel">
-              <div class="importador-panel">
-                <ImportadorExtrato v-if="bancoImport === 'pagbank'" @editar-lancamento="abrirModalEdicao" @classificar-agora="abrirAClassificar()" />
-                <ImportadorItau v-else-if="bancoImport === 'itau'" @classificar-agora="abrirAClassificar()" />
-                <ImportadorBancoBrasil v-else-if="bancoImport === 'bb'" @classificar-agora="abrirAClassificar()" />
-              </div>
-            </div>
-          </section>
+          <div v-if="s.ultimaImportacao?.ids?.length" class="im-pendencia">
+            <i class="fas fa-rotate-left"></i>
+            <p><strong>Última importação:</strong> {{ s.ultimaImportacao.ids.length }} {{ s.ultimaImportacao.ids.length === 1 ? 'lançamento' : 'lançamentos' }}<template v-if="nomeBancoImportacao(s.ultimaImportacao.banco)"> do {{ nomeBancoImportacao(s.ultimaImportacao.banco) }}</template></p>
+            <button type="button" class="btn btn-secondary btn-sm im-desfazer-btn" @click="desfazerUltimaImportacao">Desfazer</button>
+          </div>
         </template>
 
-        <!-- Gerenciar / excluir extratos: separado e em vermelho, por ser irreversível -->
-        <section v-if="s.financeiro.length" class="im-bloco">
-          <div class="im-card im-card--risco">
-            <button class="im-admin-toggle" :aria-expanded="mostrarExcluirBanco" @click="mostrarExcluirBanco = !mostrarExcluirBanco">
-              <span class="im-admin-icone"><i class="fas fa-trash-can"></i></span>
-              <span class="im-admin-txt">
-                <strong>Excluir extratos importados</strong>
-                <small>{{ s.financeiro.length }} {{ s.financeiro.length === 1 ? 'lançamento guardado' : 'lançamentos guardados' }}</small>
-              </span>
-              <i class="fas im-admin-seta" :class="mostrarExcluirBanco ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-            </button>
-            <Transition name="fade-slide">
-              <div v-if="mostrarExcluirBanco" class="im-excluir">
-                <p class="im-excluir-aviso"><i class="fas fa-triangle-exclamation"></i> Excluir é permanente e não dá para desfazer. Antes de confirmar, o app pergunta de novo.</p>
-                <button v-for="b in bancosComLancamentos" :key="b.id" class="im-excluir-btn" @click="handleExcluirPorBanco(b.id)">
-                  <span class="im-excluir-nome">{{ b.label }}</span>
-                  <span class="im-excluir-qtd">{{ b.count }} {{ b.count === 1 ? 'lançamento' : 'lançamentos' }}</span>
-                  <i class="fas fa-chevron-right"></i>
-                </button>
-                <button class="im-excluir-btn im-excluir-btn--todos" @click="handleExcluirPorBanco('todos')">
-                  <span class="im-excluir-nome">Excluir tudo</span>
-                  <span class="im-excluir-qtd">{{ s.financeiro.length }} {{ s.financeiro.length === 1 ? 'lançamento' : 'lançamentos' }}</span>
-                  <i class="fas fa-chevron-right"></i>
-                </button>
-              </div>
-            </Transition>
-          </div>
+        <!-- Extratos guardados: recolhido e discreto; excluir é irreversível -->
+        <section v-if="s.financeiro.length" class="im-card im-card--risco">
+          <button class="im-admin-toggle" :aria-expanded="mostrarExcluirBanco" @click="mostrarExcluirBanco = !mostrarExcluirBanco">
+            <span class="im-admin-txt">
+              <strong>Extratos guardados</strong>
+              <small>{{ s.financeiro.length }} {{ s.financeiro.length === 1 ? 'lançamento' : 'lançamentos' }} no histórico</small>
+            </span>
+            <i class="fas im-admin-seta" :class="mostrarExcluirBanco ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+          </button>
+          <Transition name="fade-slide">
+            <div v-if="mostrarExcluirBanco" class="im-excluir">
+              <p class="im-excluir-aviso"><i class="fas fa-triangle-exclamation"></i> Excluir extrato é permanente. Conta que você não usa mais, arquive em Gerenciar contas — o histórico fica.</p>
+              <button v-for="b in bancosComLancamentos" :key="b.id" class="im-excluir-btn" @click="handleExcluirPorBanco(b.id)">
+                <span class="im-excluir-nome">Excluir {{ b.label }}</span>
+                <span class="im-excluir-qtd">{{ b.count }} {{ b.count === 1 ? 'lançamento' : 'lançamentos' }}</span>
+                <i class="fas fa-chevron-right"></i>
+              </button>
+              <button class="im-excluir-btn im-excluir-btn--todos" @click="handleExcluirPorBanco('todos')">
+                <span class="im-excluir-nome">Excluir tudo</span>
+                <span class="im-excluir-qtd">{{ s.financeiro.length }} {{ s.financeiro.length === 1 ? 'lançamento' : 'lançamentos' }}</span>
+                <i class="fas fa-chevron-right"></i>
+              </button>
+            </div>
+          </Transition>
         </section>
       </div>
     </template>
@@ -1210,6 +1196,10 @@ const temBaseFinanceira = computed(() => s.financeiro.length > 0 || s.contasFina
 function cadastrarConta() {
   s.navegar('ajustes', { modo: 'contas', origem: 'financeiro' })
 }
+function gerenciarContas() {
+  s.navegar('ajustes', { modo: 'contas-lista', origem: 'financeiro' })
+}
+const temContasArquivadas = computed(() => s.contasFinanceiras.some(c => c.arquivada))
 const bancosImportacaoDisponiveis = computed(() => [
   { id: 'pagbank', tem: temContasPagbank.value },
   { id: 'itau', tem: temContasItau.value },
@@ -1278,9 +1268,11 @@ const filtrosBanco = computed(() => {
   const bancos = [
     { id: '',        label: 'Todos' }
   ]
-  if (temContasPagbank.value) bancos.push({ id: 'pagbank', label: 'PagBank' })
-  if (temContasItau.value)    bancos.push({ id: 'itau',    label: 'Itaú' })
-  if (temContasBb.value)      bancos.push({ id: 'bb',      label: 'BB' })
+  const temHistorico = (id) => s.financeiro.some(i => (i.banco || 'pagbank') === id)
+    || s.getContasFinanceirasPorBanco(id, { incluirArquivadas: true }).length > 0
+  if (temHistorico('pagbank')) bancos.push({ id: 'pagbank', label: 'PagBank' })
+  if (temHistorico('itau'))    bancos.push({ id: 'itau',    label: 'Itaú' })
+  if (temHistorico('bb'))      bancos.push({ id: 'bb',      label: 'BB' })
   return bancos
 })
 
@@ -1895,9 +1887,11 @@ const situacaoBancos = computed(() => BANCOS_IMPORT.filter(b => b.tem.value).map
   const estado = dias <= 7 ? 'em-dia' : dias <= 30 ? 'atencao' : 'defasado'
   let dica = ''
   if (dias > 7) dica = `Baixe o extrato a partir de ${brDe(ultima)}.`
-  else if (faltam.length) dica = 'Há meses sem lançamentos no meio do período. Se faltou importar, envie o extrato desses meses.'
+  else if (faltam.length) dica = 'Há meses sem lançamento no meio do período — se faltou importar, envie o extrato deles.'
   return { ...base, estado, selo: estado === 'em-dia' ? 'Em dia' : `Há ${dias} dias`, ultimaBr: brDe(ultima), dica }
 }))
+const situacaoBancoSelecionado = computed(() =>
+  situacaoBancos.value.find(b => b.id === bancoImport.value) || situacaoBancos.value[0] || null)
 // Lançamentos sem categoria (entrada fora da receita MEI; saída conta como despesa até classificar)
 const pendClassificar = computed(() => {
   let qtd = 0, valor = 0
@@ -2071,7 +2065,7 @@ onMounted(() => s.carregarFinanceiro())
 .tab-financeiro .aba-btn { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; }
 
 /* ── Importadores ─── */
-.importador-panel { margin: 0 -14px; border-top: 1px solid var(--border); background: var(--bg); }
+.importador-panel { margin: 0; }
 
 .cat-list { display: flex; flex-direction: column; }
 .cat-list-grupo { font-size: var(--fs-sm); font-weight: 800; color: var(--brown-mid); padding: 12px 16px 6px; background: var(--cream); border-bottom: .5px solid var(--border); }
@@ -2820,46 +2814,55 @@ onMounted(() => s.carregarFinanceiro())
 .lancamentos-list .fl-banco-sigla { display: none; }
 
 
-/* ══ Financeiro › Importar (classes im-*) ══ */
+/* ══ Financeiro › Importar (classes im-*) — fluxo único e leve ══ */
 .im-pagina { gap: 14px; }
 .im-cab { padding: 0 2px; }
-.im-titulo { margin: 0; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.2; color: var(--brown-dark); }
-.im-bloco { display: flex; flex-direction: column; gap: 10px; }
-.im-passo-cab { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
-.im-passo-cab h4 { margin: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--brown-dark); }
-.im-passo { width: 26px; height: 26px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--brown); color: var(--surface); font-size: var(--fs-sm); font-weight: 800; }
-.im-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  overflow: hidden; }
-.im-card--painel .importador-panel { margin: 0; border-top: none; background: var(--surface); }
-.im-card--risco { border-color: var(--red-dim); background: #fffafa; }
+.im-titulo { margin: 0; font-family: var(--titulo-fonte); font-size: var(--titulo-tamanho); font-weight: var(--titulo-peso); line-height: var(--titulo-linha); color: var(--ink); }
+.im-sub { margin: 6px 0 0; font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
+.im-passos { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: var(--fs-md); font-weight: 700; color: var(--brown-mid); }
+.im-passos li { display: inline-flex; align-items: center; gap: 7px; }
+.im-passos span { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--cream-deep); color: var(--ink); font-size: var(--fs-sm); font-weight: 800; }
+.im-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+.im-fluxo { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.im-bancos { display: flex; flex-wrap: wrap; gap: 8px; }
+.im-banco-chip { min-height: 44px; padding: 10px 16px; border: 1px solid var(--border2); border-radius: var(--r-full); background: transparent; color: var(--ink); font-family: var(--font); font-size: var(--fs-lg); font-weight: 700; cursor: pointer; overflow-wrap: break-word; }
+.im-banco-chip small { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.im-banco-chip.active { background: var(--brown); border-color: var(--brown); color: var(--bg); }
+.im-banco-chip.active small { color: var(--cream-deep); }
+.im-situacao { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted); }
+.ib-selo { padding: 2px 10px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: break-word; background: var(--cream-deep); color: var(--brown-mid); }
+.ib-selo.e-em-dia { background: var(--green-bg); color: var(--green); } .ib-selo.e-atencao { background: var(--orange-bg); color: var(--orange); } .ib-selo.e-defasado { background: var(--red-soft); color: var(--red); }
+.im-dica { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
+.im-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--fs-sm); color: var(--muted); }
+.im-link { min-height: 44px; padding: 8px 4px; border: none; background: none; color: var(--accent); font-family: var(--font); font-size: var(--fs-md); font-weight: 800; cursor: pointer; }
+.im-pendencia { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.im-pendencia > i { color: var(--orange); font-size: var(--fs-2xl); }
+.im-pendencia p { flex: 1 1 150px; min-width: 0; margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted); overflow-wrap: break-word; }
+.im-pendencia p strong { color: var(--ink); }
+.im-pendencia .btn { min-height: 44px; }
+.im-desfazer-btn { color: var(--red); border-color: var(--red-dim); }
 
 .im-vazio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 20px; text-align: center; }
 .im-vazio-icone { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--cream); color: var(--muted); font-size: var(--fs-3xl); margin-bottom: 4px; }
-.im-vazio strong { font-size: var(--fs-xl); color: var(--brown-dark); }
+.im-vazio strong { font-size: var(--fs-xl); color: var(--ink); overflow-wrap: break-word; }
 .im-vazio span { font-size: var(--fs-md); line-height: 1.5; color: var(--muted); }
+.im-vazio-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.im-vazio-acoes .btn { min-height: 44px; }
 
-/* Escolha do banco */
+.im-banco-chip:focus-visible, .im-link:focus-visible, .im-admin-toggle:focus-visible, .im-excluir-btn:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: -3px; }
 
-
-
-
-
-
-
-.im-banco:focus-visible, .im-admin-toggle:focus-visible, .im-excluir-btn:focus-visible { outline: 3px solid rgba(138,72,76, .4); outline-offset: -3px; }
-
-/* Excluir extratos */
-.im-admin-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; background: none; border: none; text-align: left; cursor: pointer; }
-.im-admin-icone { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--red-bg); color: var(--red); }
+/* Extratos guardados (recolhido) */
+.im-admin-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 16px; background: none; border: none; text-align: left; cursor: pointer; font-family: var(--font); }
 .im-admin-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.im-admin-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--red); }
+.im-admin-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); }
 .im-admin-txt small { font-size: var(--fs-sm); color: var(--muted); }
 .im-admin-seta { font-size: var(--fs-sm); color: var(--muted); }
-.im-excluir { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 16px; border-top: 1px solid var(--red-dim); }
+.im-excluir { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 16px; border-top: 1px solid var(--border); }
 .im-excluir-aviso { margin: 8px 0 4px; font-size: var(--fs-sm); line-height: 1.5; color: var(--muted); }
 .im-excluir-aviso i { color: var(--red); margin-right: 4px; }
-.im-excluir-btn { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; text-align: left; }
+.im-excluir-btn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 52px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; text-align: left; font-family: var(--font); }
 .im-excluir-btn:active { background: var(--red-bg); }
-.im-excluir-nome { flex: 1; font-size: var(--fs-lg); font-weight: 700; color: var(--brown-dark); }
+.im-excluir-nome { flex: 1 1 130px; min-width: 0; font-size: var(--fs-lg); font-weight: 700; color: var(--ink); overflow-wrap: break-word; }
 .im-excluir-qtd { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
 .im-excluir-btn i { font-size: var(--fs-sm); color: var(--muted); }
 .im-excluir-btn--todos { border-color: var(--red-dim); background: var(--red-bg); }
@@ -3125,32 +3128,6 @@ onMounted(() => s.carregarFinanceiro())
 .rs-banco-nome i { margin-right: 5px; }
 .rs-banco b { font-family: var(--mono); font-size: var(--fs-2xl); font-variant-numeric: tabular-nums; }
 .rs-banco small { font-size: var(--fs-sm); color: var(--muted); }
-
-/* ───────── Importar: situação dos bancos ───────── */
-.ib-lista { display: flex; flex-direction: column; gap: 8px; }
-.ib-banco { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--r-md);  font-family: var(--font); cursor: pointer; }
-.ib-banco.e-em-dia { border-left-color: var(--green); } .ib-banco.e-atencao { border-left-color: var(--orange); } .ib-banco.e-defasado { border-left-color: var(--red); }
-.ib-banco.active { border-top-color: var(--brown); border-right-color: var(--brown); border-bottom-color: var(--brown); background: var(--cream); }
-.ib-ico { flex-shrink: 0; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--cream-deep); color: var(--brown-mid); font-size: var(--fs-2xl); }
-.ib-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.ib-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ib-topo strong { font-size: var(--fs-xl); color: var(--brown-dark); }
-.ib-selo { padding: 2px 10px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; background: var(--cream-deep); color: var(--brown-mid); }
-.ib-selo.e-em-dia { background: var(--green-bg); color: var(--green); } .ib-selo.e-atencao { background: var(--orange-bg); color: var(--orange); } .ib-selo.e-defasado { background: var(--red-soft); color: var(--red); }
-.ib-linha { font-size: var(--fs-sm); color: var(--muted); line-height: 1.4; }
-.ib-periodo { font-size: var(--fs-sm); }
-.ib-dica { margin-top: 4px; padding: 6px 9px; border-radius: var(--r-sm); background: var(--cream-deep); font-size: var(--fs-sm); line-height: 1.4; color: var(--brown-dark); }
-.ib-dica i { margin-right: 4px; color: var(--gold-dark); }
-.ib-radio { flex-shrink: 0; align-self: center; font-size: var(--fs-2xl); color: var(--border); }
-.ib-banco.active .ib-radio { color: var(--brown); }
-.ib-pend { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-left: 4px solid var(--orange); }
-.ib-desfazer { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-left: 4px solid var(--brown-mid); }
-.ib-desfazer-ico { flex-shrink: 0; font-size: var(--fs-3xl); color: var(--brown-mid); }
-.ib-desfazer-btn { flex-shrink: 0; min-height: 44px; color: var(--red); border-color: var(--red-dim); }
-.ib-pend-ico { flex-shrink: 0; font-size: var(--fs-3xl); color: var(--orange); }
-.ib-pend-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ib-pend-txt strong { font-size: var(--fs-md); color: var(--brown-dark); } .ib-pend-txt span { font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
-.ib-obs { margin: 0 2px 10px; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
 
 /* ───────── Meta de Retirada ───────── */
 .mt-pagina { gap: 14px; }

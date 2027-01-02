@@ -102,9 +102,9 @@ test('após importar há CTA Classificar agora (e o desfazer saiu do cartão)', 
 })
 
 test('desfazer importação é persistente na aba, fora dos importadores', () => {
-  const banner = trecho(financeiro, 'Desfazer a última importação', 'Passo 2: envio do arquivo')
+  const banner = trecho(financeiro, 'v-if="s.ultimaImportacao', 'Extratos guardados')
   assert.match(banner, /v-if="s\.ultimaImportacao\?\.ids\?\.length"/)
-  assert.match(banner, /Desfazer importação/)
+  assert.match(banner, />Desfazer</)
   assert.match(banner, /@click="desfazerUltimaImportacao"/)
   const handler = trecho(financeiro, 'async function desfazerUltimaImportacao', 'function abrirAClassificar')
   assert.match(handler, /confirmar\.ask\(/)
