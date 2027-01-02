@@ -1,6 +1,5 @@
 <template>
   <ImportadorBase
-    bankKey="itau"
     bankLabel="Itaú"
     accept=".pdf,application/pdf"
     acceptLabel="PDF"
@@ -118,7 +117,7 @@ async function onFileChange(event) {
     }))
 
     // Prévia resumida primeiro: só grava quando confirmar (confirmarPrevia).
-    if (!prepararPrevia(lancamentos, arquivo.name)) {
+    if (!(await prepararPrevia(lancamentos, arquivo.name))) {
       s.notify('Nenhum lançamento encontrado no PDF. Verifique se é o extrato conta corrente.', 'error')
     }
   } catch (error) {

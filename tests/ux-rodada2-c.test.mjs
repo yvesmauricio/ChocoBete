@@ -63,7 +63,7 @@ test('prévia de conta pessoal avisa que desconhecido vai para A classificar', (
 test('nenhum importador grava direto: ler o arquivo só prepara a prévia', () => {
   for (const fonte of importadores) {
     assert.doesNotMatch(fonte, /importarLancamentosFinanceiros/)
-    assert.match(fonte, /prepararPrevia\(lancamentos, arquivo\.name\)/)
+    assert.match(fonte, /await prepararPrevia\(lancamentos, arquivo\.name\)/)
     assert.match(fonte, /@confirmar-previa="confirmarPrevia"/)
     assert.match(fonte, /@cancelar-previa="cancelarPrevia"/)
     assert.match(fonte, /@classificar-agora="\$emit\('classificar-agora'\)"/)
@@ -72,14 +72,14 @@ test('nenhum importador grava direto: ler o arquivo só prepara a prévia', () =
 })
 
 test('composable só grava ao confirmar; cancelar não grava nada', () => {
-  const preparar = trecho(composable, 'function prepararPrevia', 'function cancelarPrevia')
+  const preparar = trecho(composable, 'async function prepararPrevia', 'function cancelarPrevia')
   assert.doesNotMatch(preparar, /importarLancamentosFinanceiros/)
   const cancelar = trecho(composable, 'function cancelarPrevia', 'async function confirmarPrevia')
   assert.doesNotMatch(cancelar, /importarLancamentosFinanceiros/)
   assert.match(cancelar, /nada foi gravado/)
   const confirmar = trecho(composable, 'async function confirmarPrevia')
   // os lançamentos vão intactos para a importação existente (classificação igual)
-  assert.match(confirmar, /s\.importarLancamentosFinanceiros\(lancamentosPendentes\)/)
+  assert.match(confirmar, /s\.importarLancamentosFinanceiros\(lancamentosPendentes, \{ excecoesDuplicados \}\)/)
 })
 
 test('ImportadorBase mostra a prévia completa e trava conta/arquivo nela', () => {
@@ -87,7 +87,7 @@ test('ImportadorBase mostra a prévia completa e trava conta/arquivo nela', () =
     'Lançamentos no arquivo', '>Período<', 'Total de entradas', 'Total de saídas', 'previa.avisoNatureza']) {
     assert.ok(base.includes(rotulo), `prévia sem: ${rotulo}`)
   }
-  assert.match(base, /@click="\$emit\('confirmar-previa'\)"/)
+  assert.match(base, /@click="\$emit\('confirmar-previa', \[\.\.\.excecoesSelecionadas\]\)"/)
   assert.match(base, /@click="\$emit\('cancelar-previa'\)"/)
   assert.match(base, /:disabled="loading \|\| !!previa"/)
   assert.match(base, /:disabled="loading \|\| !contaId \|\| !!previa"/)
@@ -102,9 +102,9 @@ test('após importar há CTA Classificar agora (e o desfazer saiu do cartão)', 
 })
 
 test('desfazer importação é persistente na aba, fora dos importadores', () => {
-  const banner = trecho(financeiro, 'v-if="s.ultimaImportacao', 'Extratos guardados')
+  const banner = trecho(financeiro, 'v-if="s.ultimaImportacao', 'Excluir extratos importados')
   assert.match(banner, /v-if="s\.ultimaImportacao\?\.ids\?\.length"/)
-  assert.match(banner, />Desfazer</)
+  assert.match(banner, />Desfazer importação</)
   assert.match(banner, /@click="desfazerUltimaImportacao"/)
   const handler = trecho(financeiro, 'async function desfazerUltimaImportacao', 'function abrirAClassificar')
   assert.match(handler, /confirmar\.ask\(/)

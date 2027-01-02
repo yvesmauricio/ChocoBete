@@ -1,6 +1,5 @@
 <template>
   <ImportadorBase
-    bankKey="bb"
     bankLabel="Banco do Brasil"
     :contas="contasBb"
     v-model:contaId="contaSelecionadaId"
@@ -100,7 +99,7 @@ async function onFileChange(event) {
 
     const lancamentos = extrairLancamentos(linhas, colunas)
     // Prévia resumida primeiro: só grava quando confirmar (confirmarPrevia).
-    if (!prepararPrevia(lancamentos, arquivo.name)) {
+    if (!(await prepararPrevia(lancamentos, arquivo.name))) {
       s.notify('Nenhum lancamento valido foi encontrado nesse arquivo.', 'warning')
     }
   } catch (error) {

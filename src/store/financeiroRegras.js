@@ -596,30 +596,50 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
   }
 
   // Observação: usamos SEMPRE a descrição ORIGINAL do banco (descricao_original)
-  // para gerar as assinaturas de duplicidade, nunca a descrição já padronizada
+  // para gerar a assinatura de duplicidade, nunca a descrição já padronizada
   // pelo usuário. Assim, renomear um lançamento não faz o app deixar de
   // reconhecer a mesma transação em importações futuras.
-  function getAssinaturasDuplicidadeFinanceiro({ data, valor, tipo, descricao, descricao_original, banco }) {
-    const valorNormalizado = Number(valor || 0).toFixed(2)
-    const dataNormalizada = String(data || '').slice(0, 10)
-    const bancoNormalizado = normalizarTextoFinanceiro(banco || 'pagbank')
-    const tipoNormalizado = normalizarTextoDuplicidadeFinanceiro(tipo)
-    const descricaoNormalizada = normalizarTextoDuplicidadeFinanceiro(descricao_original || descricao)
-
+  function getAssinaturaDuplicidadeFinanceiro({ data, valor, descricao, descricao_original }) {
     return [
-      [dataNormalizada, valorNormalizado, tipoNormalizado, descricaoNormalizada].join('|'),
-      [bancoNormalizado, dataNormalizada, valorNormalizado, descricaoNormalizada].join('|'),
-      [dataNormalizada, valorNormalizado, descricaoNormalizada].join('|')
-    ]
-  }
-
-  function getHashDuplicidadeFinanceiro({ data, valor, tipo, descricao, descricao_original, banco }) {
-    const base = [
-      normalizarTextoFinanceiro(banco || 'pagbank'),
       String(data || '').slice(0, 10),
       Number(valor || 0).toFixed(2),
       normalizarTextoDuplicidadeFinanceiro(descricao_original || descricao)
     ].join('|')
+  }
+
+  function getEscopoDuplicidadeFinanceiro(item = {}) {
+    return {
+      banco: normalizarTextoFinanceiro(item.banco || ''),
+      contaId: String(item.conta_id || '').trim()
+    }
+  }
+
+  // Repetido de verdade é o mesmo lançamento no MESMO banco e na MESMA
+  // conta. Registro antigo sem banco ou sem conta não tem escopo confiável:
+  // continua sendo comparado com todos, para não duplicar histórico legado.
+  // Se o candidato vier sem conta (fora do fluxo normal da tela), o banco
+  // conhecido ainda limita a comparação e a prévia deixa marcar exceção.
+  function mesmoEscopoDuplicidadeFinanceiro(candidato, existente) {
+    const c = getEscopoDuplicidadeFinanceiro(candidato)
+    const e = getEscopoDuplicidadeFinanceiro(existente)
+    if (!e.banco || !e.contaId) return true
+    if (c.banco && c.contaId) return c.banco === e.banco && c.contaId === e.contaId
+    if (c.contaId) return c.contaId === e.contaId
+    if (c.banco) return c.banco === e.banco
+    return true
+  }
+
+  function getHashDuplicidadeFinanceiro({ data, valor, descricao, descricao_original, banco, conta_id }) {
+    const partes = [normalizarTextoFinanceiro(banco || 'pagbank')]
+    // A conta entra no hash novo: o mesmo Pix em outra conta do mesmo banco
+    // é outro lançamento e não pode colidir no índice único do Dexie.
+    if (conta_id) partes.push(`conta:${String(conta_id).trim()}`)
+    partes.push(
+      String(data || '').slice(0, 10),
+      Number(valor || 0).toFixed(2),
+      normalizarTextoDuplicidadeFinanceiro(descricao_original || descricao)
+    )
+    const base = partes.join('|')
     let hash = 2166136261
     for (let i = 0; i < base.length; i++) {
       hash ^= base.charCodeAt(i)
@@ -629,50 +649,125 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
   }
 
   /**
-   * F1 — Planeja a importação sem descartar transação gêmea em silêncio.
+   * Planeja a importação sem esconder repetido.
    * `preparados`: lançamentos normalizados do arquivo (na ordem do extrato).
    * `existentes`: lançamentos já gravados.
-   * Devolve { novos, gemeas, duplicados }:
-   *  - novos: primeira ocorrência de cada assinatura que ainda não existe;
-   *  - gemeas: 2ª+ ocorrência da MESMA assinatura dentro do arquivo (pode
-   *    ser Pix gêmeo legítimo) — quem chama pergunta antes de importar;
-   *    ganham hash próprio (`#2`, `#3`…, campo aditivo `ocorrencia_gemea`)
-   *    para o índice único e o merge enxergarem lançamentos separados, e
-   *    reimportar o mesmo arquivo reconhece a gêmea já importada;
-   *  - duplicados: já existiam (inclui gêmea já importada antes).
+   * `opcoes.excecoes`: índices (ou chaves em texto) dos repetidos que a
+   * pessoa marcou na prévia para importar mesmo assim.
+   *
+   * A assinatura é data + valor + descrição original. Ela só vira
+   * "já no sistema" no mesmo banco + mesma conta; registro antigo sem
+   * banco/conta é curinga. Repetição além da quantidade já gravada vira
+   * "repetido neste arquivo" (possível Pix gêmeo). Nada repetido entra
+   * sem marcação: `paraImportar` = novos + exceções marcadas, na ordem
+   * do arquivo, sempre com hash único para o índice do Dexie.
    */
-  function planejarImportacaoFinanceiro(preparados = [], existentes = []) {
-    const assinaturasExistentes = new Set()
-    const hashesExistentes = new Set()
+  function planejarImportacaoFinanceiro(preparados = [], existentes = [], opcoes = {}) {
+    const excecoes = new Set((opcoes.excecoes || []).map(String))
+    const existentesPorAssinatura = new Map()
+    const hashesUsados = new Set()
     for (const item of existentes) {
-      getAssinaturasDuplicidadeFinanceiro(item).forEach(a => assinaturasExistentes.add(a))
-      if (item.hash_duplicidade) hashesExistentes.add(item.hash_duplicidade)
+      const assinatura = getAssinaturaDuplicidadeFinanceiro(item)
+      if (!existentesPorAssinatura.has(assinatura)) existentesPorAssinatura.set(assinatura, [])
+      existentesPorAssinatura.get(assinatura).push(item)
+      if (item.hash_duplicidade) hashesUsados.add(item.hash_duplicidade)
     }
+
+    function reservarHash(item, sufixo) {
+      const base = item.hash_duplicidade || getHashDuplicidadeFinanceiro(item)
+      let hash = base
+      if (hashesUsados.has(hash)) {
+        hash = `${base}#${sufixo}`
+        let n = 2
+        while (hashesUsados.has(hash)) hash = `${base}#${sufixo}-${n++}`
+      }
+      hashesUsados.add(hash)
+      return hash
+    }
+
     const ocorrenciasNoArquivo = new Map()
     const novos = []
     const gemeas = []
+    const repetidos = []
+    const excecoesImportadas = []
+    const paraImportar = []
     let duplicados = 0
-    for (const item of preparados) {
-      const assinaturas = getAssinaturasDuplicidadeFinanceiro(item)
-      const grupo = assinaturas[2] // data|valor|descrição
+
+    preparados.forEach((item, indice) => {
+      const assinatura = getAssinaturaDuplicidadeFinanceiro(item)
+      const escopo = getEscopoDuplicidadeFinanceiro(item)
+      const grupo = [escopo.banco, escopo.contaId, assinatura].join('|')
       const ocorrencia = (ocorrenciasNoArquivo.get(grupo) || 0) + 1
       ocorrenciasNoArquivo.set(grupo, ocorrencia)
-      if (ocorrencia > 1) {
-        const hashGemea = `${item.hash_duplicidade}#${ocorrencia}`
-        if (hashesExistentes.has(hashGemea)) { duplicados++; continue }
-        gemeas.push({ ...item, hash_duplicidade: hashGemea, ocorrencia_gemea: ocorrencia })
-        continue
+      const correspondentes = (existentesPorAssinatura.get(assinatura) || [])
+        .filter(existente => mesmoEscopoDuplicidadeFinanceiro(item, existente))
+
+      let tipo = null
+      if (ocorrencia <= correspondentes.length) tipo = 'sistema'
+      else if (ocorrencia > 1) tipo = 'arquivo'
+
+      if (!tipo) {
+        const novo = {
+          ...item,
+          hash_duplicidade: reservarHash(item, escopo.contaId ? `conta-${escopo.contaId}` : `arquivo-${indice + 1}`)
+        }
+        novos.push(novo)
+        paraImportar.push(novo)
+        return
       }
-      if (assinaturas.some(a => assinaturasExistentes.has(a)) ||
-          (item.hash_duplicidade && hashesExistentes.has(item.hash_duplicidade))) {
-        duplicados++
-        continue
+
+      const existente = tipo === 'sistema'
+        ? (correspondentes[ocorrencia - 1] || correspondentes[0] || null)
+        : (correspondentes[0] || null)
+      const escopoExistente = existente ? getEscopoDuplicidadeFinanceiro(existente) : null
+      const selecionado = excecoes.has(String(indice))
+      const detalhe = {
+        chave: String(indice),
+        indice,
+        tipo,
+        item,
+        existente,
+        ocorrencia,
+        selecionado,
+        legado: !!existente && (!escopoExistente.banco || !escopoExistente.contaId)
       }
-      assinaturas.forEach(a => assinaturasExistentes.add(a))
-      if (item.hash_duplicidade) hashesExistentes.add(item.hash_duplicidade)
-      novos.push(item)
+      repetidos.push(detalhe)
+
+      if (tipo === 'arquivo') {
+        gemeas.push({
+          ...item,
+          hash_duplicidade: selecionado
+            ? reservarHash(item, ocorrencia)
+            : `${item.hash_duplicidade || getHashDuplicidadeFinanceiro(item)}#${ocorrencia}`,
+          ocorrencia_gemea: ocorrencia
+        })
+      }
+      if (!selecionado) {
+        if (tipo === 'sistema') duplicados++
+        return
+      }
+      const excecao = {
+        ...item,
+        hash_duplicidade: tipo === 'arquivo'
+          ? gemeas[gemeas.length - 1].hash_duplicidade
+          : reservarHash(item, `excecao-${correspondentes.length + 1}`),
+        ...(tipo === 'arquivo' ? { ocorrencia_gemea: ocorrencia } : {}),
+        duplicado_excecao: true
+      }
+      excecoesImportadas.push(excecao)
+      paraImportar.push(excecao)
+    })
+
+    return {
+      novos,
+      gemeas,
+      duplicados,
+      repetidos,
+      jaNoSistema: repetidos.filter(r => r.tipo === 'sistema'),
+      repetidosArquivo: repetidos.filter(r => r.tipo === 'arquivo'),
+      excecoesImportadas,
+      paraImportar
     }
-    return { novos, gemeas, duplicados }
   }
 
   function normalizarLancamentoFinanceiro(dados = {}) {
@@ -688,9 +783,10 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
     const regraDescricao = regrasDescricaoFinanceiro.value[normalizar(descricao_original)]
     const descricao = regraDescricao || descricao_original
     const banco = conta?.banco || normalizar(dados.banco || 'pagbank')
+    const conta_id = conta?.id || dados.conta_id || ''
     const classificacao = classificarLancamentoFinanceiro({ tipo, descricao: descricao_original, valor, banco, conta, novo: true })
     const mes_ref = dados.mes_ref || getMesRef(data)
-    const hash_duplicidade = dados.hash_duplicidade || getHashDuplicidadeFinanceiro({ data, valor, tipo, descricao: descricao_original, banco })
+    const hash_duplicidade = dados.hash_duplicidade || getHashDuplicidadeFinanceiro({ data, valor, descricao: descricao_original, banco, conta_id })
 
     // banco_tipo: 'pj' = conta empresarial, 'pf' = conta física (migração)
     const banco_tipo = banco === 'pagbank' ? 'pj' : 'pf'
@@ -703,7 +799,7 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
       descricao_original,
       banco,
       banco_tipo,
-      conta_id: conta?.id || dados.conta_id || '',
+      conta_id,
       conta_nome: conta?.nome || dados.conta_nome || '',
       conta_titular: conta?.titular || dados.conta_titular || '',
       conta_natureza: conta?.natureza || dados.conta_natureza || '',
@@ -748,7 +844,6 @@ export function criarRegrasFinanceiras({ contasFinanceiras }) {
     isParTransferenciaInterna,
     reconciliarTransferenciasInternas,
     classificarLancamentoFinanceiro,
-    getAssinaturasDuplicidadeFinanceiro,
     getHashDuplicidadeFinanceiro,
     planejarImportacaoFinanceiro,
     normalizarLancamentoFinanceiro

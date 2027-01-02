@@ -501,16 +501,20 @@ teto, relatórios).
    do Itaú).
 4. Confira a **prévia** (conta, quantidade, período e totais) e só
    então confirme — cancelar não grava nada. Depois, use
-   **Classificar agora** se quiser classificar na hora. Lançamentos repetidos são ignorados
-   automaticamente, então importar o mesmo período duas vezes não
-   duplica.
+   **Classificar agora** se quiser classificar na hora. Repetido é só
+   o mesmo lançamento (data, valor e descrição) **no mesmo banco e na
+   mesma conta**; em outro banco ou outra conta, ele entra normal.
+   Registro antigo sem banco/conta é comparado com todos. Na prévia,
+   toque em **"N já no sistema"** para ver quais são: marque só o que
+   for outra transação igual (ex.: outro Pix igual no mesmo dia) para
+   importar junto; o que não for marcado fica de fora.
 5. Classifique o que ficar **a classificar** para os resumos ficarem
    certos. Pix recebido na conta da empresa entra direto como receita
    de cliente (transferência da sua própria conta, não); na conta
    pessoal, Pix que o app não reconhece fica a classificar.
 
 Extrato importado por engano pode ser excluído na própria aba, em
-**Extratos guardados** (recolhido no fim).
+**Excluir extratos importados** (recolhido no fim).
 
 Conta que você não usa mais não precisa ser excluída: em **Ajustes ›
 Financeiro › Contas financeiras**, toque em **arquivar**. Ela some do

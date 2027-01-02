@@ -3,9 +3,9 @@ import { useStore } from '../store.js'
 import { resumirPreviaImportacao } from '../modules/previaImportacao.js'
 
 // Fluxo comum dos três importadores de extrato (PagBank, Itaú, BB):
-// ler o arquivo → mostrar a prévia resumida → só gravar após confirmar
-// (auditoria UX rodada 2, item 14). A leitura/parse de cada banco continua
-// no componente dele; aqui ficam prévia, confirmação e resultado.
+// ler o arquivo → analisar repetidos → mostrar a prévia → só gravar após
+// confirmar. A leitura/parse de cada banco continua no componente dele;
+// aqui ficam prévia, exceções marcadas, confirmação e resultado.
 // Desfazer NÃO mora aqui: fica na aba Importar (TabFinanceiro), para não
 // sumir ao trocar de banco — o lote vive em s.ultimaImportacao.
 export function useImportacaoExtrato({ bancoLabel, contas, contaSelecionadaId }) {
@@ -16,13 +16,15 @@ export function useImportacaoExtrato({ bancoLabel, contas, contaSelecionadaId })
   const previa = ref(null)
   let lancamentosPendentes = []
 
-  // Guarda os lançamentos lidos e monta a prévia. Nada é gravado aqui.
-  function prepararPrevia(lancamentos, nomeArquivo) {
+  // Guarda os lançamentos lidos e monta a prévia com os repetidos
+  // detalhados (já no sistema / repetidos neste arquivo). Nada é gravado.
+  async function prepararPrevia(lancamentos, nomeArquivo) {
     arquivoNome.value = nomeArquivo || ''
     resultadoImportacao.value = null
     lancamentosPendentes = Array.isArray(lancamentos) ? lancamentos : []
     const conta = (contas.value || []).find(c => c.id === contaSelecionadaId.value) || null
-    previa.value = resumirPreviaImportacao(lancamentosPendentes, conta, bancoLabel)
+    const plano = await s.analisarImportacaoFinanceiros(lancamentosPendentes)
+    previa.value = resumirPreviaImportacao(lancamentosPendentes, conta, bancoLabel, plano)
     return previa.value.qtd > 0
   }
 
@@ -33,32 +35,26 @@ export function useImportacaoExtrato({ bancoLabel, contas, contaSelecionadaId })
     s.notify('Importação cancelada — nada foi gravado.', 'warning')
   }
 
-  async function confirmarPrevia() {
+  async function confirmarPrevia(excecoesDuplicados = []) {
     if (!previa.value || importando.value) return null
     importando.value = true
     try {
-      const resumo = await s.importarLancamentosFinanceiros(lancamentosPendentes)
+      const resumo = await s.importarLancamentosFinanceiros(lancamentosPendentes, { excecoesDuplicados })
       previa.value = null
       lancamentosPendentes = []
-      resultadoImportacao.value = resumo.cancelado ? null : resumo
-      if (resumo.cancelado) {
-        // Saída neutra no diálogo das gêmeas: nada deste extrato foi gravado.
-        s.notify('Importação cancelada — nada foi importado.', 'warning')
-        return resumo
-      }
+      resultadoImportacao.value = resumo
       if (!resumo.validos) {
         s.notify('Nenhum lançamento válido foi encontrado nesse arquivo.', 'warning')
         return resumo
       }
-      if (resumo.gemeasNaoImportadas) {
-        s.notify(`${resumo.gemeasNaoImportadas} possível(is) gêmea(s) ficou(aram) de fora, como você escolheu.`, 'warning')
-        if (resumo.importadosCount === 0) return resumo
-      }
       if (resumo.importadosCount === 0) {
-        s.notify('Os lançamentos desse extrato já estavam registrados.', 'warning')
+        s.notify('Nada novo para importar — os repetidos ficaram de fora.', 'warning')
         return resumo
       }
-      s.notify(`${bancoLabel}: ${resumo.importadosCount} lançamento(s) importado(s)!`)
+      const fora = (resumo.duplicados || 0) + (resumo.gemeasNaoImportadas || 0)
+      s.notify(fora
+        ? `${bancoLabel}: ${resumo.importadosCount} lançamento(s) importado(s); ${fora} repetido(s) ficou(aram) de fora.`
+        : `${bancoLabel}: ${resumo.importadosCount} lançamento(s) importado(s)!`)
       return resumo
     } catch (error) {
       console.error(error)

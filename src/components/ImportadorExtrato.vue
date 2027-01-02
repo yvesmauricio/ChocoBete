@@ -1,6 +1,5 @@
 <template>
   <ImportadorBase
-    bankKey="pagbank"
     bankLabel="PagBank"
     :contas="contasPagbank"
     v-model:contaId="contaSelecionadaId"
@@ -83,7 +82,7 @@ async function onFileChange(event) {
       conta_id: contaSelecionadaId.value
     }))
     // Prévia resumida primeiro: só grava quando confirmar (confirmarPrevia).
-    if (!prepararPrevia(lancamentos, arquivo.name)) {
+    if (!(await prepararPrevia(lancamentos, arquivo.name))) {
       s.notify('Nenhum lancamento valido foi encontrado nesse arquivo.', 'warning')
     }
   } catch (error) {

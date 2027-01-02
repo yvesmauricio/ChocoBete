@@ -1,8 +1,9 @@
 // Rodada 1 UX (auditoria 2026-12-31), itens 5-6:
 // 5) Diálogos de escolha com saída neutra: tocar fora / voltar / "Agora não"
 //    não grava nenhuma das opções (cancelar pedido com valor recebido,
-//    Etiquetas folha nova, etiquetas da produção, gêmeas da importação e
-//    conflito de sincronização).
+//    Etiquetas folha nova, etiquetas da produção e conflito de
+//    sincronização). Repetido de importação não usa diálogo: é decisão
+//    item a item na prévia.
 // 6) Confirmação nomeando a ação em: limpar lote da Cozinha (+ descartar
 //    correção), desligar categoria do cardápio (+ desmarcar tudo no Hoje),
 //    preço em massa, menor preço, limpar recebido e tirar do fiado —
@@ -21,9 +22,8 @@ const etiquetasProducao = ler('src/composables/useEtiquetasProducao.js')
 const cozinha = ler('src/views/TabCozinha.vue')
 const pagamento = ler('src/components/pedidos/PagamentoPedido.vue')
 const store = ler('src/store.js')
-// Rodada 2: o aviso das gêmeas saiu dos 3 importadores para o composable
-// compartilhado useImportacaoExtrato (prévia antes de gravar).
-const importadores = [ler('src/composables/useImportacaoExtrato.js')]
+const composableImportacao = ler('src/composables/useImportacaoExtrato.js')
+const importadorBase = ler('src/components/ImportadorBase.vue')
 
 function trecho(fonte, inicio, fim) {
   const i = fonte.indexOf(inicio)
@@ -80,15 +80,13 @@ test('etiquetas da produção: neutro não imprime', () => {
   assert.match(fn, /if \(escolhaFolha !== true\) startPos = 0/)
 })
 
-test('gêmeas: neutro cancela a importação inteira e os importadores avisam', () => {
-  const fn = trecho(store, 'const escolhaGemeas = await confirmarAcao.ask(', 'let idsNovos = []')
-  assert.match(fn, /alternativaLabel: 'Só uma de cada', cancelLabel: 'Agora não'/)
-  assert.match(fn, /if \(!escolhaGemeas\) \{[\s\S]*?cancelado: true,[\s\S]*?importadosCount: 0,/)
-  assert.match(fn, /if \(escolhaGemeas === true\) \{/)
-  for (const imp of importadores) {
-    assert.match(imp, /resultadoImportacao\.value = resumo\.cancelado \? null : resumo/)
-    assert.match(imp, /if \(resumo\.cancelado\) \{[\s\S]*?s\.notify\('Importação cancelada — nada foi importado\.', 'warning'\)\s+return/)
-  }
+test('repetidos da importação: decisão item a item na prévia, sem diálogo', () => {
+  assert.doesNotMatch(store, /escolhaGemeas|Possíveis transações gêmeas/)
+  assert.match(store, /excecoes: excecoesDuplicados/)
+  assert.match(importadorBase, /já no sistema/)
+  assert.match(importadorBase, /type="checkbox"/)
+  assert.match(composableImportacao, /excecoesDuplicados/)
+  assert.doesNotMatch(composableImportacao, /resumo\.cancelado/)
 })
 
 test('etapa 4: sem diálogo de conflito do Drive; conflito é do servidor', () => {

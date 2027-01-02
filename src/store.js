@@ -1244,10 +1244,22 @@ async function registrarProducaoFantasma(dados) {
     return true
   }
 
-  async function importarLancamentosFinanceiros(lancamentos = []) {
-    const preparados = lancamentos
+  function prepararLancamentosImportacao(lancamentos = []) {
+    return lancamentos
       .map(normalizarLancamentoFinanceiro)
       .filter(item => item.data && item.descricao && Number.isFinite(item.valor) && item.tipo)
+  }
+
+  // Prévia: mesmo plano da confirmação, sem gravar. A tela lista os
+  // repetidos e a pessoa marca só a exceção que é outra transação igual.
+  async function analisarImportacaoFinanceiros(lancamentos = []) {
+    const preparados = prepararLancamentosImportacao(lancamentos)
+    const existentes = await db.financeiro.toArray()
+    return planejarImportacaoFinanceiro(preparados, existentes)
+  }
+
+  async function importarLancamentosFinanceiros(lancamentos = [], { excecoesDuplicados = [] } = {}) {
+    const preparados = prepararLancamentosImportacao(lancamentos)
 
     if (!preparados.length) {
       return {
@@ -1258,47 +1270,18 @@ async function registrarProducaoFantasma(dados) {
         gemeas: 0,
         gemeasImportadas: 0,
         gemeasNaoImportadas: 0,
+        excecoesImportadas: 0,
         totalImportado: 0
       }
     }
 
     const existentes = await db.financeiro.toArray()
-    // F1: repetição dentro do próprio extrato pode ser transação gêmea
-    // legítima (dois Pix iguais da mesma cliente no mesmo dia). Não descarta
-    // em silêncio: conta no resumo e pergunta antes de importar as extras.
-    const plano = planejarImportacaoFinanceiro(preparados, existentes)
-    let gemeasImportadas = 0
-    let gemeasNaoImportadas = 0
-    let novos = plano.novos
-    if (plano.gemeas.length) {
-      const exemplos = plano.gemeas.slice(0, 3)
-        .map(g => `• ${g.data.split('-').reverse().join('/')} — ${g.descricao} (${Number(g.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })})`)
-        .join('\n')
-      const escolhaGemeas = await confirmarAcao.ask(
-        `Este extrato tem ${plano.gemeas.length} lançamento(s) repetido(s) (mesma data, valor e descrição de outro do arquivo):\n\n${exemplos}${plano.gemeas.length > 3 ? '\n…' : ''}\n\nPodem ser transações gêmeas de verdade (ex.: dois Pix iguais no mesmo dia) ou repetição do arquivo. Importar também as repetidas, como lançamentos separados?`,
-        { title: 'Possíveis transações gêmeas', confirmLabel: 'Importar também', alternativaLabel: 'Só uma de cada', cancelLabel: 'Agora não', type: 'warning', icon: 'fas fa-clone' }
-      )
-      if (!escolhaGemeas) {
-        // Saída neutra: nada deste extrato é importado agora.
-        return {
-          cancelado: true,
-          recebidos: lancamentos.length,
-          validos: preparados.length,
-          importadosCount: 0,
-          duplicados: plano.duplicados,
-          gemeas: plano.gemeas.length,
-          gemeasImportadas: 0,
-          gemeasNaoImportadas: 0,
-          totalImportado: 0
-        }
-      }
-      if (escolhaGemeas === true) {
-        novos = [...novos, ...plano.gemeas]
-        gemeasImportadas = plano.gemeas.length
-      } else {
-        gemeasNaoImportadas = plano.gemeas.length
-      }
-    }
+    // Replaneja na confirmação (o banco pode ter mudado desde a prévia):
+    // repetido não marcado continua fora; marcado entra como exceção.
+    const plano = planejarImportacaoFinanceiro(preparados, existentes, { excecoes: excecoesDuplicados })
+    const gemeasImportadas = plano.repetidosArquivo.filter(r => r.selecionado).length
+    const gemeasNaoImportadas = plano.repetidosArquivo.length - gemeasImportadas
+    const novos = plano.paraImportar
 
     let idsNovos = []
     if (novos.length) {
@@ -1341,6 +1324,7 @@ async function registrarProducaoFantasma(dados) {
       gemeas: plano.gemeas.length,
       gemeasImportadas,
       gemeasNaoImportadas,
+      excecoesImportadas: plano.excecoesImportadas.length,
       totalImportado: novos.reduce((acc, item) => acc + Number(item.valor || 0), 0),
       receitasImportadas: novos
         .filter(item => item.natureza === 'entrada')
@@ -2633,7 +2617,7 @@ async function registrarProducaoFantasma(dados) {
     producaoBusca,
     getPrecoUnitarioInsumo, getProductionIngredients,
     getCustoProducaoReceita, getCustoMaoDeObra, expandirIngredientes,
-    carregarFinanceiro, importarLancamentosFinanceiros,
+    carregarFinanceiro, analisarImportacaoFinanceiros, importarLancamentosFinanceiros,
     ultimaImportacao, desfazerUltimaImportacao,
     atualizarLancamentoFinanceiro, atualizarLancamentosEmLote,
     limparFinanceiroPorBanco, reclassificarTodosFinanceiro,

@@ -92,21 +92,23 @@ test('Ajustes: ativa arquiva, arquivada fica recolhida e restaura', () => {
   assert.doesNotMatch(ativas, /removerConta/)
 })
 
-test('Importar: fluxo único com passos, chips de banco e situação só do selecionado', () => {
+test('Importar: visual da referência, seletor segmentado e situação do selecionado', () => {
   const aba = financeiro.slice(financeiro.indexOf('ABA: IMPORTAR'), financeiro.indexOf("abaAtiva === 'lancamentos'"))
-  assert.match(aba, /<li><span>1<\/span> Conta<\/li>/)
-  assert.match(aba, /<li><span>2<\/span> Arquivo<\/li>/)
-  assert.match(aba, /<li><span>3<\/span> Conferir<\/li>/)
+  assert.match(aba, /<h3 class="im-titulo">Importar extrato<\/h3>/)
   assert.match(aba, /class="im-card im-fluxo"/)
   assert.match(aba, /v-if="situacaoBancos\.length > 1" class="im-bancos"/)
-  assert.match(aba, /class="im-banco-chip"/)
+  assert.match(aba, /class="im-banco-btn"/)
+  assert.match(aba, /class="im-banco-ponto"/)
+  assert.match(aba, /Atualizado até/)
   assert.match(aba, /situacaoBancoSelecionado/)
+  assert.match(aba, /Conta que não usa mais pode ser arquivada/)
   assert.match(aba, /@click="gerenciarContas">Gerenciar contas</)
-  // sem os cartões antigos empilhados
-  assert.doesNotMatch(aba, /ib-banco|Escolha o banco|Situação do extrato|im-passo-cab/)
-  // pendências compactas e extratos recolhidos continuam na aba
+  // sem passos/subtítulo nem cartões antigos empilhados
+  assert.doesNotMatch(aba, /im-passos|im-sub|im-banco-chip|ib-banco|Escolha o banco|Situação do extrato|im-passo-cab/)
+  // ações secundárias e excluir recolhido continuam na aba
+  assert.match(aba, /lançamentos sem categoria|lançamento sem categoria/)
   assert.match(aba, /class="im-pendencia"/)
-  assert.match(aba, /Extratos guardados/)
+  assert.match(aba, /Excluir extratos importados/)
   // vazio distingue conta arquivada de nenhuma conta
   assert.match(aba, /Nenhuma conta ativa para importar/)
   assert.match(aba, /temContasArquivadas/)
@@ -116,8 +118,11 @@ test('ImportadorBase: conta única aparece sem select; escolha só com mais de u
   assert.match(base, /v-if="contas\?\.length === 1" class="conta-unica"/)
   assert.match(base, /v-else class="fg"/)
   assert.match(base, /Conta de destino/)
-  // sem cartão dentro de cartão no envio
-  assert.doesNotMatch(base, /<section class="sheet-card">\s*<div class="sheet-body">\s*<!-- Conta única/)
+  // upload vertical da referência e sem cartão dentro de cartão
+  assert.match(base, /class="upload-card"/)
+  assert.match(base, /flex-direction: column; align-items: center/)
+  assert.match(base, /Você confere antes de gravar\. Repetido só entra se você marcar\./)
+  assert.doesNotMatch(base, /sheet-card|sheet-body|upload-chevron/)
 })
 
 test('filtro de banco das Movimentações mantém banco arquivado com histórico', () => {

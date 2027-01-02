@@ -100,7 +100,9 @@ precisa ser atualizado na mesma entrega.
   conta própria continua interna, nunca receita. Na conta **pessoal**,
   Pix novo sem correspondência vai para **"A classificar"** (não vira
   receita sozinho). Histórico já importado não é reclassificado a cada
-  abertura; transações gêmeas pedem confirmação em vez de sumir; lucro
+  abertura; repetido de extrato é só no mesmo banco + mesma conta
+  (legado sem banco/conta compara com todos), aparece na prévia em
+  "N já no sistema" e só entra se marcado como exceção; lucro
   médio inclui meses ruins. "Salvar no Drive" passa
   pelo sync normal (confere/mescla o outro aparelho).
 

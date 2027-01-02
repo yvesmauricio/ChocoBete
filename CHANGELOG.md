@@ -6,6 +6,18 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Importar no visual novo, repetido sob seu controle.** A aba
+  **Financeiro › Importar** ganhou o cartão da referência: banco ativo
+  em seletor segmentado com ponto colorido, situação resumida
+  ("Atualizado até…", selo **Em dia**) e upload grande e centrado —
+  conta arquivada continua fora do seletor, com **Gerenciar contas**
+  no cartão. E repetido agora é só repetido **no mesmo banco e na
+  mesma conta** (mesma data, valor e descrição): o mesmo Pix em outro
+  banco ou outra conta entra normal. Registro antigo sem banco/conta
+  continua comparado com todos. Na prévia, **"N já no sistema"** abre
+  a lista dos repetidos; marque só o que for outra transação igual
+  para importar junto — o não marcado fica de fora.
+
 - **Conta arquivada + Importar mais leve.** Conta que você não usa mais
   (ex.: Itaú) pode ser **arquivada** em Ajustes › Financeiro › Contas:
   ela some do importar e das escolhas do dia a dia, mas o histórico e
