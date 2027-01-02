@@ -108,7 +108,7 @@ h1,h2,.tab-title{text-wrap:balance}
 p,.hint{text-wrap:pretty}
 .btn{max-width:100%;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;text-align:center}
 .badge{max-width:100%;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none}
-.row-right{white-space:nowrap}
+.row-right{white-space:normal}
 .fg,.grid-2>*{min-width:0}
 
 /* ── Tab raiz (layout de coluna) ── */
@@ -119,10 +119,10 @@ p,.hint{text-wrap:pretty}
 /* ── Linhas do relatório mensal ── */
 .lc-row { display: flex; flex-direction: column; gap: 3px; padding: 9px 0; border-bottom: 1px dashed var(--border); }
 .lc-row:last-of-type { border-bottom: none; }
-.lc-col-top  { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.lc-col-desc { color: var(--text); overflow-wrap: break-word; line-height: 1.35; font-size: var(--fs-sm); }
+.lc-col-top  { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
+.lc-col-desc { flex: 1 1 140px; min-width: 0; color: var(--text); overflow-wrap: break-word; line-height: 1.35; font-size: var(--fs-sm); }
 .lc-col-data { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
-.lc-col-val  { font-family: var(--mono); font-size: var(--fs-md); font-weight: 700; flex-shrink: 0; }
+.lc-col-val  { font-family: var(--mono); font-size: var(--fs-md); font-weight: 700; flex: 0 1 auto; margin-left: auto; white-space: nowrap; }
 .entrada-row { border-left: 3px solid var(--green); padding-left: 8px; }
 .saida-row   { border-left: 3px solid var(--red);   padding-left: 8px; }
 .pessoal-row { border-left: 3px solid var(--purple); padding-left: 8px; }
@@ -214,13 +214,16 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .modal-inner>*:first-child{padding-top:16px}
 
 /* ── List rows ── */
-.list-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--surface);transition:background var(--t);min-height:64px;position:relative}
+/* Selo/valor à direita nunca espreme o nome: a coluna de texto tem
+   largura mínima garantida (flex-basis) e a direita desce de linha
+   quando não cabe ao lado em 360px. */
+.list-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--surface);transition:background var(--t);min-height:64px;position:relative}
 .list-row:active{background:var(--gold-bg)}
 .list-row:last-child{border-bottom:none}
-.row-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.row-info{flex:1 1 140px;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .row-name{font-size:var(--fs-lg);font-weight:700;color:var(--text);line-height:1.25;white-space:normal;overflow-wrap:break-word}
 .row-sub{font-size:var(--fs-sm);color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center;white-space:normal;overflow-wrap:break-word;margin-top:2px}
-.row-right{text-align:right;flex-shrink:0}
+.row-right{text-align:right;flex:0 1 auto;margin-left:auto;max-width:100%}
 .row-chevron{color:var(--border2);font-size: var(--fs-sm);flex-shrink:0;margin-left:4px}
 
 /* ── Color utils ── */
@@ -673,7 +676,7 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .picker-list { display: flex; flex-direction: column; gap: 4px; }
 .picker-grupo-label { font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); padding: 12px 4px 6px; }
 .picker-row {
-  display: flex; align-items: center; gap: 10px; padding: 13px 12px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 13px 12px;
   border-radius: var(--r-sm); border: 1.5px solid var(--border);
   background: var(--surface); cursor: pointer; min-height: 56px; transition: background var(--t);
 }
@@ -688,7 +691,7 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
   display: flex; align-items: center; justify-content: center; font-size: var(--fs-md); flex-shrink: 0;
 }
 .picker-tipo-badge { font-size: var(--fs-3xl); flex-shrink: 0 }
-.picker-row-info  { flex: 1; min-width: 0 }
+.picker-row-info  { flex: 1 1 140px; min-width: 0 }
 .picker-row-nome  { font-size: var(--fs-md); font-weight: 700; color: var(--text); line-height: 1.25; white-space: normal; overflow-wrap: break-word; }
 .picker-row-sub   { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px }
 .picker-vazio     { text-align: center; color: var(--muted); font-size: var(--fs-md); padding: 28px 0 }

@@ -44,8 +44,9 @@ const variantClass = computed(() => ({
 <style scoped>
 .finance-list-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   padding: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -73,7 +74,7 @@ const variantClass = computed(() => ({
 }
 
 .finance-row-main {
-  flex: 1;
+  flex: 1 1 140px;
   min-width: 0;
 }
 
@@ -100,6 +101,8 @@ const variantClass = computed(() => ({
 
 .finance-row-right {
   text-align: right;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  margin-left: auto;
+  max-width: 100%;
 }
 </style>

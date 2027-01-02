@@ -536,21 +536,22 @@ const fechar = () => emit('close')
 .km-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .km-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .km-res { background: var(--gold-bg); border-radius: var(--r-sm); padding: 12px 14px; font-size: var(--fs-md); display: flex; flex-direction: column; gap: 4px; }
-.km-res-linha { display: flex; justify-content: space-between; gap: 8px; }
+.km-res-linha { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
+.km-res-linha > span:first-child { flex: 1 1 140px; min-width: 0; }
 .km-res-quebra { color: var(--muted); font-size: var(--fs-sm); text-align: right; margin-top: -2px; }
 .km-kit { overflow: clip; }
-.km-cab { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border: 0; background: none; color: inherit; text-align: left; }
-.km-cab-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.km-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; min-height: 64px; padding: 12px 16px; border: 0; background: none; color: inherit; text-align: left; }
+.km-cab-txt { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .km-cab-txt small, .km-sabor small { color: var(--muted); font-size: var(--fs-sm); }
 .km-cab > i { flex-shrink: 0; color: var(--muted); font-size: var(--fs-sm); }
 .km-cab-txt strong { overflow-wrap: break-word; line-height: 1.25; }
-.km-cab-dir { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.km-cab-dir { flex: 0 1 auto; margin-left: auto; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 .km-montagem { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--cream); font-size: var(--fs-sm); color: var(--muted); }
 .km-montagem b { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .km-preco { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
 .km-preco small { font-size: var(--fs-2xs); color: var(--muted); }
 .km-preco b { font-size: var(--fs-xl); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.km-badge { padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; background: var(--gold-bg); color: var(--muted); }
+.km-badge { max-width: 100%; padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-xs); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; background: var(--gold-bg); color: var(--muted); }
 .km-badge--verde { background: var(--green-bg); color: var(--green); }
 .km-badge--amarelo { background: var(--orange-bg); color: var(--orange); }
 .km-badge--vermelho { background: var(--red-bg); color: var(--red); }

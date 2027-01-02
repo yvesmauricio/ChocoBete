@@ -70,8 +70,8 @@ async function enviar() {
 .lk { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
 .lk-topo { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .lk-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xl); }
-.lk-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.lk-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lk-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lk-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .lk-url { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); line-height: 1.4; }
 .lk-btn--largo { width: 100%; }

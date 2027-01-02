@@ -558,9 +558,10 @@ function abrirIA(ai) {
   font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--brown-dark);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
 }
 
 .rank-bar-bg-int {

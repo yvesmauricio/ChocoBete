@@ -1726,14 +1726,14 @@ function linkWhatsAppCliente(pedido) {
 .pd-prazo.atraso { background: var(--red-bg); color: var(--red); }
 .pd-bloco { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; font-size: var(--fs-md); color: var(--text); }
 .pd-bloco small { font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
-.pd-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+.pd-item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
 .pd-item:last-child { border-bottom: 0; padding-bottom: 2px; }
 .pd-item-qtd { min-width: 30px; font-family: var(--mono); font-size: var(--fs-md); font-weight: 800; color: var(--brown); }
-.pd-item-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: var(--fs-lg); font-weight: 800; color: var(--text); }
+.pd-item-nome { flex: 1 1 140px; min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: none; display: flex; flex-direction: column; gap: 1px; font-size: var(--fs-lg); font-weight: 800; color: var(--text); }
 .pd-item-nome small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .pd-item-subitens { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0 10px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .pd-item-subitens b { margin-right: 4px; }
-.pd-item-val { font-family: var(--mono); font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); white-space: nowrap; }
+.pd-item-val { flex: 0 1 auto; margin-left: auto; font-family: var(--mono); font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); white-space: nowrap; }
 .pd-obs { font-size: var(--fs-md); line-height: 1.45; color: var(--text); white-space: pre-wrap; overflow-wrap: break-word; }
 .pd-editor-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pd-editor-campos label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
@@ -1754,13 +1754,13 @@ function linkWhatsAppCliente(pedido) {
 .pd-rodape .pd-rodape-btn--mais i { font-size: var(--fs-xl); }
 .pd-acoes-linha { display: flex; gap: 8px; }
 .pd-prod-cab { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--brown-mid); }
-.pd-prod-cab em { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.pd-prod-cab em { margin-left: auto; min-width: 0; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; text-align: right; font-style: normal; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .pd-prod-seta { flex: 0 0 auto; font-size: var(--fs-sm); color: var(--muted); }
 .pd-prod-corpo { margin-top: 10px; }
 .pd-prod-nota { margin: 0 0 4px; font-size: var(--fs-sm); }
 .pd-prod-acoes { display: flex; gap: 8px; margin-top: 12px; }
 .pd-prod-linha { flex-wrap: wrap; align-items: center; }
-.pd-prod-linha > span:first-child { flex: 1; min-width: 0; color: var(--text); }
+.pd-prod-linha > span:first-child { flex: 1 1 140px; min-width: 0; color: var(--text); overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .pd-prod-linha small { display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 600; }
 .pd-falta { color: var(--red); }
 .pd-auto-btn { flex-basis: 100%; text-align: right; background: none; border: 0; padding: 2px 0 0; font-size: var(--fs-xs); font-weight: 700; color: var(--brown); text-decoration: underline; }

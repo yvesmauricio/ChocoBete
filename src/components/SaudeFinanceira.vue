@@ -273,11 +273,11 @@ function marcarFora(ym, fora) {
 .sf-hist-pill i { font-size: var(--fs-sm); }
 
 .sf-lista { display: flex; flex-direction: column; gap: 8px; }
-.sf-fixo { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
-.sf-fixo-info { flex: 1; min-width: 0; }
-.sf-fixo-nome { font-weight: 800; font-size: var(--fs-md); color: var(--brown-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sf-fixo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+.sf-fixo-info { flex: 1 1 140px; min-width: 0; }
+.sf-fixo-nome { font-weight: 800; font-size: var(--fs-md); color: var(--brown-dark); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .sf-fixo-sub { font-size: var(--fs-sm); color: var(--muted); }
-.sf-fixo-dir { text-align: right; display: flex; flex-direction: column; gap: 2px; }
+.sf-fixo-dir { flex: 0 1 auto; margin-left: auto; max-width: 100%; text-align: right; display: flex; flex-direction: column; gap: 2px; }
 .sf-fixo-dir b { font-family: var(--mono); font-size: var(--fs-md); color: var(--brown-dark); }
 .sf-fixo-dir span { font-size: var(--fs-sm); font-weight: 700; }
 .sf-total { margin-top: 8px; padding: 10px 12px; display: flex; justify-content: space-between; border-top: 1px dashed var(--border); font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); }

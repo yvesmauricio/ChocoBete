@@ -274,15 +274,15 @@ onBeforeUnmount(() => desconectarGerenciadorCopiasDrive())
 .gcd-btn { width: 100%; min-height: 48px; white-space: normal; line-height: 1.3; }
 .gcd-acoes-topo { display: flex; flex-direction: column; gap: 8px; }
 .gcd-item {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
   border: 1px solid var(--border); border-radius: var(--r-sm);
   padding: 10px 12px; background: var(--bg);
 }
-.gcd-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gcd-item-txt { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .gcd-item-txt strong {
   font-size: var(--fs-sm); font-weight: 800; color: var(--brown-dark);
   line-height: 1.35; overflow-wrap: break-word;
 }
 .gcd-item-txt span { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; line-height: 1.4; }
-.gcd-excluir { flex: 0 0 auto; width: 44px; height: 44px; }
+.gcd-excluir { flex: 0 0 auto; margin-left: auto; width: 44px; height: 44px; }
 </style>

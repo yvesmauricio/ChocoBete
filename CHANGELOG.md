@@ -6,6 +6,15 @@ só quando importa para operação). Toda entrega nova entra aqui, no topo.
 
 ## 2027-01-01
 
+- **Listas sem texto espremido.** Na Inteligência/Clientes, selo longo
+  ("Bom pagador · histórico curto") roubava a largura e o nome
+  quebrava no meio da palavra. Agora, no app inteiro, a coluna de
+  texto das listas tem largura mínima garantida e selo/valor
+  **desce de linha** quando não cabe ao lado em 360px — nome quebra
+  só entre palavras e nada corta com reticências (Caderneta,
+  consulta de vendas, pedidos, financeiro, kits e demais listas
+  irmãs no mesmo padrão).
+
 - **Notificação de fila sempre atual.** O cardápio já atualizava
   sozinho quando a internet voltava, mas **Dados e backup** podia
   seguir exibindo "1 operação na fila" com a fila já zerada: o cartão

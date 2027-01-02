@@ -38,18 +38,18 @@ const qtd = (r) => Number(props.qtds[r._textoSabor] || 0)
 <style scoped>
 .sl { display: flex; flex-direction: column; gap: 6px; }
 .sl-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px;
   padding: 6px 8px 6px 12px; min-height: 52px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
   cursor: pointer; user-select: none; -webkit-touch-callout: none; transition: background var(--t), border-color var(--t);
 }
 .sl-row:active { background: var(--accent-soft); }
 .sl-row--ativo { border-color: var(--accent); background: var(--accent-soft); }
 /* Nome e selo "Folha" na mesma linha; só quebra se o nome for muito longo */
-.sl-info { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.sl-info { flex: 1 1 130px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .sl-nome { font-weight: 700; font-size: var(--fs-md); color: var(--ink); overflow-wrap: break-word; line-height: 1.25; }
-.sl-folha { flex-shrink: 0; padding: 1px 8px; border-radius: var(--r-full); background: var(--accent-soft); border: 1px solid var(--rose-border); color: var(--accent); font-size: var(--fs-2xs); font-weight: 700; }
+.sl-folha { flex: 0 1 auto; max-width: 100%; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; padding: 1px 8px; border-radius: var(--r-full); background: var(--accent-soft); border: 1px solid var(--rose-border); color: var(--accent); font-size: var(--fs-2xs); font-weight: 700; }
 .sl-row--ativo .sl-folha { background: var(--surface); }
-.sl-ctrl { display: flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 2px; border-radius: var(--r-xl); background: var(--bg); border: 1px solid var(--border); }
+.sl-ctrl { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; margin-left: auto; padding: 2px; border-radius: var(--r-xl); background: var(--bg); border: 1px solid var(--border); }
 .sl-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); font-size: var(--fs-3xl); font-weight: 700;  cursor: pointer; }
 .sl-btn:disabled { opacity: .35; cursor: default; }
 .sl-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }

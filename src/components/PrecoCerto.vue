@@ -373,9 +373,9 @@ async function aplicar(p, novoPreco) {
 .pc-item-topo { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 0; background: none; text-align: left; font-family: var(--font); color: inherit; cursor: pointer; }
 .pc-chev { font-size: var(--fs-sm); color: var(--muted); }
 .pc-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.pc-item-l1 { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-.pc-item-nome { font-weight: 800; font-size: var(--fs-lg); color: var(--brown-dark); min-width: 0; overflow-wrap: break-word; }
-.pc-selo { flex-shrink: 0; padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; background: var(--cream-deep); color: var(--brown-mid); }
+.pc-item-l1 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; justify-content: space-between; }
+.pc-item-nome { flex: 1 1 140px; font-weight: 800; font-size: var(--fs-lg); color: var(--brown-dark); min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.pc-selo { flex: 0 1 auto; margin-left: auto; max-width: 100%; padding: 2px 9px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; background: var(--cream-deep); color: var(--brown-mid); }
 .pc-selo.s-ok { background: var(--green-bg); color: var(--green); }
 .pc-selo.s-abaixo_alvo { background: var(--orange-bg); color: var(--orange); }
 .pc-selo.s-abaixo_piso, .pc-selo.s-prejuizo { background: var(--red-soft); color: var(--red); }

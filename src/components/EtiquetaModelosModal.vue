@@ -257,8 +257,8 @@ function voltar() {
 }
 .em-mini { width: 44px; flex-shrink: 0; line-height: 0; }
 .em-mini :deep(svg) { display: block; width: 100%; height: auto;  }
-.em-card-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.em-card-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.em-card-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.em-card-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--brown-dark); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .em-card-desc { font-size: var(--fs-xs); color: var(--muted); }
 .em-tag { align-self: flex-start; margin-top: 2px; font-size: var(--fs-3xs); font-weight: 800; letter-spacing: .02em; color: var(--gold-dark); background: var(--gold-bg); border: 1px solid var(--gold-dark); border-radius: var(--r-full); padding: 1px 8px; }
 .em-radio { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--border2); background: var(--surface); position: relative; }

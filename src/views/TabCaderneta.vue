@@ -4835,7 +4835,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 }
 
 .cad-agend-row {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
   padding: 10px 14px; border-bottom: 1px solid var(--border);
 }
 .cad-agend-row:last-child { border-bottom: none; }
@@ -4848,18 +4848,19 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 }
 .cad-agend-avatar--gray { background: var(--border); color: var(--muted); }
 
-.cad-agend-info { flex: 1; min-width: 0; }
-.cad-agend-nome  { font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cad-agend-info { flex: 1 1 140px; min-width: 0; }
+.cad-agend-nome  { font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .cad-agend-loja  { font-size: var(--fs-sm); color: var(--muted); }
 .cad-agend-itens {
   font-size: var(--fs-sm);
   color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
   white-space: pre-line;
   line-height: 1.35;
 }
-.cad-agend-dir   { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; min-width: 84px; }
+.cad-agend-dir   { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 1 auto; margin-left: auto; max-width: 100%; }
 .cad-agend-val   { font-size: var(--fs-md); font-weight: 800; font-family: var(--mono); color: var(--brown); }
 .cad-agend-data  { font-size: var(--fs-sm); color: var(--muted); font-weight: 700; }
 .cad-btn-agendar {
@@ -4881,14 +4882,14 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 /* Grupos */
 .cad-grupo-loja { display: flex; flex-direction: column; gap: 6px; }
 .cad-loja-header {
-  display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 48px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 12px; min-height: 48px;
   background: var(--surface); border-radius: var(--r-sm); border-left: 3px solid var(--brown);
    cursor: pointer; user-select: none; z-index: 2;
 }
 .cad-loja-header:active { opacity: .8; }
 .cad-loja-ico     { color: var(--brown); flex-shrink: 0; }
-.cad-loja-nome    { font-size: var(--fs-sm); font-weight: 800; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cad-loja-local   { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.cad-loja-nome    { font-size: var(--fs-sm); font-weight: 800; flex: 1 1 140px; min-width: 0; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.cad-loja-local   { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .cad-loja-total   { font-size: var(--fs-sm); font-weight: 800; color: var(--brown); font-family: var(--mono); white-space: nowrap; }
 .cad-loja-chevron { color: var(--brown-light); flex-shrink: 0; transition: transform .22s cubic-bezier(.4,0,.2,1); margin-left: 4px; }
 .cad-loja-header.colapsado .cad-loja-chevron { transform: rotate(-90deg); }
@@ -4904,7 +4905,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-grupo-clientes.colapsado { max-height: 0 !important; opacity: 0; padding-top: 0; padding-bottom: 0; }
 .cad-cli-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden;  }
 .cad-cli-card.atrasado { border-color: var(--red-border); background: var(--red-bg); }
-.cad-cli-header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 60px; cursor: pointer; user-select: none; }
+.cad-cli-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; min-height: 60px; cursor: pointer; user-select: none; }
 .cad-cli-header:active { background: var(--cream); }
 .cad-cli-avatar {
   width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
@@ -4917,9 +4918,9 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   background: var(--red); color: var(--surface); font-size: var(--fs-sm); font-weight: 800;
   text-transform: uppercase; letter-spacing: .03em; vertical-align: middle;
 }
-.cad-cli-info  { flex: 1; min-width: 0; }
-.cad-cli-nome  { font-size: var(--fs-lg); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cad-cli-tel   { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cad-cli-info  { flex: 1 1 120px; min-width: 0; }
+.cad-cli-nome  { font-size: var(--fs-lg); font-weight: 800; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
+.cad-cli-tel   { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; white-space: normal; overflow-wrap: break-word; }
 .cad-cli-total { font-size: var(--fs-lg); font-weight: 800; font-family: var(--mono); white-space: nowrap; flex-shrink: 0; }
 .cad-cli-total--red { color: var(--red); }
 .cad-cli-total--ok  { color: var(--green); }
@@ -4967,10 +4968,10 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
   box-shadow: none;
 }
 .cad-compras-lista .cad-compra-swipe:last-child { margin-bottom: 12px; }
-.cad-compra-row { display: flex; align-items: flex-start; justify-content: space-between; padding: 8px 12px; gap: 10px; border-bottom: 1px dashed var(--border); min-height: 52px; }
+.cad-compra-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; padding: 8px 12px; gap: 6px 10px; border-bottom: 1px dashed var(--border); min-height: 52px; }
 .cad-compra-row:last-child { border-bottom: none; }
 .cad-compra-row.atrasada   { background: var(--red-bg); }
-.cad-compra-esq { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cad-compra-esq { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .cad-compra-data { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .cad-compra-itens {
   font-size: var(--fs-sm);
@@ -4993,7 +4994,7 @@ onBeforeUnmount(() => window.removeEventListener('pedidos-site:novos', carregarD
 .cad-compra-pgto-falta { font-size: var(--fs-sm); font-weight: 700; color: var(--orange); white-space: nowrap; }
 .cad-compra-pgto-bar { height: 4px; border-radius: var(--r-full); background: var(--border); overflow: hidden; }
 .cad-compra-pgto-bar-fill { height: 100%; border-radius: var(--r-full); background: var(--green); transition: width .25s ease; }
-.cad-compra-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; min-width: 96px; }
+.cad-compra-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 1 auto; margin-left: auto; max-width: 100%; }
 .cad-compra-valor { font-size: var(--fs-md); font-weight: 800; font-family: var(--mono); white-space: nowrap; }
 .cad-compra-valor--red { color: var(--red); }
 .cad-compra-meta  { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
@@ -5668,9 +5669,9 @@ button.cad-nv-perfil-topo { cursor: pointer; }
   background: var(--red-bg); color: var(--red); font-size: var(--fs-sm); font-weight: 800;
   border-bottom: 1px solid var(--red-border);
 }
-.cad-cli-sub { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cad-cli-valor { text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; line-height: 1.15; }
-.cad-cli-valor .cad-cli-status { font-size: var(--fs-sm); white-space: nowrap; color: var(--muted); }
+.cad-cli-sub { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.cad-cli-valor { text-align: right; flex: 0 1 auto; margin-left: auto; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; line-height: 1.15; }
+.cad-cli-valor .cad-cli-status { font-size: var(--fs-sm); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: right; color: var(--muted); }
 .cad-cli-valor .cad-cli-status--red { color: var(--red); }
 .cad-cli-valor .cad-cli-status--warn { color: var(--orange); }
 .cad-funcao-tag--linha { margin-left: 0; margin-right: 6px; }
@@ -5679,8 +5680,8 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-cli-valor--red b { color: var(--red); }
 
 .cad-chip {
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--r-full);
-  font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border-radius: var(--r-full);
+  font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; flex: 0 1 auto;
 }
 .cad-chip i { font-size: var(--fs-sm); }
 .cad-chip--ok      { background: var(--green-bg);  color: var(--green); }
@@ -5717,16 +5718,16 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 }
 .cad-compra-vence, .cad-compra-pgto-bar { margin-top: 0; }
 
-.cad-hist-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 2px 0; }
+.cad-hist-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: 100%; padding: 2px 0; }
 .cad-hist-ico {
   width: 30px; height: 30px; border-radius: 50%; flex: none;
   display: flex; align-items: center; justify-content: center; font-size: var(--fs-sm);
 }
 .cad-hist-ico--ok   { background: var(--green-bg);  color: var(--green); }
 .cad-hist-ico--warn { background: var(--orange-bg); color: var(--orange); }
-.cad-hist-meio { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cad-hist-meio { flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .cad-hist-estorno { font-size: var(--fs-sm); font-weight: 700; color: var(--orange); }
-.cad-hist-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.cad-hist-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 1 auto; margin-left: auto; max-width: 100%; }
 .cad-hist-dir .cad-compra-valor { color: var(--text); }
 .cad-hist-mais {
   display: block; width: 100%; background: none; border: none; cursor: pointer;
@@ -5757,7 +5758,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-sit-chips { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; scrollbar-width: none; }
 .cad-sit-chips::-webkit-scrollbar { display: none; }
 .cad-loja-nome small { margin-top: 1px; }
-.cad-loja-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+.cad-loja-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: 0 1 auto; margin-left: auto; max-width: 100%; }
 .cad-cli-status { font-weight: 600; }
 .cad-cli-status--red { color: var(--red); font-weight: 800; }
 .cad-cli-status--warn { color: var(--orange); font-weight: 800; }
@@ -5793,9 +5794,9 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 .cad-cli-nome { min-width: 0; }
 .cad-hist-meio, .cad-hist-row { min-width: 0; }
 .cad-hist-meio { overflow-wrap: break-word; }
-.cad-hist-dir { max-width: 48%; }
-.cad-hist-dir .cad-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.cad-hist-dir .cad-compra-valor { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cad-hist-dir { max-width: 100%; }
+.cad-hist-dir .cad-chip { max-width: 100%; }
+.cad-hist-dir .cad-compra-valor { max-width: 100%; white-space: nowrap; }
 @media (max-width: 360px) {
   .cad-chip-extra { display: none; }
   .cad-cli-header { gap: 8px; padding: 10px; }
@@ -6058,7 +6059,7 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 /* Listas */
 .vc-lista { display: flex; flex-direction: column; gap: 12px; }
 .vc-linha {
-  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); 
   font-family: var(--font); transition: transform .1s, border-color var(--t);
 }
@@ -6070,14 +6071,14 @@ button.cad-nv-perfil-topo { cursor: pointer; }
 }
 .vc-av--loja { border-radius: var(--r-md); font-size: var(--fs-xl); color: var(--brown-mid); }
 .vc-av--pago { background: var(--green-bg); color: var(--green); }
-.vc-linha-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.vc-linha-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-linha-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vc-linha-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--text); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 .vc-linha-nome small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-.vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vc-linha-val { font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; }
+.vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.3; }
+.vc-linha-val { flex: 0 1 auto; margin-left: auto; font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; }
 .vc-linha-val--pago { color: var(--green); }
 .vc-linha-sub--pag { color: var(--green); font-weight: 700; }
-.vc-ok { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); font-weight: 800; color: var(--green); white-space: nowrap; }
+.vc-ok { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; margin-left: auto; font-size: var(--fs-sm); font-weight: 800; color: var(--green); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: right; }
 .vc-mais { margin: 14px 0 0; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
 .vc-spin { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--brown); border-radius: 50%; animation: vc-giro .7s linear infinite; }
 @keyframes vc-giro { to { transform: rotate(360deg); } }

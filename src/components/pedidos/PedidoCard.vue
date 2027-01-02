@@ -65,28 +65,28 @@ const emit = defineEmits(['abrir'])
 .pc--atraso { border-color: var(--red-dim); }
 .pc--cancelado { opacity: .75; }
 
-.pc-l1, .pc-l2 { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; }
-.pc-quem { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.pc-nome { min-width: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--text); line-height: 1.25; white-space: normal; overflow-wrap: break-word; }
-.pc-valor { flex-shrink: 0; font-family: var(--mono); font-size: var(--fs-xl); font-weight: 800; color: var(--ink); white-space: nowrap; }
+.pc-l1, .pc-l2 { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 10px; min-width: 0; }
+.pc-quem { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; flex: 1 1 150px; }
+.pc-nome { flex: 1 1 110px; min-width: 0; font-size: var(--fs-xl); font-weight: 800; color: var(--text); line-height: 1.25; white-space: normal; overflow-wrap: break-word; }
+.pc-valor { flex: 0 1 auto; margin-left: auto; font-family: var(--mono); font-size: var(--fs-xl); font-weight: 800; color: var(--ink); white-space: nowrap; }
 
 .pc-pg { display: block; text-align: right; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-soft); }
 .pc-tipo {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
-  border-radius: var(--r-full); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap;
+  flex: 0 1 auto; max-width: 100%; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  border-radius: var(--r-full); font-size: var(--fs-xs); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none;
 }
 .pc-tipo i { font-size: var(--fs-2xs); }
 .pc-tipo--retirada { background: #E3F4EF; color: #1B6B5A; }
 .pc-tipo--entrega  { background: var(--accent-soft); color: var(--accent); }
 
-.pc-quando { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.pc-quando { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 140px; min-width: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 .pc-quando i { flex-shrink: 0; font-size: var(--fs-xs); opacity: .8; }
 .pc-quando span { min-width: 0; line-height: 1.3; white-space: normal; overflow-wrap: break-word; }
 .pc-quando--vazio { font-weight: 600; }
 .pc-quando--atraso { color: var(--red); }
 
 .pc-status {
-  flex-shrink: 0; padding: 2px 10px; border-radius: var(--r-full); white-space: nowrap;
+  flex: 0 1 auto; margin-left: auto; max-width: 100%; padding: 2px 10px; border-radius: var(--r-full); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center;
   font-size: var(--fs-xs); font-weight: 800; background: var(--gold-bg); color: var(--gold-dark);
 }
 .pc-status.is-agendado  { background: #E6EEFB; color: #2A55A8; }
@@ -105,7 +105,7 @@ const emit = defineEmits(['abrir'])
 }
 
 .pc-rodape {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; min-width: 0;
   margin: 2px -14px 0; padding: 0 14px; border-top: 1px solid var(--border);
 }
 .pc-zap {
@@ -115,5 +115,5 @@ const emit = defineEmits(['abrir'])
 .pc-zap i { font-size: var(--fs-xl); }
 .pc-zap:active { opacity: .6; }
 .pc-zap--off { color: var(--text-faint); }
-.pc-detalhe { min-width: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-align: right; line-height: 1.3; white-space: normal; overflow-wrap: break-word; }
+.pc-detalhe { flex: 1 1 120px; min-width: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-align: right; line-height: 1.3; white-space: normal; overflow-wrap: break-word; }
 </style>

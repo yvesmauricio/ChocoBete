@@ -355,14 +355,14 @@ function concluirProducao() {
 .dp-cartao { margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);  overflow: hidden; }
 .dp-item + .dp-item { border-top: 1px solid var(--border); }
 .dp-linha {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px 14px; box-sizing: border-box;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: 100%; min-height: 60px; padding: 12px 14px; box-sizing: border-box;
   border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
   -webkit-tap-highlight-color: transparent; transition: background-color var(--t);
 }
 .dp-linha:active { background: rgba(62, 31, 27, .06); }
-.dp-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xl); font-weight: 700; line-height: 1.3; color: var(--brown-dark); overflow-wrap: break-word; }
+.dp-nome { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xl); font-weight: 700; line-height: 1.3; color: var(--brown-dark); overflow-wrap: break-word; }
 .dp-nome small { font-size: var(--fs-sm); font-weight: 500; line-height: 1.4; color: var(--muted); }
-.dp-qtd { flex: none; max-width: 45%; text-align: right; font-size: var(--fs-2xl); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--brown-dark); }
+.dp-qtd { flex: 0 1 auto; margin-left: auto; max-width: 100%; text-align: right; font-size: var(--fs-2xl); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--brown-dark); }
 
 /* Checkbox grande (28px) */
 .dp-box { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid var(--border2); border-radius: var(--r-s); background: var(--surface); color: transparent; font-size: var(--fs-md); transition: background-color var(--t), border-color var(--t), color .15s; }

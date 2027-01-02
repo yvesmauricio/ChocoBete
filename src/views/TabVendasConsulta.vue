@@ -663,10 +663,11 @@ function statusClasse(f) {
   border-radius: var(--r-md); 
 }
 .vc-kpi--main { padding: 12px 14px; }
-.vc-kpi-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vc-kpi-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.vc-kpi-topo > div:first-child { flex: 1 1 150px; min-width: 0; }
 .vc-kpi-rot { font-size: var(--fs-2xs); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--text-faint); }
 .vc-kpi-val { margin-top: 1px; font: 400 var(--fs-5xl)/1.1 var(--font-display); font-synthesis: none; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.vc-kpi-pilulas { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.vc-kpi-pilulas { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 1 auto; margin-left: auto; max-width: 100%; }
 .vc-kpi-pilula {
   display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: var(--r-full);
   background: var(--cream); font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap;
@@ -778,7 +779,7 @@ function statusClasse(f) {
 .vc-lista { display: flex; flex-direction: column; gap: 8px; }
 .vc-grupo .vc-linha + .vc-linha { margin-top: 8px; }
 .vc-linha {
-  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); 
   font-family: var(--font); transition: transform .1s, border-color var(--t);
 }
@@ -790,11 +791,11 @@ function statusClasse(f) {
 }
 .vc-av--loja { border-radius: var(--r-md); font-size: var(--fs-xl); color: var(--brown-mid); }
 .vc-av--pago { background: var(--green-bg); color: var(--green); }
-.vc-linha-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.vc-linha-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-linha-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vc-linha-nome { font-size: var(--fs-lg); font-weight: 800; color: var(--text); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 .vc-linha-nome small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-.vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vc-linha-val { font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; }
+.vc-linha-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.3; }
+.vc-linha-val { flex: 0 1 auto; margin-left: auto; font-family: var(--mono); font-size: var(--fs-lg); font-weight: 800; color: var(--brown); white-space: nowrap; }
 .vc-linha-val--pago { color: var(--green); }
 .vc-linha-sub--pag { color: var(--green); font-weight: 700; }
 
@@ -892,14 +893,14 @@ function statusClasse(f) {
 .cad-resumo-seg-btn.active .cad-resumo-seg-val--red { color: var(--red-border); }
 .cad-grupo-loja { display: flex; flex-direction: column; gap: 6px; }
 .cad-loja-header {
-  display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 48px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 12px; min-height: 48px;
   background: var(--surface); border-radius: var(--r-sm); border-left: 3px solid var(--brown);
    cursor: pointer; user-select: none; z-index: 2;
 }
 .cad-loja-header:active { opacity: .8; }
 .cad-loja-ico     { color: var(--brown); flex-shrink: 0; }
-.cad-loja-nome    { font-size: var(--fs-sm); font-weight: 800; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cad-loja-local   { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.cad-loja-nome    { font-size: var(--fs-sm); font-weight: 800; flex: 1 1 140px; min-width: 0; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.cad-loja-local   { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .cad-loja-total   { font-size: var(--fs-sm); font-weight: 800; color: var(--brown); font-family: var(--mono); white-space: nowrap; }
 .cad-loja-chevron { color: var(--brown-light); flex-shrink: 0; transition: transform .22s cubic-bezier(.4,0,.2,1); margin-left: 4px; }
 .cad-loja-header.colapsado .cad-loja-chevron { transform: rotate(-90deg); }
@@ -915,7 +916,7 @@ function statusClasse(f) {
 .cad-grupo-clientes.colapsado { max-height: 0 !important; opacity: 0; padding-top: 0; padding-bottom: 0; }
 .cad-cli-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden;  }
 .cad-cli-card.atrasado { border-color: var(--red-border); background: var(--red-bg); }
-.cad-cli-header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 60px; cursor: pointer; user-select: none; }
+.cad-cli-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; min-height: 60px; cursor: pointer; user-select: none; }
 .cad-cli-header:active { background: var(--cream); }
 .cad-cli-avatar {
   width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
@@ -923,11 +924,11 @@ function statusClasse(f) {
   display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--border2);
 }
 .cad-cli-avatar.atrasado { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
-.cad-cli-info  { flex: 1; min-width: 0; }
-.cad-cli-nome  { font-size: var(--fs-lg); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cad-cli-info  { flex: 1 1 120px; min-width: 0; }
+.cad-cli-nome  { font-size: var(--fs-lg); font-weight: 800; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; line-height: 1.25; }
 .cad-cli-chevron { color: var(--brown-light); flex-shrink: 0; transition: transform .22s; }
 .cad-cli-header.colapsado .cad-cli-chevron { transform: rotate(-90deg); }
-.cad-compra-esq { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cad-compra-esq { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .cad-compra-data { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .cad-compra-itens {
   font-size: var(--fs-sm);
@@ -961,9 +962,9 @@ function statusClasse(f) {
 }
 .cad-resumo-seg-btn { min-width: 0; }
 .cad-cli-card.atrasado { border-color: var(--red-border); background: var(--surface); }
-.cad-cli-sub { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cad-cli-valor { text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; line-height: 1.15; }
-.cad-cli-valor .cad-cli-status { font-size: var(--fs-sm); white-space: nowrap; color: var(--muted); }
+.cad-cli-sub { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.cad-cli-valor { text-align: right; flex: 0 1 auto; margin-left: auto; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; line-height: 1.15; }
+.cad-cli-valor .cad-cli-status { font-size: var(--fs-sm); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: right; color: var(--muted); }
 .cad-cli-valor .cad-cli-status--red { color: var(--red); }
 .cad-cli-valor .cad-cli-status--warn { color: var(--orange); }
 .cad-funcao-tag--linha { margin-left: 0; margin-right: 6px; }
@@ -980,7 +981,7 @@ function statusClasse(f) {
 .cad-chip--red     { background: var(--red-bg);    color: var(--red); }
 .cad-chip--neutral { background: var(--cream);     color: var(--muted); border: 1px solid var(--border); }
 .cad-loja-nome small { margin-top: 1px; }
-.cad-loja-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+.cad-loja-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: 0 1 auto; margin-left: auto; max-width: 100%; }
 .cad-resumo-seg-btn { overflow: hidden; }
 .cad-resumo-seg-val {
   max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

@@ -148,7 +148,7 @@ watch(() => [s.tab, s.dadosVersao, s.produtos.length, s.receitas.length], carreg
 .pp-progresso span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .4s ease; }
 .pp-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .pp-passo {
-  display: flex; align-items: center; gap: 12px; width: 100%;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: 100%;
   min-height: 56px; padding: 8px 10px; text-align: left;
   background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md);
   color: var(--ink); font: inherit; cursor: pointer;
@@ -162,7 +162,7 @@ watch(() => [s.tab, s.dadosVersao, s.produtos.length, s.receitas.length], carreg
   background: var(--surface); color: var(--accent); font-size: var(--fs-lg);
 }
 .pp-ico--feito { background: var(--green); color: var(--surface); }
-.pp-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pp-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .pp-txt strong {
   font-size: var(--fs-md); font-weight: 800; line-height: 1.3;
   overflow-wrap: break-word; word-break: normal; hyphens: none;
@@ -173,7 +173,7 @@ watch(() => [s.tab, s.dadosVersao, s.produtos.length, s.receitas.length], carreg
   margin-left: 6px; padding: 1px 7px; border-radius: var(--r-full);
   background: var(--surface); color: var(--muted);
   font-size: var(--fs-2xs); font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
-  white-space: nowrap;
+  white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none;
 }
 .pp-acao {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;

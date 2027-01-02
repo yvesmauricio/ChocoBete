@@ -266,8 +266,8 @@ async function outrosApps() {
 .ecs-cartao { display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: rgba(255, 255, 255, .88); border-radius: var(--r-md); }
 .ecs-cartao-ico { width: 40px; height: 40px; border-radius: var(--r-md); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: var(--fs-xl); color: var(--gold-light); background: linear-gradient(145deg, var(--brown-dark), var(--brown)); }
 .ecs-cartao-txt { min-width: 0; display: flex; flex-direction: column; }
-.ecs-cartao-txt strong { font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ecs-cartao-txt small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ecs-cartao-txt strong { font-size: var(--fs-md); font-weight: 800; color: var(--brown-dark); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.ecs-cartao-txt small { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 
 /* Botão principal */
 .ecs-zap {
@@ -279,7 +279,7 @@ async function outrosApps() {
   transition: transform .1s ease, filter var(--t);
 }
 .ecs-zap i { font-size: var(--fs-5xl); }
-.ecs-zap span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ecs-zap span { min-width: 0; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .ecs-zap:active { transform: scale(.985); filter: brightness(.94); }
 .ecs-zap:disabled { opacity: .5; box-shadow: none; cursor: default; }
 .ecs-zap--ok { background: linear-gradient(135deg, var(--green) 0%, #12603a 100%); }

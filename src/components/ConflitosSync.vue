@@ -214,14 +214,15 @@ async function decidir(conflito, decisao) {
 <style scoped>
 .cs { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .cs summary {
-  display: flex; align-items: center; gap: 10px; min-height: 52px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 52px;
   padding: 10px 14px; cursor: pointer; font-weight: 800; color: var(--brown-dark);
   list-style: none;
 }
 .cs summary::-webkit-details-marker { display: none; }
-.cs summary span:nth-child(2) { flex: 1; min-width: 0; }
+.cs summary span:nth-child(2) { flex: 1 1 150px; min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .cs-icone { color: var(--brown-mid); }
 .cs-contagem {
+  flex: 0 1 auto; margin-left: auto;
   min-width: 24px; height: 24px; padding: 0 7px; border-radius: var(--r-full);
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--red-bg); color: var(--red); font-size: var(--fs-sm); font-weight: 800;

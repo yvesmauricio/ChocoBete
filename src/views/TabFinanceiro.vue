@@ -3011,7 +3011,7 @@ onMounted(() => s.carregarFinanceiro())
 .mv-count { flex-shrink: 0; font-size: var(--fs-sm); font-weight: 800; color: var(--brown-mid); }
 .mv-pills { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .mv-pills::-webkit-scrollbar { display: none; }
-.mv-pill { flex-shrink: 0; max-width: 170px; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px solid var(--brown); border-radius: var(--r-full); background: var(--gold-bg); color: var(--brown-dark); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.mv-pill { flex: 0 1 auto; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--brown); border-radius: var(--r-full); background: var(--gold-bg); color: var(--brown-dark); font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; cursor: pointer; }
 .mv-pill i { font-size: var(--fs-sm); opacity: .7; }
 .mv-limpar { flex-shrink: 0; min-height: 36px; padding: 0 4px; border: 0; background: none; font-family: var(--font); font-size: var(--fs-sm); font-weight: 800; color: var(--red); cursor: pointer; }
 
@@ -3102,10 +3102,10 @@ onMounted(() => s.carregarFinanceiro())
 .rs-mes-desp { grid-area: desp; text-align: right; font-size: var(--fs-sm); color: var(--red); font-family: var(--mono); }
 
 .rs-cats { display: flex; flex-direction: column; gap: 6px; }
-.rs-cat { display: grid; grid-template-columns: 1fr auto 14px; grid-template-areas: 'info valor chev' 'barra barra barra'; align-items: center; gap: 6px 10px; width: 100%; padding: 11px 12px 10px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font-family: var(--font); cursor: pointer; }
+.rs-cat { display: grid; grid-template-columns: minmax(140px, 1fr) auto 14px; grid-template-areas: 'info valor chev' 'barra barra barra'; align-items: center; gap: 6px 10px; width: 100%; padding: 11px 12px 10px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font-family: var(--font); cursor: pointer; }
 .rs-cat:active { background: var(--cream); }
 .rs-cat-info { grid-area: info; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.rs-cat-nome { font-weight: 800; font-size: var(--fs-md); color: var(--brown-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-cat-nome { font-weight: 800; font-size: var(--fs-md); color: var(--brown-dark); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .rs-cat-sub { font-size: var(--fs-sm); color: var(--muted); }
 .rs-cat-valor { grid-area: valor; font-family: var(--mono); font-size: var(--fs-lg); color: var(--brown-dark); font-variant-numeric: tabular-nums; }
 .rs-cat-chev { grid-area: chev; font-size: var(--fs-sm); color: var(--muted); }

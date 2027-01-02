@@ -1169,7 +1169,7 @@ watch(catAtiva, () => {
 .pz-item--feito .pz-nome  { text-decoration:line-through; color:var(--muted); }
 
 .qa-foto { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
-.qa-forma { align-self: flex-start; max-width: 100%; min-height: 32px; margin-top: -4px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); color: var(--brown-mid); font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.qa-forma { align-self: flex-start; max-width: 100%; min-height: 32px; margin-top: -4px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); color: var(--brown-mid); font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; cursor: pointer; }
 .qa-forma--sem-foto { cursor: default; opacity: .8; }
 .qa-forma-overlay { position:fixed; inset:0; z-index:var(--z-modal); display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(43,21,22,.58); }
 .qa-forma-visualizador { position:relative; display:flex; align-items:center; justify-content:center; max-width:92vw; max-height:86vh; padding:10px; border-radius:var(--r-xl); background:var(--surface); box-shadow:var(--shadow-md); }

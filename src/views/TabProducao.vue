@@ -1035,7 +1035,7 @@ onMounted(() => {
 }
 .pd-sel-resumo { display: grid; gap: 1px; min-width: 0; }
 .pd-sel-resumo b { color: var(--ink); font-size: var(--fs-lg); }
-.pd-sel-resumo small { color: var(--ink-soft); font-size: var(--fs-xs); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-sel-resumo small { color: var(--ink-soft); font-size: var(--fs-xs); font-weight: 700; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .pd-sel-somar { flex-shrink: 0; min-height: 48px; border-radius: var(--r-full); background: var(--ink); white-space: nowrap; }
 .pd-barra-enter-active, .pd-barra-leave-active { transition: transform .18s ease, opacity .18s ease; }
 .pd-barra-enter-from, .pd-barra-leave-to { transform: translateY(16px); opacity: 0; }

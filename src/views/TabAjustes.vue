@@ -1559,7 +1559,7 @@ async function zerarDados() {
 
 .aj-grupo { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
 .aj-grupo-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
-.aj-selo-auto { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; padding: 4px 10px; border-radius: var(--r-full); background: var(--green-bg); color: var(--green); font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; }
+.aj-selo-auto { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; margin-left: auto; max-width: 100%; padding: 4px 10px; border-radius: var(--r-full); background: var(--green-bg); color: var(--green); font-size: var(--fs-sm); font-weight: 800; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; }
 .tab-ajustes .aba-btn { position: relative; }
 .aj-aba-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); border: 2px solid var(--surface); }
 .aj-salvar:disabled, .aj-form .btn:disabled { opacity: .65; }
@@ -1583,9 +1583,9 @@ async function zerarDados() {
 .aj-card--risco { border-color: var(--red-dim); background: #fffafa; }
 
 /* Linha padrão: ícone · texto · (selo) */
-.aj-row { display: flex; align-items: flex-start; gap: 14px; padding: 16px; }
+.aj-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; padding: 16px; }
 .aj-row-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.aj-row-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.aj-row-txt { flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .aj-row-titulo { font-size: var(--fs-xl); font-weight: 800; line-height: 1.3; color: var(--brown-dark); }
 .aj-row-sub { font-size: var(--fs-sm); overflow-wrap: break-word; line-height: 1.45; font-weight: 500; color: var(--muted); overflow-wrap: break-word; }
 .aj-row-sub--forte { font-weight: 700; color: var(--text); }
@@ -1597,7 +1597,7 @@ async function zerarDados() {
 .aj-tile--risco { background: var(--red-bg); color: var(--red); }
 
 /* Selos de estado */
-.aj-pill { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 5px 11px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.aj-pill { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; margin-left: auto; max-width: 100%; padding: 5px 11px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 700; line-height: 1.2; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; }
 .aj-pill--ok { background: var(--green-bg); color: var(--green); }
 .aj-pill--off { background: var(--cream); color: var(--muted); }
 .aj-pill--rec, .aj-pill--aviso { background: var(--orange-bg); color: var(--orange); }

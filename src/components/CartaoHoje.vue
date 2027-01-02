@@ -36,9 +36,9 @@ const resumo = computed(() => {
 .hoje:active { background: var(--accent-soft); transform: scale(.99); }
 .hoje:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .hoje-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xl); }
-.hoje-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.hoje-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hoje-txt small { color: var(--accent); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hoje-txt { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hoje-txt strong { font-size: var(--fs-lg); font-weight: 800; color: var(--ink); white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.hoje-txt small { color: var(--accent); font-size: var(--fs-sm); font-weight: 700; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .hoje-seta { flex-shrink: 0; color: var(--accent); font-size: var(--fs-sm); }
 
 /* Bloco compacto (tela inicial da vendedora): ícone em cima, texto embaixo — alinhado ao "Enviar cardápio" */
